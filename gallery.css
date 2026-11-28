@@ -13,7 +13,6 @@ html{overflow-x:clip}
 .slide-copy{flex:0 0 auto;padding:16px 24px 20px}
 .slide-copy strong{display:block;font-size:clamp(21px,2.4vw,28px);letter-spacing:-.7px}
 .slide-copy span{font-size:14px;color:#56616d}
-.slide.active{border:2px solid #2356de}
 
 /* 아래 목록: 프로젝트 하나가 한 줄, 사진은 왼쪽 */
 .section-head{padding-top:30px;margin-bottom:18px}
@@ -83,7 +82,6 @@ h2{font-size:32px;word-break:keep-all}
 
 .deck{height:calc(var(--w)*.76 + 88px)}
 .slide{top:32px;background:var(--bg);border:1px solid rgba(0,0,0,.12);box-shadow:0 16px 40px rgba(0,0,0,.08)}
-.slide.active{border:2px solid var(--blue)}
 .slide-copy{padding:16px 24px 24px}
 .slide-copy span{color:var(--muted)}
 /* 이름 칸은 뒤에 겹친 카드가 비치는 반투명 유리. 카드 바탕을 비워 사진 아래쪽으로 뒤 카드가 보이게 한다 */
