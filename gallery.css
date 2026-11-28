@@ -272,3 +272,4 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   .file-tab{height:28px;padding:0 16px;right:24px}
 }
 @media(prefers-reduced-motion:reduce){.slide,.slide.active{transition:none}}
+.deck.no-anim .slide{transition:none}
