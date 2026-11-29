@@ -273,3 +273,70 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 }
 @media(prefers-reduced-motion:reduce){.slide,.slide.active{transition:none}}
 .deck.no-anim .slide{transition:none}
+
+/* 컨펌 반영 (2026-11-29): 작업물은 크게, 글자는 키우고, 덜 중요한 것은 걷어 낸다
+   1) 프로젝트 목록: 한 줄짜리 표 → 사진이 큰 격자 (3단 / 2단 / 1단)
+   2) 글자: 웹 본문 16, 보조 글자 최소 15
+   3) 파란색은 첫 화면의 "프로젝트 보기" 한 곳에만. 목록의 바로가기는 선 버튼
+   4) 수상·자격증: 회색 상자를 걷어 내고 한 목록으로
+   5) 소개: 칸 테두리를 걷어 내고 왼쪽 소개 / 오른쪽 정보로 정리
+   6) 연락: 다른 구역과 같은 왼쪽 정렬 */
+.meta{font-size:15px}
+.filter{font-size:15px}
+.slide-copy span{font-size:15px}
+.file-tab{font-size:15px}
+.url,.linklabel,.detail-status{font-size:15px}
+footer{font-size:14px}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 24px;border-top:0}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr auto;align-items:start;gap:0 16px;padding:0;border:0}
+.thumb{grid-column:1/-1;grid-row:auto;width:100%;height:auto;aspect-ratio:16/10;object-position:top;border-radius:12px;margin-bottom:20px;cursor:pointer;transition:border-color .15s}
+.card:hover .thumb{border-color:rgba(0,0,0,.4)}
+.card .row-main{grid-column:1/-1}
+.card p{margin:8px 0 0;font-size:16px;word-break:keep-all}
+.card .tags{grid-column:1/-1;margin:12px 0 24px;font-size:15px}
+.card .badge{grid-column:1;align-self:center;font-size:15px}
+.card .cardfoot{grid-column:2;align-self:center;display:flex;justify-content:flex-end;gap:8px;max-width:none}
+.cardfoot button,.cardfoot a{width:auto;padding:0 16px;font-size:15px}
+.cardfoot a{background:var(--bg);border-color:var(--line);color:var(--ink)}
+.cardfoot a:hover{transform:none;border-color:rgba(0,0,0,.4)}
+
+.record-list{background:none;border:0;border-radius:0;border-top:1px solid var(--line)}
+#certList{border-top:0}
+.record,.record:last-child{grid-template-columns:72px minmax(0,1fr) auto;padding:24px 0;border-bottom:1px solid var(--line)}
+.record-kind{font-size:15px;font-weight:600;color:var(--muted)}
+.record .record-org,.record-date{font-size:15px}
+.record-empty{border-bottom:1px solid var(--line)}
+
+.about{gap:40px 24px}
+.cell{border:0;border-radius:0;padding:0}
+.intro-cell{grid-row:span 3}
+.stack-cell,.profile-cell,.profile-cell.wide{grid-column:3/-1;padding-top:24px;border-top:1px solid var(--line)}
+.stat span{font-size:16px}
+.stack-cell h3,.profile-cell h3{font-size:15px}
+.profile-cell li span{font-size:15px}
+#about,#contact{scroll-margin-top:80px}
+
+.contact{text-align:left}
+.contact-title{font-size:32px}
+.contact-list,.contact-list.open{justify-content:flex-start}
+
+@media(max-width:800px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 16px}
+  .intro-cell{grid-column:1/-1;grid-row:auto}
+  .stack-cell,.profile-cell,.profile-cell.wide{grid-column:1/-1}
+  #about,#contact{scroll-margin-top:64px}
+}
+@media(max-width:540px){
+  .grid{grid-template-columns:1fr}
+  .brand-sub{display:none}
+  .record,.record:last-child{grid-template-columns:1fr;padding:24px 0}
+  .record-kind{order:-2}
+  .contact-title{font-size:24px}
+}
+@media(max-width:360px){
+  .wrap{padding:0 16px}
+  .navlinks{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){.thumb{transition:none}}
+.brand-sub{font-style:normal}

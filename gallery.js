@@ -8,9 +8,9 @@ const deck=gallery.querySelector('.deck'),slides=[...deck.querySelectorAll('.sli
 // 모든 크기는 큰 파일 폭(w)에 대한 비율이라 화면 크기가 바뀌면 함께 줄어든다.
 const TILT=-12,FAN=60;
 function selectSlide(index){const n=projects.length,gap=FAN/Math.max(1,n-2);selected=((index%n)+n)%n;
-const narrow=deck.clientWidth<800,w=slides[0].offsetWidth,h=slides[0].offsetHeight,k=narrow?.36:.34,hub=w*.03,r=hub+w*k/2,shift=narrow?0:w*.18;
+const narrow=deck.clientWidth<=800,w=slides[0].offsetWidth,h=slides[0].offsetHeight,k=narrow?.36:.34,hub=w*.03,r=hub+w*k/2,shift=narrow?0:w*.18;
 // 좌표의 원점은 큰 파일 기본 자리의 중심. (cx,cy)는 축의 가운데
-const cx=narrow?-w*.42:shift-w*.83,cy=narrow?h/2+h*k/2+w*.1:h/2-h*k/2;
+const cx=narrow?-w*.42:shift-w*.93,cy=narrow?h/2+h*k/2+w*.1:h/2-h*k/2;
 slides.forEach((s,i)=>{const d=((i-selected)%n+n)%n,active=d===0,angle=-(d-1)*gap; // d=1이 맨 뒤(정면), 클수록 앞쪽으로 펼쳐진다
 s.style.transform=active?`translate(${shift}px,0px) rotateX(0deg) rotateY(0deg) translateX(0px) scale(1)`:`translate(${cx}px,${cy}px) rotateX(${TILT}deg) rotateY(${angle}deg) translateX(${r}px) scale(${k})`;
 s.style.setProperty('--d',String(d));s.style.zIndex='';s.style.opacity='1';s.style.pointerEvents='auto';s.querySelector('img').style.filter='none';s.classList.remove('prev','next');s.classList.toggle('active',active);s.tabIndex=active?0:-1;s.setAttribute('aria-label',`${projects[i].name}${active?' 상세 보기':' 선택'}`);s.setAttribute('aria-current',String(active))});
