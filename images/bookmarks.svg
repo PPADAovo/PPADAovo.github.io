@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6e6f6"/><stop offset="1" stop-color="#ece1f1"/></linearGradient><filter id="sh" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#3b3f6b" flood-opacity=".14"/></filter></defs>
+<rect width="1280" height="800" fill="url(#bg)"/>
+<text x="56" y="74" font-size="21" font-weight="700" letter-spacing="3.4" fill="#5b6070">CHROME EXTENSION</text>
+<text x="1224" y="74" font-size="19" text-anchor="end" fill="#7c8190">기능을 표현한 이미지</text>
+<rect x="230" y="196" width="820" height="92" rx="16" fill="#fff" filter="url(#sh)"/>
+<rect x="256" y="220" width="44" height="44" rx="10" fill="#e8edfb"/><polygon points="278.0,229.0 281.5,238.2 291.3,238.7 283.6,244.8 286.2,254.3 278.0,248.9 269.8,254.3 272.4,244.8 264.7,238.7 274.5,238.2" fill="#2f55c8"/>
+<text x="322" y="251" font-size="26" font-weight="600" fill="#15181f">자주 가는 쇼핑몰</text>
+<rect x="942" y="220" width="82" height="44" rx="22" fill="#eef0f4"/><text x="983" y="249" font-size="20" font-weight="700" text-anchor="middle" fill="#3d4350">유지</text>
+<rect x="230" y="304" width="820" height="92" rx="16" fill="#f5f0f8"/>
+<rect x="256" y="328" width="44" height="44" rx="10" fill="#fbe4e4"/><path d="M270 342l16 16m0-16l-16 16" stroke="#e06a6a" stroke-width="3" stroke-linecap="round"/>
+<text x="322" y="359" font-size="26" fill="#b6b3c2" text-decoration="line-through">중간 경유 링크 /redirect?…</text>
+<rect x="900" y="328" width="124" height="44" rx="22" fill="#fde3e3"/><text x="962" y="357" font-size="20" font-weight="700" text-anchor="middle" fill="#d9534f">자동 정리</text>
+<rect x="230" y="412" width="820" height="92" rx="16" fill="#fff" filter="url(#sh)"/>
+<rect x="256" y="436" width="44" height="44" rx="10" fill="#e8edfb"/><polygon points="278.0,445.0 281.5,454.2 291.3,454.7 283.6,460.8 286.2,470.3 278.0,464.9 269.8,470.3 272.4,460.8 264.7,454.7 274.5,454.2" fill="#2f55c8"/>
+<text x="322" y="467" font-size="26" font-weight="600" fill="#15181f">위시리스트</text>
+<rect x="942" y="436" width="82" height="44" rx="22" fill="#eef0f4"/><text x="983" y="465" font-size="20" font-weight="700" text-anchor="middle" fill="#3d4350">유지</text>
+<rect x="230" y="520" width="820" height="92" rx="16" fill="#f5f0f8"/>
+<rect x="256" y="544" width="44" height="44" rx="10" fill="#fbe4e4"/><path d="M270 558l16 16m0-16l-16 16" stroke="#e06a6a" stroke-width="3" stroke-linecap="round"/>
+<text x="322" y="575" font-size="26" fill="#b6b3c2" text-decoration="line-through">중간 경유 링크 /gate?…</text>
+<rect x="900" y="544" width="124" height="44" rx="22" fill="#fde3e3"/><text x="962" y="573" font-size="20" font-weight="700" text-anchor="middle" fill="#d9534f">자동 정리</text>
+
+</svg>

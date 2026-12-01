@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8ece2"/><stop offset="1" stop-color="#f5e2d6"/></linearGradient><filter id="sh" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#3b3f6b" flood-opacity=".14"/></filter></defs>
+<rect width="1280" height="800" fill="url(#bg)"/>
+<text x="56" y="74" font-size="21" font-weight="700" letter-spacing="3.4" fill="#5b6070">AI · OCR</text>
+<text x="1224" y="74" font-size="19" text-anchor="end" fill="#7c8190">기능을 표현한 이미지</text>
+<g transform="rotate(-4 345 400)" filter="url(#sh)"><rect x="150" y="150" width="390" height="500" rx="18" fill="#fff"/></g>
+<g transform="rotate(-4 345 400)">
+<text x="192" y="232" font-size="32" font-weight="700" fill="#15181f">발주서</text>
+<g transform="rotate(-3 290 290)"><rect x="192" y="262" width="196" height="56" rx="8" fill="#fdf1dc" stroke="#d08a2e" stroke-width="3"/><text x="290" y="300" font-size="27" font-weight="700" text-anchor="middle" fill="#b86f14">2026-11-03</text></g>
+<rect x="192" y="352" width="300" height="14" rx="7" fill="#e3e4ea"/>
+<rect x="192" y="392" width="240" height="14" rx="7" fill="#e3e4ea"/>
+<rect x="192" y="432" width="280" height="14" rx="7" fill="#e3e4ea"/>
+<rect x="192" y="472" width="190" height="14" rx="7" fill="#e3e4ea"/>
+<rect x="192" y="512" width="250" height="14" rx="7" fill="#e3e4ea"/>
+<rect x="192" y="552" width="210" height="14" rx="7" fill="#e3e4ea"/>
+</g>
+<path d="M588 400h74m-22-22l22 22-22 22" fill="none" stroke="#d9902f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="700" y="212" width="500" height="108" rx="14" fill="#fff" filter="url(#sh)"/>
+<text x="726" y="252" font-size="19" fill="#a9abb5" text-decoration="line-through">IMG_4821.jpg</text>
+<text x="726" y="292" font-size="26" font-weight="700" fill="#15181f">2026-11-03_발주서.jpg</text>
+<rect x="700" y="338" width="500" height="108" rx="14" fill="#fff" filter="url(#sh)"/>
+<text x="726" y="378" font-size="19" fill="#a9abb5" text-decoration="line-through">IMG_4822.jpg</text>
+<text x="726" y="418" font-size="26" font-weight="700" fill="#15181f">2026-11-05_발주서.jpg</text>
+<rect x="700" y="464" width="500" height="108" rx="14" fill="#fff" filter="url(#sh)"/>
+<text x="726" y="504" font-size="19" fill="#a9abb5" text-decoration="line-through">IMG_4823.jpg</text>
+<text x="726" y="544" font-size="26" font-weight="700" fill="#15181f">2026-11-09_발주서.jpg</text>
+
+</svg>

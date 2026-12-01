@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e4f1"/><stop offset="1" stop-color="#e5e0f6"/></linearGradient><filter id="sh" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#3b3f6b" flood-opacity=".14"/></filter></defs>
+<rect width="1280" height="800" fill="url(#bg)"/>
+<text x="56" y="74" font-size="21" font-weight="700" letter-spacing="3.4" fill="#5b6070">아이디어 · 기획</text>
+<text x="1224" y="74" font-size="19" text-anchor="end" fill="#7c8190">기획을 표현한 이미지</text>
+<g filter="url(#sh)"><rect x="220" y="100" width="300" height="600" rx="46" fill="#0c0d12"/></g>
+<rect x="234" y="114" width="272" height="572" rx="34" fill="#241c26"/>
+<path d="M352 378l44 26-44 26z" fill="#fff" opacity=".1"/>
+<text x="370" y="392" font-size="25" font-weight="700" text-anchor="middle" fill="#fff">걸러진 영상</text>
+<text x="370" y="432" font-size="20" text-anchor="middle" fill="#d8d2dc">도입 멘트 감지</text>
+<rect x="580" y="244" width="480" height="86" rx="14" fill="#fff" filter="url(#sh)"/>
+<text x="608" y="296" font-size="26" font-weight="700" fill="#15181f">도입 멘트 감지</text>
+<rect x="960" y="267" width="72" height="40" rx="20" fill="#2f6be0"/><circle cx="1012" cy="287" r="15" fill="#fff"/>
+<rect x="580" y="348" width="480" height="86" rx="14" fill="#fff" filter="url(#sh)"/>
+<text x="608" y="400" font-size="26" font-weight="700" fill="#15181f">원터치 채널 제외</text>
+<rect x="960" y="371" width="72" height="40" rx="20" fill="#2f6be0"/><circle cx="1012" cy="391" r="15" fill="#fff"/>
+<rect x="580" y="452" width="480" height="86" rx="14" fill="#fff" filter="url(#sh)"/>
+<text x="608" y="504" font-size="26" font-weight="700" fill="#15181f">허용 채널 예외</text>
+<rect x="960" y="475" width="72" height="40" rx="20" fill="#d5d8de"/><circle cx="980" cy="495" r="15" fill="#fff"/>
+
+</svg>

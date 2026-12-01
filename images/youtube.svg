@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8e3e6"/><stop offset="1" stop-color="#f0e2f1"/></linearGradient><linearGradient id="t0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dde1ea"/><stop offset="1" stop-color="#cdd3e2"/></linearGradient><clipPath id="c0"><rect x="162" y="214" width="300" height="372" rx="18"/></clipPath><linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b3a6"/><stop offset="1" stop-color="#f8d9cb"/></linearGradient><clipPath id="c1"><rect x="490" y="214" width="300" height="372" rx="18"/></clipPath><linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6c2f6"/><stop offset="1" stop-color="#d2d2f8"/></linearGradient><clipPath id="c2"><rect x="818" y="214" width="300" height="372" rx="18"/></clipPath><filter id="sh" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#3b3f6b" flood-opacity=".14"/></filter></defs>
+<rect width="1280" height="800" fill="url(#bg)"/>
+<text x="56" y="74" font-size="21" font-weight="700" letter-spacing="3.4" fill="#5b6070">CHROME EXTENSION</text>
+<text x="1224" y="74" font-size="19" text-anchor="end" fill="#7c8190">기능을 표현한 이미지</text>
+<rect x="162" y="214" width="300" height="372" rx="18" fill="#fff" filter="url(#sh)"/>
+<rect x="162" y="214" width="300" height="170" fill="url(#t0)" clip-path="url(#c0)"/>
+<path d="M294 274l46 26-46 26z" fill="#fff"/>
+<rect x="184" y="406" width="256" height="12" rx="6" fill="#e4e5ea"/><rect x="184" y="430" width="150" height="12" rx="6" fill="#e4e5ea"/>
+<rect x="184" y="464" width="256" height="44" rx="22" fill="#fde3e3"/><text x="312" y="493" font-size="20" font-weight="700" text-anchor="middle" fill="#d9534f">관심 없음</text>
+<rect x="184" y="520" width="256" height="44" rx="22" fill="#eceef2"/><text x="312" y="549" font-size="20" font-weight="700" text-anchor="middle" fill="#3d4350">채널 추천 안 함</text>
+<rect x="490" y="214" width="300" height="372" rx="18" fill="#fff" filter="url(#sh)"/>
+<rect x="490" y="214" width="300" height="170" fill="url(#t1)" clip-path="url(#c1)"/>
+<path d="M622 274l46 26-46 26z" fill="#fff"/>
+<rect x="512" y="406" width="256" height="12" rx="6" fill="#e4e5ea"/><rect x="512" y="430" width="150" height="12" rx="6" fill="#e4e5ea"/>
+<rect x="512" y="464" width="256" height="44" rx="22" fill="#fde3e3"/><text x="640" y="493" font-size="20" font-weight="700" text-anchor="middle" fill="#d9534f">관심 없음</text>
+<rect x="512" y="520" width="256" height="44" rx="22" fill="#eceef2"/><text x="640" y="549" font-size="20" font-weight="700" text-anchor="middle" fill="#3d4350">채널 추천 안 함</text>
+<rect x="818" y="214" width="300" height="372" rx="18" fill="#fff" filter="url(#sh)"/>
+<rect x="818" y="214" width="300" height="170" fill="url(#t2)" clip-path="url(#c2)"/>
+<path d="M950 274l46 26-46 26z" fill="#fff"/>
+<rect x="840" y="406" width="256" height="12" rx="6" fill="#e4e5ea"/><rect x="840" y="430" width="150" height="12" rx="6" fill="#e4e5ea"/>
+<rect x="840" y="464" width="256" height="44" rx="22" fill="#fde3e3"/><text x="968" y="493" font-size="20" font-weight="700" text-anchor="middle" fill="#d9534f">관심 없음</text>
+<rect x="840" y="520" width="256" height="44" rx="22" fill="#eceef2"/><text x="968" y="549" font-size="20" font-weight="700" text-anchor="middle" fill="#3d4350">채널 추천 안 함</text>
+
+</svg>
