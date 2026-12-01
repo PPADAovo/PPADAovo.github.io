@@ -5,3 +5,10 @@ The self-hosted files in `vendor/` are Three.js 0.187.0 from the official npm `t
 The 3D files are procedural solid meshes defined in `file-models.mjs`, rendered by `gallery-3d.mjs`. The site requires no runtime CDN for 3D rendering. Project covers use the existing images.
 
 For development checks: `npm ci`, then `npm test`. Serve with an HTTP server (for example `python -m http.server 8765`) to preview ES modules. The production site remains a buildless GitHub Pages site.
+
+# 연락처 아이콘
+
+바닥글의 연락처 아이콘(`contact.js`)은 아래 아이콘 모음에서 가져왔다. 각 로고는 해당 회사의 상표다.
+
+- YouTube · Instagram · Gmail: Simple Icons 16.39.0 (CC0 1.0) — https://simpleicons.org
+- LinkedIn: Font Awesome Free 7.3.1 (CC BY 4.0) — https://fontawesome.com
