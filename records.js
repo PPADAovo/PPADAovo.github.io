@@ -1,14 +1,31 @@
-// 수상경력·자격증: 항목마다 {title:'이름', date:'날짜', org:'주최·발급 기관', detail:'상세 내용'} 형태로 적는다.
-// 비어 있는 목록은 "등록 예정"으로 표시된다.
+// 수상 · 자격증 · 이수증: 항목마다 {title:'이름', org:'주최·발급 기관', date:'날짜'} 형태로 적는다.
+// 세 목록이 각각 뉴스 속보 자막처럼 왼쪽으로 흐른다. 비어 있는 목록은 "등록 예정"으로 표시된다.
 const awards=[
-{title:'지역기업 발굴 및 가치창출 프로그램 명칭 공모전 최우수상',date:'2023-04-24',org:'청주대학교 대학혁신사업단',detail:"수상작 '찾아보기UP'. '찾아보기'와 'UP'을 합친 이름입니다."}
+{title:"지역기업 발굴 및 가치창출 프로그램 명칭 공모전 최우수상 · 수상작 '찾아보기UP'",org:'청주대학교 대학혁신사업단',date:'2023-04-24'}
 ];
 const certs=[
-{title:'Adobe Certified Professional (ACP) · Premiere Pro',org:'Adobe',date:'2026-10-29 만료',detail:'인증 종목: Digital Video Using Adobe Premiere Pro'}
+{title:'Adobe Certified Professional in Digital Video Using Adobe Premiere Pro',org:'Adobe',date:'2028-10-29 만료'}
 ];
-function renderRecords(list,target,emptyText,kind){const box=document.querySelector(target);if(!list.length){const p=document.createElement('p');p.className='record-empty';p.textContent=emptyText;box.append(p);return}list.forEach(r=>{const row=document.createElement('article');row.className='record';const k=document.createElement('span');k.className='record-kind';k.textContent=kind;row.append(k);const main=document.createElement('div'),h=document.createElement('h3');h.textContent=r.title;main.append(h);if(r.org){const o=document.createElement('p');o.className='record-org';o.textContent=r.org;main.append(o)}if(r.detail){const d=document.createElement('p');d.textContent=r.detail;main.append(d)}row.append(main);if(r.date){const t=document.createElement('span');t.className='record-date';t.textContent=r.date;row.append(t)}box.append(row)})}
-renderRecords(awards,'#awardList','수상경력 등록 예정','수상');
-renderRecords(certs,'#certList','자격증 등록 예정','자격증');
+const courses=[
+{title:'IBM SkillsBuild Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
+{title:'AI Fundamentals: Foundations for Understanding AI',org:'IBM SkillsBuild',date:'2026-11-29'},
+{title:'Responsible AI and Risk Management',org:'IBM SkillsBuild',date:'2026-11-29'},
+{title:'AI Efficiencies and Governance',org:'IBM SkillsBuild',date:'2026-11-30'},
+{title:'Enterprise AI Business Solutions',org:'IBM SkillsBuild',date:'2026-11-30'},
+{title:'Human-AI Collaborative Planning',org:'IBM SkillsBuild',date:'2026-11-30'}
+];
+const tickers=[];
+function renderTicker(list,target,kind){const box=document.querySelector(target);if(!box)return;
+  const label=document.createElement('span');label.className='tk-label';label.textContent=kind;
+  const view=document.createElement('div');view.className='tk-view';const track=document.createElement('div');track.className='tk-track';view.append(track);box.append(label,view);
+  const items=list.length?list:[{title:kind+' 등록 예정'}];
+  const one=hidden=>items.map(r=>{const s=document.createElement('span');s.className='tk-item';if(hidden)s.setAttribute('aria-hidden','true');const b=document.createElement('b');b.textContent=r.title;s.append(b);if(r.org){const o=document.createElement('i');o.textContent=r.org;s.append(o)}if(r.date){const t=document.createElement('time');t.textContent=r.date;s.append(t)}return s});
+  tickers.push({view,track,one});}
+// 묶음 하나가 띠보다 길어질 때까지 되풀이해 채우고, 그 전체를 한 번 더 붙여 끊김 없이 돈다. 속도는 초당 70px
+function fitTickers(){tickers.forEach(t=>{t.track.replaceChildren(...t.one(false));const w=t.view.clientWidth;let n=1;while(t.track.scrollWidth<w&&n++<14)t.track.append(...t.one(true));
+  const half=t.track.scrollWidth;[...t.track.children].forEach(c=>{const d=c.cloneNode(true);d.setAttribute('aria-hidden','true');t.track.append(d)});t.track.style.setProperty('--tk',Math.max(12,half/70)+'s')})}
+renderTicker(awards,'#awardList','수상');renderTicker(certs,'#certList','자격증');renderTicker(courses,'#courseList','이수증');
+fitTickers();let tkW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==tkW){tkW=innerWidth;fitTickers()}});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTickers);
 // 메뉴: 지금 보고 있는 구역의 메뉴를 강조한다.
 const navLinks=[...document.querySelectorAll('.navlinks a')],navSections=navLinks.map(a=>document.querySelector(a.getAttribute('href')));
 function markNav(){const line=window.innerHeight*.35;let current=0;navSections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=line)current=i});if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2&&navSections[navSections.length-1].getBoundingClientRect().top<window.innerHeight)current=Math.max(current,navSections.findLastIndex(s=>s.getBoundingClientRect().top<window.innerHeight*.8));navLinks.forEach((a,i)=>{if(i===current)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
