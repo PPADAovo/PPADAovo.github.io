@@ -80,7 +80,8 @@ function shut(){selCard.goal=0;selCard=null;sel=-1;tourT=0;sync()}
 function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=null;sel=-1;target=null;vel=AUTO;tour=!reduce;tourT=-4;sync()}
 const user=()=>{tour=false};
 
-function frame(now){const raw=(now-last)/1000||0,dt=Math.min(.05,raw);last=now;
+function frame(now){if(swipe&&!reduce){last=now;requestAnimationFrame(frame);return}          // 화면을 넘기는 0.5초 동안은 고리를 쉬게 해 스크롤에 힘을 몰아 준다
+  const raw=(now-last)/1000||0,dt=Math.min(.05,raw);last=now;
   // 기기가 버거워 프레임이 계속 늦으면(1초 넘게 30fps 아래) 그리는 해상도를 한 단계씩 낮춰 움직임을 지킨다. Q 는 그 배율(최저 0.5)
   if(!reduce&&raw<.25){slow=raw>.034?slow+raw:Math.max(0,slow-raw*2);if(slow>1.2&&Q>.5){Q=Math.max(.5,Q*.8);slow=0;layout()}}
   if(quiet>0)quiet-=dt;
@@ -175,24 +176,35 @@ const relayout=()=>{layout();if(reduce)frame(performance.now())};new ResizeObser
 new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if(visible&&!was&&!reduce)kick()}).observe(stage);
 const hush=()=>{quiet=6};addEventListener('scroll',hush,{passive:true});scene.addEventListener('wheel',hush,{passive:true});
 
-// 첫 화면과 프로젝트 목록은 각각 화면 한 장이다. 그 사이에 걸쳐 스크롤이 멈추면 가던 쪽으로 마저 넘겨 한 장이 딱 맞게 보이게 한다.
-// 넓은 화면에서만, 그리고 목록보다 아래에서는 손대지 않는다. (CSS scroll-snap 은 페이지를 확대한 큰 화면에서 휠 스크롤을 되돌려 버려 쓰지 않는다)
-const list=document.querySelector('#projects'),head=document.querySelector('header');let settleT=0,lastY=scrollY,goingDown=true;
-function settle(){if(!list||!head||reduce||drag||dialog.open||innerWidth<1000||innerHeight<560)return;
-  const full=stage.getBoundingClientRect().height,gap=list.getBoundingClientRect().top-head.getBoundingClientRect().bottom;   // gap: 목록 꼭대기가 헤더 아래에서 떨어진 거리. 0 이면 목록이 딱 맞고, full 이면 맨 위
-  if(gap<2||gap>full-2)return;
-  scrollBy({top:(goingDown?gap<full*.9:gap<full*.1)?gap:gap-full,behavior:'smooth'})}
-// 휠을 굴리는 도중에 끼어들면 브라우저의 휠 스크롤과 부딪혀 덜컹거린다. 스크롤도 휠도 잠시(0.28초) 멎은 뒤에만 넘긴다
-const later=()=>{clearTimeout(settleT);settleT=setTimeout(settle,280)};
-addEventListener('scroll',()=>{if(scrollY!==lastY)goingDown=scrollY>lastY;lastY=scrollY;later()},{passive:true});addEventListener('wheel',later,{passive:true});
+// 첫 화면과 프로젝트 목록은 각각 화면 한 장이다. 넓은 화면에서는 그 둘 사이를 한 장씩 넘긴다. 목록보다 아래에서는 평소처럼 스크롤한다.
+// (CSS scroll-snap 은 페이지를 확대한 큰 화면에서 휠 스크롤을 되돌려 버려 쓰지 않는다)
+const list=document.querySelector('#projects'),head=document.querySelector('header');let settleT=0,lastY=scrollY,goingDown=true,swipe=null,swipeEnd=0,belowAt=0;
+const paged=()=>list&&head&&!reduce&&!dialog.open&&innerWidth>=1000&&innerHeight>=560;
+// full: 첫 화면의 높이. gap: 목록 꼭대기가 헤더 아래에서 떨어진 거리(0 이면 목록이 딱 맞고, full 이면 맨 위)
+const span=()=>({full:stage.getBoundingClientRect().height,gap:list.getBoundingClientRect().top-head.getBoundingClientRect().bottom});
+// 넘기는 움직임은 직접 만든다: 브라우저의 부드러운 스크롤은 시작이 굼뜨고 길다. 처음에 빠르고 끝에서 잦아드는 0.5초짜리
+function swipeBy(dy){if(Math.abs(dy)<1)return;swipe={from:scrollY,by:dy,t0:performance.now(),dur:clamp(Math.abs(dy)*.55,220,520)};requestAnimationFrame(swipeStep)}
+function swipeStep(now){if(!swipe)return;const k=clamp((now-swipe.t0)/swipe.dur,0,1);scrollTo({top:swipe.from+swipe.by*(1-Math.pow(1-k,3)),behavior:'instant'});dripDraw();
+  if(k<1)requestAnimationFrame(swipeStep);else{swipe=null;swipeEnd=now}}
+// 휠: 굴리는 즉시 넘긴다(예전에는 스크롤이 멎기를 0.28초 기다렸다가 넘겨서 반응이 느렸다). 넘기는 동안과 직후 잠깐은 남은 휠 입력을 받지 않는다
+addEventListener('wheel',e=>{if(!paged()||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const now=performance.now();
+  if(swipe||now-swipeEnd<220){e.preventDefault();return}
+  const{full,gap}=span();
+  if(gap<-2){belowAt=now;return}                                    // 목록보다 아래: 평소처럼
+  if(e.deltaY>0){if(gap>2){e.preventDefault();swipeBy(gap)}}         // 첫 화면 쪽에서 내리면 목록으로
+  else if(gap<full-2){e.preventDefault();swipeBy(now-belowAt<450&&gap>2?gap:now-belowAt<450?0:gap-full)}},{passive:false});   // 올리면 첫 화면으로. 단 아래에서 막 올라온 참이면 목록에서 한 번 멈춘다
+// 휠이 아닌 스크롤(키보드, 스크롤 막대, 터치)이 두 화면 사이에 걸쳐 멎으면 가던 쪽으로 마저 넘긴다
+function settle(){if(!paged()||drag||swipe)return;const{full,gap}=span();if(gap<2||gap>full-2)return;swipeBy((goingDown?gap<full*.9:gap<full*.1)?gap:gap-full)}
+addEventListener('scroll',()=>{if(scrollY!==lastY)goingDown=scrollY>lastY;lastY=scrollY;clearTimeout(settleT);if(!swipe)settleT=setTimeout(settle,150)},{passive:true});
 
-// 첫 화면에서 다음 화면으로 넘어가는 경계. 곧은 가로선 대신, 어두운 첫 화면이 가운데로 모여 물방울처럼 V 자로 늘어졌다가 쏙 올라간다.
+// 첫 화면에서 다음 화면으로 넘어가는 경계. 곧은 가로선 대신, 어두운 첫 화면이 가운데로 모여 뾰족한 물방울 끝처럼 V 자로 늘어졌다가 쏙 올라간다.
 // 모양은 스크롤 위치로만 정한다: 맨 위(t=0)와 다 넘어간 뒤(t=1)에는 평평하고, 그 사이에서 가장 깊다
 const drip=document.createElement('div');drip.className='stage-drip';drip.setAttribute('aria-hidden','true');drip.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>';stage.after(drip);
 const dripPath=drip.querySelector('path');let dripRaf=0;
 function dripDraw(){dripRaf=0;const r=stage.getBoundingClientRect(),t=reduce||!r.height?0:clamp(((head?head.getBoundingClientRect().bottom:0)-r.top)/r.height,0,1);
-  const d=Math.pow(Math.sin(Math.PI*t),.8)*92,w=32-14*t;      // d: 물방울 끝의 깊이(0~92), w: 물방울의 반폭. 넘어갈수록 좁아진다
-  dripPath.setAttribute('d',d<.4?'':`M0 0H100C${50+w+20} 0 ${50+w} ${(d*.5).toFixed(2)} ${50+w*.3} ${(d*.86).toFixed(2)}Q50 ${(d*1.08).toFixed(2)} ${50-w*.3} ${(d*.86).toFixed(2)}C${50-w} ${(d*.5).toFixed(2)} ${50-w-20} 0 0 0Z`)}
+  // d: 끝의 깊이(0~100), w: 어깨의 반폭(넘어갈수록 좁아진다). 양옆은 안으로 휘어 내려와 가운데에서 뾰족한 한 점으로 만난다(끝을 둥글리지 않는다)
+  const d=Math.pow(Math.sin(Math.PI*t),.8)*100,w=34-14*t,f=v=>v.toFixed(2);
+  dripPath.setAttribute('d',d<.4?'':`M0 0H100C${f(50+w+14)} 0 ${f(50+w*.42)} ${f(d*.34)} 50 ${f(d)}C${f(50-w*.42)} ${f(d*.34)} ${f(50-w-14)} 0 0 0Z`)}
 const dripLater=()=>{if(!dripRaf)dripRaf=requestAnimationFrame(dripDraw)};addEventListener('scroll',dripLater,{passive:true});addEventListener('resize',dripLater);
 layout();sync();frame(performance.now());dripDraw();
 
