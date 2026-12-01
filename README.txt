@@ -9,10 +9,11 @@ PPADA STUDIO — 독립형 웹사이트 소스
 
 파일 구성
 index.html: 페이지 구조와 기본 스타일
-app.js: 프로젝트 목록, 검색, 분류, 상세창
+app.js: 프로젝트 목록, 상세창
+ contact.js: 바닥글의 연락처 아이콘(주소는 이 파일의 contacts 에 적는다), 바닥글 목록, 소개 칸
  ring.js: 첫 화면. 세로로 선 유리 카드가 이루는 고리(프로젝트마다 카드 한 장, 사이는 빈 유리판. 화면 오른쪽에 절반만 보임)와 카드가 커져서 되는 상세 화면, 누르기·끌기·방향키 처리
  ring.css: 첫 화면 무대와 유리 카드, 상세 화면 스타일
- gallery.css: 목록·소개·연락 등 본문 스타일
+ gallery.css: 목록·소개·바닥글 등 본문 스타일
  gallery.js, orbit.css, gallery-3d.mjs, file-models.mjs, vendor/: 이전 첫 화면(고정 화면 + 3D 파일). 지금은 불러오지 않는다.
    되돌리려면 index.html에서 ring.css → orbit.css, ring.js → gallery.js 두 줄만 바꾸면 된다.
  default-cover.svg: 대표 이미지가 없을 때 표시하는 기본 이미지
