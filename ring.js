@@ -31,7 +31,7 @@ const wrap=d=>((d+180)%360+360)%360-180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 // 끌어서 돌리기는 고리 중심을 기준으로 한 포인터의 각도를 따른다. 기울어진 고리를 펴서 각도를 재므로
 // 고리의 앞쪽이든 뒤쪽이든 포인터가 시계 방향으로 가면 고리도 시계 방향으로 돌고, 잡은 카드가 손을 따라온다
 const KY=Math.abs(Math.sin(AX*D))||1,cz=Math.cos(-AZ*D),sz=Math.sin(-AZ*D),flat=(x,y)=>Math.atan2((x*sz+y*cz)/KY,x*cz-y*sz)/D;
-const pAng=e=>{const r=scene.getBoundingClientRect();return flat(e.clientX-r.left-W/2-C[0],e.clientY-r.top-H/2-C[1])};
+const pAng=e=>{const r=scene.getBoundingClientRect(),z=r.width/scene.offsetWidth||1;return flat((e.clientX-r.left)/z-W/2-C[0],(e.clientY-r.top)/z-H/2-C[1])};
 const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1])},aSign=Math.sign(wrap(sAng(5)-sAng(0)))||1;
 // 고리는 화면에서 반시계 방향으로 천천히 돈다. DIR 은 그 방향이 spin 값으로는 어느 쪽인지
 const DIR=-aSign,AUTO=reduce?0:DIR*5;
@@ -46,7 +46,8 @@ function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><
     else{el.className='rc blank';el.innerHTML='<div class="rc-in"><div class="rc-bar"><i></i><i></i><i></i></div><div class="rc-lines"><b></b><b></b><b></b></div></div>'}
     ring.append(el);cards.push({el,k,th:-DIR*i*360/count,pull:0,goal:0,back:false})}}
 
-function layout(){const r=scene.getBoundingClientRect();W=r.width;H=r.height;const m=W<700;
+// 크기는 모두 확대(zoom) 전의 CSS px 로 잰다. 큰 화면에서는 페이지 전체가 확대되므로, 화면 좌표와 섞으면 어긋난다
+function layout(){W=scene.clientWidth;H=scene.clientHeight;const m=W<700;
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
   // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점도 고리 중심으로 옮긴다
   const SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);scene.style.perspective=CAM+'px';scene.style.perspectiveOrigin=`calc(50% + ${C[0]}px) calc(50% + ${C[1]}px)`;
