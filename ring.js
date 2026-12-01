@@ -12,7 +12,7 @@ const art=p=>p.cover?`<img src="${p.cover}" alt="" draggable="false">`:`<span cl
 
 // 무대를 만들고 기존 소개 글을 그 안으로 옮긴다
 const stage=document.createElement('section');stage.className='stage';stage.setAttribute('aria-label','프로젝트 둘러보기');
-stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="scene"><svg class="orbit" aria-hidden="true"><path class="star" fill="rgba(225,232,255,.5)" d="M0-13C1-4 4-1 13 0 4 1 1 4 0 13-1 4-4 1-13 0-4-1-1-4 0-13Z"/></svg><div class="ring3d" aria-hidden="true"></div></div></div>`;
+stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="scene"><div class="ring3d" aria-hidden="true"></div></div></div>`;
 hero.before(stage);stage.querySelector('.stage-copy').prepend(hero);featured.remove();document.documentElement.classList.add('has-stage');
 const $=s=>stage.querySelector(s),scene=$('.scene'),ring=$('.ring3d');scene.tabIndex=0;scene.setAttribute('role','group');scene.setAttribute('aria-label','프로젝트 고리. 좌우 방향키로 프로젝트를 고르고 Esc 로 닫습니다');
 
@@ -59,11 +59,11 @@ function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeig
   // 카드가 빠져나올 자리(왼쪽 앞)와 고리의 앞뒤 깊이
   let bs=-1e9;zmax=1;for(let a=0;a<360;a+=2){const v=qRot(qMul(qB,qAx(0,1,0,a)),[R,0,0]),s=v[2]*.6-v[0];if(s>bs){bs=s;exit=a}zmax=Math.max(zmax,Math.abs(v[2]))}
   // 선명도: 카드를 화면에 보이는 가장 큰 크기로 그려 두고 그만큼 줄여서 놓는다. 작게 그린 것을 늘리면 글자와 사진이 깨져 보인다
-  K=clamp(Math.ceil(S*CAM/Math.max(1,CAM-zmax)*10.5)/10,1,devicePixelRatio>2?1.4:2.2);ring.style.setProperty('--k',K);
-  const cx=W/2+C[0],cy=H/2+C[1],set=(s,o)=>{for(const k in o)$(s).setAttribute(k,o[k])};
+  // 원근이 걸린 고리 안에서는 브라우저가 페이지 확대(zoom) 몫을 빼고 그리므로, 그만큼도 여기서 더 크게 그려 둔다
+  const zoom=parseFloat(document.documentElement.style.zoom)||1;
+  K=clamp(Math.ceil(S*CAM/Math.max(1,CAM-zmax)*zoom*10.5)/10,1,devicePixelRatio>2?1.4:3.2);ring.style.setProperty('--k',K);
   // 카드를 꿰는 빛나는 원 하나와 그 아래 바닥 궤도 둘. 카드와 같은 3D 공간에 눕혀 둔다
-  [[R,0],[R*1.38,U*.12],[R*1.56,U*.13]].forEach(([r,dy],i)=>{const o=qRot(qB,[0,dy,0]);ring.children[i].style.cssText=`width:${2*r}px;height:${2*r}px;left:${-r}px;top:${-r}px;transform:${mat(qF,[C[0]+o[0],C[1]+o[1],o[2]],1)}`});
-  set('.star',{transform:`translate(${W-(m?28:56)} ${H-(m?32:72)})`})}
+  [[R,0],[R*1.38,U*.12],[R*1.56,U*.13]].forEach(([r,dy],i)=>{const o=qRot(qB,[0,dy,0]);ring.children[i].style.cssText=`width:${2*r}px;height:${2*r}px;left:${-r}px;top:${-r}px;transform:${mat(qF,[C[0]+o[0],C[1]+o[1],o[2]],1)}`});}
 
 const detail=k=>{const p=projects[k];return`<div class="p-top"><p class="p-kicker">${p.category}<span>${pad(k)} / ${pad(n-1)}</span></p><button class="p-x" type="button" aria-label="프로젝트 닫기"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div><h2 class="p-title">${p.name}</h2><div class="p-art art" style="--h:${HUES[k%HUES.length]}">${art(p)}</div><p class="p-desc">${p.description}</p><div class="p-tags">${p.tech.map(t=>`<span>${t}</span>`).join('')}</div><div class="p-cta"><span class="p-status">${p.status}</span><button type="button" data-detail="${p.id}">상세 보기</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>`};
 

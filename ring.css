@@ -15,7 +15,6 @@
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
 .scene{position:absolute;inset:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .scene.drag{cursor:grabbing}
-.orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .ring3d{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 
 /* 카드를 꿰는 빛나는 원과 바닥 궤도 */
@@ -61,7 +60,10 @@
 .stage .hero h1 em{display:block;color:var(--st-accent)}
 .stage .eyebrow{color:var(--st-accent)}
 .stage .intro{margin:16px 0 0;font-size:16px;color:var(--st-muted)}
-.stage a:focus-visible,.stage button:focus-visible,.scene:focus-visible{outline:2px solid #b7eef2;outline-offset:3px}
+.stage a:focus-visible,.stage button:focus-visible{outline:2px solid #b7eef2;outline-offset:3px}
+/* 무대에 키보드 초점이 왔을 때: 무대 둘레에 선을 긋지 않고(고리 위로 직선이 지나가 보인다) 카드를 꿰는 원을 더 밝게 한다 */
+.scene:focus-visible{outline:none}
+.scene:focus-visible .halo:first-child{border-color:#e4fdff;box-shadow:0 0 22px rgba(140,240,245,.95),inset 0 0 22px rgba(140,240,245,.6)}
 .sel-copy{opacity:0;visibility:hidden;transform:translateX(-16px)}
 .sel-no{font-size:14px;font-weight:700;letter-spacing:2px;color:var(--st-accent)}
 .sel-name{margin:8px 0 12px;font-size:clamp(30px,3.4vw,46px);font-weight:700;line-height:1.2;letter-spacing:-1.5px;word-break:keep-all}
