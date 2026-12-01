@@ -432,3 +432,13 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 .ticker.has-badge .tk-item::before{display:none}
 .ticker.has-badge .tk-item{padding:0 30px;gap:14px}
 @media(max-width:540px){.ticker.has-badge{height:68px}.tk-item img{width:48px;height:48px}}
+.ticker.still .tk-track{animation:none}
+.ticker.still .tk-view{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.ticker.still .tk-view::-webkit-scrollbar{display:none}
+.ticker.still .tk-item{padding-left:18px}
+.ticker.still .tk-item::before{display:none}
+.ticker{height:66px}
+.tk-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tk-text b{line-height:1.3}
+.tk-text i{font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;color:#93a0b2}
+@media(max-width:540px){.ticker{height:62px}}
