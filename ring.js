@@ -24,7 +24,9 @@ const qAx=(x,y,z,deg)=>{const h=deg*D/2,s=Math.sin(h);return[x*s,y*s,z*s,Math.co
 const qMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
 const qRot=(q,v)=>{const[x,y,z,w]=q,tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);return[v[0]+w*tx+y*tz-z*ty,v[1]+w*ty+z*tx-x*tz,v[2]+w*tz+x*ty-y*tx]};
 const slerp=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=1;if(d<0){d=-d;s=-1}let p=1-t,q=t;if(d<.9995){const th=Math.acos(d),sn=Math.sin(th);p=Math.sin((1-t)*th)/sn;q=Math.sin(t*th)/sn}return a.map((v,i)=>v*p+b[i]*q*s)};
-const mat=(q,p,s,sy=s)=>{const[x,y,z,w]=q,m=[(1-2*(y*y+z*z))*s,2*(x*y+w*z)*s,2*(x*z-w*y)*s,0,2*(x*y-w*z)*sy,(1-2*(x*x+z*z))*sy,2*(y*z+w*x)*sy,0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,p[0],p[1],p[2],1];return'matrix3d('+m.map(v=>v.toFixed(4)).join(',')+')'};
+// persp: 원근까지 이 행렬 안에 넣는다. 상세 화면은 무대의 직계 자식이라, 원근을 무대(부모)에 걸면 다 열려서 평면에 놓인 뒤에도
+// 브라우저가 낮은 해상도로 그린 그림을 늘려 붙여 글자와 사진이 깨져 보인다. 그래서 원근은 고리(ring3d)와 날아오는 동안의 상세 화면에만 건다
+const mat=(q,p,s,sy=s,persp)=>{const[x,y,z,w]=q,m=[(1-2*(y*y+z*z))*s,2*(x*y+w*z)*s,2*(x*z-w*y)*s,0,2*(x*y-w*z)*sy,(1-2*(x*x+z*z))*sy,2*(y*z+w*x)*sy,0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,p[0],p[1],p[2],1];if(persp){const kx=C[0]/CAM,ky=C[1]/CAM;for(let k=0;k<16;k+=4){m[k]-=kx*m[k+2];m[k+1]-=ky*m[k+2];m[k+3]-=m[k+2]/CAM}}return'matrix3d('+m.map(v=>+v.toFixed(7)).join(',')+')'};
 const qB=qMul(qAx(0,0,1,AZ),qAx(1,0,0,AX)),qF=qMul(qB,qAx(1,0,0,90));
 const wrap=d=>((d+180)%360+360)%360-180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
@@ -50,9 +52,10 @@ function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><
 function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
   W=scene.clientWidth;H=scene.clientHeight;const m=W<700;scene.style.setProperty('--sh',H+'px');
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
-  // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점도 고리 중심으로 옮긴다
-  const SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);scene.style.perspective=CAM+'px';scene.style.perspectiveOrigin=`calc(50% + ${C[0]}px) calc(50% + ${C[1]}px)`;
-  P=[m?0:W*.135,0,40];qP=qAx(0,1,0,m?0:5);for(const c of cards)if(c.panel){c.pw=c.panel.offsetWidth;c.ph=c.panel.offsetHeight}
+  // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점도 고리 중심에 둔다.
+  // 원근은 무대 전체가 아니라 고리에만 건다(아래 mat 설명 참고)
+  const SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);ring.style.transformOrigin=`${C[0]}px ${C[1]}px`;ring.style.transform=`perspective(${CAM}px)`;
+  P=[m?0:W*.135,0,0];qP=qAx(0,1,0,0);for(const c of cards)if(c.panel){c.pw=c.panel.offsetWidth;c.ph=c.panel.offsetHeight;c.rest=false}
   // 카드가 빠져나올 자리(왼쪽 앞)와 고리의 앞뒤 깊이
   let bs=-1e9;zmax=1;for(let a=0;a<360;a+=2){const v=qRot(qMul(qB,qAx(0,1,0,a)),[R,0,0]),s=v[2]*.6-v[0];if(s>bs){bs=s;exit=a}zmax=Math.max(zmax,Math.abs(v[2]))}
   // 선명도: 카드를 화면에 보이는 가장 큰 크기로 그려 두고 그만큼 줄여서 놓는다. 작게 그린 것을 늘리면 글자와 사진이 깨져 보인다
@@ -90,7 +93,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
     const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=clamp((zmax-v[2])/(2*zmax),0,1)*.3+dim*.25,o=1;
     if(c.pull>0){const e=ease(c.pull);p=[p[0]+(P[0]-p[0])*e,p[1]+(P[1]-p[1])*e,p[2]+(P[2]-p[2])*e+Math.sin(Math.PI*e)*90];q=slerp(q,qP,e);sx=S+(c.pw/240-S)*e;sy=S+(c.ph/156-S)*e;fog*=1-e;
       let mix=clamp((e-.3)/.5,0,1);mix=mix*mix*(3-2*mix);o=1-mix;
-      const ps=c.panel.style;ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}
+      // 선명도: 날아오는 동안에는 3D 로 그리지만, 다 열리면 3D 를 풀고 화면 픽셀에 딱 맞는 평면 자리에 놓는다.
+      // 3D 상태(기울임, 앞으로 당김)로 두면 브라우저가 글자와 사진을 한 번 그린 그림을 늘려 붙여서 깨져 보인다
+      const ps=c.panel.style;
+      if(c.pull===1){if(!c.rest){c.rest=true;ps.willChange='auto';ps.transform=`translate(${Math.round(W/2+P[0]-c.pw/2)-W/2}px,${Math.round(H/2+P[1]-c.ph/2)-H/2}px)`;ps.opacity=1;ps.pointerEvents='auto'}}
+      else{if(c.rest){c.rest=false;ps.willChange=''}ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph,true);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}}
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
     const nz=qRot(q,[0,0,1]),back=nz[0]*(p[0]-C[0])+nz[1]*(p[1]-C[1])+nz[2]*(p[2]-CAM)>0;if(back!==c.back){c.back=back;c.el.classList.toggle('back',back)}
     c.el.style.transform=mat(q,p,sx/K,sy/K);c.el.style.setProperty('--fog',fog.toFixed(3));c.el.style.opacity=o;c.el.style.pointerEvents=o<.5?'none':''}
