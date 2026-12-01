@@ -1,40 +1,41 @@
-/* 첫 화면 무대: 어두운 배경 위에 유리 카드가 고리 모양으로 돌고, 고른 카드가 앞으로 나와 상세 패널이 된다.
-   무대 색: 남색 바탕 / 푸른 흰색 유리 / 연보라 강조. 본문(흰 바탕)과는 별개의 한 장면으로 둔다 */
-.has-stage header{background:#090b17;border-bottom-color:rgba(255,255,255,.08);color:#f2f4ff}
-.has-stage header .brand,.has-stage header .brand-sub{color:#f2f4ff}
-.has-stage header .brand span{color:#8f9dff}
-.has-stage .navlinks a{color:#a6aed0}
+/* 첫 화면 무대: 어두운 배경 위에 유리 카드가 세로로 서서 고리를 이루고 돈다. 고른 카드는 앞으로 나와 그대로 상세 화면이 된다.
+   무대 색: 검푸른 바탕 / 뿌연 유리 / 청록 빛. 본문(흰 바탕)과는 별개의 한 장면으로 둔다 */
+.has-stage header{background:#080a10;border-bottom-color:rgba(255,255,255,.08);color:#f2f6f8}
+.has-stage header .brand,.has-stage header .brand-sub{color:#f2f6f8}
+.has-stage header .brand span{color:#8ddfe6}
+.has-stage header a:focus-visible{outline-color:#8ddfe6}
+.has-stage .navlinks a{color:#a3b0bd}
 .has-stage .navlinks a:hover,.has-stage .navlinks a[aria-current]{color:#fff}
-.has-stage .navlinks a[aria-current]{box-shadow:0 2px 0 #8f9dff}
-.has-stage header a:focus-visible{outline-color:#8f9dff}
-.stage{--st-bg:#090b17;--st-ink:#f2f4ff;--st-muted:#a6aed0;--st-accent:#8f9dff;--st-line:rgba(225,232,255,.2);
+.has-stage .navlinks a[aria-current]{box-shadow:0 2px 0 #8ddfe6}
+.stage{--st-bg:#080a10;--st-ink:#f2f6f8;--st-muted:#a3b0bd;--st-accent:#8ddfe6;--st-line:rgba(215,240,245,.22);
   width:100vw;margin-left:calc(50% - 50vw);position:relative;overflow:hidden;color:var(--st-ink);color-scheme:dark;
-  background:radial-gradient(58% 78% at 68% 46%,#1c2150 0%,#0f1229 46%,var(--st-bg) 100%)}
+  background:radial-gradient(60% 80% at 66% 44%,#1d2838 0%,#0f141d 48%,var(--st-bg) 100%)}
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px)}
-.scene{position:absolute;inset:0;perspective:1300px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.scene{position:absolute;inset:0;perspective:1000px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .scene.drag{cursor:grabbing}
 .orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .ring3d{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 
-/* 고리의 카드 한 장: 반투명 유리판 + 작은 화면 그림 */
-.rc{position:absolute;left:-120px;top:-78px;width:240px;height:156px;border-radius:14px;overflow:hidden;cursor:pointer;will-change:transform;
-  background:linear-gradient(135deg,rgba(214,222,255,.3),rgba(150,165,255,.08) 55%,rgba(255,255,255,.18));
-  border:1px solid rgba(225,232,255,.5);box-shadow:inset 0 0 22px rgba(190,205,255,.16)}
-.rc::after{content:"";position:absolute;inset:0;background:#070916;opacity:var(--fog,0);pointer-events:none}
-.rc-bar{position:absolute;left:12px;top:10px;display:flex;gap:4px}
-.rc-bar i,.p-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
-.rc-art{position:absolute;left:12px;right:12px;top:24px;bottom:30px;border-radius:8px}
-.rc-lines{position:absolute;left:12px;right:12px;bottom:10px;display:grid;gap:4px}
-.rc-lines b{height:4px;border-radius:2px;background:rgba(255,255,255,.5)}
-.rc-lines b+b{width:56%;background:rgba(255,255,255,.26)}
-.rc-name{position:absolute;left:12px;right:12px;bottom:7px;font-size:14px;font-weight:700;line-height:1.2;letter-spacing:-.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-name span{margin-right:6px;font-weight:600;color:#b9c3ff;font-variant-numeric:tabular-nums}
-.rc.back .rc-art,.rc.back .rc-name{transform:scaleX(-1)}
-.rc.blank{background:linear-gradient(135deg,hsl(var(--h) 90% 82%/.26),hsl(calc(var(--h) + 46) 80% 62%/.1) 55%,rgba(255,255,255,.16))}
-.rc.blank .rc-lines{bottom:auto;top:30px;gap:10px}
-.rc.blank .rc-lines b{background:rgba(255,255,255,.2)}
+/* 카드를 꿰는 빛나는 원과 바닥 궤도 */
+.halo{position:absolute;border-radius:50%;border:1.5px solid rgba(150,240,240,.8);box-shadow:0 0 14px rgba(110,230,235,.55),inset 0 0 14px rgba(110,230,235,.35);pointer-events:none}
+.halo.h1{border-width:1px;border-color:rgba(170,235,240,.4);box-shadow:0 0 10px rgba(110,230,235,.22)}
+.halo.h2{border-width:1px;border-color:rgba(170,235,240,.16);box-shadow:none}
 
-/* 프로젝트 그림: 실제 화면 사진이 없을 때 쓰는 색 타일. --h 로 프로젝트마다 색을 달리한다 */
+/* 고리의 카드 한 장: 두께가 있는 유리판(앞판 + 뒤판) 안에 화면 그림 */
+.rc{position:absolute;left:-120px;top:-78px;width:240px;height:156px;cursor:pointer;will-change:transform;transform-style:preserve-3d}
+.rc::before{content:"";position:absolute;inset:0;border-radius:14px;transform:translateZ(-10px);background:rgba(150,200,215,.12);border:1.5px solid rgba(150,235,240,.5)}
+.rc-in{position:absolute;inset:0;border-radius:14px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(222,238,244,.5),rgba(150,178,196,.26) 55%,rgba(255,255,255,.34));
+  border:1.5px solid rgba(205,245,248,.78);box-shadow:inset 0 0 22px rgba(170,225,235,.18)}
+.rc-in::after{content:"";position:absolute;inset:0;background:#05070c;opacity:var(--fog,0);pointer-events:none}
+.rc-bar{position:absolute;left:12px;top:8px;display:flex;gap:4px}
+.rc-bar i,.p-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
+.rc-art{position:absolute;left:10px;right:10px;top:21px;bottom:28px;border-radius:7px}
+.rc-name{position:absolute;left:12px;right:12px;bottom:6px;font-size:14px;font-weight:700;line-height:1.2;letter-spacing:-.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-name span{margin-right:6px;font-weight:600;color:#a9e8ee;font-variant-numeric:tabular-nums}
+.rc.back .rc-art,.rc.back .rc-name{transform:scaleX(-1)}
+
+/* 프로젝트 그림: cover 사진을 쓰고, 없을 때만 색 타일. --h 로 프로젝트마다 색을 달리한다 */
 .art{overflow:hidden;container-type:size;background:linear-gradient(140deg,hsl(var(--h) 82% 66%),hsl(calc(var(--h) + 46) 70% 38%))}
 .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none}
 .art .t{position:absolute;left:50%;top:50%;width:38cqw;height:52cqh;border-radius:6cqh;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);transform:translate(-50%,-50%) rotate(-14deg) skewX(14deg)}
@@ -52,7 +53,7 @@
 .stage .hero h1 em{display:block;color:var(--st-accent)}
 .stage .eyebrow{color:var(--st-accent)}
 .stage .intro{margin:16px 0 0;font-size:16px;color:var(--st-muted)}
-.stage a:focus-visible,.stage button:focus-visible,.scene:focus-visible{outline:2px solid #c3ccff;outline-offset:3px}
+.stage a:focus-visible,.stage button:focus-visible,.scene:focus-visible{outline:2px solid #b7eef2;outline-offset:3px}
 .sel-copy{opacity:0;visibility:hidden;transform:translateX(-16px)}
 .sel-no{font-size:14px;font-weight:700;letter-spacing:2px;color:var(--st-accent)}
 .sel-name{margin:8px 0 12px;font-size:clamp(30px,3.4vw,46px);font-weight:700;line-height:1.2;letter-spacing:-1.5px;word-break:keep-all}
@@ -62,8 +63,8 @@
 
 /* 상세 화면: 앞으로 나온 카드가 그대로 커져서 되는 화면. 위치·크기·투명도는 스크립트가 카드와 한 몸으로 움직인다 */
 .panel{position:absolute;left:50%;top:50%;z-index:2;width:min(480px,calc(100% - 32px));padding:14px 18px 18px;border-radius:16px;cursor:default;opacity:0;pointer-events:none;will-change:transform,opacity;
-  background:linear-gradient(160deg,rgba(78,84,118,.6),rgba(32,36,60,.74));-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
-  border:1px solid rgba(225,232,255,.34);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2);-webkit-user-select:text;user-select:text}
+  background:linear-gradient(160deg,rgba(72,86,102,.6),rgba(22,28,38,.8));-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+  border:1.5px solid rgba(205,245,248,.6);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 24px rgba(110,230,235,.12),inset 0 1px 0 rgba(255,255,255,.2);-webkit-user-select:text;user-select:text}
 .p-bar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .p-dots{display:flex;gap:5px}
 .p-dots i{width:8px;height:8px}
@@ -82,7 +83,7 @@
 .p-cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
 .p-status{margin-right:auto;font-size:12px;color:var(--st-muted)}
 .p-cta button,.p-cta a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(225,232,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:600;text-decoration:none}
-.p-cta a{background:#6d5df6;border-color:#6d5df6}
+.p-cta a{background:#177684;border-color:#177684}
 .p-cta button:hover{border-color:rgba(225,232,255,.7)}
 
 @media(max-width:760px){

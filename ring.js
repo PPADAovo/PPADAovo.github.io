@@ -1,18 +1,18 @@
-// 첫 화면 무대: 유리 카드가 고리 모양으로 돌고, 고른 카드가 앞으로 나와 상세 패널이 된다.
+// 첫 화면 무대: 유리 카드가 세로로 서서 고리를 이루고 돈다(위에서 비스듬히 내려다본 모습). 고른 카드는 앞으로 나와 그대로 상세 화면이 된다.
 // 카드와 상세 화면의 그림은 app.js 프로젝트 항목의 cover 사진을 쓴다. cover 가 없으면 색 타일, 사진을 못 불러오면 default-cover.svg.
 (()=>{
 const hero=document.querySelector('.hero'),featured=document.querySelector('.featured');
 if(!hero||!featured)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUES=[232,262,205,286,246,318,192,272,220];           // 프로젝트별 타일 색상
-const AZ=-16,AX=56,TILT=50;                                  // 고리 기울기(도)와 카드가 눕는 각도
-const AUTO=reduce?0:7,PULL=.95,CAM=1300;                              // 평소 회전 속도(도/초), 카드가 나오는 시간(초)
+const AZ=-7,AX=-30;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
+const AUTO=reduce?0:7,PULL=.95,CAM=1000;                              // 평소 회전 속도(도/초), 카드가 나오는 시간(초)
 const n=projects.length,pad=i=>String(i+1).padStart(2,'0');
 const art=p=>p.cover?`<img src="${p.cover}" alt="" draggable="false">`:`<span class="t t1"></span><span class="t t2"></span><span class="t t3">${p.icon}</span><span class="orb"></span>`;
 
 // 무대를 만들고 기존 소개 글을 그 안으로 옮긴다
 const stage=document.createElement('section');stage.className='stage';stage.setAttribute('aria-label','프로젝트 둘러보기');
-stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="scene"><svg class="orbit" aria-hidden="true"><g fill="none" stroke="rgba(150,162,255,.22)"><ellipse class="o1"/><ellipse class="o2" stroke-dasharray="2 7"/></g><circle class="od" r="4" fill="#b18cff"/><path class="star" fill="rgba(225,232,255,.5)" d="M0-13C1-4 4-1 13 0 4 1 1 4 0 13-1 4-4 1-13 0-4-1-1-4 0-13Z"/></svg><div class="ring3d" aria-hidden="true"></div></div></div>`;
+stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="scene"><svg class="orbit" aria-hidden="true"><path class="star" fill="rgba(225,232,255,.5)" d="M0-13C1-4 4-1 13 0 4 1 1 4 0 13-1 4-4 1-13 0-4-1-1-4 0-13Z"/></svg><div class="ring3d" aria-hidden="true"></div></div></div>`;
 hero.before(stage);stage.querySelector('.stage-copy').prepend(hero);featured.remove();document.documentElement.classList.add('has-stage');
 const $=s=>stage.querySelector(s),scene=$('.scene'),ring=$('.ring3d');scene.tabIndex=0;scene.setAttribute('role','group');scene.setAttribute('aria-label','프로젝트 고리. 좌우 방향키로 프로젝트를 고르고 Esc 로 닫습니다');
 
@@ -25,28 +25,29 @@ const qMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a
 const qRot=(q,v)=>{const[x,y,z,w]=q,tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);return[v[0]+w*tx+y*tz-z*ty,v[1]+w*ty+z*tx-x*tz,v[2]+w*tz+x*ty-y*tx]};
 const slerp=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=1;if(d<0){d=-d;s=-1}let p=1-t,q=t;if(d<.9995){const th=Math.acos(d),sn=Math.sin(th);p=Math.sin((1-t)*th)/sn;q=Math.sin(t*th)/sn}return a.map((v,i)=>v*p+b[i]*q*s)};
 const mat=(q,p,s,sy=s)=>{const[x,y,z,w]=q,m=[(1-2*(y*y+z*z))*s,2*(x*y+w*z)*s,2*(x*z-w*y)*s,0,2*(x*y-w*z)*sy,(1-2*(x*x+z*z))*sy,2*(y*z+w*x)*sy,0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,p[0],p[1],p[2],1];return'matrix3d('+m.map(v=>v.toFixed(4)).join(',')+')'};
-const qB=qMul(qAx(0,0,1,AZ),qAx(1,0,0,AX)),qT=qAx(1,0,0,TILT);
+const qB=qMul(qAx(0,0,1,AZ),qAx(1,0,0,AX)),qF=qMul(qB,qAx(1,0,0,90));
 const wrap=d=>((d+180)%360+360)%360-180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 let cards=[],mobile=null,W=0,H=0,U=0,C=[0,0,0],S=1,R=0,P=[0,0,40],qP=qAx(0,1,0,0),exit=0,zmax=1,dragK=.3;
 let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=!reduce,tourT=0,visible=true,drag=null,last=0;
 
-// 프로젝트 한 개에 카드 한 장. 그 사이는 가까운 프로젝트 색이 옅게 도는 빈 유리판으로 채운다
-function build(gap){ring.innerHTML='';scene.querySelectorAll('.panel').forEach(el=>el.remove());cards=[];const count=n*gap;for(let i=0;i<count;i++){const el=document.createElement('div'),own=i%gap===0,k=own?i/gap:-1,h=HUES[Math.round(i/gap)%n%HUES.length];el.style.setProperty('--h',h);
-  if(own){el.className='rc';el.dataset.p=k;el.innerHTML=`<div class="rc-bar"><i></i><i></i><i></i></div><div class="rc-art art">${art(projects[k])}</div><div class="rc-name"><span>${pad(k)}</span>${projects[k].name}</div>`}
-  else{el.className='rc blank';el.innerHTML='<div class="rc-bar"><i></i><i></i><i></i></div><div class="rc-lines"><b></b><b></b><b></b></div>'}
-  ring.append(el);cards.push({el,k,th:i*360/count,pull:0,goal:0,back:false})}}
+// 고리의 카드는 모두 프로젝트 화면이다. 9개 프로젝트를 gap 바퀴 되풀이해 고리를 빈틈없이 채운다
+function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><i class="halo h2"></i>';scene.querySelectorAll('.panel').forEach(el=>el.remove());cards=[];const count=n*gap;
+  for(let i=0;i<count;i++){const el=document.createElement('div'),k=i%n;el.className='rc';el.dataset.p=k;el.style.setProperty('--h',HUES[k%HUES.length]);
+    el.innerHTML=`<div class="rc-in"><div class="rc-bar"><i></i><i></i><i></i></div><div class="rc-art art">${art(projects[k])}</div><div class="rc-name"><span>${pad(k)}</span>${projects[k].name}</div></div>`;
+    ring.append(el);cards.push({el,k,th:i*360/count,pull:0,goal:0,back:false})}}
 
 function layout(){const r=scene.getBoundingClientRect();W=r.width;H=r.height;const m=W<700;
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
-  U=Math.max(1,m?Math.min(W*.92,H*.9):Math.min(W*.5,H*.92));C=[m?0:W*.2,m?-H*.02:-H*.01,0];S=U*.3/240;R=U*.32;
+  U=Math.max(1,m?Math.min(W*.78,H*.9):Math.min(W*.5,H*.95));C=[m?0:W*.17,m?-H*.06:-H*.06,0];S=U*.23/240;R=U*.42;
   P=[m?0:W*.01,0,40];qP=qAx(0,1,0,m?0:5);for(const c of cards)if(c.panel){c.pw=c.panel.offsetWidth;c.ph=c.panel.offsetHeight}
   // 카드가 빠져나올 자리(패널 쪽 앞), 고리의 앞뒤 깊이, 끌 때 회전 방향
   let bs=-1e9,zf=-1e9,af=0;zmax=1;for(let a=0;a<360;a+=2){const v=qRot(qMul(qB,qAx(0,1,0,a)),[R,0,0]),s=m?v[2]:v[2]*.6-v[0];if(s>bs){bs=s;exit=a}if(v[2]>zf){zf=v[2];af=a}zmax=Math.max(zmax,Math.abs(v[2]))}
   const x1=qRot(qMul(qB,qAx(0,1,0,af+1)),[R,0,0])[0],x0=qRot(qMul(qB,qAx(0,1,0,af-1)),[R,0,0])[0];dragK=(x1>x0?1:-1)*150/U;
   const cx=W/2+C[0],cy=H/2+C[1],set=(s,o)=>{for(const k in o)$(s).setAttribute(k,o[k])};
-  set('.o1',{cx,cy,rx:U*.66,ry:U*.2,transform:`rotate(-14 ${cx} ${cy})`});set('.o2',{cx,cy,rx:U*.8,ry:U*.27,transform:`rotate(-9 ${cx} ${cy})`});
-  set('.od',{cx:cx-U*.6,cy:cy+U*.22});set('.star',{transform:`translate(${W-(m?28:56)} ${H-(m?32:72)})`})}
+  // 카드를 꿰는 빛나는 원 하나와 그 아래 바닥 궤도 둘. 카드와 같은 3D 공간에 눕혀 둔다
+  [[R,0],[R*1.38,U*.12],[R*1.56,U*.13]].forEach(([r,dy],i)=>{const o=qRot(qB,[0,dy,0]);ring.children[i].style.cssText=`width:${2*r}px;height:${2*r}px;left:${-r}px;top:${-r}px;transform:${mat(qF,[C[0]+o[0],C[1]+o[1],o[2]],1)}`});
+  set('.star',{transform:`translate(${W-(m?28:56)} ${H-(m?32:72)})`})}
 
 const detail=k=>{const p=projects[k];return`<div class="p-bar"><span class="p-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="p-no">프로젝트 ${pad(k)}</span><button class="p-x" type="button" aria-label="프로젝트 닫기">×</button></div><h2 class="p-title"><span>${p.category} | </span>${p.name}</h2><div class="p-body"><ul class="p-side">${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><div class="p-art art" style="--h:${HUES[k%HUES.length]}">${art(p)}</div></div><p class="p-desc">${p.description}</p><div class="p-tags">${p.tech.map(t=>`<span>${t}</span>`).join('')}</div><div class="p-cta"><span class="p-status">${p.status}</span><button type="button" data-detail="${p.id}">상세 보기</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>`};
 
@@ -66,7 +67,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(!drag){if(target!==null){spin+=(target-spin)*(1-Math.exp(-dt*3.4));target+=dt*AUTO*.15}else{spin+=vel*dt;vel+=(AUTO-vel)*(1-Math.exp(-dt*1.4))}}
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
-    const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);let p=[C[0]+v[0],C[1]+v[1],v[2]],q=qMul(q0,qT),sx=S,sy=S,fog=clamp((zmax-v[2])/(2*zmax),0,1)*.58+dim*.2,o=1;
+    const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=clamp((zmax-v[2])/(2*zmax),0,1)*.3+dim*.25,o=1;
     if(c.pull>0){const e=ease(c.pull);p=[p[0]+(P[0]-p[0])*e,p[1]+(P[1]-p[1])*e,p[2]+(P[2]-p[2])*e+Math.sin(Math.PI*e)*90];q=slerp(q,qP,e);sx=S+(c.pw/240-S)*e;sy=S+(c.ph/156-S)*e;fog*=1-e;
       let mix=clamp((e-.3)/.5,0,1);mix=mix*mix*(3-2*mix);o=1-mix;
       const ps=c.panel.style;ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}

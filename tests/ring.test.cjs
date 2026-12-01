@@ -15,15 +15,15 @@ function setup(){
  return dom;
 }
 const key=(dom,k)=>dom.window.document.querySelector('.scene').dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:k,bubbles:true}));
-test('the ring has exactly one named card per project and no on-screen controls',()=>{
+test('every ring card is a named project screen, all nine projects are present, and there are no on-screen controls',()=>{
  const dom=setup(),d=dom.window.document;
  try{
- const own=[...d.querySelectorAll('.rc[data-p]')];
- assert.equal(own.length,9);
- assert.deepEqual(own.map(c=>c.dataset.p),['0','1','2','3','4','5','6','7','8']);
- assert.match(own[1].querySelector('.rc-name').textContent,/CJU Laundry/);
- assert.match(own[1].querySelector('img').src,/images\/laundry.jpg$/);
- assert.ok(d.querySelectorAll('.rc.blank').length>=9,'glass plates fill the gaps');
+ const cards=[...d.querySelectorAll('.rc')];
+ assert.ok(cards.length>=18&&cards.length%9===0,'whole laps of the nine projects');
+ assert.deepEqual([...new Set(cards.map(c=>c.dataset.p))].sort(),['0','1','2','3','4','5','6','7','8']);
+ assert.match(cards[1].querySelector('.rc-name').textContent,/CJU Laundry/);
+ assert.match(cards[1].querySelector('img').src,/images\/laundry.jpg$/);
+ assert.equal(cards[10].dataset.p,'1','the second lap repeats the same order');
  assert.equal(d.querySelector('.hero-cta'),null);
  assert.equal(d.querySelector('.stage button'),null,'no buttons until a project is open');
  assert.ok(d.querySelector('.stage .hero h1'),'intro copy moved into the stage');
