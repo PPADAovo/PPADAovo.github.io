@@ -442,3 +442,14 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 .tk-text b{line-height:1.3}
 .tk-text i{font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;color:#93a0b2}
 @media(max-width:540px){.ticker{height:62px}}
+/* 모형을 단색으로: 그라데이션과 반사광을 걷어 내고, 얇은 테두리 · 납작한 기둥 · 판 모양 받침으로 */
+.dv-stage{background:#eef1f5}
+.mon-body{padding:calc(var(--W)*.009);border-radius:calc(var(--W)*.008);background:#17181c;box-shadow:0 calc(var(--W)*.02) calc(var(--W)*.05) rgba(12,20,40,.16)}
+.mon-screen{border-radius:calc(var(--W)*.002)}
+.mon-screen::after,.ph-glass::after{display:none}
+.mon-neck{width:15%;height:calc(var(--W)*.105);background:#24252b;box-shadow:none}
+.mon-base{width:30%;height:calc(var(--W)*.012);border-radius:calc(var(--W)*.003);background:#17181c;box-shadow:none;clip-path:polygon(4% 0,96% 0,100% 100%,0 100%)}
+.dv-rig{--W:min(72cqw,106cqh)}
+.ph{background:#17181c;box-shadow:0 calc(var(--P)*.03) calc(var(--P)*.07) rgba(12,20,40,.20)}
+.ph::before,.ph::after{background:#17181c}
+.ph::before{box-shadow:0 calc(var(--P)*.16) #17181c}
