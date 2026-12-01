@@ -21,22 +21,24 @@
 .halo.h1{border-width:1px;border-color:rgba(170,235,240,.4);box-shadow:0 0 10px rgba(110,230,235,.22)}
 .halo.h2{border-width:1px;border-color:rgba(170,235,240,.16);box-shadow:none}
 
-/* 고리의 카드 한 장: 두께가 있는 유리판(앞판 + 뒤판) 안에 화면 그림 */
-.rc{position:absolute;left:-120px;top:-78px;width:240px;height:156px;cursor:pointer;will-change:transform;transform-style:preserve-3d}
-.rc::before{content:"";position:absolute;inset:0;border-radius:14px;transform:translateZ(-10px);background:rgba(150,200,215,.12);border:1.5px solid rgba(150,235,240,.5)}
-.rc-in{position:absolute;inset:0;border-radius:14px;overflow:hidden;
+/* 고리의 카드 한 장: 두께가 있는 유리판(앞판 + 뒤판) 안에 화면 그림.
+   --k: 화면에 보이는 크기에 맞춰 스크립트가 정하는 그리기 배율. 카드를 그만큼 크게 그리고 그만큼 줄여 놓아 글자와 사진이 깨지지 않게 한다 */
+.rc{position:absolute;left:calc(-120px*var(--k,1));top:calc(-78px*var(--k,1));width:calc(240px*var(--k,1));height:calc(156px*var(--k,1));cursor:pointer;will-change:transform;transform-style:preserve-3d}
+.rc::before{content:"";position:absolute;inset:0;border-radius:calc(14px*var(--k,1));transform:translateZ(-10px);background:rgba(150,200,215,.12);border:calc(1.5px*var(--k,1)) solid rgba(150,235,240,.5)}
+.rc-in{position:absolute;inset:0;border-radius:calc(14px*var(--k,1));overflow:hidden;
   background:linear-gradient(135deg,rgba(222,238,244,.5),rgba(150,178,196,.26) 55%,rgba(255,255,255,.34));
-  border:1.5px solid rgba(205,245,248,.78);box-shadow:inset 0 0 22px rgba(170,225,235,.18)}
+  border:calc(1.5px*var(--k,1)) solid rgba(205,245,248,.78);box-shadow:inset 0 0 calc(22px*var(--k,1)) rgba(170,225,235,.18)}
 .rc-in::after{content:"";position:absolute;inset:0;background:#05070c;opacity:var(--fog,0);pointer-events:none}
-.rc-bar{position:absolute;left:12px;top:8px;display:flex;gap:4px}
+.rc-bar{position:absolute;left:calc(12px*var(--k,1));top:calc(8px*var(--k,1));display:flex;gap:calc(4px*var(--k,1))}
 .rc-bar i,.p-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
-.rc-art{position:absolute;left:10px;right:10px;top:21px;bottom:28px;border-radius:7px}
-.rc-lines{position:absolute;left:14px;right:14px;top:32px;display:grid;gap:10px}
-.rc-lines b{height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+.rc-bar i{width:calc(6px*var(--k,1));height:calc(6px*var(--k,1))}
+.rc-art{position:absolute;left:calc(10px*var(--k,1));right:calc(10px*var(--k,1));top:calc(21px*var(--k,1));bottom:calc(28px*var(--k,1));border-radius:calc(7px*var(--k,1))}
+.rc-lines{position:absolute;left:calc(14px*var(--k,1));right:calc(14px*var(--k,1));top:calc(32px*var(--k,1));display:grid;gap:calc(10px*var(--k,1))}
+.rc-lines b{height:calc(4px*var(--k,1));border-radius:calc(2px*var(--k,1));background:rgba(255,255,255,.22)}
 .rc-lines b:last-child{width:56%}
 .rc.blank .rc-in{background:linear-gradient(135deg,rgba(205,228,238,.3),rgba(140,170,190,.1) 55%,rgba(255,255,255,.16));border-color:rgba(190,240,245,.55)}
-.rc-name{position:absolute;left:12px;right:12px;bottom:6px;font-size:14px;font-weight:700;line-height:1.2;letter-spacing:-.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-name span{margin-right:6px;font-weight:600;color:#a9e8ee;font-variant-numeric:tabular-nums}
+.rc-name{position:absolute;left:calc(12px*var(--k,1));right:calc(12px*var(--k,1));bottom:calc(6px*var(--k,1));font-size:calc(14px*var(--k,1));font-weight:700;line-height:1.2;letter-spacing:-.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-name span{margin-right:calc(6px*var(--k,1));font-weight:600;color:#a9e8ee;font-variant-numeric:tabular-nums}
 .rc.back .rc-art,.rc.back .rc-name{transform:scaleX(-1)}
 
 /* 프로젝트 그림: cover 사진을 쓰고, 없을 때만 색 타일. --h 로 프로젝트마다 색을 달리한다 */

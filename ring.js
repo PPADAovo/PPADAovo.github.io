@@ -6,7 +6,7 @@ if(!hero||!featured)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUES=[232,262,205,286,246,318,192,272,220];           // 프로젝트별 타일 색상
 const AZ=-7,AX=-30;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
-const AUTO=reduce?0:7,PULL=.95;                              // 평소 회전 속도(도/초), 카드가 나오는 시간(초)
+const PULL=.95,HOLD=4.2;                                     // 카드가 나오는 시간(초), 자동으로 연 상세 화면을 띄워 두는 시간(초)
 const n=projects.length,pad=i=>String(i+1).padStart(2,'0');
 const art=p=>p.cover?`<img src="${p.cover}" alt="" draggable="false">`:`<span class="t t1"></span><span class="t t2"></span><span class="t t3">${p.icon}</span><span class="orb"></span>`;
 
@@ -28,15 +28,23 @@ const mat=(q,p,s,sy=s)=>{const[x,y,z,w]=q,m=[(1-2*(y*y+z*z))*s,2*(x*y+w*z)*s,2*(
 const qB=qMul(qAx(0,0,1,AZ),qAx(1,0,0,AX)),qF=qMul(qB,qAx(1,0,0,90));
 const wrap=d=>((d+180)%360+360)%360-180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
-let cards=[],mobile=null,W=0,H=0,U=0,C=[0,0,0],S=1,R=0,P=[0,0,40],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
-let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=!reduce,tourT=0,visible=true,drag=null,last=0;
+// 끌어서 돌리기는 고리 중심을 기준으로 한 포인터의 각도를 따른다. 기울어진 고리를 펴서 각도를 재므로
+// 고리의 앞쪽이든 뒤쪽이든 포인터가 시계 방향으로 가면 고리도 시계 방향으로 돌고, 잡은 카드가 손을 따라온다
+const KY=Math.abs(Math.sin(AX*D))||1,cz=Math.cos(-AZ*D),sz=Math.sin(-AZ*D),flat=(x,y)=>Math.atan2((x*sz+y*cz)/KY,x*cz-y*sz)/D;
+const pAng=e=>{const r=scene.getBoundingClientRect();return flat(e.clientX-r.left-W/2-C[0],e.clientY-r.top-H/2-C[1])};
+const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1])},aSign=Math.sign(wrap(sAng(5)-sAng(0)))||1;
+// 고리는 화면에서 반시계 방향으로 천천히 돈다. DIR 은 그 방향이 spin 값으로는 어느 쪽인지
+const DIR=-aSign,AUTO=reduce?0:DIR*5;
 
-// 프로젝트 한 개에 카드 한 장(중복 없음). 그 사이는 빈 유리판으로 채워 고리를 잇는다
+let cards=[],mobile=null,W=0,H=0,U=0,C=[0,0,0],S=1,R=0,P=[0,0,40],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
+let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,K=1;
+
+// 프로젝트 한 개에 카드 한 장(중복 없음). 그 사이는 빈 유리판으로 채워 고리를 잇는다. 도는 방향으로 01, 02, 03 … 순서
 function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><i class="halo h2"></i>';scene.querySelectorAll('.panel').forEach(el=>el.remove());cards=[];const count=n*gap;
   for(let i=0;i<count;i++){const el=document.createElement('div'),own=i%gap===0,k=own?i/gap:-1;
     if(own){el.className='rc';el.dataset.p=k;el.style.setProperty('--h',HUES[k%HUES.length]);el.innerHTML=`<div class="rc-in"><div class="rc-bar"><i></i><i></i><i></i></div><div class="rc-art art">${art(projects[k])}</div><div class="rc-name"><span>${pad(k)}</span>${projects[k].name}</div></div>`}
     else{el.className='rc blank';el.innerHTML='<div class="rc-in"><div class="rc-bar"><i></i><i></i><i></i></div><div class="rc-lines"><b></b><b></b><b></b></div></div>'}
-    ring.append(el);cards.push({el,k,th:i*360/count,pull:0,goal:0,back:false})}}
+    ring.append(el);cards.push({el,k,th:-DIR*i*360/count,pull:0,goal:0,back:false})}}
 
 function layout(){const r=scene.getBoundingClientRect();W=r.width;H=r.height;const m=W<700;
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
@@ -45,6 +53,8 @@ function layout(){const r=scene.getBoundingClientRect();W=r.width;H=r.height;con
   P=[m?0:W*.01,0,40];qP=qAx(0,1,0,m?0:5);for(const c of cards)if(c.panel){c.pw=c.panel.offsetWidth;c.ph=c.panel.offsetHeight}
   // 카드가 빠져나올 자리(왼쪽 앞)와 고리의 앞뒤 깊이
   let bs=-1e9;zmax=1;for(let a=0;a<360;a+=2){const v=qRot(qMul(qB,qAx(0,1,0,a)),[R,0,0]),s=v[2]*.6-v[0];if(s>bs){bs=s;exit=a}zmax=Math.max(zmax,Math.abs(v[2]))}
+  // 선명도: 카드를 화면에 보이는 가장 큰 크기로 그려 두고 그만큼 줄여서 놓는다. 작게 그린 것을 늘리면 글자와 사진이 깨져 보인다
+  K=clamp(Math.ceil(S*CAM/Math.max(1,CAM-zmax)*10.5)/10,1,devicePixelRatio>2?1.4:2.2);ring.style.setProperty('--k',K);
   const cx=W/2+C[0],cy=H/2+C[1],set=(s,o)=>{for(const k in o)$(s).setAttribute(k,o[k])};
   // 카드를 꿰는 빛나는 원 하나와 그 아래 바닥 궤도 둘. 카드와 같은 3D 공간에 눕혀 둔다
   [[R,0],[R*1.38,U*.12],[R*1.56,U*.13]].forEach(([r,dy],i)=>{const o=qRot(qB,[0,dy,0]);ring.children[i].style.cssText=`width:${2*r}px;height:${2*r}px;left:${-r}px;top:${-r}px;transform:${mat(qF,[C[0]+o[0],C[1]+o[1],o[2]],1)}`});
@@ -55,16 +65,22 @@ const detail=k=>{const p=projects[k];return`<div class="p-bar"><span class="p-do
 function sync(){stage.classList.toggle('sel',sel>=0);
   if(sel>=0){const p=projects[sel];$('.sel-no').textContent=`프로젝트 ${pad(sel)}`;$('.sel-name').textContent=p.name;$('.sel-meta').textContent=`SELECTED WORKS · ${p.category}`}}
 
+// 상세 화면은 카드와 같은 자리·같은 크기로 겹쳐 두고, 카드가 커지는 동안 그 안에서 서서히 드러난다(따로 뜨는 창이 아니다)
+function panelFor(c){if(c.panel)return;const el=document.createElement('article');el.className='panel';el.setAttribute('aria-label',`${projects[c.k].name} 상세`);el.innerHTML=detail(c.k);scene.append(el);c.panel=el;c.pw=el.offsetWidth;c.ph=el.offsetHeight}
 function select(k){k=(k%n+n)%n;if(k===sel)return;if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}let best=null,bd=1e9;
   for(const c of cards){if(c.k!==k||c===selCard)continue;const d=wrap(exit-spin-c.th);if(Math.abs(d)<Math.abs(bd)){bd=d;best=c}}
-  // 상세 화면은 카드와 같은 자리·같은 크기로 겹쳐 두고, 카드가 커지는 동안 그 안에서 서서히 드러난다(따로 뜨는 창이 아니다)
-  if(!best.panel){const el=document.createElement('article');el.className='panel';el.setAttribute('aria-label',`${projects[k].name} 상세`);el.innerHTML=detail(k);scene.append(el);best.panel=el;best.pw=el.offsetWidth;best.ph=el.offsetHeight}
-  target=spin+bd;selCard=best;best.goal=1;sel=k;tourT=0;if(reduce){spin=target;best.pull=1}sync()}
+  panelFor(best);target=spin+bd;selCard=best;best.goal=1;sel=k;tourT=0;if(reduce){spin=target;best.pull=1}sync()}
+// 자동으로 열고 닫기: 고리를 당겨 오지 않는다. 고리는 제 속도로 계속 돌고, 차례가 된 카드가 나올 자리에 왔을 때만 연다
+function open(c){panelFor(c);selCard=c;c.goal=1;sel=c.k;tourT=0;target=null;sync()}
+function shut(){selCard.goal=0;selCard=null;sel=-1;tourT=0;sync()}
 function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=null;sel=-1;target=null;vel=AUTO;tour=!reduce;tourT=-4;sync()}
 const user=()=>{tour=false};
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  if(tour&&!drag&&!dialog.open){tourT+=dt;if(tourT>(sel<0?2:4.6))select(sel<0?0:sel+1)}
+  if(tour&&!drag&&!dialog.open){
+    if(tourT<0)tourT+=dt;
+    else if(sel<0){for(const c of cards){if(c.k<0||c.pull>0)continue;const r=wrap(exit-spin-c.th)*DIR;if(r<=0&&r>-4){open(c);break}}}
+    else if(!hover){tourT+=dt;if(tourT>HOLD)shut()}}
   if(!drag){if(target!==null){spin+=(target-spin)*(1-Math.exp(-dt*3.4));target+=dt*AUTO*.15}else{spin+=vel*dt;vel+=(AUTO-vel)*(1-Math.exp(-dt*1.4))}}
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
@@ -74,19 +90,14 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
       const ps=c.panel.style;ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
     const nz=qRot(q,[0,0,1]),back=nz[0]*(p[0]-C[0])+nz[1]*(p[1]-C[1])+nz[2]*(p[2]-CAM)>0;if(back!==c.back){c.back=back;c.el.classList.toggle('back',back)}
-    c.el.style.transform=mat(q,p,sx,sy);c.el.style.setProperty('--fog',fog.toFixed(3));c.el.style.opacity=o;c.el.style.pointerEvents=o<.5?'none':''}
+    c.el.style.transform=mat(q,p,sx/K,sy/K);c.el.style.setProperty('--fog',fog.toFixed(3));c.el.style.opacity=o;c.el.style.pointerEvents=o<.5?'none':''}
   if(visible&&!reduce)requestAnimationFrame(frame)}
 const kick=()=>requestAnimationFrame(t=>{last=t;frame(t)});
 
-// 끌어서 돌리기는 고리 중심을 기준으로 한 포인터의 각도를 따른다. 기울어진 고리를 펴서 각도를 재므로
-// 고리의 앞쪽이든 뒤쪽이든 포인터가 시계 방향으로 가면 고리도 시계 방향으로 돌고, 잡은 카드가 손을 따라온다
-const KY=Math.abs(Math.sin(AX*D))||1,cz=Math.cos(-AZ*D),sz=Math.sin(-AZ*D),flat=(x,y)=>Math.atan2((x*sz+y*cz)/KY,x*cz-y*sz)/D;
-const pAng=e=>{const r=scene.getBoundingClientRect();return flat(e.clientX-r.left-W/2-C[0],e.clientY-r.top-H/2-C[1])};
-const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1])},aSign=Math.sign(wrap(sAng(5)-sAng(0)))||1;
-
 // 조작: 카드를 누르면 고르고, 끌면 고리가 돈다(상세 화면이 열려 있으면 좌우로 밀어 이전·다음). 화면에 조작 버튼은 두지 않는다
-scene.addEventListener('pointerdown',e=>{if(e.target.closest('.panel button,.panel a')||e.button)return;drag={x:e.clientX,y:e.clientY,moved:false,t:performance.now(),a:0,v:0}});
-scene.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+scene.addEventListener('pointerdown',e=>{if(e.target.closest('.panel'))tour=false;if(e.target.closest('.panel button,.panel a')||e.button)return;drag={x:e.clientX,y:e.clientY,moved:false,t:performance.now(),a:0,v:0}});
+scene.addEventListener('pointerleave',()=>{hover=false});
+scene.addEventListener('pointermove',e=>{hover=!!e.target.closest('.panel');if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   // 손가락은 세로로 밀면 페이지가 넘어가야 하므로 가로로 시작할 때만 잡고, 마우스는 어느 방향이든 잡는다
   if(!drag.moved){if(Math.hypot(dx,dy)<7||(e.pointerType==='touch'&&Math.abs(dx)<Math.abs(dy)))return;drag.moved=true;drag.a=pAng(e);drag.t=performance.now();if(scene.setPointerCapture&&e.pointerId!==undefined)scene.setPointerCapture(e.pointerId);scene.classList.add('drag');user()}
   if(sel<0){const a=pAng(e),d=wrap(a-drag.a)*aSign,t=performance.now();drag.a=a;spin+=d;drag.v=d/Math.max(.008,(t-drag.t)/1000);drag.t=t;if(reduce)frame(t)}});
