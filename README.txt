@@ -10,8 +10,11 @@ PPADA STUDIO — 독립형 웹사이트 소스
 파일 구성
 index.html: 페이지 구조와 기본 스타일
 app.js: 프로젝트 목록, 검색, 분류, 상세창
- gallery.js: 이미지 카드 슬라이드, 마우스·스와이프·키보드 처리
- gallery.css: 슬라이드와 이미지 스타일
+ ring.js: 첫 화면. 세로로 선 유리 카드가 이루는 고리(9개 프로젝트 화면을 되풀이해 채움)와 카드가 커져서 되는 상세 화면, 누르기·끌기·방향키 처리
+ ring.css: 첫 화면 무대와 유리 카드, 상세 화면 스타일
+ gallery.css: 목록·소개·연락 등 본문 스타일
+ gallery.js, orbit.css, gallery-3d.mjs, file-models.mjs, vendor/: 이전 첫 화면(고정 화면 + 3D 파일). 지금은 불러오지 않는다.
+   되돌리려면 index.html에서 ring.css → orbit.css, ring.js → gallery.js 두 줄만 바꾸면 된다.
  default-cover.svg: 대표 이미지가 없을 때 표시하는 기본 이미지
  images/: 프로젝트 카드 대표 이미지. calendar·gemma는 실제 앱 캡처, laundry·weeding은 실제 사이트 캡처(2026-11-27), 나머지는 기능을 표현한 그림
  records.js: 수상경력·자격증 목록, 메뉴 강조, 스크롤 등장 효과
