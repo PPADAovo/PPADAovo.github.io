@@ -100,3 +100,7 @@
 .stage.sel .sel-copy{opacity:0;visibility:hidden}
 /* 카드가 열려 있는 동안에는 전…부 사이 글자를 펼쳐 둔다 */
 .stage.sel .hero h1 .unfold{grid-template-columns:1fr;opacity:1;transition:grid-template-columns .55s cubic-bezier(.2,.8,.2,1),opacity .4s .12s}
+/* 펼침 속도를 카드가 날아오는 시간(0.95초)에 맞춘다 */
+.unfold{transition:grid-template-columns .95s cubic-bezier(.45,0,.2,1),opacity .5s .1s}
+.stage.sel .hero h1 .unfold{transition:grid-template-columns .95s cubic-bezier(.45,0,.2,1),opacity .6s .25s}
+@media(prefers-reduced-motion:reduce){.unfold,.stage.sel .hero h1 .unfold{transition:none}}
