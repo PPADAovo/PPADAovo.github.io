@@ -7,8 +7,9 @@
 .has-stage .navlinks a{color:#a3b0bd}
 .has-stage .navlinks a:hover,.has-stage .navlinks a[aria-current]{color:#fff}
 .has-stage .navlinks a[aria-current]{box-shadow:0 2px 0 #8ddfe6}
+/* --vw: 화면 폭(확대 전 px). 큰 화면에서 페이지가 확대되면 100vw 도 같이 커져 넘치므로 index.html 의 맞춤 스크립트가 정해 준다 */
 .stage{--st-bg:#080a10;--st-ink:#f2f6f8;--st-muted:#a3b0bd;--st-accent:#8ddfe6;--st-line:rgba(215,240,245,.22);
-  width:100vw;margin-left:calc(50% - 50vw);position:relative;overflow:hidden;color:var(--st-ink);color-scheme:dark;
+  width:var(--vw,100vw);margin-left:calc(50% - var(--vw,100vw)/2);position:relative;overflow:hidden;color:var(--st-ink);color-scheme:dark;
   background:radial-gradient(60% 80% at 66% 44%,#1d2838 0%,#0f141d 48%,var(--st-bg) 100%)}
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px)}
 .scene{position:absolute;inset:0;perspective:1000px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
