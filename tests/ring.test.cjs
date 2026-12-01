@@ -83,3 +83,23 @@ test('dragging around the ring turns it the way the pointer goes, on the near si
  assert.ok(pos(near).x>nx,'near card followed the pointer right');
  }finally{dom.window.close()}
 });
+test('an open project only changes on a long, clearly sideways finger swipe, never on a mouse drag or a short or diagonal swipe',()=>{
+ const dom=setup(),d=dom.window.document,w=dom.window;
+ try{
+ const scene=d.querySelector('.scene'),name=()=>d.querySelector('.sel-name').textContent;
+ const ev=(type,x,y,pointerType)=>{const e=new w.MouseEvent(type,{clientX:x,clientY:y,bubbles:true});Object.defineProperty(e,'pointerType',{value:pointerType});scene.dispatchEvent(e)};
+ const swipe=(pt,dx,dy)=>{ev('pointerdown',300,300,pt);ev('pointermove',300+dx/2,300+dy/2,pt);ev('pointermove',300+dx,300+dy,pt);ev('pointerup',300+dx,300+dy,pt)};
+ key(dom,'ArrowRight');
+ assert.equal(name(),'디자인 캘린더');
+ swipe('mouse',-300,0);
+ assert.equal(name(),'디자인 캘린더','mouse drag does not change the project');
+ swipe('touch',-50,0);
+ assert.equal(name(),'디자인 캘린더','a short swipe (the old 40px threshold) does not change it');
+ swipe('touch',-200,150);
+ assert.equal(name(),'디자인 캘린더','a diagonal swipe does not change it');
+ swipe('touch',-200,10);
+ assert.equal(name(),'CJU Laundry','a long sideways swipe goes to the next project');
+ swipe('touch',200,-10);
+ assert.equal(name(),'디자인 캘린더','and back');
+ }finally{dom.window.close()}
+});

@@ -11,7 +11,8 @@
 .stage{--st-bg:#080a10;--st-ink:#f2f6f8;--st-muted:#a3b0bd;--st-accent:#8ddfe6;--st-line:rgba(215,240,245,.22);
   width:var(--vw,100vw);margin-left:calc(50% - var(--vw,100vw)/2);position:relative;overflow:hidden;color:var(--st-ink);color-scheme:dark;
   background:radial-gradient(60% 80% at 66% 44%,#1d2838 0%,#0f141d 48%,var(--st-bg) 100%)}
-.stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px)}
+/* 첫 화면은 헤더 아래로 화면 한 장을 꽉 채운다: 높이 = 화면 높이(--vh, 없으면 100svh) - 헤더 높이(--hh). 아래로 내리면 다음 화면이 나온다 */
+.stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
 .scene{position:absolute;inset:0;perspective:1000px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .scene.drag{cursor:grabbing}
 .orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -94,9 +95,9 @@
 .p-cta button:hover{border-color:rgba(225,232,255,.7)}
 
 @media(max-width:760px){
-  .stage-in{height:auto;padding:0 24px 16px}
+  .stage-in{display:flex;flex-direction:column;height:auto;min-height:max(480px,calc(var(--vh,100svh) - var(--hh,65px)));padding:0 24px 16px}
   .stage-copy{position:relative;left:0;top:0;transform:none;width:auto;padding-top:40px}
-  .scene{position:relative;inset:auto;height:500px;margin:0 -24px}
+  .scene{position:relative;inset:auto;flex:1;height:auto;min-height:440px;margin:0 -24px}
   .sel-copy{align-self:start}
   .p-body{grid-template-columns:1fr}
   .p-art{order:-1;aspect-ratio:16/8}
