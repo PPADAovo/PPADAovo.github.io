@@ -1,0 +1,62 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {JSDOM}=require('jsdom');
+const root=path.resolve(__dirname,'..');
+function setup(){
+ const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{runScripts:'outside-only',pretendToBeVisual:true,url:'https://ppadaovo.github.io/'});
+ const w=dom.window;
+ // jsdom has no layout: stub what the ring needs. Reduced motion makes every transition instant.
+ w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
+ class Observer{observe(){}unobserve(){}disconnect(){}}
+ w.ResizeObserver=Observer;w.IntersectionObserver=Observer;
+ w.eval(fs.readFileSync(path.join(root,'app.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'ring.js'),'utf8'));
+ return dom;
+}
+const key=(dom,k)=>dom.window.document.querySelector('.scene').dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:k,bubbles:true}));
+test('the ring has exactly one named card per project and no on-screen controls',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+ const own=[...d.querySelectorAll('.rc[data-p]')];
+ assert.equal(own.length,9);
+ assert.deepEqual(own.map(c=>c.dataset.p),['0','1','2','3','4','5','6','7','8']);
+ assert.match(own[1].querySelector('.rc-name').textContent,/CJU Laundry/);
+ assert.match(own[1].querySelector('img').src,/images\/laundry.jpg$/);
+ assert.ok(d.querySelectorAll('.rc.blank').length>=9,'glass plates fill the gaps');
+ assert.equal(d.querySelector('.hero-cta'),null);
+ assert.equal(d.querySelector('.stage button'),null,'no buttons until a project is open');
+ assert.ok(d.querySelector('.stage .hero h1'),'intro copy moved into the stage');
+ }finally{dom.window.close()}
+});
+test('arrow keys open projects in place, escape closes back to the ring',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+ key(dom,'ArrowRight');
+ assert.ok(d.querySelector('.stage').classList.contains('sel'));
+ assert.equal(d.querySelector('.sel-name').textContent,'디자인 캘린더');
+ assert.equal(d.querySelectorAll('.panel').length,1);
+ assert.equal(d.querySelector('.panel [data-detail]').dataset.detail,'calendar');
+ assert.equal(d.querySelector('.panel').style.opacity,'1');
+ key(dom,'ArrowRight');
+ assert.equal(d.querySelector('.sel-name').textContent,'CJU Laundry');
+ assert.equal(d.querySelectorAll('.panel').length,1,'the previous detail is gone once its card is back');
+ key(dom,'ArrowLeft');key(dom,'ArrowLeft');
+ assert.equal(d.querySelector('.sel-name').textContent,'쇼츠 거르기');
+ key(dom,'Escape');
+ assert.ok(!d.querySelector('.stage').classList.contains('sel'));
+ assert.equal(d.querySelectorAll('.panel').length,0);
+ }finally{dom.window.close()}
+});
+test('the close button and the existing detail dialog hook both work from an open project',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+ key(dom,'ArrowRight');
+ const panel=d.querySelector('.panel');
+ assert.match(panel.querySelector('.p-art img').src,/images\/calendar.jpg$/);
+ assert.match(panel.querySelector('.p-cta a').href,/^https:\/\//);
+ panel.querySelector('.p-x').click();
+ assert.equal(d.querySelectorAll('.panel').length,0);
+ assert.ok(!d.querySelector('.stage').classList.contains('sel'));
+ }finally{dom.window.close()}
+});
