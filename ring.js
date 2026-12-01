@@ -66,6 +66,10 @@ function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeig
 
 const detail=k=>{const p=projects[k];return`<div class="p-top"><p class="p-kicker">${p.category}<span>${pad(k)} / ${pad(n-1)}</span></p><button class="p-x" type="button" aria-label="프로젝트 닫기"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div><h2 class="p-title">${p.name}</h2><div class="p-art art" style="--h:${HUES[k%HUES.length]}">${art(p)}</div><p class="p-desc">${p.description}</p><div class="p-tags">${p.tech.map(t=>`<span>${t}</span>`).join('')}</div><div class="p-cta"><span class="p-status">${p.status}</span><button type="button" data-detail="${p.id}">상세 보기</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>`};
 
+// 왼쪽 문구의 '전…부' 사이 글자: 카드가 열리는 진행도(0~1)를 그대로 따라 펼쳐지고 접힌다. 0 이면 손을 떼서 마우스 올림 효과가 다시 동작한다
+let unfEl=null,unfLast=0;
+function unfold(m){const e=ease(m);if(e===unfLast)return;unfLast=e;unfEl=unfEl||stage.querySelector('.unfold');if(!unfEl)return;const s=unfEl.style;
+  if(e<=0){s.transition=s.gridTemplateColumns=s.opacity=''}else{s.transition='none';s.gridTemplateColumns=e+'fr';s.opacity=clamp((e-.15)/.6,0,1)}}
 function sync(){stage.classList.toggle('sel',sel>=0);
   if(sel>=0){const p=projects[sel];$('.sel-no').textContent=`프로젝트 ${pad(sel)}`;$('.sel-name').textContent=p.name;$('.sel-meta').textContent=`SELECTED WORKS · ${p.category}`}}
 
@@ -91,6 +95,7 @@ function frame(now){if(swipe&&!reduce){last=now;requestAnimationFrame(frame);ret
     else if(!hover){tourT+=dt;if(tourT>HOLD)shut()}}
   if(!drag){if(target!==null){spin+=(target-spin)*(1-Math.exp(-dt*3.4));target+=dt*AUTO*.15}else{spin+=vel*dt;vel+=(AUTO-vel)*(1-Math.exp(-dt*1.4))}}
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
+  {let mp=0;for(const c of cards)if(c.pull>mp)mp=c.pull;unfold(mp)}
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
     const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=clamp((zmax-v[2])/(2*zmax),0,1)*.3+dim*.25,o=1;
     if(c.pull>0){const e=ease(c.pull);p=[p[0]+(P[0]-p[0])*e,p[1]+(P[1]-p[1])*e,p[2]+(P[2]-p[2])*e+Math.sin(Math.PI*e)*90];q=slerp(q,qP,e);sx=S+(c.pw/240-S)*e;sy=S+(c.ph/156-S)*e;fog*=1-e;
