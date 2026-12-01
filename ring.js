@@ -185,7 +185,16 @@ function settle(){if(!list||!head||reduce||drag||dialog.open||innerWidth<1000||i
 // 휠을 굴리는 도중에 끼어들면 브라우저의 휠 스크롤과 부딪혀 덜컹거린다. 스크롤도 휠도 잠시(0.28초) 멎은 뒤에만 넘긴다
 const later=()=>{clearTimeout(settleT);settleT=setTimeout(settle,280)};
 addEventListener('scroll',()=>{if(scrollY!==lastY)goingDown=scrollY>lastY;lastY=scrollY;later()},{passive:true});addEventListener('wheel',later,{passive:true});
-layout();sync();frame(performance.now());
+
+// 첫 화면에서 다음 화면으로 넘어가는 경계. 곧은 가로선 대신, 어두운 첫 화면이 가운데로 모여 물방울처럼 V 자로 늘어졌다가 쏙 올라간다.
+// 모양은 스크롤 위치로만 정한다: 맨 위(t=0)와 다 넘어간 뒤(t=1)에는 평평하고, 그 사이에서 가장 깊다
+const drip=document.createElement('div');drip.className='stage-drip';drip.setAttribute('aria-hidden','true');drip.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>';stage.after(drip);
+const dripPath=drip.querySelector('path');let dripRaf=0;
+function dripDraw(){dripRaf=0;const r=stage.getBoundingClientRect(),t=reduce||!r.height?0:clamp(((head?head.getBoundingClientRect().bottom:0)-r.top)/r.height,0,1);
+  const d=Math.pow(Math.sin(Math.PI*t),.8)*92,w=32-14*t;      // d: 물방울 끝의 깊이(0~92), w: 물방울의 반폭. 넘어갈수록 좁아진다
+  dripPath.setAttribute('d',d<.4?'':`M0 0H100C${50+w+20} 0 ${50+w} ${(d*.5).toFixed(2)} ${50+w*.3} ${(d*.86).toFixed(2)}Q50 ${(d*1.08).toFixed(2)} ${50-w*.3} ${(d*.86).toFixed(2)}C${50-w} ${(d*.5).toFixed(2)} ${50-w-20} 0 0 0Z`)}
+const dripLater=()=>{if(!dripRaf)dripRaf=requestAnimationFrame(dripDraw)};addEventListener('scroll',dripLater,{passive:true});addEventListener('resize',dripLater);
+layout();sync();frame(performance.now());dripDraw();
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
 new MutationObserver(()=>{const body=document.querySelector('#detailBody');if(!body.querySelector('h2')||body.querySelector('.detail-cover'))return;const p=projects.find(p=>p.name===body.querySelector('h2').textContent);if(!p||!p.cover)return;const img=document.createElement('img');img.className='detail-cover';img.src=p.cover;img.alt=`${p.name} 대표 이미지`;img.onerror=()=>img.remove();body.querySelector('h2').after(img)}).observe(document.querySelector('#detailBody'),{childList:true});
