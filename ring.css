@@ -95,3 +95,6 @@
 .hero h1:hover .unfold,.hero h1:focus-visible .unfold,.hero h1.on .unfold{grid-template-columns:1fr;opacity:1;transition:grid-template-columns .55s cubic-bezier(.2,.8,.2,1),opacity .4s .12s}
 .unfold>span::before,.unfold>span::after{content:"";display:inline-block;width:.35em}
 @media(prefers-reduced-motion:reduce){.unfold{transition:none}}
+/* 카드를 열어도 왼쪽 문구는 그대로 둔다(제목은 열린 카드 안에 이미 있다) */
+.stage.sel .hero{opacity:1;visibility:visible;transform:none;transition:none}
+.stage.sel .sel-copy{opacity:0;visibility:hidden}
