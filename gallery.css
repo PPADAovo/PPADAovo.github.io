@@ -453,3 +453,15 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 .ph{background:#17181c;box-shadow:0 calc(var(--P)*.03) calc(var(--P)*.07) rgba(12,20,40,.20)}
 .ph::before,.ph::after{background:#17181c}
 .ph::before{box-shadow:0 calc(var(--P)*.16) #17181c}
+/* 휴대폰: 얇고 균일한 테두리, 덜 둥근 모서리, 가운데 점 카메라 */
+.ph{aspect-ratio:9/19.5;padding:calc(var(--P)*.008);border-radius:calc(var(--P)*.058);background:#1c1d22}
+.ph-glass{border-width:calc(var(--P)*.006);border-radius:calc(var(--P)*.05)}
+.ph-island{top:calc(var(--P)*.018);width:calc(var(--P)*.02);height:calc(var(--P)*.02);margin-left:calc(var(--P)*-.01);border-radius:50%}
+.ph-bar{display:none}
+.ph::before{display:none}
+.ph::after{top:20%;height:9%;background:#1c1d22;box-shadow:0 calc(var(--P)*.13) #1c1d22}
+.dv-rig[data-show=mobile] .ph{left:calc(50% - var(--P)*.2308)}
+/* 모니터는 짙은 회색 */
+.mon-body{background:#4a4c55}
+.mon-neck{background:#41434b}
+.mon-base{background:#4a4c55}
