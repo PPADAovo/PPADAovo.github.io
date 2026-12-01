@@ -337,7 +337,7 @@ footer{font-size:14px}
 .social{display:flex;gap:8px}
 .soc{display:grid;justify-items:center;gap:8px;min-width:84px;padding:4px;color:#dfe7ee;text-decoration:none;font-size:11px;letter-spacing:.04em;white-space:nowrap}
 .soc i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);transition:background .2s,border-color .2s,color .2s,transform .2s}
-.soc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.soc svg{width:20px;height:20px;fill:currentColor}
 a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:translateY(-2px)}
 .soc.off{color:#66717e}
 .soc.off i{border-style:dashed}
@@ -348,6 +348,13 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
   .foot-brand{grid-column:1/-1}
   .foot-social{gap:16px;margin-top:32px}
   .soc{min-width:72px}
+}
+/* 좁은 화면: 아이콘 넷이 한 줄에 들어가게 양옆 선을 빼고 폭을 고르게 나눈다 */
+@media(max-width:540px){
+  .foot-social{gap:0}
+  .foot-social::before,.foot-social::after{display:none}
+  .social{width:100%;gap:0}
+  .soc{flex:1;min-width:0}
 }
 
 
