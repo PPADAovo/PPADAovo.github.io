@@ -15,32 +15,8 @@
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
 .scene{position:absolute;inset:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .scene.drag{cursor:grabbing}
-.ring3d{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
-
-/* 카드를 꿰는 빛나는 원과 바닥 궤도 */
-.halo{position:absolute;border-radius:50%;border:1.5px solid rgba(150,240,240,.8);box-shadow:0 0 14px rgba(110,230,235,.55),inset 0 0 14px rgba(110,230,235,.35);pointer-events:none}
-.halo.h1{border-width:1px;border-color:rgba(170,235,240,.4);box-shadow:0 0 10px rgba(110,230,235,.22)}
-.halo.h2{border-width:1px;border-color:rgba(170,235,240,.16);box-shadow:none}
-
-/* 고리의 카드 한 장: 두께가 있는 유리판(앞판 + 뒤판) 안에 화면 그림.
-   --k: 화면에 보이는 크기에 맞춰 스크립트가 정하는 그리기 배율. 카드를 그만큼 크게 그리고 그만큼 줄여 놓아 글자와 사진이 깨지지 않게 한다 */
-.rc{position:absolute;left:calc(-120px*var(--k,1));top:calc(-78px*var(--k,1));width:calc(240px*var(--k,1));height:calc(156px*var(--k,1));cursor:pointer;will-change:transform;transform-style:preserve-3d}
-.rc::before{content:"";position:absolute;inset:0;border-radius:calc(14px*var(--k,1));transform:translateZ(-10px);background:rgba(150,200,215,.12);border:calc(1.5px*var(--k,1)) solid rgba(150,235,240,.5)}
-.rc-in{position:absolute;inset:0;border-radius:calc(14px*var(--k,1));overflow:hidden;
-  background:linear-gradient(135deg,rgba(222,238,244,.5),rgba(150,178,196,.26) 55%,rgba(255,255,255,.34));
-  border:calc(1.5px*var(--k,1)) solid rgba(205,245,248,.78);box-shadow:inset 0 0 calc(22px*var(--k,1)) rgba(170,225,235,.18)}
-.rc-in::after{content:"";position:absolute;inset:0;background:#05070c;opacity:var(--fog,0);pointer-events:none}
-.rc-bar{position:absolute;left:calc(12px*var(--k,1));top:calc(8px*var(--k,1));display:flex;gap:calc(4px*var(--k,1))}
-.rc-bar i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
-.rc-bar i{width:calc(6px*var(--k,1));height:calc(6px*var(--k,1))}
-.rc-art{position:absolute;left:calc(10px*var(--k,1));right:calc(10px*var(--k,1));top:calc(21px*var(--k,1));bottom:calc(28px*var(--k,1));border-radius:calc(7px*var(--k,1))}
-.rc-lines{position:absolute;left:calc(14px*var(--k,1));right:calc(14px*var(--k,1));top:calc(32px*var(--k,1));display:grid;gap:calc(10px*var(--k,1))}
-.rc-lines b{height:calc(4px*var(--k,1));border-radius:calc(2px*var(--k,1));background:rgba(255,255,255,.22)}
-.rc-lines b:last-child{width:56%}
-.rc.blank .rc-in{background:linear-gradient(135deg,rgba(205,228,238,.3),rgba(140,170,190,.1) 55%,rgba(255,255,255,.16));border-color:rgba(190,240,245,.55)}
-.rc-name{position:absolute;left:calc(12px*var(--k,1));right:calc(12px*var(--k,1));bottom:calc(6px*var(--k,1));font-size:calc(14px*var(--k,1));font-weight:700;line-height:1.2;letter-spacing:-.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rc-name span{margin-right:calc(6px*var(--k,1));font-weight:600;color:#a9e8ee;font-variant-numeric:tabular-nums}
-.rc.back .rc-art,.rc.back .rc-name{transform:scaleX(-1)}
+/* 고리는 이 캔버스 한 장에 벡터로 그린다(ring.js). 위치와 크기는 스크립트가 무대 폭 전체에 맞춘다 */
+.ring-canvas{position:absolute;top:0;display:block}
 
 /* 프로젝트 그림: cover 사진을 쓰고, 없을 때만 색 타일. --h 로 프로젝트마다 색을 달리한다 */
 .art{overflow:hidden;container-type:size;background:linear-gradient(140deg,hsl(var(--h) 82% 66%),hsl(calc(var(--h) + 46) 70% 38%))}
@@ -61,9 +37,8 @@
 .stage .eyebrow{color:var(--st-accent)}
 .stage .intro{margin:16px 0 0;font-size:16px;color:var(--st-muted)}
 .stage a:focus-visible,.stage button:focus-visible{outline:2px solid #b7eef2;outline-offset:3px}
-/* 무대에 키보드 초점이 왔을 때: 무대 둘레에 선을 긋지 않고(고리 위로 직선이 지나가 보인다) 카드를 꿰는 원을 더 밝게 한다 */
+/* 무대에 키보드 초점이 왔을 때: 무대 둘레에 선을 긋지 않고(고리 위로 직선이 지나가 보인다) 카드를 꿰는 원을 더 밝게 그린다(ring.js) */
 .scene:focus-visible{outline:none}
-.scene:focus-visible .halo:first-child{border-color:#e4fdff;box-shadow:0 0 22px rgba(140,240,245,.95),inset 0 0 22px rgba(140,240,245,.6)}
 .sel-copy{opacity:0;visibility:hidden;transform:translateX(-16px)}
 .sel-no{font-size:14px;font-weight:700;letter-spacing:2px;color:var(--st-accent)}
 .sel-name{margin:8px 0 12px;font-size:clamp(30px,3.4vw,46px);font-weight:700;line-height:1.2;letter-spacing:-1.5px;word-break:keep-all}

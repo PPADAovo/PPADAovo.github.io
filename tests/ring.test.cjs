@@ -11,24 +11,37 @@ function setup(){
  w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
  class Observer{observe(){}unobserve(){}disconnect(){}}
  w.ResizeObserver=Observer;w.IntersectionObserver=Observer;
+ // jsdom has no canvas: drawing is skipped, card placement is read through scene.ringState().
+ w.HTMLCanvasElement.prototype.getContext=()=>null;
  w.eval(fs.readFileSync(path.join(root,'app.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'ring.js'),'utf8'));
  return dom;
 }
 const key=(dom,k)=>dom.window.document.querySelector('.scene').dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:k,bubbles:true}));
-test('the ring has exactly one named card per project, empty glass plates between them, and no on-screen controls',()=>{
+const ring=dom=>dom.window.document.querySelector('.scene').ringState();
+test('the ring is one canvas with exactly one card per project, empty glass plates between them, and no on-screen controls',()=>{
  const dom=setup(),d=dom.window.document;
  try{
- const own=[...d.querySelectorAll('.rc[data-p]')];
+ assert.equal(d.querySelectorAll('.scene canvas').length,1,'the ring is drawn on a canvas, not built from elements');
+ const cards=ring(dom),own=cards.filter(c=>c.project>=0);
  assert.equal(own.length,9,'no duplicated project cards');
- assert.deepEqual(own.map(c=>c.dataset.p),['0','1','2','3','4','5','6','7','8']);
- assert.match(own[1].querySelector('.rc-name').textContent,/CJU Laundry/);
- assert.match(own[1].querySelector('img').src,/images\/laundry.jpg$/);
- const blank=[...d.querySelectorAll('.rc.blank')];
- assert.ok(blank.length>=9,'glass plates fill the gaps');
- assert.ok(blank.every(c=>!c.querySelector('img')&&c.dataset.p===undefined));
+ assert.equal(own.map(c=>c.project).join(),'0,1,2,3,4,5,6,7,8');
+ assert.ok(cards.length-own.length>=9,'glass plates fill the gaps');
+ assert.ok(cards.every((c,i)=>(c.project>=0)===(i%2===0)),'projects and plates alternate');
  assert.equal(d.querySelector('.hero-cta'),null);
  assert.equal(d.querySelector('.stage button'),null,'no buttons until a project is open');
  assert.ok(d.querySelector('.stage .hero h1'),'intro copy moved into the stage');
+ }finally{dom.window.close()}
+});
+test('tapping a project card on the canvas opens that project; tapping empty space closes it',()=>{
+ const dom=setup(),d=dom.window.document,w=dom.window;
+ try{
+ const scene=d.querySelector('.scene'),tap=(x,y)=>{for(const type of ['pointerdown','pointerup'])scene.dispatchEvent(new w.MouseEvent(type,{clientX:x,clientY:y,bubbles:true}))};
+ const c=ring(dom).find(c=>c.project===6);
+ tap(c.x,c.y);
+ assert.equal(d.querySelector('.sel-name').textContent,'제초 5급');
+ assert.equal(d.querySelector('.panel [data-detail]').dataset.detail,'weeding');
+ tap(5000,5000);
+ assert.ok(!d.querySelector('.stage').classList.contains('sel'));
  }finally{dom.window.close()}
 });
 test('arrow keys open projects in place, escape closes back to the ring',()=>{
@@ -65,22 +78,21 @@ test('the close button and the existing detail dialog hook both work from an ope
 test('dragging around the ring turns it the way the pointer goes, on the near side and the far side alike',()=>{
  const dom=setup(),d=dom.window.document,w=dom.window;
  try{
- const scene=d.querySelector('.scene'),cards=[...d.querySelectorAll('.rc')];
- const pos=c=>{const m=c.style.transform.match(/matrix3d\(([^)]+)\)/)[1].split(',').map(Number);return{x:m[12],y:m[13],z:m[14]}};
+ const scene=d.querySelector('.scene');
  const ev=(type,x,y)=>scene.dispatchEvent(new w.MouseEvent(type,{clientX:x,clientY:y,bubbles:true}));
- const pick=f=>cards.reduce((a,b)=>f(pos(a))<f(pos(b))?a:b);
+ const pick=f=>{const s=ring(dom);return s.indexOf(s.reduce((a,b)=>f(a)<f(b)?a:b))};
  // The ring centre is the scene origin in jsdom. Pointer on the left going up is clockwise on screen.
- const left=pick(p=>p.x),y0=pos(left).y;
+ const left=pick(p=>p.x),y0=ring(dom)[left].y;
  ev('pointerdown',-100,0);ev('pointermove',-100,-10);ev('pointermove',-98,-30);ev('pointerup',-98,-30);
- assert.ok(pos(left).y<y0,'left card followed the pointer up');
+ assert.ok(ring(dom)[left].y<y0,'left card followed the pointer up');
  // Far side (top of the ring on screen): pointer going right is still clockwise, and the far card goes right with it.
- const far=pick(p=>p.z),fx=pos(far).x;
+ const far=pick(p=>p.z),fx=ring(dom)[far].x;
  ev('pointerdown',0,-50);ev('pointermove',10,-50);ev('pointermove',30,-48);ev('pointerup',30,-48);
- assert.ok(pos(far).x>fx,'far card followed the pointer right');
+ assert.ok(ring(dom)[far].x>fx,'far card followed the pointer right');
  // Near side (bottom of the ring on screen): pointer going right is anticlockwise, and the near card goes right with it.
- const near=pick(p=>-p.z),nx=pos(near).x;
+ const near=pick(p=>-p.z),nx=ring(dom)[near].x;
  ev('pointerdown',0,50);ev('pointermove',10,50);ev('pointermove',30,48);ev('pointerup',30,48);
- assert.ok(pos(near).x>nx,'near card followed the pointer right');
+ assert.ok(ring(dom)[near].x>nx,'near card followed the pointer right');
  }finally{dom.window.close()}
 });
 test('an open project only changes on a long, clearly sideways finger swipe, never on a mouse drag or a short or diagonal swipe',()=>{
