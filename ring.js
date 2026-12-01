@@ -47,7 +47,7 @@ function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><
     ring.append(el);cards.push({el,k,th:-DIR*i*360/count,pull:0,goal:0,back:false})}}
 
 // 크기는 모두 확대(zoom) 전의 CSS px 로 잰다. 큰 화면에서는 페이지 전체가 확대되므로, 화면 좌표와 섞으면 어긋난다
-function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)stage.style.setProperty('--hh',hd.offsetHeight+'px');
+function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
   W=scene.clientWidth;H=scene.clientHeight;const m=W<700;
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
   // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점도 고리 중심으로 옮긴다
@@ -119,6 +119,17 @@ stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault()
 const relayout=()=>{layout();if(reduce)frame(performance.now())};new ResizeObserver(relayout).observe(scene);addEventListener('resize',relayout);
 new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if(visible&&!was&&!reduce)kick()}).observe(stage);
 const hush=()=>{quiet=6};addEventListener('scroll',hush,{passive:true});scene.addEventListener('wheel',hush,{passive:true});
+
+// 첫 화면과 프로젝트 목록은 각각 화면 한 장이다. 그 사이에 걸쳐 스크롤이 멈추면 가던 쪽으로 마저 넘겨 한 장이 딱 맞게 보이게 한다.
+// 넓은 화면에서만, 그리고 목록보다 아래에서는 손대지 않는다. (CSS scroll-snap 은 페이지를 확대한 큰 화면에서 휠 스크롤을 되돌려 버려 쓰지 않는다)
+const list=document.querySelector('#projects'),head=document.querySelector('header');let settleT=0,lastY=scrollY,goingDown=true;
+function settle(){if(!list||!head||reduce||drag||dialog.open||innerWidth<1000||innerHeight<560)return;
+  const full=stage.getBoundingClientRect().height,gap=list.getBoundingClientRect().top-head.getBoundingClientRect().bottom;   // gap: 목록 꼭대기가 헤더 아래에서 떨어진 거리. 0 이면 목록이 딱 맞고, full 이면 맨 위
+  if(gap<2||gap>full-2)return;
+  scrollBy({top:(goingDown?gap<full*.9:gap<full*.1)?gap:gap-full,behavior:'smooth'})}
+// 휠을 굴리는 도중에 끼어들면 브라우저의 휠 스크롤과 부딪혀 덜컹거린다. 스크롤도 휠도 잠시(0.28초) 멎은 뒤에만 넘긴다
+const later=()=>{clearTimeout(settleT);settleT=setTimeout(settle,280)};
+addEventListener('scroll',()=>{if(scrollY!==lastY)goingDown=scrollY>lastY;lastY=scrollY;later()},{passive:true});addEventListener('wheel',later,{passive:true});
 layout();sync();frame(performance.now());
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
