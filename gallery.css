@@ -427,3 +427,8 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 @keyframes tk{to{transform:translateX(-50%)}}
 @media(max-width:540px){.ticker{height:48px}.tk-label{min-width:70px;padding:0 12px;font-size:14px}.tk-item{font-size:15px;padding:0 20px}}
 @media(prefers-reduced-motion:reduce){.tk-track{animation:none}.tk-view{overflow-x:auto}}
+.ticker.has-badge{height:80px}
+.tk-item img{flex:none;width:58px;height:58px;object-fit:contain;border-radius:4px}
+.ticker.has-badge .tk-item::before{display:none}
+.ticker.has-badge .tk-item{padding:0 30px;gap:14px}
+@media(max-width:540px){.ticker.has-badge{height:68px}.tk-item img{width:48px;height:48px}}
