@@ -31,6 +31,10 @@
 .rc-bar{position:absolute;left:12px;top:8px;display:flex;gap:4px}
 .rc-bar i,.p-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
 .rc-art{position:absolute;left:10px;right:10px;top:21px;bottom:28px;border-radius:7px}
+.rc-lines{position:absolute;left:14px;right:14px;top:32px;display:grid;gap:10px}
+.rc-lines b{height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+.rc-lines b:last-child{width:56%}
+.rc.blank .rc-in{background:linear-gradient(135deg,rgba(205,228,238,.3),rgba(140,170,190,.1) 55%,rgba(255,255,255,.16));border-color:rgba(190,240,245,.55)}
 .rc-name{position:absolute;left:12px;right:12px;bottom:6px;font-size:14px;font-weight:700;line-height:1.2;letter-spacing:-.3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc-name span{margin-right:6px;font-weight:600;color:#a9e8ee;font-variant-numeric:tabular-nums}
 .rc.back .rc-art,.rc.back .rc-name{transform:scaleX(-1)}
