@@ -22,7 +22,8 @@ app.js: 프로젝트 목록, 상세창
 
 수정
 app.js의 projects 배열에서 이름, 설명, 기능, 기술, 링크를 수정하세요.
-수상경력과 자격증은 records.js의 awards, certs 배열에 항목을 추가하세요.
+수상·자격증·이수증은 records.js의 awards, certs, courses 배열에 항목을 추가하세요.
+두 번째 화면의 모니터·휴대폰 모형에 띄울 화면은 app.js 프로젝트에 screens:{pc:'파일',mobile:'파일'} 을 적으면 됩니다(.mp4 영상도 가능). 기기 종류는 app.js의 DEV.
 대표 이미지를 지정하려면 해당 프로젝트에 cover: 'images/calendar.jpg' 같은 속성을 추가하고,
 그 경로에 이미지 파일을 넣으세요. 없으면 기본 이미지가 표시됩니다.
 

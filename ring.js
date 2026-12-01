@@ -183,8 +183,8 @@ const paged=()=>list&&head&&!reduce&&!dialog.open&&innerWidth>=1000&&innerHeight
 // full: 첫 화면의 높이. gap: 목록 꼭대기가 헤더 아래에서 떨어진 거리(0 이면 목록이 딱 맞고, full 이면 맨 위)
 const span=()=>({full:stage.getBoundingClientRect().height,gap:list.getBoundingClientRect().top-head.getBoundingClientRect().bottom});
 // 넘기는 움직임은 직접 만든다: 브라우저의 부드러운 스크롤은 시작이 굼뜨고 길다. 처음에 빠르고 끝에서 잦아드는 0.5초짜리
-function swipeBy(dy){if(Math.abs(dy)<1)return;swipe={from:scrollY,by:dy,t0:performance.now(),dur:clamp(Math.abs(dy)*.55,220,520)};requestAnimationFrame(swipeStep)}
-function swipeStep(now){if(!swipe)return;const k=clamp((now-swipe.t0)/swipe.dur,0,1);scrollTo({top:swipe.from+swipe.by*(1-Math.pow(1-k,3)),behavior:'instant'});dripDraw();
+function swipeBy(dy){if(Math.abs(dy)<1)return;swipe={from:scrollY,by:dy,t0:performance.now(),dur:clamp(Math.abs(dy)*1.05,520,880)};requestAnimationFrame(swipeStep)}
+function swipeStep(now){if(!swipe)return;const k=clamp((now-swipe.t0)/swipe.dur,0,1);scrollTo({top:swipe.from+swipe.by*(.5-.5*Math.cos(Math.PI*k)),behavior:'instant'});dripDraw();
   if(k<1)requestAnimationFrame(swipeStep);else{swipe=null;swipeEnd=now}}
 // 휠: 굴리는 즉시 넘긴다(예전에는 스크롤이 멎기를 0.28초 기다렸다가 넘겨서 반응이 느렸다). 넘기는 동안과 직후 잠깐은 남은 휠 입력을 받지 않는다
 addEventListener('wheel',e=>{if(!paged()||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const now=performance.now();
