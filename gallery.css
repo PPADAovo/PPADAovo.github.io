@@ -340,3 +340,26 @@ footer{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.thumb{transition:none}}
 .brand-sub{font-style:normal}
+
+/* 프로젝트 목록을 화면 한 장에: 넓은 화면에서는 헤더 아래 한 화면 안에 9개가 모두 보이게 작게 놓는다(3×3).
+   높이 = 화면 높이(--vh) - 헤더(--hh), 줄 높이는 남는 높이를 셋으로 나눈 값. 카드는 왼쪽 사진, 오른쪽 이름·설명·버튼. 기술 목록은 상세에서 본다.
+   첫 화면과 이 목록 사이에 걸쳐 멈추면 가까운 쪽으로 마저 넘겨 주는 일은 ring.js 가 한다 */
+@media(min-width:1000px) and (min-height:560px){
+  #projects{scroll-margin-top:var(--hh,81px);box-sizing:border-box;height:calc(var(--vh,100vh) - var(--hh,81px));min-height:500px;padding:24px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:16px 24px;align-items:center}
+  #projects .section-head{padding:0;margin:0}
+  #projects .section-head h2{font-size:28px}
+  #projects .filters{margin:0;flex-wrap:nowrap}
+  #projects .filter{min-height:36px;padding:0 14px;font-size:14px;white-space:nowrap}
+  #projects #count{margin:0!important}
+  #projects .grid{grid-column:1/-1;align-self:stretch;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr));gap:14px 20px}
+  #projects .card{position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:10px 12px 10px calc(38% + 14px);border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+  #projects .thumb{position:absolute;left:0;top:0;width:38%;height:100%;aspect-ratio:auto;margin:0;border:0;border-right:1px solid var(--line);border-radius:0}
+  #projects .card .badge{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.92);font-size:11px;color:var(--ink)}
+  #projects .card .badge::before{width:6px;height:6px}
+  #projects .card h3{font-size:17px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #projects .card p{margin:4px 0 0;font-size:13px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #projects .card .tags{display:none}
+  #projects .card .cardfoot{align-self:stretch;margin-top:auto;padding-top:6px;justify-content:flex-start;gap:6px}
+  #projects .cardfoot button,#projects .cardfoot a{min-height:28px;padding:0 10px;font-size:13px}
+  #projects .empty{grid-column:1/-1}
+}
