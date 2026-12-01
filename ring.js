@@ -37,7 +37,7 @@ const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1]
 const DIR=-aSign,AUTO=reduce?0:DIR*5;
 
 let cards=[],mobile=null,W=0,H=0,U=0,C=[0,0,0],S=1,R=0,P=[0,0,40],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
-let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,K=1;
+let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,K=1,quiet=0;
 
 // 프로젝트 한 개에 카드 한 장(중복 없음). 그 사이는 빈 유리판으로 채워 고리를 잇는다. 도는 방향으로 01, 02, 03 … 순서
 function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><i class="halo h2"></i>';scene.querySelectorAll('.panel').forEach(el=>el.remove());cards=[];const count=n*gap;
@@ -47,7 +47,8 @@ function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><
     ring.append(el);cards.push({el,k,th:-DIR*i*360/count,pull:0,goal:0,back:false})}}
 
 // 크기는 모두 확대(zoom) 전의 CSS px 로 잰다. 큰 화면에서는 페이지 전체가 확대되므로, 화면 좌표와 섞으면 어긋난다
-function layout(){W=scene.clientWidth;H=scene.clientHeight;const m=W<700;
+function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)stage.style.setProperty('--hh',hd.offsetHeight+'px');
+  W=scene.clientWidth;H=scene.clientHeight;const m=W<700;
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
   // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점도 고리 중심으로 옮긴다
   const SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);scene.style.perspective=CAM+'px';scene.style.perspectiveOrigin=`calc(50% + ${C[0]}px) calc(50% + ${C[1]}px)`;
@@ -78,7 +79,8 @@ function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=nul
 const user=()=>{tour=false};
 
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  if(tour&&!drag&&!dialog.open){
+  if(quiet>0)quiet-=dt;
+  if(tour&&!drag&&!dialog.open&&quiet<=0&&scrollY<60){
     if(tourT<0)tourT+=dt;
     else if(sel<0){for(const c of cards){if(c.k<0||c.pull>0)continue;const r=wrap(exit-spin-c.th)*DIR;if(r<=0&&r>-4){open(c);break}}}
     else if(!hover){tourT+=dt;if(tourT>HOLD)shut()}}
@@ -95,16 +97,18 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(visible&&!reduce)requestAnimationFrame(frame)}
 const kick=()=>requestAnimationFrame(t=>{last=t;frame(t)});
 
-// 조작: 카드를 누르면 고르고, 끌면 고리가 돈다(상세 화면이 열려 있으면 좌우로 밀어 이전·다음). 화면에 조작 버튼은 두지 않는다
-scene.addEventListener('pointerdown',e=>{if(e.target.closest('.panel'))tour=false;if(e.target.closest('.panel button,.panel a')||e.button)return;drag={x:e.clientX,y:e.clientY,moved:false,t:performance.now(),a:0,v:0}});
+// 조작: 카드를 누르면 고르고, 끌면 고리가 돈다(상세 화면이 열려 있으면 손가락으로 길게 옆으로 밀어 이전·다음). 화면에 조작 버튼은 두지 않는다
+scene.addEventListener('pointerdown',e=>{const inPanel=!!e.target.closest('.panel');if(inPanel)tour=false;if(e.target.closest('.panel button,.panel a')||e.button)return;drag={x:e.clientX,y:e.clientY,moved:false,t:performance.now(),a:0,v:0,inPanel}});
 scene.addEventListener('pointerleave',()=>{hover=false});
 scene.addEventListener('pointermove',e=>{hover=!!e.target.closest('.panel');if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   // 손가락은 세로로 밀면 페이지가 넘어가야 하므로 가로로 시작할 때만 잡고, 마우스는 어느 방향이든 잡는다
   if(!drag.moved){if(Math.hypot(dx,dy)<7||(e.pointerType==='touch'&&Math.abs(dx)<Math.abs(dy)))return;drag.moved=true;drag.a=pAng(e);drag.t=performance.now();if(scene.setPointerCapture&&e.pointerId!==undefined)scene.setPointerCapture(e.pointerId);scene.classList.add('drag');user()}
   if(sel<0){const a=pAng(e),d=wrap(a-drag.a)*aSign,t=performance.now();drag.a=a;spin+=d;drag.v=d/Math.max(.008,(t-drag.t)/1000);drag.t=t;if(reduce)frame(t)}});
-const drop=e=>{if(!drag)return;const d=drag,dx=e.clientX-d.x;drag=null;scene.classList.remove('drag');
+const drop=e=>{if(!drag)return;const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y;drag=null;scene.classList.remove('drag');
   if(e.type==='pointercancel')return;
-  if(d.moved){if(sel>=0){if(Math.abs(dx)>40)select(sel-Math.sign(dx))}else{vel=clamp(d.v,-240,240);tour=!reduce;tourT=-6}}
+  // 상세 화면이 열려 있을 때 이전·다음으로 넘기는 것은 손가락으로 길게, 분명히 옆으로 밀었을 때만. 스크롤하려다 조금 옆으로 흐른 것이나
+  // 마우스로 끈 것, 상세 화면 안에서 시작한 것은 넘기지 않는다(예전에는 40px 만 움직여도 넘어갔다)
+  if(d.moved){if(sel>=0){if(e.pointerType==='touch'&&!d.inPanel&&Math.abs(dx)>Math.max(90,W*.22)&&Math.abs(dx)>Math.abs(dy)*2)select(sel-Math.sign(dx))}else{vel=clamp(d.v,-240,240);tour=!reduce;tourT=-6}}
   else{const rc=e.target.closest('.rc');if(rc&&rc.dataset.p!==undefined){user();select(+rc.dataset.p)}else if(sel>=0&&!e.target.closest('.panel')){user();close()}}
   if(reduce)frame(performance.now())};
 scene.addEventListener('pointerup',drop);scene.addEventListener('pointercancel',drop);
@@ -114,6 +118,7 @@ stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault()
 
 const relayout=()=>{layout();if(reduce)frame(performance.now())};new ResizeObserver(relayout).observe(scene);addEventListener('resize',relayout);
 new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if(visible&&!was&&!reduce)kick()}).observe(stage);
+const hush=()=>{quiet=6};addEventListener('scroll',hush,{passive:true});scene.addEventListener('wheel',hush,{passive:true});
 layout();sync();frame(performance.now());
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
