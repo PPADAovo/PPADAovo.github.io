@@ -86,3 +86,12 @@
   .p-title{font-size:22px;margin-bottom:12px}
 }
 @media(prefers-reduced-motion:reduce){.p-x svg{transition:none}.stage-copy>*,.stage.sel .hero{transition:none}}
+
+/* 전(…)부: 올리면 괄호 안이 펼쳐진다 */
+.stage .hero h1{width:fit-content;pointer-events:auto;cursor:default;outline:none}
+.stage .hero h1 em{white-space:nowrap}
+.unfold{display:inline-grid;grid-template-columns:0fr;vertical-align:middle;opacity:0;transition:grid-template-columns .55s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.unfold>span{overflow:hidden;min-width:0;white-space:nowrap;font-size:.46em;font-weight:500;letter-spacing:0;color:#e9f6f8;line-height:1.6}
+.hero h1:hover .unfold,.hero h1:focus-visible .unfold,.hero h1.on .unfold{grid-template-columns:1fr;opacity:1;transition:grid-template-columns .55s cubic-bezier(.2,.8,.2,1),opacity .4s .12s}
+.unfold>span::before,.unfold>span::after{content:"";display:inline-block;width:.35em}
+@media(prefers-reduced-motion:reduce){.unfold{transition:none}}
