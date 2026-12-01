@@ -41,7 +41,7 @@ function build(gap){ring.innerHTML='<i class="halo"></i><i class="halo h1"></i><
 function layout(){const r=scene.getBoundingClientRect();W=r.width;H=r.height;const m=W<700;
   if(m!==mobile){mobile=m;build(m?2:3);if(sel>=0){const k=sel;sel=-1;selCard=null;select(k)}}
   // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점도 고리 중심으로 옮긴다
-  const SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.23/240;R=U*.42;CAM=Math.max(1000,U*2.3);scene.style.perspective=CAM+'px';scene.style.perspectiveOrigin=`calc(50% + ${C[0]}px) calc(50% + ${C[1]}px)`;
+  const SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);scene.style.perspective=CAM+'px';scene.style.perspectiveOrigin=`calc(50% + ${C[0]}px) calc(50% + ${C[1]}px)`;
   P=[m?0:W*.01,0,40];qP=qAx(0,1,0,m?0:5);for(const c of cards)if(c.panel){c.pw=c.panel.offsetWidth;c.ph=c.panel.offsetHeight}
   // 카드가 빠져나올 자리(왼쪽 앞)와 고리의 앞뒤 깊이
   let bs=-1e9;zmax=1;for(let a=0;a<360;a+=2){const v=qRot(qMul(qB,qAx(0,1,0,a)),[R,0,0]),s=v[2]*.6-v[0];if(s>bs){bs=s;exit=a}zmax=Math.max(zmax,Math.abs(v[2]))}
