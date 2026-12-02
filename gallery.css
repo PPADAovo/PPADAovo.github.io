@@ -475,3 +475,7 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 /* 바닥글: 둥근 상자에 가두지 않고 화면 너비 전체를 검정으로 채운다(안쪽 글은 본문 폭 그대로) */
 .foot{margin:72px 0 0;padding:56px 0 30px;border-radius:0;background:#06070a;box-shadow:0 0 0 100vmax #06070a;clip-path:inset(0 -100vmax)}
 @media(max-width:800px){.foot{margin:56px 0 0;padding:40px 0 24px;border-radius:0}}
+/* 바닥글에는 연락처만 남긴다 */
+.foot{padding:44px 0 28px}
+.foot-social{margin-top:0}
+@media(max-width:800px){.foot{padding:36px 0 22px}.foot-social{margin-top:0}}
