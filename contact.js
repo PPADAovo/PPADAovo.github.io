@@ -17,10 +17,6 @@ const contactList=document.querySelector('#contactList');
 contacts.forEach(c=>{const el=document.createElement(c.url?'a':'span');el.className='soc'+(c.url?'':' off');const[vb,d]=contactIcons[c.name]||['0 0 24 24','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'];
   el.innerHTML=`<i aria-hidden="true"><svg viewBox="${vb}"><path d="${d}"/></svg></i><span></span>`;el.lastChild.textContent=c.url?c.name:`${c.name} · 준비 중`;
   if(c.url){el.href=c.url;const mail=c.url.startsWith('mailto:');if(mail)el.setAttribute('aria-label',`${c.name}로 메일 보내기`);else{el.target='_blank';el.rel='noopener noreferrer';el.setAttribute('aria-label',`${c.name} (새 탭에서 열림)`)}}contactList.append(el)});
-// 바닥글의 프로젝트 목록(누르면 상세가 열린다)과 공개 서비스 링크
-const footProjects=document.querySelector('#footProjects'),footLive=document.querySelector('#footLive');
-projects.forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.detail=p.id;b.textContent=p.name;footProjects.append(b);
-  if(p.live&&p.links.length){const a=document.createElement('a');a.href=p.links[0][1];a.target='_blank';a.rel='noopener noreferrer';a.textContent=p.name;footLive.append(a)}});
 // 소개 칸의 수치는 프로젝트 목록에서 계산한다.
 document.querySelector('#statProjects').textContent=projects.length;document.querySelector('#statLive').textContent=projects.filter(p=>p.live).length;
 // 자기소개 칸: items에 ['내용','기간이나 날짜','상세 설명(선택)'] 형태로 적는다. 비어 있는 칸은 화면에 나오지 않는다.
