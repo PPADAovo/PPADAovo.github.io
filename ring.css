@@ -13,9 +13,11 @@
   background:radial-gradient(60% 80% at 66% 44%,#1d2838 0%,#0f141d 48%,var(--st-bg) 100%)}
 /* 첫 화면의 맨 아래는 한 가지 색(--st-bg)으로 모은다: 그 위에 아래 그라디언트(::after)가 얹힌다 */
 .stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(rgba(8,10,16,0),var(--st-bg));pointer-events:none}
-/* 첫 화면 맨 아래의 그라디언트: 아래로 갈수록 검정으로 가라앉는다. 띠가 보이지 않게 완만한 곡선으로 여러 단계에 나눠 짙어진다. 카드보다 위에 얹는다 */
-.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:min(38%,300px);z-index:4;pointer-events:none;
+/* 첫 화면 맨 아래의 그라디언트: 아래로 갈수록 검정으로 가라앉는다. 띠가 보이지 않게 완만한 곡선으로 여러 단계에 나눠 짙어진다. 고리 카드보다는 위, 열린 창과 글자보다는 아래에 둔다 */
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:min(38%,300px);z-index:1;pointer-events:none;transition:opacity .35s;
   background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.013) 8.1%,rgba(0,0,0,0.049) 15.5%,rgba(0,0,0,0.104) 22.5%,rgba(0,0,0,0.175) 29%,rgba(0,0,0,0.259) 35.3%,rgba(0,0,0,0.352) 41.2%,rgba(0,0,0,0.45) 47.1%,rgba(0,0,0,0.55) 52.9%,rgba(0,0,0,0.648) 58.8%,rgba(0,0,0,0.741) 64.7%,rgba(0,0,0,0.825) 71%,rgba(0,0,0,0.896) 77.5%,rgba(0,0,0,0.951) 84.5%,rgba(0,0,0,0.987) 91.9%,rgba(0,0,0,1) 100%)}
+/* 프로젝트를 열면 그라디언트를 걷어 낸다: 열린 창(.panel, z-index 2)과 그 뒤의 큰 카드가 어두워지지 않게 */
+.stage.sel::after{opacity:0}
 /* 첫 화면은 헤더 아래로 화면 한 장을 꽉 채운다: 높이 = 화면 높이(--vh, 없으면 100svh) - 헤더 높이(--hh). 아래로 내리면 다음 화면이 나온다 */
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
 .scene{position:absolute;inset:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
