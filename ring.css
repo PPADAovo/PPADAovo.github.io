@@ -99,9 +99,13 @@
    배치를 다시 계산하지 않아 고리가 바쁘게 도는 중에도 매끄럽다. --uw = 펼쳐질 글자의 너비(ring.js 가 잰다) */
 .stage .hero h1{--uw:4.5em;--ut:.72s}
 .unfold{display:inline-block;width:0;vertical-align:middle;white-space:nowrap}
-.unfold>span{display:inline-block;padding:0 .35em;font-size:.46em;font-weight:500;letter-spacing:0;line-height:1.6;color:#e9f6f8;opacity:0;clip-path:inset(0 100% 0 0);transition:clip-path var(--ut) cubic-bezier(.33,0,.2,1),opacity calc(var(--ut)*.6) ease-out;will-change:clip-path,opacity}
+/* 낱말을 가리는 선은 '부'의 생김새를 따라 꺾인다: ㅜ 의 가로획 아래로는 세로획까지 더 들어가(ㄱ 자 모양) 낱말이 글자 뒤에서 나오는 것처럼 보인다.
+   --up = 가리는 선의 위치(0% 닫힘 ~ 100% 열림), --ud = 가로획 아래에서 더 들어가는 길이. --usy(꺾이는 높이)와 --udx(세로획까지의 거리)는 ring.js 가 글자를 그려 보고 잰다 */
+@property --up{syntax:'<length-percentage>';inherits:false;initial-value:0%}
+@property --ud{syntax:'<length>';inherits:false;initial-value:0px}
+.unfold>span{display:inline-block;padding:0 .35em;font-size:.46em;font-weight:500;letter-spacing:0;line-height:1.6;color:#e9f6f8;opacity:0;clip-path:polygon(0 0,var(--up) 0,var(--up) var(--usy,100%),calc(var(--up) + var(--ud)) var(--usy,100%),calc(var(--up) + var(--ud)) 100%,0 100%);transition:--up var(--ut) cubic-bezier(.33,0,.2,1),--ud .1s linear var(--ut),opacity calc(var(--ut)*.6) ease-out;will-change:clip-path,opacity}
 .hero h1 .bu{display:inline-block;transition:transform var(--ut) cubic-bezier(.33,0,.2,1);will-change:transform}
-.hero h1:hover .unfold>span,.hero h1:focus-visible .unfold>span,.hero h1.on .unfold>span,.stage.sel .hero h1 .unfold>span{opacity:1;clip-path:inset(0 0 0 0)}
+.hero h1:hover .unfold>span,.hero h1:focus-visible .unfold>span,.hero h1.on .unfold>span,.stage.sel .hero h1 .unfold>span{opacity:1;--up:100%;--ud:var(--udx,0px);transition:--up var(--ut) cubic-bezier(.33,0,.2,1),--ud .1s linear,opacity calc(var(--ut)*.6) ease-out}
 .hero h1:hover .bu,.hero h1:focus-visible .bu,.hero h1.on .bu,.stage.sel .hero h1 .bu{transform:translateX(var(--uw))}
 /* '부.' 활시위 모션: 오른쪽으로 천천히 당겨졌다가 놓이면 왼쪽으로 튕겨 돌아와 잦아든다. 3초마다 되풀이한다.
    바깥 .bu 는 펼침(가운데 낱말이 나올 때 밀려나는 움직임)을 맡으므로 안쪽 .bu-in 을 따로 움직인다. 낱말이 펼쳐진 동안에는 쉰다 */

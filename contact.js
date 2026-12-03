@@ -16,7 +16,17 @@ Gmail:['0 0 24 24','M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L
 const contactList=document.querySelector('#contactList');
 contacts.forEach(c=>{const el=document.createElement(c.url?'a':'span');el.className='soc'+(c.url?'':' off');const[vb,d]=contactIcons[c.name]||['0 0 24 24','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'];
   el.innerHTML=`<i aria-hidden="true"><svg viewBox="${vb}"><path d="${d}"/></svg></i><span></span>`;el.lastChild.textContent=c.url?c.name:`${c.name} · 준비 중`;
-  if(c.url){el.href=c.url;const mail=c.url.startsWith('mailto:');if(mail)el.setAttribute('aria-label',`${c.name}로 메일 보내기`);else{el.target='_blank';el.rel='noopener noreferrer';el.setAttribute('aria-label',`${c.name} (새 탭에서 열림)`)}}contactList.append(el)});
+  if(c.url){el.href=c.url;const mail=c.url.startsWith('mailto:');if(mail)el.setAttribute('aria-label',`${c.name}로 메일 보내기`);else{el.target='_blank';el.rel='noopener noreferrer';el.setAttribute('aria-label',`${c.name} (새 탭에서 열림)`)}}
+  // 마우스를 올리면 아이콘 위로 주소(링크·인스타 태그·메일 주소)와 복사 단추가 나온다
+  const wrap=document.createElement('div');wrap.className='soc-wrap';wrap.append(el);
+  if(c.url){const mail=c.url.startsWith('mailto:'),text=mail?c.url.slice(7):c.name==='Instagram'?'@'+c.url.replace(/\/+$/,'').split('/').pop():c.url.replace(/^https?:\/\/(www\.)?/,'').replace(/\/+$/,'');
+    const pop=document.createElement('div');pop.className='soc-pop';const v=document.createElement('span');v.className='soc-val';v.textContent=text;
+    const b=document.createElement('button');b.type='button';b.className='soc-copy';b.textContent='복사';b.setAttribute('aria-label',`${c.name} ${text} 복사`);
+    b.addEventListener('click',async()=>{const value=mail||c.name==='Instagram'?text:c.url;let ok=false;
+      try{await navigator.clipboard.writeText(value);ok=true}catch(e){try{const r=document.createRange();r.selectNodeContents(v);const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand('copy');s.removeAllRanges()}catch(e2){}}
+      b.textContent=ok?'복사됨':'복사 실패';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent='복사'},1400)});
+    pop.append(v,b);wrap.append(pop)}
+  contactList.append(wrap)});
 // 소개 칸의 수치는 프로젝트 목록에서 계산한다.
 document.querySelector('#statProjects').textContent=projects.length;document.querySelector('#statLive').textContent=projects.filter(p=>p.embed).length;
 // 자기소개 칸: items에 ['내용','기간이나 날짜','상세 설명(선택)'] 형태로 적는다. 비어 있는 칸은 화면에 나오지 않는다.

@@ -67,7 +67,17 @@ function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeig
 const detail=k=>{const p=projects[k];return`<div class="p-top"><p class="p-kicker">${p.category}<span>${pad(k)} / ${pad(n-1)}</span></p><button class="p-x" type="button" aria-label="프로젝트 닫기"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div><h2 class="p-title">${p.name}</h2><div class="p-art art" style="--h:${HUES[k%HUES.length]}">${art(p)}</div><p class="p-desc">${p.description}</p><div class="p-tags">${p.tech.map(t=>`<span>${t}</span>`).join('')}</div><div class="p-cta"><span class="p-status">${p.status}</span><button type="button" data-detail="${p.id}">상세 보기</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>`};
 
 // 왼쪽 문구의 '전…부' 사이 글자: 펼치는 움직임은 CSS 가 하고(ring.css), 여기서는 '부.'를 얼마나 밀지(글자 너비)만 재서 넘긴다
-function unfoldFit(){const t=stage.querySelector('.unfold>span'),h=stage.querySelector('.hero h1');if(t&&h&&t.offsetWidth)h.style.setProperty('--uw',t.offsetWidth+'px')}
+function unfoldFit(){const t=stage.querySelector('.unfold>span'),h=stage.querySelector('.hero h1');if(t&&h&&t.offsetWidth){h.style.setProperty('--uw',t.offsetWidth+'px');try{buMask(t,h)}catch(e){}}}
+// '부'를 보이지 않는 캔버스에 그려 ㅜ 의 가로획 아래 끝(꺾이는 높이)과 세로획 왼쪽 끝(더 들어갈 길이)을 잰다. 글꼴이 바뀌어도 맞는다
+function buMask(t,h){const bu=stage.querySelector('.bu-in')||stage.querySelector('.bu');if(!bu||!t.offsetHeight)return;const cs=getComputedStyle(bu),F=parseFloat(cs.fontSize);if(!F)return;
+  const cv=document.createElement('canvas'),W=Math.ceil(F*1.6),H=Math.ceil(F*2),base=Math.round(F*1.4);cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});if(!g)return;
+  g.font=`${cs.fontStyle} ${cs.fontWeight} ${F}px ${cs.fontFamily}`;g.textBaseline='alphabetic';g.fillText('부',0,base);
+  const d=g.getImageData(0,0,W,H).data,row=y=>{let l=-1,r=-1;for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>80){if(l<0)l=x;r=x}return[l,r]};
+  let gl=W,gr=0,bottom=-1;for(let y=0;y<H;y++){const[l,r]=row(y);if(l>=0){gl=Math.min(gl,l);gr=Math.max(gr,r);bottom=y}}if(bottom<0)return;
+  let y=bottom,stem=W;for(;y>=0;y--){const[l,r]=row(y);if(l<0||r-l>(gr-gl)*.45)break;stem=Math.min(stem,l)}if(stem>=W||y<0)return;      // 아래에서부터 좁은 줄 = 세로획, 처음 만나는 넓은 줄 = 가로획의 아래 끝
+  const p=document.createElement('span');p.style.cssText='display:inline-block;width:0;height:0';bu.append(p);const by=p.getBoundingClientRect().bottom;p.remove();
+  const tr=t.getBoundingClientRect(),k=tr.height/t.offsetHeight,sy=clamp((by-(base-y-1)*k-tr.top)/tr.height*100+3,0,100);
+  h.style.setProperty('--usy',sy.toFixed(1)+'%');h.style.setProperty('--udx',(stem+1)+'px')}
 function sync(){stage.classList.toggle('sel',sel>=0);
   if(sel>=0){const p=projects[sel];$('.sel-no').textContent=`프로젝트 ${pad(sel)}`;$('.sel-name').textContent=p.name;$('.sel-meta').textContent=`SELECTED WORKS · ${p.category}`}}
 
