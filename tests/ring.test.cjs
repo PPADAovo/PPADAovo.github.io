@@ -29,7 +29,7 @@ test('the ring is one canvas with exactly one card per project, empty glass plat
  assert.ok(cards.every((c,i)=>(c.project>=0)===(i%2===0)),'projects and plates alternate');
  assert.equal(d.querySelector('.hero-cta'),null);
  assert.equal(d.querySelector('.stage button'),null,'no buttons until a project is open');
- assert.ok(d.querySelector('.stage .hero h1'),'intro copy moved into the stage');
+ assert.ok(d.querySelector('.stage .hero h2'),'intro copy moved into the stage');
  }finally{dom.window.close()}
 });
 test('tapping a project card on the canvas opens that project; tapping empty space closes it',()=>{

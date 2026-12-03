@@ -11,6 +11,19 @@ const projects=[
 {id:'bookmarks',use:'쇼핑 북마크 자동 정리',cover:'images/bookmarks.svg',name:'쇼핑 북마크 정리',category:'확장 프로그램',icon:'B',status:'로컬 확장',description:'불필요한 쇼핑 중간 링크를 규칙에 따라 정리하는 작은 도구.',tech:['JavaScript','Bookmarks API'],features:['지정 도메인의 새 북마크 자동 정리','기존 항목 선택 정리','브라우저 백그라운드 처리'],note:'확장 프로그램 구성과 기능 설명을 확인했습니다. 현재 브라우저 동작과 공개 웹스토어 배포는 미확인입니다.',links:[]},
 {id:'shorts',use:'보기 싫은 쇼츠 거르기 (기획)',cover:'images/shorts.svg',name:'쇼츠 거르기',category:'기획',icon:'S',status:'아이디어·기획',description:'보고 싶지 않은 쇼츠를 더 쉽게 걸러내기 위한 Android 보조 앱 구상.',tech:['Android 접근성 검토','한국어 패턴 감지 구상'],features:['원터치 채널 추천 제외 구상','도입 멘트 감지와 처리 모드 설계','허용 채널과 오작동 방지 조건 검토'],note:'기획 단계입니다. 기능 구현이나 실제 기기 동작을 완료한 앱은 아니며 기존 브라우저 확장 프로그램과 별개입니다.',links:[]}
 ];
+// 기획 범위는 기존 기능 목록을 요약한다. 기록이 없는 개인 작업·성과 수치는 덧붙이지 않는다.
+const contributions={
+ calendar:{owner:projects[0].story.mine,ai:'Claude·ChatGPT·Gemini로 화면과 기능을 구현하고, 서로의 코드·보안·디자인 검토를 반복했습니다.',result:'일정 추가·수정과 학사일정 표시를 웹 체험판에서 확인할 수 있습니다. Windows 바탕화면 연동과 네이티브 알림은 설치 앱의 범위입니다.'},
+ laundry:{owner:'기숙사 공용시설 현황을 확인하고 싶다는 문제에서 출발해, 세탁실과 공용 좌석을 한곳에서 다루는 서비스를 기획했습니다.',ai:METHOD,result:'서비스 링크에서 웹 화면을 확인할 수 있습니다. 실제 기숙사의 공식 운영·도입 실적을 뜻하지는 않습니다.'},
+ gemma:{owner:'구독료 부담에서 출발해 내 PC에서 실행하는 AI 작업 도우미를 기획했습니다. 파일과 브라우저 작업, 승인·중단을 기능 범위에 포함했습니다.',ai:METHOD,result:'이 사이트의 웹 체험은 예시 작업을 재생합니다. 실제 Windows 프로그램의 PC 제어 능력을 검증하는 화면은 아닙니다.'},
+ ocr:{owner:'서류 사진에서 날짜를 찾아 파일 이름을 정리하는 작업을 기획했습니다. 날짜 후보 선택과 변경 되돌리기를 포함한 도구입니다.',ai:'AI를 활용해 만든 Python·PaddleOCR 기반 도구입니다. 날짜 인식, 후보 선택, 파일명 변경을 구현 범위로 다뤘습니다.'},
+ transit:{owner:'목적지 방향과 도착 정보를 전광판처럼 보여주는 이동 안내를 기획했습니다.',ai:'AI를 활용해 React Native·Expo 기반 안내 화면을 만든 프로토타입입니다. 교통 API 권한과 실기기 검증은 남아 있습니다.'},
+ youtube:{owner:'유튜브에서 반복하는 관심 없음·채널 추천 제외 메뉴 조작을 줄이는 도구를 기획했습니다.',ai:'AI를 활용해 JavaScript·Manifest V3 확장 프로그램을 만들었습니다. 버전별 기능이 다르며 현재 유튜브 화면에서의 동작은 별도 확인이 필요합니다.'},
+ weeding:{owner:'개념 정리와 연습 문제를 한 공간에 모은 팬메이드 학습 사이트를 기획했습니다.',ai:'AI를 활용해 개념 페이지와 문제·답안 저장·채점·해설 화면을 만들었습니다. 공식 시험이나 자격 인증을 제공하는 서비스는 아닙니다.'},
+ bookmarks:{owner:'불필요한 쇼핑 중간 링크를 규칙에 따라 정리하는 북마크 도구를 기획했습니다.',ai:'AI를 활용해 JavaScript·Bookmarks API 기반 확장 프로그램을 만들었습니다. 지정 도메인과 선택한 항목을 정리하는 범위입니다.'},
+ shorts:{owner:'보고 싶지 않은 쇼츠를 쉽게 거르는 Android 보조 앱을 구상했습니다. 허용 채널과 오작동 방지 조건을 기획에 포함했습니다.',ai:'AI와 함께 접근성 활용과 한국어 패턴 감지를 검토한 기획입니다. 여기 소개한 Android 앱은 구현 완료한 결과물이 아닙니다.'}
+};
+const DEMOS={calendar:{label:'웹 앱 체험하기',title:'웹 앱 체험',note:'실제 앱 소스의 웹 버전 · 예시 일정으로 시작합니다.'},gemma:{label:'예시 작업 보기',title:'예시 작업 재생',note:'예시 재생 화면입니다. 실제 PC를 조작하지 않습니다.'}};
 const dialog=document.querySelector('#detail'),show=document.querySelector('#show');
 // 두 번째 화면: 모니터와 휴대폰 모형. 프로젝트를 고르면 그 프로젝트가 돌아가는 기기만 남는다.
 // DEV = 프로젝트별 기기(pc · mobile · both). 화면에 띄울 그림은 프로젝트에 screens:{pc:'…',mobile:'…'} 를 적으면 그것을, 없으면 cover 를 쓴다(.mp4 · .webm 은 영상으로 재생)
@@ -25,9 +38,9 @@ function liveFit(){if(!show)return;show.querySelectorAll('iframe.live').forEach(
 function liveSet(on){const p=projects[picked];if(!show||!p)return;liveOn=!!(on&&p.embed);const rig=show.querySelector('.dv-rig'),d=DEV[p.id]||'both';
   show.querySelectorAll('iframe.live').forEach(f=>f.remove());
   [['pc','.mon','.mon-screen'],['mobile','.ph','.ph-glass']].forEach(([kind,dev,scr])=>{const use=liveOn&&d!==(kind==='pc'?'mobile':'pc'),el=rig.querySelector(dev);
-    if(use){el.removeAttribute('aria-hidden');const f=document.createElement('iframe');f.className='live';f.dataset.w=LIVEW[kind];f.title=`${p.name} 실제 화면 (${kind==='pc'?'PC':'모바일'})`;f.src=p.embed;rig.querySelector(scr).append(f)}else el.setAttribute('aria-hidden','true')});
+    if(use){el.removeAttribute('aria-hidden');const f=document.createElement('iframe');f.className='live';f.dataset.w=LIVEW[kind];f.title=`${p.name} ${DEMOS[p.id]?.title||'서비스 화면'} (${kind==='pc'?'PC':'모바일'})`;f.src=p.embed;rig.querySelector(scr).append(f)}else el.setAttribute('aria-hidden','true')});
   rig.classList.toggle('is-live',liveOn);liveFit();
-  const b=show.querySelector('[data-live]');if(b){b.textContent=liveOn?'화면 닫기':'직접 써 보기';b.setAttribute('aria-pressed',liveOn)}}
+  const b=show.querySelector('[data-live]');if(b){b.textContent=liveOn?'화면 닫기':(DEMOS[p.id]?.label||'직접 써 보기');b.setAttribute('aria-pressed',liveOn)}}
 addEventListener('resize',liveFit);
 function screenFill(box,src){const video=/\.(mp4|webm)$/i.test(src),old=box.querySelector('img,video');
   if(old&&old.getAttribute('src')===src)return;
@@ -39,7 +52,7 @@ function pick(i){const p=projects[i];if(!p||!show)return;if(liveOn)liveSet(false
   const rig=show.querySelector('.dv-rig');rig.dataset.show=d;
   if(d!=='mobile')screenFill(rig.querySelector('.mon-screen'),sc.pc||p.cover);
   if(d!=='pc')screenFill(rig.querySelector('.ph-glass'),sc.mobile||p.cover);
-  show.querySelector('.dv-info').innerHTML=`<div class="dv-text"><span class="dv-kind">${DEVNAME[d].split(' · ').map(x=>`<b>${x}</b>`).join('')}<em class="${p.live?'live':''}">${p.status}</em></span><h3>${p.name}</h3><p>${p.description}</p></div><div class="dv-act">${p.embed?'<button type="button" class="dv-live" data-live aria-pressed="false">직접 써 보기</button>':''}${p.embed?`<a href="${p.embed}" target="_blank" rel="noopener noreferrer">크게 열기</a>`:''}<button data-detail="${p.id}">상세</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>`;}
+  show.querySelector('.dv-info').innerHTML=`<div class="dv-text"><span class="dv-kind">${DEVNAME[d].split(' · ').map(x=>`<b>${x}</b>`).join('')}<em class="${p.live?'live':''}">${p.status}</em></span><h3>${p.name}</h3><p>${p.description}</p></div><div class="dv-act">${p.embed?`<button type="button" class="dv-live" data-live aria-pressed="false">${DEMOS[p.id]?.label||'직접 써 보기'}</button>`:''}${p.embed?`<a href="${p.embed}" target="_blank" rel="noopener noreferrer">크게 열기</a>`:''}<button data-detail="${p.id}">상세</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>${DEMOS[p.id]?`<p class="demo-note">${DEMOS[p.id].note}</p>`:''}`;}
 function render(){const nf=projects.filter(p=>p.featured).length;document.querySelector('#count').textContent=`대표작 ${nf}개 · 실험·소규모 도구 ${projects.length-nf}개`;if(!show)return;
   show.innerHTML=`<div class="dv-list" role="tablist" aria-label="프로젝트 선택">${projects.map((p,i)=>`${i===0&&p.featured?'<span class="dv-group" role="presentation">대표작</span>':''}${i>0&&!p.featured&&projects[i-1].featured?'<span class="dv-group" role="presentation">실험·소규모 도구</span>':''}<button type="button" role="tab" data-pick="${i}" aria-selected="false"><i>${String(i+1).padStart(2,'0')}</i><b>${p.name}${p.use?`<small>${p.use}</small>`:''}</b></button>`).join('')}</div><div class="dv-stage"><div class="dv-rig" data-show="both"><div class="mon" aria-hidden="true"><div class="mon-body"><div class="mon-screen"></div></div><div class="mon-neck"></div><div class="mon-base"></div></div><div class="ph" aria-hidden="true"><div class="ph-glass"><span class="ph-island"></span><span class="ph-bar"></span></div></div></div></div><div class="dv-info" aria-live="polite"></div>`;pick(0);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)pick(+b.dataset.pick)});
@@ -47,4 +60,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if
 document.addEventListener('pointerover',e=>{if(e.pointerType&&e.pointerType!=='mouse')return;const b=e.target.closest&&e.target.closest('[data-pick]');if(b&&!liveOn&&+b.dataset.pick!==picked)pick(+b.dataset.pick)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-live]'))liveSet(!liveOn)});
 document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('[data-pick]');if(!b||!/^Arrow(Up|Down|Left|Right)$/.test(e.key))return;e.preventDefault();const n=(picked+(/Down|Right/.test(e.key)?1:-1)+projects.length)%projects.length;pick(n);show.querySelector(`[data-pick="${n}"]`).focus()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(!b)return;const p=projects.find(x=>x.id===b.dataset.detail);document.querySelector('#detailBody').innerHTML=`<div class="eyebrow">${p.category}</div><h2 id="dialog-title">${p.name}</h2><p>${p.description}</p>${p.story?[['why','제작 계기'],['ai','AI 활용'],['mine','내가 한 판단']].filter(([k])=>p.story[k]).map(([k,t])=>`<h3>${t}</h3><p class="story">${p.story[k]}</p>`).join(''):''}<h3>${p.category==='기획'?'기획한 기능':'주요 기능'}</h3><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><h3>사용한 기술</h3><p>${p.tech.join(' · ')}</p><div class="detail-status">${p.note}</div>${p.links.length?'<h3>서비스 링크</h3>'+p.links.map(([label,url])=>`<div class="linklabel">${label}</div><a class="url" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`).join(''):''}`;dialog.setAttribute('aria-labelledby','dialog-title');dialog.showModal()});document.querySelector('.close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});document.querySelector('#days').innerHTML=['S','M','T','W','T','F','S',...Array.from({length:28},(_,i)=>i+1)].map(n=>`<span class="${n===27?'selected':''}">${n}</span>`).join('');render();
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-detail]');if(!b)return;
+ const p=projects.find(x=>x.id===b.dataset.detail);if(!p)return;
+ const role=contributions[p.id];
+ document.querySelector('#detailBody').innerHTML=`<div class="eyebrow">${p.category} · ${p.status}</div><h2 id="dialog-title">${p.name}</h2><p>${p.description}</p><img class="detail-cover" src="${p.cover}" alt="${p.name} ${p.cover.endsWith('.svg')?'기능을 표현한 이미지':'실제 화면 캡처'}">${p.story?.why?`<h3>제작 계기</h3><p class="story">${p.story.why}</p>`:''}<div class="contribution-grid"><section><h3>빠다의 기획과 판단</h3><p class="contribution-owner">${role.owner}</p></section><section><h3>${p.category==='기획'?'AI와 검토한 범위':'AI와 구현한 범위'}</h3><p class="contribution-ai">${role.ai}</p></section></div><h3>${p.category==='기획'?'기획한 기능':'주요 기능'}</h3><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><h3>현재 결과와 확인 범위</h3><div class="detail-status">${role.result?`<p>${role.result}</p>`:''}<p>${p.note}</p></div><h3>프로젝트에 사용한 기술</h3><p>${p.tech.join(' · ')}</p>${p.links.length?'<h3>서비스 링크</h3>'+p.links.map(([label,url])=>`<div class="linklabel">${label}</div><a class="url" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`).join(''):''}`;
+ dialog.setAttribute('aria-labelledby','dialog-title');dialog.showModal();dialog.scrollTop=0;
+});
+document.querySelector('.close').onclick=()=>dialog.close();
+dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+const caseButton=document.querySelector('[data-case-demo]');
+caseButton?.addEventListener('click',()=>{
+ const preview=document.querySelector('#case-preview'),existing=preview.querySelector('iframe'),image=preview.querySelector('img'),caption=preview.querySelector('.preview-caption');
+ if(existing){existing.remove();image.hidden=false;caption.hidden=false;caseButton.setAttribute('aria-expanded','false');caseButton.textContent='이 페이지에서 체험하기';return}
+ const frame=document.createElement('iframe');frame.src='sim/calendar/';frame.title='디자인 캘린더 웹 앱 체험';frame.className='case-frame';
+ image.hidden=true;caption.hidden=true;preview.append(frame);caseButton.setAttribute('aria-expanded','true');caseButton.textContent='체험 화면 닫기';
+});
+document.querySelector('#days').innerHTML=['S','M','T','W','T','F','S',...Array.from({length:28},(_,i)=>i+1)].map(n=>`<span class="${n===27?'selected':''}">${n}</span>`).join('');render();
