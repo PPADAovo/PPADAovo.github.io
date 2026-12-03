@@ -11,12 +11,11 @@
 .stage{--st-bg:#080a10;--st-ink:#f2f6f8;--st-muted:#a3b0bd;--st-accent:#8ddfe6;--st-line:rgba(215,240,245,.22);
   width:var(--vw,100vw);margin-left:calc(50% - var(--vw,100vw)/2);position:relative;overflow:hidden;color:var(--st-ink);color-scheme:dark;
   background:radial-gradient(60% 80% at 66% 44%,#1d2838 0%,#0f141d 48%,var(--st-bg) 100%)}
-/* 첫 화면의 맨 아래는 한 가지 색(--st-bg)으로 모은다: 그 아래로 늘어지는 물방울 경계(.stage-drip)와 색이 이어지게 */
+/* 첫 화면의 맨 아래는 한 가지 색(--st-bg)으로 모은다: 그 위에 아래 그라디언트(::after)가 얹힌다 */
 .stage::before{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(rgba(8,10,16,0),var(--st-bg));pointer-events:none}
-/* 다음 화면으로 넘어가는 경계: 첫 화면 바로 아래에 붙어, 스크롤하는 동안 물방울처럼 V 자로 늘어졌다 올라간다(모양은 ring.js 가 정한다) */
-.stage-drip{position:relative;z-index:5;height:0;width:var(--vw,100vw);margin-left:calc(50% - var(--vw,100vw)/2);pointer-events:none}
-.stage-drip svg{position:absolute;left:0;top:-1px;display:block;width:100%;height:min(46vh,calc(var(--vh,100vh)*.46),calc(var(--vw,100vw)*.6));overflow:visible}
-.stage-drip path{fill:#080a10}
+/* 다음 화면으로 이어지는 그라디언트: 어두운 첫 화면의 맨 아래가 밝은 본문 색(--bg)으로 풀리며 넘어간다. 카드보다 위에 얹는다 */
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:min(22%,170px);z-index:4;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,10,16,0) 0%,color-mix(in srgb,var(--bg,#fff) 22%,#080a10) 52%,color-mix(in srgb,var(--bg,#fff) 68%,#080a10) 82%,var(--bg,#fff) 100%)}
 /* 첫 화면은 헤더 아래로 화면 한 장을 꽉 채운다: 높이 = 화면 높이(--vh, 없으면 100svh) - 헤더 높이(--hh). 아래로 내리면 다음 화면이 나온다 */
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
 .scene{position:absolute;inset:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}

@@ -18,7 +18,7 @@ contacts.forEach(c=>{const el=document.createElement(c.url?'a':'span');el.classN
   el.innerHTML=`<i aria-hidden="true"><svg viewBox="${vb}"><path d="${d}"/></svg></i><span></span>`;el.lastChild.textContent=c.url?c.name:`${c.name} · 준비 중`;
   if(c.url){el.href=c.url;const mail=c.url.startsWith('mailto:');if(mail)el.setAttribute('aria-label',`${c.name}로 메일 보내기`);else{el.target='_blank';el.rel='noopener noreferrer';el.setAttribute('aria-label',`${c.name} (새 탭에서 열림)`)}}contactList.append(el)});
 // 소개 칸의 수치는 프로젝트 목록에서 계산한다.
-document.querySelector('#statProjects').textContent=projects.length;document.querySelector('#statLive').textContent=projects.filter(p=>p.live).length;
+document.querySelector('#statProjects').textContent=projects.length;document.querySelector('#statLive').textContent=projects.filter(p=>p.embed).length;
 // 자기소개 칸: items에 ['내용','기간이나 날짜','상세 설명(선택)'] 형태로 적는다. 비어 있는 칸은 화면에 나오지 않는다.
 const profile=[
 {title:'학력',items:[['청주대학교 신소재화학과','2023 – 현재']]},
