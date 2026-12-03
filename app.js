@@ -36,9 +36,10 @@ function screenFill(box,src){const video=/\.(mp4|webm)$/i.test(src),old=box.quer
   el.src=src;box.prepend(el);}
 function pick(i){const p=projects[i];if(!p||!show)return;if(liveOn)liveSet(false);picked=i;const d=DEV[p.id]||'both',sc=p.screens||{};
   show.querySelectorAll('[data-pick]').forEach((b,k)=>b.setAttribute('aria-selected',k===i));
-  const rig=show.querySelector('.dv-rig');rig.dataset.show=d;
-  if(d!=='mobile')screenFill(rig.querySelector('.mon-screen'),sc.pc||p.cover);
-  if(d!=='pc')screenFill(rig.querySelector('.ph-glass'),sc.mobile||p.cover);
+  // 모니터와 휴대폰은 늘 함께 보인다. 그 기기에서 돌아가지 않는 프로젝트면 화면만 끈다(모니터는 '신호 없음')
+  const rig=show.querySelector('.dv-rig');rig.dataset.show='both';
+  [['pc','.mon-screen',sc.pc],['mobile','.ph-glass',sc.mobile]].forEach(([kind,sel,src])=>{const box=rig.querySelector(sel),off=d===(kind==='pc'?'mobile':'pc');box.classList.toggle('off',off);
+    if(off)box.querySelectorAll('.scr').forEach(o=>o.remove());else screenFill(box,src||p.cover)});
   show.querySelector('.dv-info').innerHTML=`<div class="dv-text"><span class="dv-kind">${DEVNAME[d].split(' · ').map(x=>`<b>${x}</b>`).join('')}<em class="${p.live?'live':''}">${p.status}</em></span><h3>${p.name}</h3><p>${p.description}</p></div><div class="dv-act">${p.embed?'<button type="button" class="dv-live" data-live aria-pressed="false">직접 써 보기</button>':''}${p.embed?`<a href="${p.embed}" target="_blank" rel="noopener noreferrer">크게 열기</a>`:''}<button data-detail="${p.id}">상세</button>${p.links.length?`<a href="${p.links[0][1]}" target="_blank" rel="noopener noreferrer">${p.live?'사이트 방문':'관련 사이트'}</a>`:''}</div>`;}
 function render(){const nf=projects.filter(p=>p.featured).length;document.querySelector('#count').textContent=`대표작 ${nf}개 · 실험·소규모 도구 ${projects.length-nf}개`;if(!show)return;
   show.innerHTML=`<div class="dv-list" role="tablist" aria-label="프로젝트 선택">${projects.map((p,i)=>`${i===0&&p.featured?'<span class="dv-group" role="presentation">대표작</span>':''}${i>0&&!p.featured&&projects[i-1].featured?'<span class="dv-group" role="presentation">실험·소규모 도구</span>':''}<button type="button" role="tab" data-pick="${i}" aria-selected="false"><i>${String(i+1).padStart(2,'0')}</i><b>${p.name}${p.use?`<small>${p.use}</small>`:''}</b></button>`).join('')}</div><div class="dv-stage"><div class="dv-rig" data-show="both"><div class="mon" aria-hidden="true"><div class="mon-body"><div class="mon-screen"></div></div><div class="mon-neck"></div><div class="mon-base"></div></div><div class="ph" aria-hidden="true"><div class="ph-glass"><span class="ph-island"></span><span class="ph-bar"></span></div></div></div></div><div class="dv-info" aria-live="polite"></div>`;pick(0);}
