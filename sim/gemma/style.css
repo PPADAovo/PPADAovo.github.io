@@ -12,6 +12,7 @@ svg .fill{fill:currentColor;stroke:none}
 .tb-ic:hover{background:#e2e5e8;color:#242629}
 .menu{padding:4px 10px;font-size:13px;border-radius:6px}
 .menu:hover{background:#e2e5e8}
+.tb-note b{font-weight:600}
 .tb-note{font-size:12px;color:#4280b9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tb-ctl{display:flex}
 .tb-ctl i{width:46px;height:32px;display:grid;place-items:center}
@@ -105,9 +106,10 @@ button.head-ic:hover{background:#eef1f4}
 .send.ready{background:#151719}
 .send.stop svg{display:none}
 .send.stop::after{content:"";width:9px;height:9px;border-radius:2px;background:#fff}
-@media(max-width:900px){.side{width:220px}.tb-note{display:none}}
+@media(max-width:900px){.side{width:220px}.menu{display:none}}
 @media(max-width:680px){
   .rail,.menu,.tb-ctl{display:none}
+  .tb-note{padding-right:12px}.tb-note span{display:none}
   .side{position:absolute;z-index:5;top:32px;bottom:0;left:0;width:78%;background:#edf2f6;box-shadow:8px 0 24px rgba(0,0,0,.14)}
   .side:not(.open){display:none}
   .main{border-radius:0;border-left:0}

@@ -493,3 +493,15 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(max-width:800px){.foot{padding:36px 0 22px}.foot-social{margin-top:0}}
 
 .story{word-break:keep-all}
+/* 수상·자격증·이수증은 보조 정보: 작품보다 눈에 띄지 않게 제목과 줄 높이를 줄인다 */
+.records .section-head{padding-top:48px;margin-bottom:16px}
+.records .section-head h2{font-size:20px;letter-spacing:-.4px}
+.tickers{gap:8px}
+.ticker,.ticker.has-badge{height:52px;border-radius:10px}
+.tk-label{min-width:76px;padding:0 14px;font-size:13px}
+.tk-item{font-size:14px}
+.tk-text{gap:1px}
+.tk-text i{font-size:12px}
+.tk-item img{width:36px;height:36px}
+@media(max-width:540px){.ticker,.ticker.has-badge{height:50px}.tk-item img{width:32px;height:32px}.tk-item{font-size:13.5px}}
+.records{scroll-margin-top:52px}
