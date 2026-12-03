@@ -82,7 +82,7 @@ function shut(){selCard.goal=0;selCard=null;sel=-1;tourT=0;sync()}
 function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=null;sel=-1;target=null;vel=AUTO;tour=!reduce;tourT=-4;sync()}
 const user=()=>{tour=false};
 
-function frame(now){if(swipe&&!reduce){last=now;requestAnimationFrame(frame);return}          // 화면을 넘기는 0.5초 동안은 고리를 쉬게 해 스크롤에 힘을 몰아 준다
+function frame(now){
   const raw=(now-last)/1000||0,dt=Math.min(.05,raw);last=now;
   // 기기가 버거워 프레임이 계속 늦으면(1초 넘게 30fps 아래) 그리는 해상도를 한 단계씩 낮춰 움직임을 지킨다. Q 는 그 배율(최저 0.5)
   if(!reduce&&raw<.25){slow=raw>.034?slow+raw:Math.max(0,slow-raw*2);if(slow>1.2&&Q>.5){Q=Math.max(.5,Q*.8);slow=0;layout()}}
@@ -176,29 +176,9 @@ stage.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault()
 
 const relayout=()=>{layout();if(reduce)frame(performance.now())};new ResizeObserver(relayout).observe(scene);addEventListener('resize',relayout);
 new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if(visible&&!was&&!reduce)kick()}).observe(stage);
-const hush=()=>{quiet=6};addEventListener('scroll',hush,{passive:true});scene.addEventListener('wheel',hush,{passive:true});
+// 스크롤하는 동안에도 고리는 쉬지 않고 계속 돈다(예전에는 스크롤하면 잠깐 멈췄다).
 
-// 첫 화면과 프로젝트 목록은 각각 화면 한 장이다. 넓은 화면에서는 그 둘 사이를 한 장씩 넘긴다. 목록보다 아래에서는 평소처럼 스크롤한다.
-// (CSS scroll-snap 은 페이지를 확대한 큰 화면에서 휠 스크롤을 되돌려 버려 쓰지 않는다)
-const list=document.querySelector('#projects'),head=document.querySelector('header');let settleT=0,lastY=scrollY,goingDown=true,swipe=null,swipeEnd=0,belowAt=0;
-const paged=()=>list&&head&&!reduce&&!dialog.open&&innerWidth>=1000&&innerHeight>=560;
-// full: 첫 화면의 높이. gap: 목록 꼭대기가 헤더 아래에서 떨어진 거리(0 이면 목록이 딱 맞고, full 이면 맨 위)
-const span=()=>({full:stage.getBoundingClientRect().height,gap:list.getBoundingClientRect().top-head.getBoundingClientRect().bottom});
-// 넘기는 움직임은 직접 만든다: 브라우저의 부드러운 스크롤은 시작이 굼뜨고 길다. 처음에 빠르고 끝에서 잦아드는 0.5초짜리
-function swipeBy(dy){if(Math.abs(dy)<1)return;swipe={from:scrollY,by:dy,t0:performance.now(),dur:clamp(Math.abs(dy)*1.05,520,880)};requestAnimationFrame(swipeStep)}
-function swipeStep(now){if(!swipe)return;const k=clamp((now-swipe.t0)/swipe.dur,0,1);scrollTo({top:swipe.from+swipe.by*(.5-.5*Math.cos(Math.PI*k)),behavior:'instant'});
-  if(k<1)requestAnimationFrame(swipeStep);else{swipe=null;swipeEnd=now}}
-// 휠: 굴리는 즉시 넘긴다(예전에는 스크롤이 멎기를 0.28초 기다렸다가 넘겨서 반응이 느렸다). 넘기는 동안과 직후 잠깐은 남은 휠 입력을 받지 않는다
-addEventListener('wheel',e=>{if(!paged()||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const now=performance.now();
-  if(swipe||now-swipeEnd<220){e.preventDefault();return}
-  const{full,gap}=span();
-  if(gap<-2){belowAt=now;return}                                    // 목록보다 아래: 평소처럼
-  if(e.deltaY>0){if(gap>2){e.preventDefault();swipeBy(gap)}}         // 첫 화면 쪽에서 내리면 목록으로
-  else if(gap<full-2){e.preventDefault();swipeBy(now-belowAt<450&&gap>2?gap:now-belowAt<450?0:gap-full)}},{passive:false});   // 올리면 첫 화면으로. 단 아래에서 막 올라온 참이면 목록에서 한 번 멈춘다
-// 휠이 아닌 스크롤(키보드, 스크롤 막대, 터치)이 두 화면 사이에 걸쳐 멎으면 가던 쪽으로 마저 넘긴다
-function settle(){if(!paged()||drag||swipe)return;const{full,gap}=span();if(gap<2||gap>full-2)return;swipeBy((goingDown?gap<full*.9:gap<full*.1)?gap:gap-full)}
-addEventListener('scroll',()=>{if(scrollY!==lastY)goingDown=scrollY>lastY;lastY=scrollY;clearTimeout(settleT);if(!swipe)settleT=setTimeout(settle,150)},{passive:true});
-
+// 첫 화면과 프로젝트 목록 사이는 평소처럼 스크롤한다(휠 한 번에 한 장씩 저절로 넘기던 움직임은 없앴다).
 layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
