@@ -393,10 +393,6 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 .scr.in{opacity:1}
 /* '직접 써 보기': 모형 화면 안에 실제 서비스를 연다. 크기와 배율은 app.js 의 liveFit 이 정한다 */
 iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-origin:0 0;z-index:1}
-.dv-act .dv-live{padding:0 14px;border-radius:999px;background:#0b0e14;color:#fff}
-.dv-act .dv-live::after{content:""}
-.dv-act .dv-live:hover{color:#8ddfe6}
-.dv-act .dv-live[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .dv-rig[data-show=pc] .mon{left:calc(50% - var(--W)*.5)}
 .dv-rig[data-show=pc] .ph{opacity:0;transform:translateY(8%) scale(.94)}
 .dv-rig[data-show=mobile] .mon{opacity:0;transform:translateY(4%) scale(.96)}
@@ -505,3 +501,24 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .tk-item img{width:36px;height:36px}
 @media(max-width:540px){.ticker,.ticker.has-badge{height:50px}.tk-item img{width:32px;height:32px}.tk-item{font-size:13.5px}}
 .records{scroll-margin-top:52px}
+/* 프로젝트 정보 줄(모형 아래): 왼쪽은 기기·상태 표시와 이름·설명, 오른쪽은 같은 높이의 알약 단추들. '직접 써 보기'만 채운 단추로 두어 먼저 눈에 들어오게 한다 */
+.dv-info{align-items:center;gap:14px 28px;padding-top:6px}
+.dv-kind{gap:6px;font-size:11px;letter-spacing:.06em}
+.dv-kind b{padding:3px 8px;border-radius:6px;background:rgba(35,86,222,.09);font-weight:700}
+.dv-kind em{margin-left:4px;font-size:12.5px}
+.dv-info h3{margin:10px 0 0;font-size:26px;letter-spacing:-.8px}
+.dv-info p{margin:4px 0 0}
+.dv-act{gap:8px;align-items:center;flex-wrap:wrap}
+.dv-act button,.dv-act a{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);background:none;transition:background .15s,box-shadow .15s,color .15s}
+.dv-act button::after{content:"→";font-size:13px;opacity:.55}
+.dv-act a::after{content:"↗";font-size:13px;opacity:.55}
+.dv-act button:hover,.dv-act a:hover{color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+.dv-act .dv-live{padding:0 20px 0 18px;background:#0b0e14;color:#fff;box-shadow:none}
+.dv-act .dv-live::before{content:"";border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.dv-act .dv-live::after{content:none}
+.dv-act .dv-live:hover{background:#232a38;color:#fff;box-shadow:none}
+.dv-act .dv-live[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+.dv-act .dv-live[aria-pressed=true]::before{width:9px;height:9px;border:0;border-radius:2px;background:currentColor}
+@media(min-width:1000px) and (min-height:560px){.dv-info h3{font-size:24px}}
+@media(max-width:540px){.dv-act{width:100%}.dv-act .dv-live{flex:1 1 100%;justify-content:center}.dv-act button:not(.dv-live),.dv-act a{flex:1;justify-content:center;padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.dv-act button,.dv-act a{transition:none}}

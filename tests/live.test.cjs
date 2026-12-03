@@ -35,3 +35,19 @@ test('a project with a live service loads it inside the mockups only after the b
  assert.equal(d.querySelector('[data-live]'),null,'a project without a web version has no button');
  }finally{dom.window.close()}
 });
+test('hovering a project in the list shows it without a click, except while a live service is open',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+ const over=el=>el.dispatchEvent(new dom.window.MouseEvent('pointerover',{bubbles:true}));
+ over(d.querySelector('[data-pick="4"]'));
+ assert.equal(d.querySelector('.dv-info h3').textContent,'버지 멍');
+ assert.equal(d.querySelector('[data-pick="4"]').getAttribute('aria-selected'),'true');
+ over(d.querySelector('[data-pick="1"]'));
+ click(dom,d.querySelector('[data-live]'));
+ over(d.querySelector('[data-pick="5"]'));
+ assert.equal(d.querySelector('.dv-info h3').textContent,'CJU Laundry','passing over the list does not close a service in use');
+ assert.equal(d.querySelectorAll('iframe.live').length,2);
+ click(dom,d.querySelector('[data-pick="5"]'));
+ assert.equal(d.querySelector('.dv-info h3').textContent,'유튜브 빠른 작업','a click still switches');
+ }finally{dom.window.close()}
+});
