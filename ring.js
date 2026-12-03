@@ -186,7 +186,7 @@ const paged=()=>list&&head&&!reduce&&!dialog.open&&innerWidth>=1000&&innerHeight
 const span=()=>({full:stage.getBoundingClientRect().height,gap:list.getBoundingClientRect().top-head.getBoundingClientRect().bottom});
 // 넘기는 움직임은 직접 만든다: 브라우저의 부드러운 스크롤은 시작이 굼뜨고 길다. 처음에 빠르고 끝에서 잦아드는 0.5초짜리
 function swipeBy(dy){if(Math.abs(dy)<1)return;swipe={from:scrollY,by:dy,t0:performance.now(),dur:clamp(Math.abs(dy)*1.05,520,880)};requestAnimationFrame(swipeStep)}
-function swipeStep(now){if(!swipe)return;const k=clamp((now-swipe.t0)/swipe.dur,0,1);scrollTo({top:swipe.from+swipe.by*(.5-.5*Math.cos(Math.PI*k)),behavior:'instant'});dripDraw();
+function swipeStep(now){if(!swipe)return;const k=clamp((now-swipe.t0)/swipe.dur,0,1);scrollTo({top:swipe.from+swipe.by*(.5-.5*Math.cos(Math.PI*k)),behavior:'instant'});
   if(k<1)requestAnimationFrame(swipeStep);else{swipe=null;swipeEnd=now}}
 // 휠: 굴리는 즉시 넘긴다(예전에는 스크롤이 멎기를 0.28초 기다렸다가 넘겨서 반응이 느렸다). 넘기는 동안과 직후 잠깐은 남은 휠 입력을 받지 않는다
 addEventListener('wheel',e=>{if(!paged()||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const now=performance.now();
@@ -199,16 +199,7 @@ addEventListener('wheel',e=>{if(!paged()||e.ctrlKey||Math.abs(e.deltaY)<=Math.ab
 function settle(){if(!paged()||drag||swipe)return;const{full,gap}=span();if(gap<2||gap>full-2)return;swipeBy((goingDown?gap<full*.9:gap<full*.1)?gap:gap-full)}
 addEventListener('scroll',()=>{if(scrollY!==lastY)goingDown=scrollY>lastY;lastY=scrollY;clearTimeout(settleT);if(!swipe)settleT=setTimeout(settle,150)},{passive:true});
 
-// 첫 화면에서 다음 화면으로 넘어가는 경계. 곧은 가로선 대신, 어두운 첫 화면이 가운데로 모여 뾰족한 물방울 끝처럼 V 자로 늘어졌다가 쏙 올라간다.
-// 모양은 스크롤 위치로만 정한다: 맨 위(t=0)와 다 넘어간 뒤(t=1)에는 평평하고, 그 사이에서 가장 깊다
-const drip=document.createElement('div');drip.className='stage-drip';drip.setAttribute('aria-hidden','true');drip.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>';stage.after(drip);
-const dripPath=drip.querySelector('path');let dripRaf=0;
-function dripDraw(){dripRaf=0;const r=stage.getBoundingClientRect(),t=reduce||!r.height?0:clamp(((head?head.getBoundingClientRect().bottom:0)-r.top)/r.height,0,1);
-  // d: 끝의 깊이(0~100), w: 어깨의 반폭(넘어갈수록 좁아진다). 양옆은 안으로 휘어 내려와 가운데에서 뾰족한 한 점으로 만난다(끝을 둥글리지 않는다)
-  const d=Math.pow(Math.sin(Math.PI*t),.8)*100,w=34-14*t,f=v=>v.toFixed(2);
-  dripPath.setAttribute('d',d<.4?'':`M0 0H100C${f(50+w+14)} 0 ${f(50+w*.42)} ${f(d*.34)} 50 ${f(d)}C${f(50-w*.42)} ${f(d*.34)} ${f(50-w-14)} 0 0 0Z`)}
-const dripLater=()=>{if(!dripRaf)dripRaf=requestAnimationFrame(dripDraw)};addEventListener('scroll',dripLater,{passive:true});addEventListener('resize',dripLater);
-layout();sync();frame(performance.now());dripDraw();unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
+layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
 new MutationObserver(()=>{const body=document.querySelector('#detailBody');if(!body.querySelector('h2')||body.querySelector('.detail-cover'))return;const p=projects.find(p=>p.name===body.querySelector('h2').textContent);if(!p||!p.cover)return;const img=document.createElement('img');img.className='detail-cover';img.src=p.cover;img.alt=`${p.name} 대표 이미지`;img.onerror=()=>img.remove();body.querySelector('h2').after(img)}).observe(document.querySelector('#detailBody'),{childList:true});
