@@ -122,10 +122,10 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 let glass=null;
 function drawCard(c,T){const own=c.k>=0;ctx.globalAlpha=c.o;
   // 뒤판(유리의 두께)
-  T(c.A2);rr(-120,-78,240,156,14);ctx.fillStyle='rgba(150,200,215,.12)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(150,235,240,.5)';ctx.stroke();
+  T(c.A2);rr(-120,-78,240,156,14);ctx.fillStyle='rgba(150,200,215,.06)';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(150,235,240,.3)';ctx.stroke();
   // 앞판
   T(c.A);rr(-120,-78,240,156,14);ctx.fillStyle=glass[own?0:1];ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-105+i*10,-67,3,0,7);ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.4)';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-105+i*10,-67,3,0,7);ctx.fill()}
   if(own){const p=projects[c.k],im=pics[c.k];ctx.save();if(c.back)ctx.scale(-1,1);          // 뒤에서 보이는 카드는 글자와 그림을 뒤집어 바로 읽히게 한다
     ctx.save();rr(-110,-57,220,107,7);ctx.clip();
     if(im&&im.complete&&im.naturalWidth){const k=Math.max(220/im.naturalWidth,107/im.naturalHeight),sw=220/k,sh=107/k;ctx.drawImage(im,(im.naturalWidth-sw)/2,0,sw,sh,-110,-57,220,107)}
@@ -134,13 +134,13 @@ function drawCard(c,T){const own=c.k>=0;ctx.globalAlpha=c.o;
     ctx.restore();
     ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font=font(600,14);const no=pad(c.k),nw=ctx.measureText(no).width;ctx.fillStyle='#a9e8ee';ctx.fillText(no,-108,68);
     ctx.font=font(700,14);ctx.fillStyle='#fff';ctx.fillText(p.name,-102+nw,68,210-nw);ctx.restore()}
-  else{ctx.fillStyle='rgba(255,255,255,.22)';for(let i=0;i<3;i++){rr(-106,-46+i*14,i<2?212:119,4,2);ctx.fill()}}
+  else{ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<3;i++){rr(-106,-46+i*14,i<2?212:119,4,2);ctx.fill()}}
   if(c.fog>.004){rr(-120,-78,240,156,14);ctx.fillStyle=`rgba(5,7,12,${c.fog.toFixed(3)})`;ctx.fill()}
-  rr(-120,-78,240,156,14);ctx.lineWidth=1.5;ctx.strokeStyle=own?'rgba(205,245,248,.78)':'rgba(190,240,245,.55)';ctx.stroke();ctx.globalAlpha=1}
+  rr(-120,-78,240,156,14);ctx.lineWidth=1.5;ctx.strokeStyle=own?'rgba(205,245,248,.52)':'rgba(190,240,245,.32)';ctx.stroke();ctx.globalAlpha=1}
 function draw(){if(!ctx)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.imageSmoothingQuality='high';ctx.lineCap='round';ctx.lineJoin='round';
   const ox=SW/2,oy=H/2,T=A=>ctx.setTransform(RS*A[0],RS*A[1],RS*A[2],RS*A[3],RS*(A[4]+ox),RS*(A[5]+oy)),flat=()=>ctx.setTransform(RS,0,0,RS,RS*ox,RS*oy);
   if(!glass){const g=(a,b,c)=>{const l=ctx.createLinearGradient(-120,-78,120,78);l.addColorStop(0,a);l.addColorStop(.55,b);l.addColorStop(1,c);return l};
-    glass=[g('rgba(222,238,244,.5)','rgba(150,178,196,.26)','rgba(255,255,255,.34)'),g('rgba(205,228,238,.3)','rgba(140,170,190,.1)','rgba(255,255,255,.16)')]}
+    glass=[g('rgba(222,238,244,.26)','rgba(150,178,196,.12)','rgba(255,255,255,.18)'),g('rgba(205,228,238,.14)','rgba(140,170,190,.045)','rgba(255,255,255,.08)')]}
   // 바닥 궤도 둘(고리 아래에 누운 원)
   flat();[[R*1.38,U*.12,'rgba(170,235,240,.4)'],[R*1.56,U*.13,'rgba(170,235,240,.16)']].forEach(([r,dy,col])=>{ctx.beginPath();
     for(let i=0;i<=96;i++){const t=i/96*Math.PI*2,v=qRot(qB,[r*Math.cos(t),dy,r*Math.sin(t)]),s=proj([C[0]+v[0],C[1]+v[1],v[2]]);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])}ctx.lineWidth=1;ctx.strokeStyle=col;ctx.stroke()});
