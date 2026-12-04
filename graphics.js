@@ -8,7 +8,7 @@
 // three.js(vendor/three.module.js)는 이 구역이 화면에 가까워질 때에만 불러온다.
 const sec=document.querySelector('#graphics');
 if(sec){
-  const stage=sec.querySelector('.gx-stage'),cv=sec.querySelector('.gx-canvas'),leads=sec.querySelector('.gx-leads'),list=sec.querySelector('.gx-labels'),toggle=sec.querySelector('.gx-toggle'),fallback=sec.querySelector('.gx-fallback'),countEl=sec.querySelector('.gx-count b'),totalEl=sec.querySelector('.gx-count i'),speedIn=sec.querySelector('.gx-speed input'),speedOut=sec.querySelector('.gx-speed output');
+  const stage=sec.querySelector('.gx-stage'),cv=sec.querySelector('.gx-canvas'),leads=sec.querySelector('.gx-leads'),list=sec.querySelector('.gx-labels'),toggle=sec.querySelector('.gx-toggle'),layBtn=sec.querySelector('.gx-lay'),fallback=sec.querySelector('.gx-fallback'),countEl=sec.querySelector('.gx-count b'),totalEl=sec.querySelector('.gx-count i'),speedIn=sec.querySelector('.gx-speed input'),speedOut=sec.querySelector('.gx-speed output');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let started=false;
   const near=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!started){started=true;near.disconnect();start()}},{rootMargin:'700px 0px'});
@@ -221,6 +221,13 @@ if(sec){
       {g:front,name:'글라스 · 베젤',note:'돔 글라스와 눈금 링',a:[PC[0]+1.05,-.32,-PC[1]+.2],y1:-2.3,d:0,mates:[]}];
     const FLOW=[9,8,7,6,5,4,3];                                             // 힘이 흐르는 차례
     const model=new T.Group();PARTS.forEach((p,i)=>{p.g.userData.i=i;model.add(p.g)});
+    // 펼쳐 놓기(작업대 보기): 묶음마다 차지하는 크기를 재서, 케이스는 왼쪽 기둥에, 나머지는 큰 것부터 오른쪽에 줄지어 눕힌다
+    const LAY={w:1,d:1};{model.updateMatrixWorld(true);const bx=new T.Box3(),gap=.22,items=PARTS.map(p=>{bx.setFromObject(p.g);const f=p.g===face||p.g===front;p.flip=f;return{p,cx:(bx.min.x+bx.max.x)/2,cz:(bx.min.z+bx.max.z)/2*(f?-1:1),w:bx.max.x-bx.min.x+gap,d:bx.max.z-bx.min.z+gap,y:f?bx.max.y:-bx.min.y}});   // 다이얼 쪽 부품은 얼굴이 위로 오게 뒤집어 놓는다
+      const big=items.find(o=>o.p.g===shellG),rest=items.filter(o=>o!==big).sort((a,b)=>b.d-a.d),lim=7.9;let x=0,z=0,rowD=0;const rows=[[]];
+      rest.forEach(o=>{if(x+o.w>lim&&x>0){z+=rowD;x=0;rowD=0;rows.push([])}o.x=x+o.w/2;o.z0=z;rows[rows.length-1].push(o);x+=o.w;rowD=Math.max(rowD,o.d)});
+      let zz=0;rows.forEach(r=>{const d=Math.max(...r.map(o=>o.d)),wsum=r.reduce((a,o)=>a+o.w,0);r.forEach(o=>{o.z=zz+d/2;o.x+=(lim-wsum)/2});zz+=d});
+      const D=Math.max(zz,big.d),W=big.w+lim;big.x=big.w/2;big.z=D/2;rest.forEach(o=>{o.x+=big.w;o.z+=(D-zz)/2});
+      items.forEach(o=>{o.p.lay=[o.x-W/2-o.cx-PC[0]+PC[0],o.y,o.z-D/2-o.cz]});LAY.w=W;LAY.d=D;LAY.ox=PC[0];LAY.oz=-PC[1]}
     const TOTAL=PARTS.reduce((s,p)=>s+p.g.userData.n,0);if(totalEl)totalEl.textContent=TOTAL;
     // 강조 고리: 이름표나 톱니에 마우스를 올리면 그 톱니와 맞물린 상대 둘레에 민트색 고리가 켜진다
     const glowMat=()=>new T.MeshBasicMaterial({color:0x8ddfe6,transparent:true,opacity:0,depthTest:false,toneMapped:false});
@@ -233,43 +240,45 @@ if(sec){
       li.addEventListener('pointerenter',()=>{hoverL=i;kick()});li.addEventListener('pointerleave',()=>{if(hoverL===i)hoverL=-1;kick()});
       const ln=document.createElementNS(NS,'polyline'),dot=document.createElementNS(NS,'circle');dot.setAttribute('r',2.6);leads.append(ln,dot);return{li,ln,dot}});
     const v=new T.Vector3(),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ss=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-    let goal=0,prog=0,turn=-.35,turnV=0,pitch=0,pitchV=0,hoverL=-1,hover3=-1,ptr=null,speed=8,theta=0,beat=0;
-    let W=0,H=0,narrow=false,labelX=0,shiftX=0,labelY=[];
+    let layGoal=0,lay=0,layFree=false,goal=0,prog=0,turn=-.35,turnV=0,pitch=0,pitchV=0,hoverL=-1,hover3=-1,ptr=null,speed=8,theta=0,beat=0;
+    let W=0,H=0,narrow=false,labelX=0,shiftX=0,labelY=[],layS=.8;
     const TILT0=1.12,TILT1=.6;
     const anchorXY=i=>{const a=PARTS[i].a;v.set(a[0],a[1],a[2]);PARTS[i].g.localToWorld(v);v.project(camera);return[(v.x*.5+.5)*W,(-v.y*.5+.5)*H]};
     function size(){const r=stage.getBoundingClientRect(),z=r.width/stage.offsetWidth||1;W=stage.clientWidth;H=stage.clientHeight;if(!W||!H)return;narrow=W<640;
       renderer.setPixelRatio(Math.min(2,(window.devicePixelRatio||1)*z));renderer.setSize(W,H,false);camera.aspect=W/H;
       const need=Math.max(6.0/.86,(narrow?5.4:6.2)/(W/H)),d=need/(2*Math.tan(camera.fov*PI/360));camera.position.set(0,1.0,d);camera.lookAt(0,-.2,0);camera.updateProjectionMatrix();
-      shiftX=-(need*(W/H))*(narrow?.21:.19);labelX=W*(narrow?.55:.6);leads.setAttribute('viewBox',`0 0 ${W} ${H}`);list.style.left=labelX+'px';list.style.width=Math.max(120,W-labelX-14)+'px';
+      shiftX=-(need*(W/H))*(narrow?.21:.19);{const vw=need*(W/H),lw=narrow?LAY.d:LAY.w,ld=narrow?LAY.w:LAY.d;layS=Math.min(vw*.9/lw,need*.66/ld)}labelX=W*(narrow?.55:.6);leads.setAttribute('viewBox',`0 0 ${W} ${H}`);list.style.left=labelX+'px';list.style.width=Math.max(120,W-labelX-14)+'px';
       // 이름표 높이: 다 분해된 모습에서 부품이 놓이는 높이 순서대로, 겹치지 않게 최소 간격을 두고, 무대 밖으로 나가면 통째로 밀어 넣는다
-      const keep=[prog,turn],top=narrow?96:100,bottom=H-(narrow?84:86),gap=Math.min(narrow?44:62,(bottom-top)/(rows.length-1));list.classList.toggle('tight',gap<(narrow?40:46));
-      prog=1;turn=-.35;pose();scene.updateMatrixWorld(true);const ys=rows.map((_,i)=>anchorXY(i)[1]),order=ys.map((_,i)=>i).sort((a,b)=>ys[a]-ys[b]),out=[];let prev=-1e9;order.forEach(i=>{prev=out[i]=Math.max(ys[i],prev+gap)});
+      const keep=[prog,turn,lay],top=narrow?96:100,bottom=H-(narrow?84:86),gap=Math.min(narrow?44:62,(bottom-top)/(rows.length-1));list.classList.toggle('tight',gap<(narrow?40:46));
+      prog=1;turn=-.35;lay=0;pose();scene.updateMatrixWorld(true);const ys=rows.map((_,i)=>anchorXY(i)[1]),order=ys.map((_,i)=>i).sort((a,b)=>ys[a]-ys[b]),out=[];let prev=-1e9;order.forEach(i=>{prev=out[i]=Math.max(ys[i],prev+gap)});
       if(out[order[order.length-1]]-out[order[0]]>bottom-top)order.forEach((i,k)=>{out[i]=top+(bottom-top)*k/(order.length-1)});
       const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,lo=out[order[order.length-1]]-bottom,hi=out[order[0]]-top,sh=clamp(mean(out)-mean(ys),Math.min(lo,hi),Math.max(lo,hi));labelY=out.map(y=>y-(lo>hi?lo:sh));
-      prog=keep[0];turn=keep[1];paint()}
+      prog=keep[0];turn=keep[1];lay=keep[2];paint()}
 
     // ---- 자세
-    function pose(){const e0=ease(prog);let n=0;PARTS.forEach(p=>{const e=ease(clamp(prog*1.4-p.d,0,1));p.g.position.y=p.y1/FLAT*e;p.e=p.g.e=e;n+=p.g.userData.n*clamp(e*1.6,0,1)});
+    function pose(){const e0=ease(prog),L=ease(lay);let n=0;PARTS.forEach((p,i)=>{const e=ease(clamp(prog*1.4-p.d,0,1)),l=ease(clamp(lay*1.5-i*.033,0,1));p.g.position.set((p.lay[0]+LAY.ox)*l,p.y1/FLAT*e+p.lay[1]*l+Math.sin(l*PI)*(1.2+i*.12),(p.lay[2]+LAY.oz)*l);p.g.rotation.x=p.flip?PI*l:0;p.e=p.g.e=e;p.l=l;n+=p.g.userData.n*clamp(Math.max(e,l)*1.6,0,1)});
       barrel.lid.position.y=.078+.1*barrel.e;barrel.spring.position.y=.05+.05*barrel.e;bal.hair.position.y=Y.bal+.03+.1*bal.e;hands.position.y=.14+.2*face.e;bezel.position.y=.205+.26*front.e;
-      const s0=narrow?1.7:2.25,s1=narrow?.95:1.08,sc=s0+(s1-s0)*e0,tilt=TILT0+(TILT1-TILT0)*e0;rig.scale.setScalar(sc);rig.position.set(shiftX*e0,-.2-(.2-.36*e0)*sc*Math.cos(tilt),0);rig.rotation.set(tilt+pitch,0,0);rig.rotateY(turn);
+      const s0=narrow?1.7:2.25,s1=narrow?.95:1.08,sA=s0+(s1-s0)*e0,tA=TILT0+(TILT1-TILT0)*e0,sc=sA+(layS-sA)*L,tilt=tA+(1.36-tA)*L;rig.scale.setScalar(sc);rig.position.set(shiftX*e0*(1-L),(-.2-(.2-.36*e0)*sc*Math.cos(tilt))*(1-L)-.12*L,0);rig.rotation.set(tilt+pitch,0,0);rig.rotateY(turn+(narrow?PI/2*L:0));
       if(countEl)countEl.textContent=Math.round(n)}
     // ---- 톱니 각도: 이스케이프 휠의 각도(th)에서 거꾸로 태엽통 각도를 구하고, 태엽통부터 차례로 맞물림 각도를 계산한다
     function gears(th){const tb=th/4800;barrelSpin.rotation.y=tb;
       const tc=meshAng(B,N.barrel,tb,C,N.cP);cS.rotation.y=tc;const tt=meshAng(C,N.cW,tc,TH,N.tP);tS.rotation.y=tt;const tf=meshAng(TH,N.tW,tt,F,N.fP);fS.rotation.y=tf;eS.rotation.y=meshAng(F,N.fW,tf,E,N.eP);
       ratchet.rotation.y=tb;wind.crown.rotation.y=meshAng(B,34,tb,wind.CW,14)}
     function paint(){if(!W)return;pose();renderer.render(scene,camera);const on=hoverL>=0?hoverL:hover3;
-      rows.forEach((r,i)=>{const p=PARTS[i],a=clamp((p.e-.55)/.4,0,1),[x,y]=anchorXY(i),ly=labelY[i];
+      {const show=lay>.9&&hover3>=0&&ptr;tip.classList.toggle('on',!!show);if(show){tip.firstChild.textContent=PARTS[hover3].name;tip.lastChild.textContent=PARTS[hover3].note;tip.style.transform=`translate(${Math.min(W-200,ptr[0]+16)}px,${Math.max(8,ptr[1]-52)}px)`}}
+      rows.forEach((r,i)=>{const p=PARTS[i],a=clamp((p.e-.55)/.4,0,1)*(1-clamp(lay*3,0,1)),[x,y]=anchorXY(i),ly=labelY[i];
         r.li.style.top=ly+'px';r.li.style.opacity=a;r.li.style.transform=`translate(${(1-a)*10}px,-50%)`;r.li.style.pointerEvents=a>.6?'auto':'none';
         r.li.classList.toggle('on',i===on);r.li.classList.toggle('mate',on>=0&&PARTS[on].mates.includes(i));
         const ex=x+(labelX-12-x)*a,my=y+(ly-y)*Math.min(1,a*1.4),elbow=Math.min(labelX-30,x+Math.abs(ly-y)*.9+16);
         r.ln.setAttribute('points',a>0?`${x.toFixed(1)},${y.toFixed(1)} ${Math.min(elbow,ex).toFixed(1)},${my.toFixed(1)} ${ex.toFixed(1)},${my.toFixed(1)}`:'');r.ln.classList.toggle('on',i===on);r.dot.setAttribute('cx',x);r.dot.setAttribute('cy',y);r.dot.style.opacity=a;r.ln.style.opacity=a*.85})}
 
+    const tip=document.createElement('p');tip.className='gx-tip';tip.innerHTML='<b></b><span></span>';stage.append(tip);
     const ray=new T.Raycaster(),ndc=new T.Vector2();
     function pick(){if(!ptr){hover3=-1;return}ndc.set(ptr[0]/W*2-1,-(ptr[1]/H*2-1));ray.setFromCamera(ndc,camera);const hit=ray.intersectObject(model,true)[0];let o=hit&&hit.object;while(o&&o.userData.i===undefined)o=o.parent;hover3=o?o.userData.i:-1;ptr.dirty=false;stage.classList.toggle('point',hover3>=0)}
-    let drag=null,visible=false,raf=0,last=0,clock=0,userSet=false;
+    let drag=null,visible=false,raf=0,last=0,clock=0,userSet=false,autoT=0;
     function frame(now){raf=0;const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;
-      prog=goal>prog?Math.min(goal,prog+dt/2.2):Math.max(goal,prog-dt/2.2);
-      if(!drag){turnV+=(-turnV)*Math.min(1,dt*3);pitchV+=(-pitchV)*Math.min(1,dt*3);turn+=turnV*dt+Math.cos(clock*.3)*.1*dt;pitch+=pitchV*dt}
+      prog=goal>prog?Math.min(goal,prog+dt/2.2):Math.max(goal,prog-dt/2.2);lay=layGoal>lay?Math.min(layGoal,lay+dt/2.6):Math.max(layGoal,lay-dt/2.6);
+      if(!drag){turnV+=(-turnV)*Math.min(1,dt*3);pitchV+=(-pitchV)*Math.min(1,dt*3);turn+=turnV*dt+Math.cos(clock*.3)*.1*dt*(1-lay);pitch+=pitchV*dt;if(layGoal&&!layFree){turn+=(0-turn)*Math.min(1,dt*3);pitch+=(0-pitch)*Math.min(1,dt*3)}}
       if(scene.environmentRotation)scene.environmentRotation.y=clock*.22;glint.position.set(Math.cos(clock*.7)*3.2,1.6+Math.sin(clock*.5)*1.2,Math.sin(clock*.7)*3.2+1.5);
       // 이스케이프 휠은 한 박자에 반 이(12도)씩 나아간다. 느린 속도에서는 실제처럼 딱딱 끊어 가고(트레인 전체가 함께 멈췄다 간다), 빠른 속도에서는 이어서 돈다
       {const d=new Date(),bt=Math.floor((d.getSeconds()+d.getMilliseconds()/1000)*5)/5,mn=d.getMinutes()+bt/60,hr=d.getHours()%12+mn/60;hSec.rotation.y=-bt/60*TAU;hMin.rotation.y=-mn/60*TAU;hHour.rotation.y=-hr/12*TAU}
@@ -278,35 +287,36 @@ if(sec){
       const n=Math.floor(beat),f=beat-n,sgn=n%2?1:-1;forkSpin.rotation.y=forkSpin.userData.base+sgn*.13*(1-2*ss(f/.2))*-1;
       const sw=Math.sin(beat*PI);balSpin.rotation.y=balSpin.userData.base+sw*2.1;bal.hair.scale.set(1+sw*.06,1,1+sw*.06);
       // 강조: 올린 것과 그 상대. 아무것도 올리지 않았고 다 분해되어 있으면 힘이 흐르는 차례대로 고리가 하나씩 지나간다
-      if(drag&&drag.on)hover3=-1;if(ptr&&ptr.dirty&&!drag)pick();const on=hoverL>=0?hoverL:hover3,flow=on<0&&prog>.95?FLOW[Math.floor(clock*1.6)%(FLOW.length+3)]:-1;
+      if(drag&&drag.on)hover3=-1;if(ptr&&ptr.dirty&&!drag)pick();const on=hoverL>=0?hoverL:hover3,flow=on<0&&(prog>.95||lay>.95)?FLOW[Math.floor(clock*1.6)%(FLOW.length+3)]:-1;
       PARTS.forEach((p,i)=>{if(!p.glow)return;const t=i===on?1:on>=0&&PARTS[on].mates.includes(i)?.5:i===flow?.55:0;p.hl+=(t-p.hl)*Math.min(1,dt*9);p.glow.material.opacity=p.hl;p.glow.visible=p.hl>.01});
       paint();if(visible&&!reduce)raf=requestAnimationFrame(frame)}
     const kick=()=>{if(!raf&&visible){last=performance.now();raf=requestAnimationFrame(frame)}};
-    const settle=()=>{if(reduce){prog=goal;frame(performance.now())}else kick()};
-    function set(open){goal=open?1:0;toggle.textContent=open?'조립하기':'분해하기';toggle.setAttribute('aria-pressed',open);settle()}
+    const settle=()=>{if(reduce){prog=goal;lay=layGoal;frame(performance.now())}else kick()};
+    function setLay(on){layGoal=on?1:0;layFree=false;if(on)set(false);if(layBtn){layBtn.textContent=on?'다시 모으기':'펼쳐 놓기';layBtn.setAttribute('aria-pressed',on)}settle()}
+    function set(open){if(open&&layGoal)setLay(false);goal=open?1:0;toggle.textContent=open?'조립하기':'분해하기';toggle.setAttribute('aria-pressed',open);settle()}
     toggle.addEventListener('click',()=>{userSet=true;set(goal<1)});
+    if(layBtn){layBtn.hidden=false;layBtn.addEventListener('click',()=>{userSet=true;clearTimeout(autoT);setLay(!layGoal)})}
     // 속도: 실제 속도(×1)에서는 큰 톱니가 멈춘 듯 보여서, 기본은 8배. 손잡이는 1배~240배를 고르게(로그) 나눈다
     function setSpeed(){if(!speedIn)return;speed=Math.round(Math.pow(240,speedIn.value/100)*10)/10;if(speed>3)speed=Math.round(speed);if(speedOut)speedOut.textContent=speed<=1?'실제 속도':'×'+speed}
     if(speedIn){speedIn.addEventListener('input',()=>{setSpeed();if(reduce)frame(performance.now())});setSpeed()}
     // 화면에 절반 넘게 들어온 뒤 잠깐 맞물려 도는 모습을 보여 주고 분해된다. 벗어나면 다시 조립된다(단추로 직접 정한 뒤에는 그대로 둔다)
-    let autoT=0;
-    new IntersectionObserver(es=>{es.forEach(e=>{visible=e.isIntersecting;if(visible){kick();if(reduce)frame(performance.now())}if(userSet)return;clearTimeout(autoT);if(e.intersectionRatio>=.5)autoT=setTimeout(()=>{if(!userSet)set(true)},reduce?0:3200);else set(false)})},{threshold:[0,.5]}).observe(stage);
+        new IntersectionObserver(es=>{es.forEach(e=>{visible=e.isIntersecting;if(visible){kick();if(reduce)frame(performance.now())}if(userSet)return;clearTimeout(autoT);if(e.intersectionRatio>=.5)autoT=setTimeout(()=>{if(!userSet)set(true)},reduce?0:3200);else set(false)})},{threshold:[0,.5]}).observe(stage);
     // 끌어서 돌리기: 가로로 끌 때만 잡는다(세로로 미는 것은 페이지 스크롤)
     stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,label,li')||e.button)return;drag={x:e.clientX,y:e.clientY,on:false,t:performance.now(),touch:e.pointerType==='touch'};if(!drag.touch)e.preventDefault()});
     stage.addEventListener('dblclick',e=>{if(e.target.closest('button,input,label,li'))return;pitch=0;pitchV=0;turn=-.35;turnV=0;kick();if(reduce)frame(performance.now())});
     stage.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect();ptr=[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];ptr.dirty=true;kick()});
     stage.addEventListener('pointerleave',()=>{ptr=null;hover3=-1;stage.classList.remove('point');kick()});
-    addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on){if(drag.touch?(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)):Math.hypot(dx,dy)<4)return;drag.on=true;stage.classList.add('drag')}
+    addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on){if(drag.touch?(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)):Math.hypot(dx,dy)<4)return;drag.on=true;layFree=true;stage.classList.add('drag')}
       const t=performance.now(),dd=dx*.01,dp=dy*.01,el=Math.max(.008,(t-drag.t)/1000);turn+=(Math.cos(TILT0+pitch)<-.0?-dd:dd)*1;pitch+=dp;turnV=dd/el;pitchV=dp/el;drag.x=e.clientX;drag.y=e.clientY;drag.t=t;if(reduce)frame(t);e.preventDefault()},{passive:false});
     const up=()=>{if(drag){drag=null;stage.classList.remove('drag');turnV=clamp(turnV,-4,4);pitchV=clamp(pitchV,-4,4)}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
     if(window.ResizeObserver)new ResizeObserver(size).observe(stage);addEventListener('resize',size);
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();fail()});
     stage.classList.add('ready');size();frame(performance.now());
     // 확인용: 지금 상태를 읽고, 원하는 만큼 분해한 모습으로 바로 바꾼다. gxMesh 는 맞물린 두 톱니의 이와 골이 어긋난 정도(0 이면 정확히 맞물림)
-    stage.gxState=()=>({prog,goal,speed,total:TOTAL,hover:hoverL>=0?hoverL:hover3,labels:rows.map(r=>+r.li.style.opacity)});
-    stage.gxSnap=(p,f=0,t=-.35)=>{userSet=true;clearTimeout(autoT);set(p>=.5);goal=prog=p;turn=t;turnV=0;pitch=f;pitchV=0;frame(performance.now())};
+    stage.gxState=()=>({lay,prog,goal,speed,total:TOTAL,hover:hoverL>=0?hoverL:hover3,labels:rows.map(r=>+r.li.style.opacity)});
+    stage.gxSnap=(p,f=0,t=-.35,l=0)=>{userSet=true;clearTimeout(autoT);setLay(l>=.5);if(!l)set(p>=.5);goal=prog=l?0:p;layGoal=lay=l;layFree=true;turn=t;turnV=0;pitch=f;pitchV=0;frame(performance.now())};
     stage.gxMesh=()=>{const chk=(pa,na,sa,pb,nb,sb)=>{const phi=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]),fa=(phi-sa.rotation.y)/(TAU/na),fb=(phi+PI-sb.rotation.y)/(TAU/nb),x=fa+fb-.5;return Math.abs(x-Math.round(x))};
       return[chk(B,N.barrel,barrelSpin,C,N.cP,cS),chk(C,N.cW,cS,TH,N.tP,tS),chk(TH,N.tW,tS,F,N.fP,fS),chk(F,N.fW,fS,E,N.eP,eS)]};
   }
-  function fail(){stage.classList.add('failed');if(fallback)fallback.hidden=false;if(toggle)toggle.hidden=true}
+  function fail(){stage.classList.add('failed');if(fallback)fallback.hidden=false;if(toggle)toggle.hidden=true;if(layBtn)layBtn.hidden=true}
 }

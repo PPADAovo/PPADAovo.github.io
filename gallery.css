@@ -572,10 +572,13 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .gx-speed{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;cursor:default}
 .gx-speed input{width:110px;accent-color:#8ddfe6;cursor:pointer}
 .gx-speed output{min-width:62px;text-align:right;font-variant-numeric:tabular-nums;color:#8ddfe6}
+.gx-toggle,.gx-flip,.gx-speed{white-space:nowrap;flex:none}
 .gx-stage.point{cursor:pointer}
 .gx-labels li{cursor:default;transition:color .15s}
 .gx-labels li.on b{color:#8ddfe6}.gx-labels li.mate b{color:#c8f1f4}
 .gx-labels.tight span{display:none}.gx-labels.tight b{font-size:14.5px}
+.gx-tip{position:absolute;left:0;top:0;z-index:3;margin:0;padding:8px 12px;border-radius:10px;background:rgba(10,14,22,.86);box-shadow:inset 0 0 0 1px rgba(141,223,230,.4);display:grid;gap:2px;pointer-events:none;opacity:0;transition:opacity .15s}
+.gx-tip.on{opacity:1}.gx-tip b{font-size:14px;color:#8ddfe6}.gx-tip span{font-size:12px;color:#c9ced6;white-space:nowrap}
 .gx-leads polyline.on{stroke:#8ddfe6;stroke-width:1.6}
 .gx-fallback{position:absolute;inset:0;margin:0;display:grid;place-items:center;color:#9aa7b6;font-size:14px}
 .gx-fallback[hidden]{display:none}
@@ -583,6 +586,6 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
   .gx-stage{height:clamp(560px,84vh,720px);border-radius:16px}
   .gx-head{left:18px;top:18px}.gx-head span{font-size:17px}
   .gx-labels b{font-size:12.5px}.gx-labels li{width:100%}.gx-labels b,.gx-labels span{min-width:0;overflow:hidden;text-overflow:ellipsis}.gx-labels span{font-size:10px;line-height:1.3}.gx-labels li{column-gap:6px}.gx-labels i{font-size:10px}
-  .gx-foot{left:18px;right:18px;bottom:16px}.gx-foot span{display:none}.gx-speed input{width:72px}.gx-speed{padding:0 10px;gap:6px}.gx-speed output{min-width:50px}.gx-count b{font-size:18px}.gx-count small{font-size:10.5px}
+  .gx-foot{left:18px;right:18px;bottom:16px}.gx-foot span{display:none}.gx-speed input{width:50px}.gx-toggle,.gx-flip{padding:0 12px;font-size:12.5px}.gx-foot{gap:6px}.gx-speed{padding:0 10px;gap:6px}.gx-speed output{min-width:50px}.gx-count b{font-size:18px}.gx-count small{font-size:10.5px}
 }
 @media(prefers-reduced-motion:reduce){.gx-canvas,.gx-toggle{transition:none}}
