@@ -27,7 +27,7 @@ if(sec){
     {const room=new T.Scene(),panel=(w,h,x,y,z,c,i)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)};
       room.background=new T.Color(0x04060a);
       panel(10,6,0,10,1,0xffffff,6);panel(1.2,12,-8,3,4,0xeaf4ff,9);panel(1.2,12,8,3,3,0xfff2e0,7);panel(.7,10,-3,2,-9,0xffffff,8);panel(.7,10,5,4,-8,0xcfe8ff,6);
-      panel(9,2.5,0,2,10,0xffffff,2.2);panel(12,4,0,-8,0,0x8ddfe6,.45);panel(3,3,6,8,6,0xffffff,5);
+      panel(9,2.5,0,2,10,0xffffff,2.2);panel(12,4,0,-8,0,0xd6dde6,.5);panel(3,3,6,8,6,0xffffff,5);
       const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(room,.02).texture;pm.dispose()}
     const key=new T.DirectionalLight(0xffffff,.9);key.position.set(3,6,5);scene.add(key);
     const glint=new T.PointLight(0xdff6ff,6,12,2);scene.add(glint);                         // 시계 둘레를 도는 작은 빛: 모서리에 반짝임을 만든다
@@ -226,7 +226,7 @@ if(sec){
     const glowMat=()=>new T.MeshBasicMaterial({color:0x8ddfe6,transparent:true,opacity:0,depthTest:false,toneMapped:false});
     PARTS.forEach(p=>{if(!p.ring)return;const[c,r,y]=p.ring,t=mesh(new T.TorusGeometry(r+.022,.006,8,96),glowMat(),c[0],y,-c[1]);t.rotation.x=PI/2;t.renderOrder=5;t.raycast=()=>{};p.g.add(t);p.glow=t;p.hl=0});
     const rig=new T.Group();rig.add(model);scene.add(rig);
-    const CX=PC[0],CZ=-PC[1];model.position.set(-CX,0,-CZ);                // 지판 가운데를 돌림축에 맞춘다
+    const CX=PC[0],CZ=-PC[1];const FLAT=.64;model.scale.y=FLAT;model.position.set(-CX,0,-CZ);   // 두께: 층을 계단식으로 쌓아 두꺼워진 것을 실제 비율(지름의 약 1/4)로 눌러 준다                // 지판 가운데를 돌림축에 맞춘다
 
     // ---- 이름표와 지시선
     const NS='http://www.w3.org/2000/svg',rows=PARTS.map((p,i)=>{const li=document.createElement('li');li.innerHTML=`<i>${String(i+1).padStart(2,'0')}</i><b></b><span></span>`;li.querySelector('b').textContent=p.name;li.querySelector('span').textContent=p.note;list.append(li);
@@ -249,7 +249,7 @@ if(sec){
       prog=keep[0];turn=keep[1];paint()}
 
     // ---- 자세
-    function pose(){const e0=ease(prog);let n=0;PARTS.forEach(p=>{const e=ease(clamp(prog*1.4-p.d,0,1));p.g.position.y=p.y1*e;p.e=p.g.e=e;n+=p.g.userData.n*clamp(e*1.6,0,1)});
+    function pose(){const e0=ease(prog);let n=0;PARTS.forEach(p=>{const e=ease(clamp(prog*1.4-p.d,0,1));p.g.position.y=p.y1/FLAT*e;p.e=p.g.e=e;n+=p.g.userData.n*clamp(e*1.6,0,1)});
       barrel.lid.position.y=.078+.1*barrel.e;barrel.spring.position.y=.05+.05*barrel.e;bal.hair.position.y=Y.bal+.03+.1*bal.e;hands.position.y=.14+.2*face.e;bezel.position.y=.205+.26*front.e;
       const s0=narrow?1.7:2.25,s1=narrow?.95:1.08,sc=s0+(s1-s0)*e0,tilt=TILT0+(TILT1-TILT0)*e0;rig.scale.setScalar(sc);rig.position.set(shiftX*e0,-.2-(.2-.36*e0)*sc*Math.cos(tilt),0);rig.rotation.set(tilt+pitch,0,0);rig.rotateY(turn);
       if(countEl)countEl.textContent=Math.round(n)}
