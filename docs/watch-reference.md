@@ -1,3 +1,7 @@
+# PPADA watch model
+
+> 2026-12-04 revision: the dial, hands, emblem, wording and part names are PPADA originals. No third-party brand name, logo or dial design is used. The notes below record earlier research into how automatic movements are built in general and are kept for history only.
+
 # 114300 / 3132 reference study
 
 The model is a reference-based visual reconstruction, not a factory CAD export or a service procedure. The dark-rhodium 114300 reference supplied by the user is the exterior target.
