@@ -655,23 +655,24 @@ export function createWatch(
     );
     pip.rotation.z = -a;
   }
-  // PPADA 로고: 스케치 그대로, 가는 선으로 그린 P 를 조금 어긋나게 두 번 겹친 형태
-  const logoWire = (dx, dy) => {
-    const v = (x, y) => new T.Vector3(x + dx, y + dy, 0),
-      path = new T.CurvePath();
-    const line = (a, b) => path.add(new T.LineCurve3(v(...a), v(...b)));
-    line([-0.34, -1.3], [0.34, -1.3]); // 아래 받침
-    line([0.34, -1.3], [0, -1.3]);
-    line([0, -1.3], [0, 1.3]); // 기둥
-    line([0, 1.3], [-0.3, 1.3]); // 위 받침
-    line([-0.3, 1.3], [0.42, 1.3]); // 머리 윗선
-    path.add(new T.QuadraticBezierCurve3(v(0.42, 1.3), v(1.02, 1.28), v(1.02, 0.72)));
-    path.add(new T.QuadraticBezierCurve3(v(1.02, 0.72), v(1.02, 0.2), v(0.46, 0.1)));
-    line([0.46, 0.1], [0, 0.02]); // 살짝 기운 아랫선
-    return new T.TubeGeometry(path, 220, 0.04, 8, false);
+  // PPADA 로고(다듬은 판): 가는 선 P 두 개를 한 축에 겹쳐 넣었다. 바깥 P 의 머리 안에 같은 중심의 작은 머리가 들어가고, 기둥 두 줄이 나란히 내려와 한 받침에 선다
+  const logoWire = (pts) => {
+    const path = new T.CurvePath();
+    for (let k = 1; k < pts.length; k++) path.add(new T.LineCurve3(new T.Vector3(pts[k - 1][0] - 0.42, pts[k - 1][1], 0), new T.Vector3(pts[k][0] - 0.42, pts[k][1], 0)));
+    return new T.TubeGeometry(path, pts.length * 6, 0.04, 8, false);
   };
-  part("dial-emblem", "PPADA P 로고", "dial", logoWire(-0.34, 0.08), mat.whiteGold, 0.02, 7.7, 3.26);
-  part("dial-emblem-echo", "PPADA P 로고(겹친 선)", "dial", logoWire(-0.1, -0.1), mat.whiteGold, 0.02, 7.7, 3.25);
+  const arcPts = (r) => Array.from({ length: 31 }, (_, k) => [0.45 + r * Math.cos(PI / 2 - (k * PI) / 30), 0.7 + r * Math.sin(PI / 2 - (k * PI) / 30)]);
+  part(
+    "dial-emblem",
+    "PPADA P 로고",
+    "dial",
+    logoWire([[0.46, -1.3], [-0.2, -1.3], [0, -1.3], [0, 1.3], [-0.2, 1.3], [0.45, 1.3], ...arcPts(0.6), [0, 0.1]]),
+    mat.whiteGold,
+    0.02,
+    7.7,
+    3.26,
+  );
+  part("dial-emblem-echo", "PPADA P 로고(안쪽 선)", "dial", logoWire([[0.26, -1.3], [0.26, 1.04], [0.45, 1.04], ...arcPts(0.34), [0.26, 0.36]]), mat.whiteGold, 0.02, 7.7, 3.26);
   const hands = {};
   for (const [id, len, width, z] of [
     ["hour", 8.5, 0.95, 3.65],
