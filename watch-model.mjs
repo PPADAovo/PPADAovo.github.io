@@ -655,25 +655,40 @@ export function createWatch(
     );
     pip.rotation.z = -a;
   }
-  part(
-    "dial-emblem",
-    "PPADA 마름모 엠블럼",
-    "dial",
-    extrude(
-      shape([
-        [0, 1.15],
-        [0.8, 0],
-        [0, -1.15],
-        [-0.8, 0],
-      ]),
-      0.22,
-      0.06,
-    ),
-    mat.whiteGold,
-    0,
-    8.9,
-    3.2,
-  );
+  // PPADA 로고: 직접 그린 스케치를 다듬은 슬랩 세리프 P. 위아래 받침, 속이 파인 기둥(두 줄 획), 오른쪽이 둥근 머리
+  const logoP = (() => {
+    const s = new T.Shape();
+    s.moveTo(-0.95, -1.3);
+    s.lineTo(0.2, -1.3);
+    s.lineTo(0.2, -1.1);
+    s.lineTo(-0.1, -1.1);
+    s.lineTo(-0.1, -0.3);
+    s.lineTo(0.42, -0.22);
+    s.quadraticCurveTo(0.98, -0.1, 0.98, 0.5);
+    s.quadraticCurveTo(0.98, 1.3, 0.3, 1.3);
+    s.lineTo(-0.95, 1.3);
+    s.lineTo(-0.95, 1.1);
+    s.lineTo(-0.64, 1.1);
+    s.lineTo(-0.64, -1.1);
+    s.lineTo(-0.95, -1.1);
+    s.closePath();
+    const bowl = new T.Path();
+    bowl.moveTo(-0.1, 0.12);
+    bowl.lineTo(-0.1, 0.9);
+    bowl.lineTo(0.28, 0.9);
+    bowl.quadraticCurveTo(0.56, 0.9, 0.56, 0.52);
+    bowl.quadraticCurveTo(0.56, 0.2, 0.3, 0.18);
+    bowl.closePath();
+    const slot = new T.Path();
+    slot.moveTo(-0.42, -0.92);
+    slot.lineTo(-0.42, 0.92);
+    slot.lineTo(-0.32, 0.92);
+    slot.lineTo(-0.32, -0.92);
+    slot.closePath();
+    s.holes.push(bowl, slot);
+    return s;
+  })();
+  part("dial-emblem", "PPADA P 로고", "dial", extrude(logoP, 0.24, 0.05), mat.whiteGold, 0.02, 9.0, 3.2);
   const hands = {};
   for (const [id, len, width, z] of [
     ["hour", 8.5, 0.95, 3.65],
