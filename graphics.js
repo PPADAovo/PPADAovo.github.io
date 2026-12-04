@@ -1,4 +1,4 @@
-// 그래픽 구역: 기계식 시계의 톱니 열(기어 트레인) 3D 분해도.
+// 그래픽 구역: 기계식 시계 3D 분해도. 주인공은 톱니 열(기어 트레인)이고, 케이스·다이얼·바늘·글라스·베젤·케이스백이 그것을 감싼다.
 // 실제 제품이 아니라 이 사이트를 위해 직접 디자인한 모델이다(도형을 코드로 쌓아 만든다. 불러오는 3D 파일은 없다).
 // 주인공은 톱니다: 태엽통 → 센터 휠 → 3번 휠 → 4번 휠 → 이스케이프 휠 → 팔레트 포크 → 밸런스 휠.
 // 톱니 수는 태엽통 80, 센터 64(피니언 10), 3번 60(피니언 8), 4번 60(피니언 8), 이스케이프 15(피니언 6).
@@ -110,11 +110,13 @@ if(sec){
     const under=G();{const y=-.1;
       put(under,atXS(gear(.075,12,.03,steel,{w:.22}),C,y-.01));put(under,atXS(gear(.2,40,.012,brass,{spokes:4}),C,y-.03));
       const MW=at(C,.075+.15,-30);put(under,atXS(gear(.15,30,.012,brass,{spokes:3}),MW,y));put(under,atXS(gear(.05,10,.03,steel,{w:.22}),MW,y-.03));
-      const stem=mesh(new T.CylinderGeometry(.02,.02,.7,12),steel,0,0,0);stem.rotation.z=PI/2;put(under,atXS(stem,[PC[0]+.72,PC[1]-.3],y));
-      const wp=gear(.055,12,.07,steel,{w:.22});wp.rotation.z=-PI/2;put(under,atXS(wp,[PC[0]+.56,PC[1]-.3],y));const cl=gear(.045,10,.07,steel,{w:.22});cl.rotation.z=-PI/2;put(under,atXS(cl,[PC[0]+.44,PC[1]-.3],y));
-      const cg=new T.ExtrudeGeometry(gearShape(.11,30,{}),{depth:.13,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:1});cg.rotateY(PI/2);put(under,atXS(mesh(cg,steel,0,0,0),[PC[0]+1.02,PC[1]-.3],y));
-      put(under,atXS(slab(poly([[0,0],[.3,.04],[.34,.12],[.2,.14],[.02,.08]]),.014,steelBrush,.002),[PC[0]+.2,PC[1]-.52],y-.02));put(under,atXS(slab(poly([[0,0],[.22,-.03],[.26,.04],[.04,.07]]),.014,steelBrush,.002),[PC[0]+.3,PC[1]-.2],y-.02));
-      [[.25,-.45],[.42,-.14],[.1,-.5]].forEach(q=>put(under,atXS(screw(.024),[PC[0]+q[0],PC[1]+q[1]],y-.004)))}
+      const stem=mesh(new T.CylinderGeometry(.02,.02,.66,12),steel,0,0,0);stem.rotation.z=PI/2;put(under,atXS(stem,[PC[0]+.78,PC[1]],y));
+      const wp=gear(.055,12,.07,steel,{w:.22});wp.rotation.z=-PI/2;put(under,atXS(wp,[PC[0]+.66,PC[1]],y));const cl=gear(.045,10,.07,steel,{w:.22});cl.rotation.z=-PI/2;put(under,atXS(cl,[PC[0]+.54,PC[1]],y));
+      put(under,atXS(slab(poly([[0,0],[.3,.04],[.34,.12],[.2,.14],[.02,.08]]),.014,steelBrush,.002),[PC[0]+.42,PC[1]-.26],y-.02));put(under,atXS(slab(poly([[0,0],[.22,-.03],[.26,.04],[.04,.07]]),.014,steelBrush,.002),[PC[0]+.5,PC[1]+.12],y-.02));
+      put(under,atXS(slab(poly([[0,0],[.26,.02],[.27,.04],[0,.03]]),.008,blued),[PC[0]+.3,PC[1]-.36],y-.02));                                   // 세팅 레버 스프링
+      [[.5,-.2],[.62,.16],[.4,-.3]].forEach(q=>put(under,atXS(screw(.024),[PC[0]+q[0],PC[1]+q[1]],y-.004)));
+      [B,TH,F,E,A].forEach(p=>put(under,atXS(jewel(.024),p,-.075)));                                                                          // 다이얼 쪽 받침 보석
+      put(under,atXS(ring(.94,.99,.05,steelSatin),PC,y-.03));[[1,.6],[-1,-.6]].forEach(q=>{put(under,atXS(slab(poly([[0,0],[.12,0],[.12,.05],[0,.05]]),.01,steel),at(PC,.9,q[0]>0?40:220),y+.02));put(under,atXS(screw(.022),at(PC,.93,q[0]>0?43:223),y+.03))})}   // 무브먼트 홀더 링과 고정 클램프
     // 2 태엽통: 이가 둘린 통 + 감긴 태엽 + 뚜껑 + 축
     const barrel=G(),barrelSpin=spin(B);barrel.add(barrelSpin);
     {const drum=group(gear(R.barrel,N.barrel,.022,brass,{},.002),ring(R.barrel-.045,R.barrel-.02,.07,brassSatin),disc(R.barrel-.03,.008,brassSatin,64));drum.children[0].position.y+=Y.barrel-.011;drum.children[1].position.y+=.014;drum.children[2].position.y+=.014;barrelSpin.add(drum);barrel.userData.n++;
@@ -151,28 +153,73 @@ if(sec){
       part([[POSTS[3],E,.045],[E,K,.045]]);                                  // 이스케이프·팔레트 브리지
       part([[POSTS[4],A,.065],[A,POSTS[5],.065]]);                             // 밸런스 콕
       [C,TH,F,E,K].forEach(p=>put(bridges,atXS(jewel(.026),p,Y.top+.03)));put(bridges,atXS(jewel(.04),A,Y.top+.03));put(bridges,atXS(ring(.05,.085,.006,steel),A,Y.top+.03));
+      [0,1,2].forEach(j=>{const sp=box(.05,.004,.008,brass,0,0,0);sp.rotation.y=j*TAU/3;put(bridges,atXS(sp,A,Y.top+.046))});
       const reg=slab(poly([[0,-.012],[.24,-.005],[.24,.005],[0,.012]]),.008,steel);reg.rotation.y=2.2;put(bridges,atXS(reg,A,Y.top+.038));put(bridges,atXS(disc(.012,.03,steel,8),at(A,.18,36),Y.bal+.02))}
     // 10 태엽 감기: 래칫 휠·크라운 휠·클릭, 그리고 브리지 나사
     const wind=G(),ratchet=spin(B);wind.add(ratchet);
     {const rw=gear(.17,34,.014,steelWheel,{spokes:3,hub:.08});rw.position.y+=Y.top+.032;ratchet.add(rw,atXS(disc(.07,.02,steel,24),[0,0],Y.top+.046));wind.userData.n++;put(wind,atXS(screw(.04),B,Y.top+.066));
       const CW=at(B,.17+.07,118),cw=spin(CW);wind.add(cw);const g2=gear(.07,14,.014,steelWheel,{});g2.position.y+=Y.top+.032;cw.add(g2);wind.userData.n++;wind.crown=cw;wind.CW=CW;put(wind,atXS(screw(.026),CW,Y.top+.046));
       put(wind,atXS(slab(poly([[0,0],[.1,.02],[.12,.06],[.02,.09],[-.02,.05]]),.012,steel,.002),at(B,.2,215),Y.top+.032));put(wind,atXS(screw(.02),at(B,.23,217),Y.top+.044));
-      POSTS.forEach(p=>put(wind,atXS(screw(.03),p,Y.top+.03)))}
+      put(wind,atXS(slab(poly([[0,0],[.2,.03],[.2,.04],[0,.015]]),.006,blued),at(B,.24,200),Y.top+.032));POSTS.forEach(p=>put(wind,atXS(screw(.03),p,Y.top+.03)))}
+
+    // ---- 시계 껍데기. 이 모델은 뒷면(무브먼트 쪽)이 위를 향한다. 다이얼 쪽 부품은 뒤집힌 틀 안에 만든다(틀 안에서는 +y 가 다이얼 방향)
+    const holder=g=>{const o=new T.Group();o.position.set(PC[0],-.085,-PC[1]);o.rotation.x=PI;o.scale.setScalar(1.1);g.add(o);return o};
+    const bezel=group(lathe([[.935,0],[1.13,0],[1.135,.05],[1.09,.105],[1.075,.11],[.955,.11],[.935,.09],[.935,0]],steel,160));
+    {const s=gearShape(1.142,96,{add:.01,ded:.01}),h=new T.Path();h.absarc(0,0,1.1,0,TAU,true);s.holes.push(h);const g=new T.ExtrudeGeometry(s,{depth:.045,bevelEnabled:false,curveSegments:6});g.rotateX(-PI/2);bezel.add(mesh(g,steel,0,.012,0))}
+    {const tex=canvasTex(1024,(g,n)=>{const R=n/2;g.fillStyle='#0b1626';g.fillRect(0,0,n,n);g.translate(R,R);const ro=R,ri=R*.955/1.078,mid=(ro+ri)/2;
+        for(let i=0;i<60;i++){if(i&&i%10===0){arcText(g,String(i),mid-2,i/60*TAU,40,'#e9eef3',2);continue}g.save();g.rotate(i/60*TAU);if(i===0){g.fillStyle='#e9eef3';g.beginPath();g.moveTo(-26,-ro+10);g.lineTo(26,-ro+10);g.lineTo(0,-ri-8);g.closePath();g.fill()}else if(i%5===0){g.fillStyle='#e9eef3';g.fillRect(-5,-ro+12,10,ro-ri-24)}else if(i<15){g.fillStyle='#c5ccd4';g.fillRect(-2,-ro+20,4,ro-ri-40)}g.restore()}});
+      const ins=new T.Mesh(new T.RingGeometry(.955,1.078,160,1),phys({map:tex,metalness:.15,roughness:.1,clearcoat:1,clearcoatRoughness:.04}));ins.rotation.x=-PI/2;ins.position.y=.1105;bezel.add(ins,mesh(new T.SphereGeometry(.022,16,12),lume,0,.113,-1.035))}
+    // 8 글라스: 얕은 돔
+    const crystal=group(lathe([[0,.058],[.3,.055],[.6,.046],[.82,.03],[.925,.012],[.925,0],[0,0]],glass,96));
+    // 7 바늘
+    const hHour=group(slab(poly([[-.036,-.1],[.036,-.1],[.042,.27],[0,.43],[-.042,.27]]),.012,steel,.003),slab(poly([[-.018,.02],[.018,.02],[.022,.26],[0,.36],[-.022,.26]]),.004,lume));hHour.children[1].position.y=.0125;
+    const hMin=group(slab(poly([[-.027,-.12],[.027,-.12],[.031,.58],[0,.76],[-.031,.58]]),.012,steel,.003),slab(poly([[-.013,.04],[.013,.04],[.016,.57],[0,.68],[-.016,.57]]),.004,lume));hMin.children[1].position.y=.0125;hMin.position.y=.02;
+    const hSec=group(box(.012,.008,1.02,steel,0,.004,-.28),mesh(new T.TorusGeometry(.04,.012,8,28),steel,0,.004,.2),box(.014,.009,.2,mint,0,.0045,-.69),disc(.03,.012,steel,20));hSec.children[1].rotation.x=PI/2;hSec.position.y=.04;
+    const hands=group(hHour,hMin,hSec,disc(.045,.055,steel,24));
+    // 6 다이얼
+    const dialTex=canvasTex(1024,(g,n)=>{sunray('#060d1a','#1f3c66')(g,n);const R=n/2;g.strokeStyle='rgba(255,255,255,.6)';for(let i=0;i<60;i++){g.save();g.rotate(i/60*TAU);g.lineWidth=i%5?2:5;g.beginPath();g.moveTo(0,-R+14);g.lineTo(0,-R+(i%5?32:44));g.stroke();g.restore()}
+      g.fillStyle='#eef7ff';g.textAlign='center';g.font='700 62px system-ui,sans-serif';if('letterSpacing' in g)g.letterSpacing='14px';g.fillText('PPADA',0,-205);
+      g.fillStyle='rgba(141,223,230,.92)';g.font='600 28px system-ui,sans-serif';if('letterSpacing' in g)g.letterSpacing='8px';g.fillText('HAND-WOUND',0,215);g.fillStyle='rgba(255,255,255,.5)';g.font='500 22px system-ui,sans-serif';g.fillText('17 JEWELS',0,252)});
+    dialTex.center.set(.5,.5);dialTex.rotation=PI/2;
+    const dial=group(mesh(new T.CylinderGeometry(.93,.93,.02,128),[dark,phys({map:dialTex,metalness:.55,roughness:.3,clearcoat:.6,clearcoatRoughness:.15}),dark],0,.01,0));
+    for(let i=0;i<12;i++){const a=i/12*TAU,big=i%3===0,r=.735,w=big?.085:.05,l=big?.2:.15,g=group(slab(poly([[-w/2,-l/2],[w/2,-l/2],[w/2,l/2],[-w/2,l/2]]),.03,steel,.006),box(w*.5,.005,l*.72,lume,0,.0315,0));g.position.set(Math.sin(a)*r,.02,-Math.cos(a)*r);g.rotation.y=-a;dial.add(g)}
+    // 5 케이스: 옆면이 불룩한 몸체, 휘어 내려가는 러그, 톱니 용두와 용두 가드, 스프링 바, 스트랩
+    const body=group(lathe([[.94,-.62],[1.05,-.62],[1.1,-.58],[1.135,-.3],[1.14,.04],[1.115,.15],[1.07,.2],[.94,.2],[.94,-.62]],steelSatin,160),lathe([[1.07,.2],[1.115,.15],[1.119,.151],[1.073,.204]],steel,160));
+    {const lugShape=poly([[.9,.19],[1.1,.19],[1.3,.08],[1.47,-.12],[1.5,-.22],[1.44,-.25],[1.3,-.2],[1.12,-.2],[.9,-.22]]),mk=x=>{const g=new T.ExtrudeGeometry(lugShape,{depth:.13,bevelEnabled:true,bevelSize:.014,bevelThickness:.014,bevelSegments:3});g.translate(0,0,-.065);g.rotateY(PI/2);return mesh(g,lugMat,x,0,0)};
+      [0,PI].forEach(r=>{const bar=mesh(new T.CylinderGeometry(.02,.02,1.2,12),steel,0,-.12,-1.36);bar.rotation.z=PI/2;const side=group(mk(.67),mk(-.67),bar);side.rotation.y=r;body.add(side)})}
+    {const cg=new T.ExtrudeGeometry(gearShape(.119,30,{add:.006,ded:.006}),{depth:.15,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:1});cg.rotateY(PI/2);const tube=mesh(new T.CylinderGeometry(.075,.075,.08,24),steel,1.16,0,0);tube.rotation.z=PI/2;const crown=group(mesh(cg,steel,1.19,0,0),tube);crown.position.y=-.01;body.add(crown);
+      [1,-1].forEach(s=>{const gd=slab(poly([[1.08,.08],[1.2,.11],[1.235,.2],[1.2,.3],[1.08,.34]]),.17,steelSatin,.012);gd.position.y=-.088;gd.scale.z=s;body.add(gd)})}
+    {const band=new T.Shape();band.absarc(.5,.02,.025,0,PI/2,false);band.absarc(-.5,.02,.025,PI/2,PI,false);band.absarc(-.5,-.02,.025,PI,PI*1.5,false);band.absarc(.5,-.02,.025,-PI/2,0,false);band.closePath();
+      [0,PI].forEach(r=>{const path=new T.CatmullRomCurve3([[0,-.1,1.34],[0,-.12,1.6],[0,-.13,1.95],[0,-.13,2.3]].map(p=>new T.Vector3(...p))),st=mesh(new T.ExtrudeGeometry(band,{steps:48,extrudePath:path,bevelEnabled:false}),strapMat);st.rotation.y=r;body.add(st)})}
+    const face=G(),faceIn=holder(face);dial.position.y=.105;hands.position.y=.14;faceIn.add(dial,hands);face.userData.n+=1+12+4+2;
+    [[.5,.5],[-.5,-.5]].forEach(q=>dial.add(disc(.02,.05,brass,8,q[0],-.05,q[1])));                                                          // 다이얼 발 두 개
+    const shellG=G(),shellIn=holder(shellG);shellIn.add(body);shellG.userData.n+=1+1+2+2+2+2;
+    {const bk=group(mesh(new T.TorusGeometry(.2,.022,8,4),steel,0,-.13,2.42),box(.03,.02,.2,steel,0,-.13,2.34),box(.5,.05,.07,strapMat,0,-.13,1.75),box(.5,.05,.07,strapMat,0,-.13,1.95));bk.children[0].rotation.x=PI/2;bk.children[0].rotation.z=PI/4;bk.children[0].scale.set(1.6,1,1);shellIn.add(bk);shellG.userData.n+=4}   // 버클·핀·고리 둘
+    const front=G(),frontIn=holder(front);crystal.position.y=.215;bezel.position.y=.205;frontIn.add(crystal,bezel,mesh(new T.TorusGeometry(.93,.012,6,96),dark,0,.212,0));frontIn.children[2].rotation.x=PI/2;front.userData.n+=1+4+1;
+    crystal.traverse(o=>o.raycast=()=>{});
+    // 케이스백: 속이 보이는 사파이어 창. 이 창으로 톱니가 맞물려 도는 모습이 보인다
+    const back=G();{const o=new T.Group();o.position.set(PC[0],.6,-PC[1]);o.scale.setScalar(1.1);back.add(o);
+      const win=disc(.9,.02,smoke,96,0,.03,0);win.raycast=()=>{};smoke.opacity=.1;o.add(lathe([[.9,0],[1.04,0],[1.04,.035],[1.0,.07],[.92,.07],[.9,.05],[.9,0]],steelSatin,128),win,mesh(new T.TorusGeometry(.97,.012,6,96),dark,0,0,0));o.children[2].rotation.x=PI/2;back.userData.n+=3;
+      for(let i=0;i<6;i++){const a=i/6*TAU+.2,sc=screw(.03,steel);sc.position.set(Math.cos(a)*.97,.07,Math.sin(a)*.97);o.add(sc);back.userData.n++}}
 
     // [묶음, 이름, 설명, 이름표가 가리키는 점(x,y,z), 강조 고리 [가운데, 반지름, 높이], 분해 높이, 떠나는 차례, 맞물린 상대]
     const PARTS=[
-      {g:wind,name:'래칫 · 크라운 휠',note:'용두를 돌려 태엽을 감는 톱니',a:[B[0]+.17,Y.top+.04,-B[1]],ring:[B,.17,Y.top+.04],y1:1.3,d:0,mates:[8]},
-      {g:bridges,name:'브리지',note:'축 끝을 보석으로 붙드는 다리',a:[TH[0],Y.top+.03,-TH[1]],y1:1.05,d:.06,mates:[]},
-      {g:bal,name:'밸런스 휠 · 헤어스프링',note:'좌우로 진동하며 박자를 정함',a:[A[0]+.25,Y.bal,-A[1]],ring:[A,.25,Y.bal],y1:.76,d:.06,mates:[3]},
-      {g:fork,name:'팔레트 포크',note:'이를 잡았다 놓는 닻 · 초당 5박자',a:[K[0]+.06,Y.e,-K[1]],ring:[K,.11,Y.e],y1:.56,d:.12,mates:[4,2]},
-      {g:escape,name:'이스케이프 휠',note:'1분에 10바퀴 · 한 이씩 끊어 보냄',a:[E[0]+.11,Y.e,-E[1]],ring:[E,R.eW,Y.e],y1:.38,d:.18,mates:[5,3]},
-      {g:fourth,name:'4번 휠',note:'1분에 1바퀴 · 초침 축',a:[F[0]+.21,Y.f,-F[1]],ring:[F,R.fW,Y.f],y1:.18,d:.24,mates:[6,4]},
-      {g:third,name:'3번 휠',note:'7분 30초에 1바퀴',a:[TH[0]+.25,Y.t,-TH[1]],ring:[TH,R.tW,Y.t],y1:-.02,d:.3,mates:[7,5]},
-      {g:center,name:'센터 휠',note:'1시간에 1바퀴 · 분침 축',a:[C[0]+.02,Y.c,-C[1]+.3],ring:[C,R.cW,Y.c],y1:-.22,d:.36,mates:[8,6]},
-      {g:barrel,name:'태엽통',note:'힘의 출발점 · 8시간에 1바퀴',a:[B[0]+.05,Y.barrel,-B[1]+.42],ring:[B,R.barrel,Y.barrel],y1:-.42,d:.3,mates:[0,7]},
-      {g:plate,name:'메인플레이트',note:'받침 보석과 기둥이 박힌 지판',a:[PC[0]+PR*.6,0,-PC[1]+PR*.78],y1:-.7,d:.2,mates:[]},
-      {g:under,name:'모션 웍스 · 용두 축',note:'시침·분침 감속과 시간 맞추기',a:[PC[0]+1.0,-.1,-PC[1]+.3],y1:-1.0,d:.1,mates:[]}];
-    const FLOW=[8,7,6,5,4,3,2];                                             // 힘이 흐르는 차례
+      {g:back,name:'케이스백',note:'속이 보이는 사파이어 창과 나사 여섯 개',a:[PC[0]+1.1,.66,-PC[1]],y1:1.62,d:0,mates:[]},
+      {g:wind,name:'래칫 · 크라운 휠',note:'용두를 돌려 태엽을 감는 톱니',a:[B[0]+.17,Y.top+.04,-B[1]],ring:[B,.17,Y.top+.04],y1:1.3,d:.04,mates:[9]},
+      {g:bridges,name:'브리지',note:'축 끝을 보석으로 붙드는 다리',a:[TH[0],Y.top+.03,-TH[1]],y1:1.05,d:.08,mates:[]},
+      {g:bal,name:'밸런스 휠 · 헤어스프링',note:'좌우로 진동하며 박자를 정함',a:[A[0]+.25,Y.bal,-A[1]],ring:[A,.25,Y.bal],y1:0.76,d:.1,mates:[4]},
+      {g:fork,name:'팔레트 포크',note:'이를 잡았다 놓는 닻 · 초당 5박자',a:[K[0]+.06,Y.e,-K[1]],ring:[K,.11,Y.e],y1:0.58,d:.14,mates:[5,3]},
+      {g:escape,name:'이스케이프 휠',note:'1분에 10바퀴 · 한 이씩 끊어 보냄',a:[E[0]+.11,Y.e,-E[1]],ring:[E,R.eW,Y.e],y1:0.42,d:.18,mates:[6,4]},
+      {g:fourth,name:'4번 휠',note:'1분에 1바퀴 · 초침 축',a:[F[0]+.21,Y.f,-F[1]],ring:[F,R.fW,Y.f],y1:0.24,d:.24,mates:[7,5]},
+      {g:third,name:'3번 휠',note:'7분 30초에 1바퀴',a:[TH[0]+.25,Y.t,-TH[1]],ring:[TH,R.tW,Y.t],y1:0.06,d:.3,mates:[8,6]},
+      {g:center,name:'센터 휠',note:'1시간에 1바퀴 · 분침 축',a:[C[0]+.02,Y.c,-C[1]+.3],ring:[C,R.cW,Y.c],y1:-0.12,d:.36,mates:[9,7]},
+      {g:barrel,name:'태엽통',note:'힘의 출발점 · 8시간에 1바퀴',a:[B[0]+.05,Y.barrel,-B[1]+.42],ring:[B,R.barrel,Y.barrel],y1:-0.3,d:.3,mates:[1,8]},
+      {g:plate,name:'메인플레이트',note:'받침 보석과 기둥이 박힌 지판',a:[PC[0]+PR*.6,0,-PC[1]+PR*.78],y1:-0.5,d:.24,mates:[]},
+      {g:under,name:'모션 웍스 · 용두 축',note:'시침·분침 감속과 시간 맞추기',a:[PC[0]-.2,-.1,-PC[1]+.9],y1:-0.75,d:.18,mates:[]},
+      {g:face,name:'다이얼 · 바늘',note:'문자판, 인덱스, 시침·분침·초침',a:[PC[0]+1.0,-.2,-PC[1]+.2],y1:-1.9,d:.12,mates:[]},
+      {g:shellG,name:'케이스 · 용두 · 스트랩',note:'몸체, 러그, 스프링 바, 버클',a:[PC[0]+1.25,-.05,-PC[1]+.3],y1:-1.55,d:.06,mates:[]},
+      {g:front,name:'글라스 · 베젤',note:'돔 글라스와 눈금 링',a:[PC[0]+1.05,-.32,-PC[1]+.2],y1:-2.3,d:0,mates:[]}];
+    const FLOW=[9,8,7,6,5,4,3];                                             // 힘이 흐르는 차례
     const model=new T.Group();PARTS.forEach((p,i)=>{p.g.userData.i=i;model.add(p.g)});
     const TOTAL=PARTS.reduce((s,p)=>s+p.g.userData.n,0);if(totalEl)totalEl.textContent=TOTAL;
     // 강조 고리: 이름표나 톱니에 마우스를 올리면 그 톱니와 맞물린 상대 둘레에 민트색 고리가 켜진다
@@ -186,7 +233,7 @@ if(sec){
       li.addEventListener('pointerenter',()=>{hoverL=i;kick()});li.addEventListener('pointerleave',()=>{if(hoverL===i)hoverL=-1;kick()});
       const ln=document.createElementNS(NS,'polyline'),dot=document.createElementNS(NS,'circle');dot.setAttribute('r',2.6);leads.append(ln,dot);return{li,ln,dot}});
     const v=new T.Vector3(),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ss=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-    let goal=0,prog=0,turn=-.35,turnV=0,hoverL=-1,hover3=-1,ptr=null,speed=8,theta=0,beat=0;
+    let goal=0,prog=0,turn=-.35,turnV=0,pitch=0,pitchV=0,hoverL=-1,hover3=-1,ptr=null,speed=8,theta=0,beat=0;
     let W=0,H=0,narrow=false,labelX=0,shiftX=0,labelY=[];
     const TILT0=1.12,TILT1=.6;
     const anchorXY=i=>{const a=PARTS[i].a;v.set(a[0],a[1],a[2]);PARTS[i].g.localToWorld(v);v.project(camera);return[(v.x*.5+.5)*W,(-v.y*.5+.5)*H]};
@@ -195,16 +242,16 @@ if(sec){
       const need=Math.max(6.0/.86,(narrow?5.4:6.2)/(W/H)),d=need/(2*Math.tan(camera.fov*PI/360));camera.position.set(0,1.0,d);camera.lookAt(0,-.2,0);camera.updateProjectionMatrix();
       shiftX=-(need*(W/H))*(narrow?.21:.19);labelX=W*(narrow?.55:.6);leads.setAttribute('viewBox',`0 0 ${W} ${H}`);list.style.left=labelX+'px';list.style.width=Math.max(120,W-labelX-14)+'px';
       // 이름표 높이: 다 분해된 모습에서 부품이 놓이는 높이 순서대로, 겹치지 않게 최소 간격을 두고, 무대 밖으로 나가면 통째로 밀어 넣는다
-      const keep=[prog,turn],top=narrow?96:100,bottom=H-(narrow?84:86),gap=Math.min(narrow?44:62,(bottom-top)/(rows.length-1));
+      const keep=[prog,turn],top=narrow?96:100,bottom=H-(narrow?84:86),gap=Math.min(narrow?44:62,(bottom-top)/(rows.length-1));list.classList.toggle('tight',gap<(narrow?40:46));
       prog=1;turn=-.35;pose();scene.updateMatrixWorld(true);const ys=rows.map((_,i)=>anchorXY(i)[1]),order=ys.map((_,i)=>i).sort((a,b)=>ys[a]-ys[b]),out=[];let prev=-1e9;order.forEach(i=>{prev=out[i]=Math.max(ys[i],prev+gap)});
       if(out[order[order.length-1]]-out[order[0]]>bottom-top)order.forEach((i,k)=>{out[i]=top+(bottom-top)*k/(order.length-1)});
       const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,lo=out[order[order.length-1]]-bottom,hi=out[order[0]]-top,sh=clamp(mean(out)-mean(ys),Math.min(lo,hi),Math.max(lo,hi));labelY=out.map(y=>y-(lo>hi?lo:sh));
       prog=keep[0];turn=keep[1];paint()}
 
     // ---- 자세
-    function pose(){const e0=ease(prog);let n=0;PARTS.forEach(p=>{const e=ease(clamp(prog*1.4-p.d,0,1));p.g.position.y=p.y1*e;p.e=e;n+=p.g.userData.n*clamp(e*1.6,0,1)});
-      barrel.lid.position.y=.078+.1*barrel.e;barrel.spring.position.y=.05+.05*barrel.e;bal.hair.position.y=Y.bal+.03+.1*bal.e;
-      const s0=narrow?2.2:2.9,s1=narrow?1.3:1.5,sc=s0+(s1-s0)*e0,tilt=TILT0+(TILT1-TILT0)*e0;rig.scale.setScalar(sc);rig.position.set(shiftX*e0,-.2-(.2+.2*e0)*sc*Math.cos(tilt),0);rig.rotation.set(tilt,0,0);rig.rotateY(turn);
+    function pose(){const e0=ease(prog);let n=0;PARTS.forEach(p=>{const e=ease(clamp(prog*1.4-p.d,0,1));p.g.position.y=p.y1*e;p.e=p.g.e=e;n+=p.g.userData.n*clamp(e*1.6,0,1)});
+      barrel.lid.position.y=.078+.1*barrel.e;barrel.spring.position.y=.05+.05*barrel.e;bal.hair.position.y=Y.bal+.03+.1*bal.e;hands.position.y=.14+.2*face.e;bezel.position.y=.205+.26*front.e;
+      const s0=narrow?1.7:2.25,s1=narrow?.95:1.08,sc=s0+(s1-s0)*e0,tilt=TILT0+(TILT1-TILT0)*e0;rig.scale.setScalar(sc);rig.position.set(shiftX*e0,-.2-(.2-.36*e0)*sc*Math.cos(tilt),0);rig.rotation.set(tilt+pitch,0,0);rig.rotateY(turn);
       if(countEl)countEl.textContent=Math.round(n)}
     // ---- 톱니 각도: 이스케이프 휠의 각도(th)에서 거꾸로 태엽통 각도를 구하고, 태엽통부터 차례로 맞물림 각도를 계산한다
     function gears(th){const tb=th/4800;barrelSpin.rotation.y=tb;
@@ -222,15 +269,16 @@ if(sec){
     let drag=null,visible=false,raf=0,last=0,clock=0,userSet=false;
     function frame(now){raf=0;const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt;
       prog=goal>prog?Math.min(goal,prog+dt/2.2):Math.max(goal,prog-dt/2.2);
-      if(!drag){turnV+=(-turnV)*Math.min(1,dt*3);turn+=turnV*dt+Math.cos(clock*.3)*.1*dt}
+      if(!drag){turnV+=(-turnV)*Math.min(1,dt*3);pitchV+=(-pitchV)*Math.min(1,dt*3);turn+=turnV*dt+Math.cos(clock*.3)*.1*dt;pitch+=pitchV*dt}
       if(scene.environmentRotation)scene.environmentRotation.y=clock*.22;glint.position.set(Math.cos(clock*.7)*3.2,1.6+Math.sin(clock*.5)*1.2,Math.sin(clock*.7)*3.2+1.5);
       // 이스케이프 휠은 한 박자에 반 이(12도)씩 나아간다. 느린 속도에서는 실제처럼 딱딱 끊어 가고(트레인 전체가 함께 멈췄다 간다), 빠른 속도에서는 이어서 돈다
+      {const d=new Date(),bt=Math.floor((d.getSeconds()+d.getMilliseconds()/1000)*5)/5,mn=d.getMinutes()+bt/60,hr=d.getHours()%12+mn/60;hSec.rotation.y=-bt/60*TAU;hMin.rotation.y=-mn/60*TAU;hHour.rotation.y=-hr/12*TAU}
       theta+=dt*speed*PI/3;const q=theta/(PI/15),tick=speed<=2.5;
       if(tick){beat=q;const n=Math.floor(q);gears((n+ss((q-n-.04)/.26))*PI/15)}else{beat+=dt*10;gears(theta)}
       const n=Math.floor(beat),f=beat-n,sgn=n%2?1:-1;forkSpin.rotation.y=forkSpin.userData.base+sgn*.13*(1-2*ss(f/.2))*-1;
       const sw=Math.sin(beat*PI);balSpin.rotation.y=balSpin.userData.base+sw*2.1;bal.hair.scale.set(1+sw*.06,1,1+sw*.06);
       // 강조: 올린 것과 그 상대. 아무것도 올리지 않았고 다 분해되어 있으면 힘이 흐르는 차례대로 고리가 하나씩 지나간다
-      if(ptr&&ptr.dirty&&!drag)pick();const on=hoverL>=0?hoverL:hover3,flow=on<0&&prog>.95?FLOW[Math.floor(clock*1.6)%(FLOW.length+3)]:-1;
+      if(drag&&drag.on)hover3=-1;if(ptr&&ptr.dirty&&!drag)pick();const on=hoverL>=0?hoverL:hover3,flow=on<0&&prog>.95?FLOW[Math.floor(clock*1.6)%(FLOW.length+3)]:-1;
       PARTS.forEach((p,i)=>{if(!p.glow)return;const t=i===on?1:on>=0&&PARTS[on].mates.includes(i)?.5:i===flow?.55:0;p.hl+=(t-p.hl)*Math.min(1,dt*9);p.glow.material.opacity=p.hl;p.glow.visible=p.hl>.01});
       paint();if(visible&&!reduce)raf=requestAnimationFrame(frame)}
     const kick=()=>{if(!raf&&visible){last=performance.now();raf=requestAnimationFrame(frame)}};
@@ -244,18 +292,19 @@ if(sec){
     let autoT=0;
     new IntersectionObserver(es=>{es.forEach(e=>{visible=e.isIntersecting;if(visible){kick();if(reduce)frame(performance.now())}if(userSet)return;clearTimeout(autoT);if(e.intersectionRatio>=.5)autoT=setTimeout(()=>{if(!userSet)set(true)},reduce?0:3200);else set(false)})},{threshold:[0,.5]}).observe(stage);
     // 끌어서 돌리기: 가로로 끌 때만 잡는다(세로로 미는 것은 페이지 스크롤)
-    stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,label,li')||e.button)return;drag={x:e.clientX,y:e.clientY,on:false,t:performance.now()}});
+    stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,label,li')||e.button)return;drag={x:e.clientX,y:e.clientY,on:false,t:performance.now(),touch:e.pointerType==='touch'};if(!drag.touch)e.preventDefault()});
+    stage.addEventListener('dblclick',e=>{if(e.target.closest('button,input,label,li'))return;pitch=0;pitchV=0;turn=-.35;turnV=0;kick();if(reduce)frame(performance.now())});
     stage.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const r=cv.getBoundingClientRect();ptr=[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];ptr.dirty=true;kick()});
     stage.addEventListener('pointerleave',()=>{ptr=null;hover3=-1;stage.classList.remove('point');kick()});
-    addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(!drag.on){if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(e.clientY-drag.y))return;drag.on=true;stage.classList.add('drag')}
-      const t=performance.now(),dd=dx*.01;turn+=dd;turnV=dd/Math.max(.008,(t-drag.t)/1000);drag.x=e.clientX;drag.y=e.clientY;drag.t=t;if(reduce)frame(t);e.preventDefault()},{passive:false});
-    const up=()=>{if(drag){drag=null;stage.classList.remove('drag');turnV=clamp(turnV,-4,4)}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+    addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on){if(drag.touch?(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)):Math.hypot(dx,dy)<4)return;drag.on=true;stage.classList.add('drag')}
+      const t=performance.now(),dd=dx*.01,dp=dy*.01,el=Math.max(.008,(t-drag.t)/1000);turn+=(Math.cos(TILT0+pitch)<-.0?-dd:dd)*1;pitch+=dp;turnV=dd/el;pitchV=dp/el;drag.x=e.clientX;drag.y=e.clientY;drag.t=t;if(reduce)frame(t);e.preventDefault()},{passive:false});
+    const up=()=>{if(drag){drag=null;stage.classList.remove('drag');turnV=clamp(turnV,-4,4);pitchV=clamp(pitchV,-4,4)}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
     if(window.ResizeObserver)new ResizeObserver(size).observe(stage);addEventListener('resize',size);
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();fail()});
     stage.classList.add('ready');size();frame(performance.now());
     // 확인용: 지금 상태를 읽고, 원하는 만큼 분해한 모습으로 바로 바꾼다. gxMesh 는 맞물린 두 톱니의 이와 골이 어긋난 정도(0 이면 정확히 맞물림)
     stage.gxState=()=>({prog,goal,speed,total:TOTAL,hover:hoverL>=0?hoverL:hover3,labels:rows.map(r=>+r.li.style.opacity)});
-    stage.gxSnap=(p,f=0,t=-.35)=>{userSet=true;clearTimeout(autoT);set(p>=.5);goal=prog=p;turn=t;turnV=0;frame(performance.now())};
+    stage.gxSnap=(p,f=0,t=-.35)=>{userSet=true;clearTimeout(autoT);set(p>=.5);goal=prog=p;turn=t;turnV=0;pitch=f;pitchV=0;frame(performance.now())};
     stage.gxMesh=()=>{const chk=(pa,na,sa,pb,nb,sb)=>{const phi=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]),fa=(phi-sa.rotation.y)/(TAU/na),fb=(phi+PI-sb.rotation.y)/(TAU/nb),x=fa+fb-.5;return Math.abs(x-Math.round(x))};
       return[chk(B,N.barrel,barrelSpin,C,N.cP,cS),chk(C,N.cW,cS,TH,N.tP,tS),chk(TH,N.tW,tS,F,N.fP,fS),chk(F,N.fW,fS,E,N.eP,eS)]};
   }

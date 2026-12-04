@@ -575,6 +575,7 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .gx-stage.point{cursor:pointer}
 .gx-labels li{cursor:default;transition:color .15s}
 .gx-labels li.on b{color:#8ddfe6}.gx-labels li.mate b{color:#c8f1f4}
+.gx-labels.tight span{display:none}.gx-labels.tight b{font-size:14.5px}
 .gx-leads polyline.on{stroke:#8ddfe6;stroke-width:1.6}
 .gx-fallback{position:absolute;inset:0;margin:0;display:grid;place-items:center;color:#9aa7b6;font-size:14px}
 .gx-fallback[hidden]{display:none}
