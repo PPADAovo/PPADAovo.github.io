@@ -1,5 +1,5 @@
 import { TRAIN, trainAngles } from "./watch-kinematics.mjs";
-// Reference-based 114300 / 3132 study. Dimensions are millimetres in the scene.
+// PPADA original dial, hands and emblem on a generic automatic three-hand steel watch. Dimensions are millimetres in the scene.
 // External diameter is documented; internal profiles/tooth counts are visual reconstructions.
 export function createWatch(
   T,
@@ -11,7 +11,7 @@ export function createWatch(
     parts = [],
     layers = new Map();
   const source =
-    "Rolex 114300 brochure / 2015 catalogue; internal geometry reconstructed";
+    "PPADA 오리지널 다이얼 · 일반적인 자동 무브먼트 구조를 재구성";
   const metal = (color, roughness, map = null) =>
     new T.MeshPhysicalMaterial({
       color,
@@ -68,12 +68,12 @@ export function createWatch(
     ["plate", "plate", "메인플레이트 · 보석", 3],
     ["train", "train", "배럴 · 기어열", -5],
     ["balance", "balance", "밸런스 · 탈진기", -10],
-    ["bridges", "bridges", "브리지 · Paraflex", -16],
+    ["bridges", "bridges", "브리지 · 충격 흡수 장치", -16],
     ["automatic", "automatic", "자동감기 · 리버싱 휠", -23],
     ["rotor", "rotor", "퍼페츄얼 로터", -30],
     ["back", "back", "스크루다운 케이스백", -38],
-    ["case", "case", "케이스 · Twinlock 용두", 0],
-    ["bracelet", "bracelet", "Oyster 브레이슬릿", 0],
+    ["case", "case", "케이스 · 용두", 0],
+    ["bracelet", "bracelet", "스틸 브레이슬릿", 0],
   ];
   for (const [id, , name, offset] of layerInfo) {
     const node = new T.Group();
@@ -287,10 +287,10 @@ export function createWatch(
     }
     return extrude(s, 0.18, 0.018);
   }
-  // Oyster monobloc case: round shoulder, polished side, satin lug tops. No crown guards.
+  // Monobloc case: round shoulder, polished side, satin lug tops. No crown guards.
   part(
     "middle-case",
-    "Oyster 미들 케이스",
+    "미들 케이스",
     "case",
     lathe([
       [15.8, -4],
@@ -433,7 +433,7 @@ export function createWatch(
   );
   const crown = part(
     "crown",
-    "Twinlock 스크루다운 용두",
+    "스크루다운 용두",
     "case",
     gearGeometry(2.65, 32, 0),
     mat.polish,
@@ -535,7 +535,7 @@ export function createWatch(
   }
   part(
     "clasp-cover",
-    "Oysterclasp 커버",
+    "버클 커버",
     "bracelet",
     extrude(rounded(15.5, 9, 0.8), 1.1, 0.2),
     mat.satin,
@@ -553,16 +553,18 @@ export function createWatch(
     -46,
     -30,
   );
-  // Applied dial furniture. Only 3/6/9 markers have luminous centres on the 2015 rhodium dial.
-  const dm = new T.MeshStandardMaterial({
-    color: 0x9c9fa0,
-    metalness: 0.65,
-    roughness: 0.44,
+  // PPADA dial: midnight-navy sunray, twelve faceted wedge indices with mint lume pips, applied lozenge emblem.
+  const dm = new T.MeshPhysicalMaterial({
+    color: 0xffffff,
+    metalness: 0.72,
+    roughness: 0.36,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.12,
     map: dialMap,
   });
   const dialNode = part(
     "dial",
-    "다크 로듐 선레이 다이얼",
+    "미드나이트 네이비 선레이 다이얼",
     "dial",
     disk(15.6, 0.35),
     dm,
@@ -570,70 +572,66 @@ export function createWatch(
     0,
     2.9,
   );
-  const blueInk = new T.MeshStandardMaterial({
-    color: 0x32b1d3,
-    roughness: 0.6,
+  mat.mint = new T.MeshStandardMaterial({
+    color: 0x9eeede,
+    roughness: 0.5,
     metalness: 0,
+    emissive: 0x1e6e62,
+    emissiveIntensity: 0.55,
   });
   for (let i = 0; i < 12; i++) {
     const a = (i * TAU) / 12,
-      m = new T.Mesh(new T.BoxGeometry(0.42, 0.45, 0.015), blueInk);
-    m.position.set(Math.sin(a) * 14.55, Math.cos(a) * 14.55, 0.2);
-    m.rotation.z = -a;
-    m.userData.partId = "dial";
-    dialNode.add(m);
-  }
-  for (let i = 1; i < 12; i++) {
-    const a = (i * TAU) / 12,
-      w = i % 3 === 0 ? 1.5 : 1.0,
-      len = i % 3 === 0 ? 3.7 : 3.1;
+      len = i === 0 ? 4.2 : 3.2,
+      w = i === 0 ? 1.7 : 0.95;
     const mark = part(
       "index-" + i,
-      `${i}시 화이트골드 인덱스`,
+      `${i || 12}시 쐐기형 인덱스`,
       "dial",
-      extrude(rounded(w, len, 0.08), 0.3, 0.07),
+      extrude(
+        shape([
+          [-w / 2, len / 2],
+          [w / 2, len / 2],
+          [w * 0.22, -len / 2],
+          [-w * 0.22, -len / 2],
+        ]),
+        0.34,
+        0.09,
+      ),
       mat.whiteGold,
-      Math.sin(a) * 12.65,
-      Math.cos(a) * 12.65,
+      Math.sin(a) * 12.3,
+      Math.cos(a) * 12.3,
       3.15,
     );
     mark.rotation.z = -a;
-    if (i % 3 === 0) {
-      const lume = part(
-        "index-lume-" + i,
-        `${i}시 야광 인레이`,
-        "dial",
-        extrude(rounded(w * 0.52, len * 0.76, 0.04), 0.03, 0.01),
-        mat.lume,
-        Math.sin(a) * 12.65,
-        Math.cos(a) * 12.65,
-        3.51,
-      );
-      lume.rotation.z = -a;
-    }
+    const pip = part(
+      "index-lume-" + i,
+      `${i || 12}시 야광 점`,
+      "dial",
+      disk(0.3, 0.06),
+      mat.mint,
+      Math.sin(a) * 14.75,
+      Math.cos(a) * 14.75,
+      3.12,
+    );
+    pip.rotation.z = -a;
   }
-  // Raised coronet as a single emblem with five tapered points.
-  const coronet = shape([
-    [-1.2, 0],
-    [-1.75, 2],
-    [-0.8, 0.7],
-    [-0.85, 2.5],
-    [-0.25, 0.8],
-    [0, 2.8],
-    [0.25, 0.8],
-    [0.85, 2.5],
-    [0.8, 0.7],
-    [1.75, 2],
-    [1.2, 0],
-  ]);
   part(
-    "dial-coronet",
-    "12시 왕관 엠블럼",
+    "dial-emblem",
+    "PPADA 마름모 엠블럼",
     "dial",
-    extrude(coronet, 0.2, 0.04),
+    extrude(
+      shape([
+        [0, 1.15],
+        [0.8, 0],
+        [0, -1.15],
+        [-0.8, 0],
+      ]),
+      0.22,
+      0.06,
+    ),
     mat.whiteGold,
     0,
-    11.15,
+    8.9,
     3.2,
   );
   const hands = {};
@@ -655,12 +653,12 @@ export function createWatch(
             [-0.09, len - 0.3],
           ])
         : shape([
-            [-width / 2, -1.25],
-            [width / 2, -1.25],
-            [width / 2, len - 0.4],
-            [width * 0.25, len],
-            [-width * 0.25, len],
-            [-width / 2, len - 0.4],
+            [-width * 0.3, -1.4],
+            [width * 0.3, -1.4],
+            [width * 0.62, len * 0.18],
+            [0.05, len],
+            [-0.05, len],
+            [-width * 0.62, len * 0.18],
           ]);
     const hand = part(
       id + "-hand",
@@ -678,10 +676,10 @@ export function createWatch(
         id + "-lume",
         "바늘 야광 인레이",
         "hands",
-        extrude(rounded(width * 0.46, len - 2, 0.05), 0.02, 0.005),
-        mat.lume,
+        extrude(rounded(width * 0.2, len * 0.5, 0.03), 0.02, 0.005),
+        mat.mint,
         0,
-        len / 2,
+        len * 0.45,
         0.13,
       );
       pivot.add(inlay);
@@ -1288,8 +1286,8 @@ export function createWatch(
     true,
   );
   for (const [id, x, y, r, n, m] of [
-    ["reverser-a", 4, 6, 2, 32, mat.red],
-    ["reverser-b", 8, 6, 2, 32, mat.red],
+    ["reverser-a", 4, 6, 2, 32, mat.brass],
+    ["reverser-b", 8, 6, 2, 32, mat.brass],
     ["reduction-wheel", 2, 8, 1.4, 24, mat.brass],
     ["ratchet-wheel", B.x, B.y, 2.7, 48, mat.polish],
     ["crown-wheel", B.x + 4.4, B.y, 1.7, 30, mat.polish],
@@ -1473,17 +1471,19 @@ export function createWatch(
     parts.find((p) => p.id === "hour-wheel").node.rotation.z =
       TAU - PI / 40 + (PI - minute) / 4;
   }
-  function animate(seconds) {
-    const angles = trainAngles(seconds);
+  // sim 이 있으면 힘과 접촉으로 계산한 상태(watch-physics.mjs)를 그리고, 없으면 시간표(trainAngles)를 따른다
+  function animate(seconds, sim) {
+    const live = sim && typeof sim.angles === "function";
+    const angles = live ? sim.angles() : trainAngles(seconds);
     for (const g of TRAIN) {
       parts.find((p) => p.id === g.id).node.rotation.z = angles[g.id];
       const pin = parts.find((p) => p.id === g.id + "-pinion");
       if (pin) pin.node.rotation.z = angles[g.id];
     }
-    balancePivot.rotation.z = Math.sin(seconds * TAU * 4) * 2.25;
-    palletPivot.rotation.z = Math.tanh(Math.sin(seconds * TAU * 4) * 8) * 0.11;
+    balancePivot.rotation.z = live ? sim.state.bal : Math.sin(seconds * TAU * 4) * 2.25;
+    palletPivot.rotation.z = live ? sim.state.fork : Math.tanh(Math.sin(seconds * TAU * 4) * 8) * 0.11;
     // The outer coil is anchored; it breathes rather than rotating as a rigid disk.
-    const breathing = 1 + 0.035 * Math.sin(seconds * TAU * 4);
+    const breathing = 1 + 0.035 * (live ? Math.max(-1.2, Math.min(1.2, sim.state.bal / 3.5)) : Math.sin(seconds * TAU * 4));
     hairspring.scale.set(breathing, breathing, 1);
     // Winding wheels stay still when the watch is at rest. Rotor movement is driven by user rotation.
   }

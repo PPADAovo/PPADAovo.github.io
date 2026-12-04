@@ -1,4 +1,5 @@
-import { createWatch } from "./watch-model.mjs?v=114300-4";
+import { createWatch } from "./watch-model.mjs?v=ppada-1";
+import { createTrainSim } from "./watch-physics.mjs?v=ppada-1";
 const section = document.querySelector("#graphics");
 if (section) {
   const stage = section.querySelector(".gx-stage"),
@@ -26,19 +27,20 @@ if (section) {
     renderer.setClearColor(0, 0);
     renderer.transmissionResolutionScale = 1;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.9;
+    renderer.toneMappingExposure = 1.0;
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(30, 1, 0.1, 1000),
       rig = new T.Group();
     scene.add(rig);
     scene.background = new T.Color(0x171c23);
+    // 스튜디오: 어두운 방 + 밝은 소프트박스 여러 장. 광택 금속은 "무엇이 비치느냐"로 보이므로 밝고 어두운 면의 대비를 크게 둔다
     const room = new T.Scene();
-    room.background = new T.Color(0x62666c);
-    function panel(w, h, x, y, z, power) {
+    room.background = new T.Color(0x0d0f13);
+    function panel(w, h, x, y, z, power, tint = 0xffffff) {
       const p = new T.Mesh(
         new T.PlaneGeometry(w, h),
         new T.MeshBasicMaterial({
-          color: new T.Color(0xffffff).multiplyScalar(power),
+          color: new T.Color(tint).multiplyScalar(power),
           side: T.DoubleSide,
         }),
       );
@@ -46,22 +48,32 @@ if (section) {
       p.lookAt(0, 0, 0);
       room.add(p);
     }
-    panel(70, 120, -70, 20, 60, 1.2);
-    panel(20, 140, 65, 20, 35, 1.8);
-    panel(100, 30, 0, 80, 10, 2);
-    panel(70, 80, 0, 0, -80, 1);
-    panel(35, 95, -65, 10, 90, 0.8);
+    panel(60, 150, -80, 30, 55, 5.5); // 주광: 왼쪽 위의 큰 소프트박스
+    panel(16, 160, 78, 10, 40, 7, 0xeaf2ff); // 오른쪽의 가는 띠 조명(금속 모서리에 선명한 줄)
+    panel(120, 34, 0, 95, 20, 4.2); // 천장 조명
+    panel(90, 60, 0, -70, 60, 0.9, 0xbfd0e6); // 아래에서 받쳐 주는 약한 반사판
+    panel(70, 90, 0, 10, -95, 1.6, 0xd8e4f4); // 뒤쪽 윤곽광
+    panel(26, 26, 40, 70, 80, 9); // 작은 강조 조명(유리와 보석의 반짝임)
     const pm = new T.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(room, 0.025).texture;
+    scene.environment = pm.fromScene(room, 0.012).texture;
+    scene.environmentIntensity = 1.05;
     pm.dispose();
     room.traverse((o) => {
       o.geometry?.dispose();
       o.material?.dispose();
     });
-    scene.add(new T.HemisphereLight(0xe5efff, 0x414447, 0.35));
-    const key = new T.DirectionalLight(0xffffff, 0.7);
-    key.position.set(-30, 60, 90);
-    scene.add(key);
+    scene.add(new T.HemisphereLight(0xdfeaff, 0x1c2026, 0.18));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    const key = new T.DirectionalLight(0xffffff, 1.5);
+    key.position.set(-55, 85, 120);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -70, right: 70, top: 90, bottom: -90, near: 20, far: 380 });
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.12;
+    key.shadow.radius = 5;
+    scene.add(key, key.target);
     function texture(draw, n = 1024) {
       const c = document.createElement("canvas");
       c.width = c.height = n;
@@ -85,49 +97,73 @@ if (section) {
         g.stroke();
       }
     }, 1024);
+    // PPADA 다이얼: 미드나이트 네이비 선레이, 고른 분 눈금, 고유 글자. 실제 브랜드의 이름·문양은 쓰지 않는다
     const dial = texture((g, n) => {
       g.scale(n / 1024, n / 1024);
       n = 1024;
-      g.fillStyle = "#484b4b";
+      const bg = g.createRadialGradient(n / 2, n / 2, 20, n / 2, n / 2, n / 2);
+      bg.addColorStop(0, "#2a4a78");
+      bg.addColorStop(0.6, "#172c4e");
+      bg.addColorStop(1, "#0a1428");
+      g.fillStyle = bg;
       g.fillRect(0, 0, n, n);
       g.translate(n / 2, n / 2);
-      for (let i = 0; i < 4500; i++) {
+      for (let i = 0; i < 5200; i++) {
         const a = rnd() * Math.PI * 2;
-        g.strokeStyle = `rgba(${rnd() > 0.5 ? "238,236,219" : "20,23,26"},${0.007 + rnd() * 0.012})`;
-        g.lineWidth = 0.45;
+        g.strokeStyle = `rgba(${rnd() > 0.5 ? "190,215,255" : "4,8,18"},${0.008 + rnd() * 0.016})`;
+        g.lineWidth = 0.5;
         g.beginPath();
         g.moveTo(0, 0);
         g.lineTo(Math.cos(a) * n, Math.sin(a) * n);
         g.stroke();
       }
       for (let i = 0; i < 60; i++) {
+        if (i % 5 === 0) continue;
         g.save();
         g.rotate((i * Math.PI) / 30);
-        g.fillStyle = i % 5 ? "#e6e7df" : "#56bfd6";
-        g.fillRect(
-          i % 5 ? -1.5 : -5,
-          -n / 2 + 30,
-          i % 5 ? 3 : 10,
-          i % 5 ? 10 : 12,
-        );
+        g.fillStyle = "rgba(214,232,246,.85)";
+        g.fillRect(-1.2, -n / 2 + 24, 2.4, 13);
         g.restore();
       }
       g.textAlign = "center";
-      g.fillStyle = "#e9e8e1";
-      g.font = "48px Georgia,serif";
-      g.fillText("ROLEX", 0, -205);
-      g.font = "25px Arial,sans-serif";
-      g.fillText("OYSTER PERPETUAL", 0, -170);
-      g.font = "13px Arial,sans-serif";
-      g.fillText("SUPERLATIVE CHRONOMETER", 0, 180);
-      g.fillText("OFFICIALLY CERTIFIED", 0, 201);
-      g.font = "11px Arial,sans-serif";
-      g.fillText("SWISS MADE", 0, 469);
+      g.fillStyle = "#eef5fb";
+      g.font = "700 46px system-ui,-apple-system,Segoe UI,sans-serif";
+      g.fillText("P P A D A", 0, -190);
+      g.fillStyle = "#9eeede";
+      g.font = "600 17px system-ui,-apple-system,Segoe UI,sans-serif";
+      g.fillText("A U T O M A T I C", 0, 196);
+      g.fillStyle = "rgba(214,232,246,.8)";
+      g.font = "12px system-ui,-apple-system,Segoe UI,sans-serif";
+      g.fillText("25 JEWELS", 0, 220);
     }, 2048);
     dial.center.set(0.5, 0.5);
     dial.rotation = Math.PI / 2;
     const watch = createWatch(T, { dialMap: dial, brushMap: brush });
     rig.add(watch.root);
+    // 톱니 열은 힘·접촉·진동자로 계산한다. 속도 단추는 시간 배율, 태엽 단추는 태엽 힘을 끊거나 다시 건다
+    const sim = createTrainSim();
+    let speed = 1;
+    // 재질: 결 방향으로 늘어지는 반사(브러시드), 거울 같은 폴리싱, 맑은 유리, 속이 비치는 듯한 루비
+    {
+      const m = watch.materials;
+      Object.assign(m.polish, { roughness: 0.035, envMapIntensity: 1.25 });
+      Object.assign(m.satin, { roughness: 0.3, anisotropy: 0.75, envMapIntensity: 1.1 });
+      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.6 });
+      Object.assign(m.whiteGold, { roughness: 0.07, envMapIntensity: 1.3 });
+      Object.assign(m.brass, { roughness: 0.2, anisotropy: 0.3 });
+      m.brass.color.set(0xc9a455);
+      Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
+      m.ruby.color.set(0xa3103c);
+      m.ruby.emissive = new T.Color(0x3a0312);
+      Object.assign(m.glass, { specularIntensity: 0.5, envMapIntensity: 0.55, clearcoat: 1, clearcoatRoughness: 0 });
+      m.lume.emissive = new T.Color(0x20463c);
+      watch.root.traverse((o) => {
+        if (!o.isMesh) return;
+        const glassy = o.material === m.glass || o.material?.transmission > 0;
+        o.castShadow = !glassy;
+        o.receiveShadow = !glassy;
+      });
+    }
     let mode = "assembled",
       explode = 0,
       zoom = 1,
@@ -159,6 +195,23 @@ if (section) {
       .forEach((b) =>
         b.addEventListener("click", () => setMode(b.dataset.mode)),
       );
+    const speedBtn = stage.querySelector("[data-act=speed]"),
+      powerBtn = stage.querySelector("[data-act=power]");
+    if (speedBtn)
+      speedBtn.addEventListener("click", () => {
+        speed = speed === 1 ? 20 : speed === 20 ? 200 : 1;
+        speedBtn.textContent = speed === 1 ? "실제 속도" : speed + "배속";
+        kick();
+      });
+    if (powerBtn)
+      powerBtn.addEventListener("click", () => {
+        const on = sim.state.power === 0;
+        sim.setPower(on ? 1 : 0);
+        if (on) sim.kick(0.12);
+        powerBtn.textContent = on ? "태엽 풀기" : "태엽 감기";
+        powerBtn.setAttribute("aria-pressed", String(!on));
+        kick();
+      });
     function resize() {
       width = stage.clientWidth;
       height = stage.clientHeight;
@@ -181,7 +234,8 @@ if (section) {
       rotation.y += (target.y - rotation.y) * mix;
       zoom += (targetZoom - zoom) * mix;
       watch.pose(explode);
-      watch.animate(reduce ? 0 : (Date.now() - epoch) / 1000);
+      if (!reduce) sim.advance(dt, speed);
+      watch.animate((Date.now() - epoch) / 1000, reduce ? null : sim);
       watch.setTime(new Date());
       watch.tilt(rotation.x, rotation.y);
       rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode));
@@ -190,6 +244,7 @@ if (section) {
         needed = Math.max(span, (56 + explode * 90) / camera.aspect);
       camera.position.set(0, 0, needed / (2 * Math.tan(Math.PI / 12)) / zoom);
       camera.lookAt(0, 0, -5);
+      if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
       renderer.render(scene, camera);
       stage.dataset.zoom = zoom.toFixed(3);
       if (visible && !reduce) raf = requestAnimationFrame(draw);
@@ -270,6 +325,11 @@ if (section) {
       targetZoom,
       rotation: { ...rotation },
       total: watch.parts.length,
+      speed,
+      beats: sim.state.beats,
+      balance: sim.state.bal,
+      power: sim.state.power,
+      gaps: sim.gaps(),
     });
   }
 }
