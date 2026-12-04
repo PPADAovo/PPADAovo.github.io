@@ -117,6 +117,9 @@ function frame(now){
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
     const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=clamp((zmax-v[2])/(2*zmax),0,1)*.3+dim*.25,o=1;
+    // 마우스를 올린 카드는 살짝 떠오른다: 위로 조금 올라오고, 아주 조금 커지고, 안개가 걷힌다(lift 0~1)
+    c.lift=reduce?(c===hoverCard?1:0):clamp((c.lift||0)+(c===hoverCard&&sel<0&&!drag?dt:-dt)/.2,0,1);
+    if(c.lift>0&&c.pull===0){const l=ease(c.lift);p[1]-=22*S*l;sx=sy=S*(1+.045*l);fog*=1-.7*l}
     if(c.pull>0){const e=ease(c.pull);p=[p[0]+(P[0]-p[0])*e,p[1]+(P[1]-p[1])*e,p[2]+(P[2]-p[2])*e+Math.sin(Math.PI*e)*90];q=slerp(q,qP,e);sx=S+(c.pw/240-S)*e;sy=S+(c.ph/156-S)*e;fog*=1-e;
       let mix=clamp((e-.3)/.5,0,1);mix=mix*mix*(3-2*mix);o=1-mix;
       // 선명도: 날아오는 동안에는 3D 로 그리지만, 다 열리면 3D 를 풀고 화면 픽셀에 딱 맞는 평면 자리에 놓는다.
@@ -179,8 +182,11 @@ function cardAt(e){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||
 
 // 조작: 카드를 누르면 고르고, 끌면 고리가 돈다(상세 화면이 열려 있으면 손가락으로 길게 옆으로 밀어 이전·다음). 화면에 조작 버튼은 두지 않는다
 scene.addEventListener('pointerdown',e=>{const inPanel=!!e.target.closest('.panel');if(inPanel)tour=false;if(e.target.closest('.panel button,.panel a')||e.button)return;drag={x:e.clientX,y:e.clientY,moved:false,t:performance.now(),a:0,v:0,inPanel}});
-scene.addEventListener('pointerleave',()=>{hover=false});
-scene.addEventListener('pointermove',e=>{hover=!!e.target.closest('.panel');if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+let hoverCard=null;
+scene.addEventListener('pointerleave',()=>{hover=false;hoverCard=null;scene.classList.remove('over');if(reduce)frame(performance.now())});
+scene.addEventListener('pointermove',e=>{hover=!!e.target.closest('.panel');
+  if(!drag&&e.pointerType!=='touch'){const h=hover||sel>=0?null:cardAt(e);if(h!==hoverCard){hoverCard=h;scene.classList.toggle('over',!!h);if(reduce)frame(performance.now())}}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   // 손가락은 세로로 밀면 페이지가 넘어가야 하므로 가로로 시작할 때만 잡고, 마우스는 어느 방향이든 잡는다
   if(!drag.moved){if(Math.hypot(dx,dy)<7||(e.pointerType==='touch'&&Math.abs(dx)<Math.abs(dy)))return;drag.moved=true;drag.a=pAng(e);drag.t=performance.now();if(scene.setPointerCapture&&e.pointerId!==undefined)scene.setPointerCapture(e.pointerId);scene.classList.add('drag');user()}
   if(sel<0){const a=pAng(e),d=wrap(a-drag.a)*aSign,t=performance.now();drag.a=a;spin+=d;drag.v=d/Math.max(.008,(t-drag.t)/1000);drag.t=t;if(reduce)frame(t)}});
