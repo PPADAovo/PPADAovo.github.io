@@ -14,7 +14,7 @@ const art=p=>p.cover?`<img src="${p.cover}" alt="" draggable="false">`:`<span cl
 
 // 무대를 만들고 기존 소개 글을 그 안으로 옮긴다
 const stage=document.createElement('section');stage.className='stage';stage.setAttribute('aria-label','프로젝트 둘러보기');
-stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="stage-mark" aria-hidden="true">PPADA</div><div class="scene"><canvas class="ring-canvas" aria-hidden="true"></canvas></div></div>`;
+stage.innerHTML=`<div class="stage-light" aria-hidden="true"></div><div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="stage-mark" aria-hidden="true" data-t="PPADA">PPADA</div><div class="scene"><canvas class="ring-canvas" aria-hidden="true"></canvas></div></div>`;
 hero.before(stage);stage.querySelector('.stage-copy').prepend(hero);featured.remove();document.documentElement.classList.add('has-stage');
 const $=s=>stage.querySelector(s),scene=$('.scene'),cv=$('.ring-canvas'),ctx=cv.getContext?cv.getContext('2d'):null;scene.tabIndex=0;scene.setAttribute('role','group');scene.setAttribute('aria-label','프로젝트 고리. 좌우 방향키로 프로젝트를 고르고 Esc 로 닫습니다');
 
@@ -214,6 +214,18 @@ function wordShow(k){const w=WORD_BG[k];if(!w||!w.img){wordBg.classList.remove('
 const heroTitle=stage.querySelector('.hero h1');
 if(heroTitle){heroTitle.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-k]');if(b)wordShow(b.dataset.k)});heroTitle.addEventListener('pointerleave',()=>wordShow(null))}
 layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
+
+// 마우스를 따라다니는 빛: 무대 위에서 움직이면 빛이 조금 늦게 따라오고, 닿은 자리의 PPADA 글자가 밝아진다. 터치에서는 켜지 않는다
+(function(){const light=$('.stage-light'),mark=$('.stage-mark');if(!light||!mark)return;
+  let tx=0,ty=0,x=0,y=0,on=false,raf=0;
+  const put=()=>{const s=stage.getBoundingClientRect(),m=mark.getBoundingClientRect();if(!s.width||!m.width)return;
+    light.style.setProperty('--lx',((x-s.left)/s.width*100).toFixed(2)+'%');light.style.setProperty('--ly',((y-s.top)/s.height*100).toFixed(2)+'%');
+    mark.style.setProperty('--lx',((x-m.left)/m.width*100).toFixed(2)+'%');mark.style.setProperty('--ly',((y-m.top)/m.height*100).toFixed(2)+'%')};
+  const step=()=>{raf=0;x+=(tx-x)*.14;y+=(ty-y)*.14;if(Math.abs(tx-x)<.3&&Math.abs(ty-y)<.3){x=tx;y=ty}put();if(x!==tx||y!==ty)raf=requestAnimationFrame(step)};
+  stage.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;tx=e.clientX;ty=e.clientY;if(!on||reduce){on=true;x=tx;y=ty;stage.classList.add('lit')}if(!raf)raf=requestAnimationFrame(step)});
+  stage.addEventListener('pointerleave',()=>{on=false;stage.classList.remove('lit')});
+  addEventListener('scroll',()=>{if(on&&!raf)raf=requestAnimationFrame(step)},{passive:true});
+})();
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
 new MutationObserver(()=>{const body=document.querySelector('#detailBody');if(!body.querySelector('h2')||body.querySelector('.detail-cover'))return;const p=projects.find(p=>p.name===body.querySelector('h2').textContent);if(!p||!p.cover)return;const img=document.createElement('img');img.className='detail-cover';img.src=p.cover;img.alt=`${p.name} 대표 이미지`;img.onerror=()=>img.remove();body.querySelector('h2').after(img)}).observe(document.querySelector('#detailBody'),{childList:true});

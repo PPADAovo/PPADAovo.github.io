@@ -132,11 +132,17 @@
 @media(max-width:800px),(hover:none){.word-bg{display:none}}
 @media(prefers-reduced-motion:reduce){.word-bg{transition:none}}
 
-/* 첫 화면 가운데의 큰 글자 PPADA: 속은 칠하지 않고 흰 윤곽선만 그리고, 그 선에서 빛이 번진다(후광).
-   빛은 drop-shadow 로 낸다(text-shadow 는 글자 속까지 채워 버린다). 도는 카드와 열린 창보다 아래에 깔리고 누르기를 막지 않는다 */
-.stage-mark{position:absolute;left:41%;top:50%;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none;white-space:nowrap;
+/* 첫 화면 가운데의 큰 글자 PPADA: 맨 아래 층(배경 바로 위, 그라디언트·사진·카드·글자보다 아래)에 깔린다.
+   선을 긋지 않고 흐릿한 그림자처럼 둔다. 마우스를 움직이면 빛(.stage-light)이 따라다니고, 빛이 닿은 글자만 밝아진다.
+   --lx,--ly: 빛의 위치(각 상자 안에서의 %, ring.js 가 정한다). % 로 두어 페이지 확대(zoom)와 무관하다 */
+.stage-mark{position:absolute;left:41%;top:50%;z-index:-1;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none;white-space:nowrap;
   font-family:Pretendard,Inter,'Segoe UI',sans-serif;font-size:clamp(52px,7.4vw,104px);font-weight:800;line-height:1;letter-spacing:.04em;
-  color:transparent;-webkit-text-stroke:1.5px #fff;paint-order:stroke;
-  filter:drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 0 12px rgba(255,255,255,.55)) drop-shadow(0 0 30px rgba(255,255,255,.3))}
-/* 좁은 화면은 글과 고리가 위아래로 쌓여 빈자리가 없으므로 보이지 않게 한다 */
-@media(max-width:760px){.stage-mark{display:none}}
+  color:rgba(0,0,0,.34);text-shadow:0 6px 18px rgba(0,0,0,.5),0 -1px 0 rgba(255,255,255,.035)}
+.stage-mark::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:none;opacity:0;transition:opacity .5s;
+  background:radial-gradient(circle 230px at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.5),rgba(255,255,255,.14) 45%,rgba(255,255,255,0) 100%);-webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 0 10px rgba(255,255,255,.22))}
+.stage-light{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:radial-gradient(circle 300px at var(--lx,50%) var(--ly,50%),rgba(190,225,240,.085),rgba(190,225,240,0))}
+.stage.lit .stage-mark::after,.stage.lit .stage-light{opacity:1}
+/* 좁은 화면은 글과 고리가 위아래로 쌓여 빈자리가 없고 마우스도 없으므로 보이지 않게 한다 */
+@media(max-width:760px){.stage-mark,.stage-light{display:none}}
