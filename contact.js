@@ -15,8 +15,8 @@ Instagram:['0 0 24 24','M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.307
 Gmail:['0 0 24 24','M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z']};
 const contactList=document.querySelector('#contactList');
 // 복사 단추의 아이콘: 평소(겹친 종이 두 장) / 복사됨(체크) / 복사 실패(X). 글자 대신 아이콘만 보이고, 읽어 주는 이름(aria-label)은 그대로 둔다
-const svgI=d=>`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const COPY_ICON={copy:svgI('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>'),done:svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),fail:svgI('<path d="M6 6l12 12M18 6L6 18"/>')};
+const svgI=d=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const COPY_ICON={copy:svgI('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M6.5 15A2.5 2.5 0 0 1 4 12.5v-6A2.5 2.5 0 0 1 6.5 4h6A2.5 2.5 0 0 1 15 6.5"/>'),done:svgI('<path d="M5 12.25l4.5 4.5 9.5-9.5"/>'),fail:svgI('<path d="M6 6l12 12M18 6L6 18"/>')};
 contacts.forEach(c=>{const el=document.createElement(c.url?'a':'span');el.className='soc'+(c.url?'':' off');const[vb,d]=contactIcons[c.name]||['0 0 24 24','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'];
   el.innerHTML=`<i aria-hidden="true"><svg viewBox="${vb}"><path d="${d}"/></svg></i><span></span>`;el.lastChild.textContent=c.url?c.name:`${c.name} · 준비 중`;
   if(c.url){el.href=c.url;const mail=c.url.startsWith('mailto:');if(mail)el.setAttribute('aria-label',`${c.name}로 메일 보내기`);else{el.target='_blank';el.rel='noopener noreferrer';el.setAttribute('aria-label',`${c.name} (새 탭에서 열림)`)}}
