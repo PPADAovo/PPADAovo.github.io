@@ -655,40 +655,23 @@ export function createWatch(
     );
     pip.rotation.z = -a;
   }
-  // PPADA 로고: 직접 그린 스케치를 다듬은 슬랩 세리프 P. 위아래 받침, 속이 파인 기둥(두 줄 획), 오른쪽이 둥근 머리
-  const logoP = (() => {
-    const s = new T.Shape();
-    s.moveTo(-0.95, -1.3);
-    s.lineTo(0.2, -1.3);
-    s.lineTo(0.2, -1.1);
-    s.lineTo(-0.1, -1.1);
-    s.lineTo(-0.1, -0.3);
-    s.lineTo(0.42, -0.22);
-    s.quadraticCurveTo(0.98, -0.1, 0.98, 0.5);
-    s.quadraticCurveTo(0.98, 1.3, 0.3, 1.3);
-    s.lineTo(-0.95, 1.3);
-    s.lineTo(-0.95, 1.1);
-    s.lineTo(-0.64, 1.1);
-    s.lineTo(-0.64, -1.1);
-    s.lineTo(-0.95, -1.1);
-    s.closePath();
-    const bowl = new T.Path();
-    bowl.moveTo(-0.1, 0.12);
-    bowl.lineTo(-0.1, 0.9);
-    bowl.lineTo(0.28, 0.9);
-    bowl.quadraticCurveTo(0.56, 0.9, 0.56, 0.52);
-    bowl.quadraticCurveTo(0.56, 0.2, 0.3, 0.18);
-    bowl.closePath();
-    const slot = new T.Path();
-    slot.moveTo(-0.42, -0.92);
-    slot.lineTo(-0.42, 0.92);
-    slot.lineTo(-0.32, 0.92);
-    slot.lineTo(-0.32, -0.92);
-    slot.closePath();
-    s.holes.push(bowl, slot);
-    return s;
-  })();
-  part("dial-emblem", "PPADA P 로고", "dial", extrude(logoP, 0.24, 0.05), mat.whiteGold, 0.02, 7.7, 3.2);
+  // PPADA 로고: 스케치 그대로, 가는 선으로 그린 P 를 조금 어긋나게 두 번 겹친 형태
+  const logoWire = (dx, dy) => {
+    const v = (x, y) => new T.Vector3(x + dx, y + dy, 0),
+      path = new T.CurvePath();
+    const line = (a, b) => path.add(new T.LineCurve3(v(...a), v(...b)));
+    line([-0.34, -1.3], [0.34, -1.3]); // 아래 받침
+    line([0.34, -1.3], [0, -1.3]);
+    line([0, -1.3], [0, 1.3]); // 기둥
+    line([0, 1.3], [-0.3, 1.3]); // 위 받침
+    line([-0.3, 1.3], [0.42, 1.3]); // 머리 윗선
+    path.add(new T.QuadraticBezierCurve3(v(0.42, 1.3), v(1.02, 1.28), v(1.02, 0.72)));
+    path.add(new T.QuadraticBezierCurve3(v(1.02, 0.72), v(1.02, 0.2), v(0.46, 0.1)));
+    line([0.46, 0.1], [0, 0.02]); // 살짝 기운 아랫선
+    return new T.TubeGeometry(path, 220, 0.04, 8, false);
+  };
+  part("dial-emblem", "PPADA P 로고", "dial", logoWire(-0.34, 0.08), mat.whiteGold, 0.02, 7.7, 3.26);
+  part("dial-emblem-echo", "PPADA P 로고(겹친 선)", "dial", logoWire(-0.1, -0.1), mat.whiteGold, 0.02, 7.7, 3.25);
   const hands = {};
   for (const [id, len, width, z] of [
     ["hour", 8.5, 0.95, 3.65],
