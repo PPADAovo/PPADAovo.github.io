@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-12";
+import { createWatch } from "./watch-model.mjs?v=ppada-13";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -126,9 +126,7 @@ if (section) {
         g.restore();
       }
       g.textAlign = "center";
-      g.fillStyle = "#e3cf9f"; // 로고와 같은 샴페인 골드
-      g.font = '400 44px Didot,"Bodoni MT","Playfair Display",Georgia,"Noto Serif",serif'; // 굵기 대비가 큰 세리프
-      g.fillText("P P A D A", 0, -128);
+      g.textAlign = "center";
       g.fillStyle = "#c9b27c";
       g.font = "600 17px system-ui,-apple-system,Segoe UI,sans-serif";
       g.fillText("A U T O M A T I C", 0, 196);
@@ -138,7 +136,13 @@ if (section) {
     }, 2048);
     dial.center.set(0.5, 0.5);
     dial.rotation = Math.PI / 2;
-    const watch = createWatch(T, { dialMap: dial, brushMap: brush });
+    // 로고 그림(색+투명도)과 높이 그림. 높이 그림은 색 보정 없이 값 그대로 읽는다
+    const loader = new T.TextureLoader(),
+      emblemMap = loader.load("images/ppada-emblem.png?v=1", () => kick()),
+      emblemHeight = loader.load("images/ppada-emblem-h.png?v=1", () => kick());
+    emblemMap.colorSpace = T.SRGBColorSpace;
+    emblemMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const watch = createWatch(T, { dialMap: dial, brushMap: brush, emblemMap, emblemHeight });
     rig.add(watch.root);
     // 톱니 열은 힘·접촉·진동자로 계산한다. 속도 단추는 시간 배율, 태엽 단추는 태엽 힘을 끊거나 다시 건다
     const sim = createTrainSim();
@@ -163,7 +167,7 @@ if (section) {
       watch.root.traverse((o) => {
         if (!o.isMesh) return;
         const glassy = o.material === m.glass || o.material?.transmission > 0;
-        o.castShadow = !glassy;
+        o.castShadow = !glassy && o.material !== m.gold; // 로고 판은 네모난 그림자를 만들지 않게
         o.receiveShadow = !glassy;
       });
     }
