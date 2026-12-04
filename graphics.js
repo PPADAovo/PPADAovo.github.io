@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-5";
+import { createWatch } from "./watch-model.mjs?v=ppada-7";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -35,7 +35,7 @@ if (section) {
     scene.background = new T.Color(0x171c23);
     // 스튜디오: 어두운 방 + 밝은 소프트박스 여러 장. 광택 금속은 "무엇이 비치느냐"로 보이므로 밝고 어두운 면의 대비를 크게 둔다
     const room = new T.Scene();
-    room.background = new T.Color(0x0d0f13);
+    room.background = new T.Color(0x23272e);
     function panel(w, h, x, y, z, power, tint = 0xffffff) {
       const p = new T.Mesh(
         new T.PlaneGeometry(w, h),
@@ -142,13 +142,16 @@ if (section) {
     rig.add(watch.root);
     // 톱니 열은 힘·접촉·진동자로 계산한다. 속도 단추는 시간 배율, 태엽 단추는 태엽 힘을 끊거나 다시 건다
     const sim = createTrainSim();
-    let speed = 1;
+    let speed = 1,
+      windGoal = 0,
+      windNow = 0;
     // 재질: 결 방향으로 늘어지는 반사(브러시드), 거울 같은 폴리싱, 맑은 유리, 속이 비치는 듯한 루비
     {
       const m = watch.materials;
       Object.assign(m.polish, { roughness: 0.035, envMapIntensity: 1.25 });
       Object.assign(m.satin, { roughness: 0.3, anisotropy: 0.75, envMapIntensity: 1.1 });
       Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.6 });
+      if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0.4, envMapIntensity: 1.2 });
       Object.assign(m.whiteGold, { roughness: 0.07, envMapIntensity: 1.3 });
       Object.assign(m.brass, { roughness: 0.2, anisotropy: 0.3 });
       m.brass.color.set(0xc9a455);
@@ -207,7 +210,10 @@ if (section) {
       powerBtn.addEventListener("click", () => {
         const on = sim.state.power === 0;
         sim.setPower(on ? 1 : 0);
-        if (on) sim.kick(0.6);
+        if (on) {
+          sim.kick(0.6);
+          windGoal += Math.PI * 1.5; // 감을 때 래칫 휠과 크라운 휠이 맞물려 돈다
+        }
         powerBtn.textContent = on ? "태엽 풀기" : "태엽 감기";
         powerBtn.setAttribute("aria-pressed", String(!on));
         kick();
@@ -236,6 +242,8 @@ if (section) {
       watch.pose(explode);
       if (!reduce) sim.advance(dt, speed);
       watch.animate((Date.now() - epoch) / 1000, reduce ? null : sim);
+      windNow += (windGoal - windNow) * Math.min(1, dt * 2.2);
+      watch.wind(windNow);
       watch.setTime(new Date());
       watch.tilt(rotation.x, rotation.y);
       rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode));
