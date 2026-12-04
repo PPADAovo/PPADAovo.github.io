@@ -1,5 +1,5 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-1";
-import { createTrainSim } from "./watch-physics.mjs?v=ppada-2";
+import { createWatch } from "./watch-model.mjs?v=ppada-3";
+import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
 const section = document.querySelector("#graphics");
 if (section) {
   const stage = section.querySelector(".gx-stage"),
@@ -97,20 +97,20 @@ if (section) {
         g.stroke();
       }
     }, 1024);
-    // PPADA 다이얼: 미드나이트 네이비 선레이, 고른 분 눈금, 고유 글자. 실제 브랜드의 이름·문양은 쓰지 않는다
+    // PPADA 다이얼: 블랙 선레이, 고른 분 눈금, 고유 글자. 실제 브랜드의 이름·문양은 쓰지 않는다
     const dial = texture((g, n) => {
       g.scale(n / 1024, n / 1024);
       n = 1024;
       const bg = g.createRadialGradient(n / 2, n / 2, 20, n / 2, n / 2, n / 2);
-      bg.addColorStop(0, "#2a4a78");
-      bg.addColorStop(0.6, "#172c4e");
-      bg.addColorStop(1, "#0a1428");
+      bg.addColorStop(0, "#26282b");
+      bg.addColorStop(0.6, "#111214");
+      bg.addColorStop(1, "#040405");
       g.fillStyle = bg;
       g.fillRect(0, 0, n, n);
       g.translate(n / 2, n / 2);
       for (let i = 0; i < 5200; i++) {
         const a = rnd() * Math.PI * 2;
-        g.strokeStyle = `rgba(${rnd() > 0.5 ? "190,215,255" : "4,8,18"},${0.008 + rnd() * 0.016})`;
+        g.strokeStyle = `rgba(${rnd() > 0.5 ? "235,238,242" : "0,0,0"},${0.006 + rnd() * 0.013})`;
         g.lineWidth = 0.5;
         g.beginPath();
         g.moveTo(0, 0);
@@ -181,8 +181,8 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       target =
-        mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.45, y: -0.45 };
-      targetZoom = 1;
+        mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.42, y: Math.PI - 0.62 };
+      targetZoom = mode === "assembled" ? 1 : 1.45;
       stage
         .querySelectorAll("[data-mode]")
         .forEach((b) =>
