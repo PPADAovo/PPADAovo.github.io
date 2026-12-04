@@ -531,7 +531,8 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .soc-pop{position:absolute;left:50%;bottom:calc(100% + 4px);z-index:5;display:flex;align-items:center;gap:10px;padding:5px 5px 5px 14px;border-radius:999px;background:#fff;color:#0b0e15;font-size:13px;font-weight:500;letter-spacing:0;white-space:nowrap;box-shadow:0 10px 28px rgba(0,0,0,.4);opacity:0;visibility:hidden;transform:translate(-50%,6px);transition:opacity .15s,transform .15s,visibility 0s .15s;-webkit-user-select:text;user-select:text}
 .soc-pop::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px}
 .soc-wrap:hover .soc-pop,.soc-wrap:focus-within .soc-pop{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .15s,transform .15s,visibility 0s}
-.soc-copy{flex:none;border:0;border-radius:999px;padding:5px 12px;background:#0b0e15;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.soc-copy{flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;padding:0;background:#0b0e15;color:#fff;cursor:pointer}
+.soc-copy svg{display:block}
 .soc-copy:hover{background:#2a3242}
 .soc-wrap:hover a.soc i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:translateY(-2px)}
 @media(max-width:560px){.soc-wrap{flex:1;min-width:0}.soc-pop{display:none}}
