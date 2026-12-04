@@ -3,7 +3,7 @@ import { TRAIN, trainAngles } from "./watch-kinematics.mjs?v=3";
 // External diameter is documented; internal profiles/tooth counts are visual reconstructions.
 export function createWatch(
   T,
-  { dialMap = null, brushMap = null, rotorMap = null } = {},
+  { dialMap = null, brushMap = null, rotorMap = null, emblemMap = null, emblemHeight = null } = {},
 ) {
   const PI = Math.PI,
     TAU = 2 * PI,
@@ -655,44 +655,22 @@ export function createWatch(
     );
     pip.rotation.z = -a;
   }
-  // PPADA 로고: 세리프 P 의 윤곽선을 금색 가는 선으로 두 번 겹치고(뒤쪽은 오른쪽 아래로 어긋남), 가는 고리 두 줄로 감쌌다
-  mat.gold = metal(0xd9bd82, 0.2);
-  const pOuter = new T.Shape();
-  pOuter.moveTo(-0.95, -1.3);
-  pOuter.lineTo(0.22, -1.3);
-  pOuter.lineTo(0.22, -1.12);
-  pOuter.lineTo(-0.08, -1.12);
-  pOuter.lineTo(-0.08, -0.3);
-  pOuter.lineTo(0.42, -0.22);
-  pOuter.quadraticCurveTo(1.0, -0.1, 1.0, 0.5);
-  pOuter.quadraticCurveTo(1.0, 1.3, 0.3, 1.3);
-  pOuter.lineTo(-0.95, 1.3);
-  pOuter.lineTo(-0.95, 1.12);
-  pOuter.lineTo(-0.62, 1.12);
-  pOuter.lineTo(-0.62, -1.12);
-  pOuter.lineTo(-0.95, -1.12);
-  pOuter.closePath();
-  const pHole = new T.Shape();
-  pHole.moveTo(-0.08, 0.1);
-  pHole.lineTo(-0.08, 0.92);
-  pHole.lineTo(0.26, 0.92);
-  pHole.quadraticCurveTo(0.58, 0.92, 0.58, 0.52);
-  pHole.quadraticCurveTo(0.58, 0.18, 0.3, 0.16);
-  pHole.closePath();
-  const outline = (sh, dx, dy) => {
-    const pts = sh.getPoints(14).map((p) => new T.Vector3((p.x + dx) * 0.62, (p.y + dy) * 0.62, 0));
-    pts.push(pts[0].clone());
-    const path = new T.CurvePath();
-    for (let k = 1; k < pts.length; k++) path.add(new T.LineCurve3(pts[k - 1], pts[k]));
-    return new T.TubeGeometry(path, pts.length * 4, 0.028, 6, false);
-  };
-  const EY = 7.75;
-  part("dial-emblem", "PPADA P 로고(앞)", "dial", outline(pOuter, -0.2, 0.16), mat.gold, 0, EY, 3.27);
-  part("dial-emblem-inner", "PPADA P 로고(앞, 속선)", "dial", outline(pHole, -0.2, 0.16), mat.gold, 0, EY, 3.27);
-  part("dial-emblem-echo", "PPADA P 로고(뒤)", "dial", outline(pOuter, 0.16, -0.16), mat.gold, 0, EY, 3.24);
-  part("dial-emblem-echo-inner", "PPADA P 로고(뒤, 속선)", "dial", outline(pHole, 0.16, -0.16), mat.gold, 0, EY, 3.24);
-  part("dial-emblem-ring", "로고 고리", "dial", new T.TorusGeometry(1.55, 0.016, 6, 96), mat.gold, 0, EY, 3.23);
-  part("dial-emblem-ring-inner", "로고 안쪽 고리", "dial", new T.TorusGeometry(1.41, 0.01, 6, 96), mat.gold, 0, EY, 3.23);
+  // PPADA 로고: 사용자가 만든 로고 그림(왕관, 고리 안의 두 겹 P, PPADA 글자)을 그대로 쓴다.
+  // 그림의 밝기를 높이로 삼아 판을 밀어 올려(변위) 다이얼 위에 도드라진 금색 부조로 새긴다
+  mat.gold = new T.MeshPhysicalMaterial({
+    color: emblemMap ? 0xffffff : 0xd9bd82,
+    map: emblemMap || null,
+    metalness: 1,
+    roughness: 0.28,
+    transparent: !!emblemMap,
+    alphaTest: emblemMap ? 0.3 : 0,
+    displacementMap: emblemHeight || null,
+    displacementScale: 0.16,
+    bumpMap: emblemHeight || null,
+    bumpScale: 0.6,
+    envMapIntensity: 1.5,
+  });
+  part("dial-emblem", "PPADA 로고 부조", "dial", new T.PlaneGeometry(6.6, 6.6, 220, 220), mat.gold, 0, 6.35, 3.27);
   const hands = {};
   for (const [id, len, width, z] of [
     ["hour", 8.5, 0.95, 3.65],
