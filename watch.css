@@ -1,0 +1,369 @@
+.gx-stage {
+  background: radial-gradient(
+    ellipse at 43% 40%,
+    #293039 0%,
+    #14191f 46%,
+    #090d11 100%
+  );
+  height: 850px;
+  max-height: none;
+  border: 1px solid #ffffff12;
+  border-radius: 4px;
+  isolation: isolate;
+}
+.gx-head {
+  left: 32px;
+  top: 30px;
+  gap: 5px;
+  pointer-events: none;
+}
+.gx-head .gx-kicker {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: #8faaa9;
+}
+.gx-head > b {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 2px;
+  font-size: 24px;
+  color: #ecece7;
+}
+.gx-head .gx-reference {
+  font-size: 10px;
+  color: #a8adb1;
+  letter-spacing: 1.7px;
+}
+.gx-count {
+  font-size: 11px !important;
+  color: #a8adb1;
+  margin: 9px 0 0 !important;
+  display: block !important;
+}
+.gx-count b {
+  color: #e4e6df;
+  font-weight: 500;
+  font-size: 13px !important;
+  margin-left: 5px;
+}
+.gx-count small {
+  display: block;
+  font-size: 10px !important;
+  color: #777f86;
+  margin-top: 3px;
+}
+.gx-foot {
+  left: 25px;
+  right: 25px;
+  bottom: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 5;
+  padding: 14px 0 0;
+  border-top: 1px solid #ffffff17;
+  background: none;
+}
+.gx-modes,
+.gx-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gx-foot button {
+  border: 1px solid #ffffff24;
+  background: #11171ec9;
+  color: #b4bec5;
+  font-size: 12px;
+  padding: 9px 13px;
+  border-radius: 4px;
+  min-height: 38px;
+}
+.gx-foot button.active,
+.gx-foot button[aria-pressed="true"] {
+  background: #c9d8d2;
+  color: #11241e;
+  border-color: #c9d8d2;
+}
+.gx-foot .gx-speed {
+  font-size: 10px;
+  gap: 7px;
+  margin: 0 0 0 6px;
+  color: #9aa4ac;
+  display: flex;
+  align-items: center;
+}
+.gx-speed input {
+  width: 62px;
+  accent-color: #b1c4bc;
+}
+.gx-speed output {
+  min-width: 26px;
+}
+.gx-foot .gx-help {
+  width: 100%;
+  font-size: 10px;
+  color: #818b94;
+  letter-spacing: 0.3px;
+}
+.gx-catalog {
+  position: absolute;
+  right: 25px;
+  top: 190px;
+  width: 210px;
+  display: grid;
+  z-index: 4;
+  gap: 0;
+  border-top: 1px solid #ffffff1a;
+  max-height: 465px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #53616c transparent;
+}
+.gx-catalog[hidden] {
+  display: none;
+}
+.gx-catalog button {
+  padding: 9px 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid #ffffff12;
+  background: transparent;
+  color: #aab4bc;
+  text-align: left;
+  font-size: 11px;
+  min-height: 31px;
+}
+.gx-catalog b {
+  font-weight: 400;
+  flex: 1;
+}
+.gx-catalog span {
+  font-size: 9px;
+  color: #63737e;
+  font-variant-numeric: tabular-nums;
+}
+.gx-catalog small {
+  font-size: 9px;
+  color: #6e7c83;
+}
+.gx-catalog button:hover,
+.gx-catalog button.active {
+  color: #d6eee4;
+  background: #b9d6c809;
+}
+.gx-detail {
+  position: absolute;
+  right: 35px;
+  top: 44%;
+  width: 215px;
+  pointer-events: none;
+  z-index: 3;
+}
+.gx-detail > span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  color: #8aab9e;
+}
+.gx-detail > b {
+  display: block;
+  font-size: 18px;
+  font-weight: 400;
+  color: #dce0dc;
+  margin: 10px 0;
+}
+.gx-detail p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #8c98a0;
+  margin: 0;
+  max-height: 95px;
+  overflow: hidden;
+}
+.gx-stage:not([data-mode="assembled"]) .gx-detail {
+  top: 680px;
+  left: 32px;
+  right: auto;
+  width: 65%;
+}
+.gx-stage:not([data-mode="assembled"]) .gx-detail > b {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.gx-stage:not([data-mode="assembled"]) .gx-detail p {
+  font-size: 10px;
+  max-height: 35px;
+}
+.gx-stage[data-mode="layout"] .gx-catalog {
+  display: none;
+}
+.gx-source {
+  font-size: 11px;
+  color: #75818c;
+  line-height: 1.8;
+  margin: 12px 0 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gx-source a {
+  margin-left: 10px;
+  color: #51675f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gx-stage .gx-leads,
+.gx-stage .gx-labels {
+  display: none;
+}
+.gx-stage.failed .gx-foot,
+.gx-stage.failed .gx-catalog {
+  display: none;
+}
+@media (max-width: 700px) {
+  .gx-stage {
+    height: 800px;
+  }
+  .gx-head {
+    left: 18px;
+    top: 20px;
+  }
+  .gx-head > b {
+    font-size: 21px;
+  }
+  .gx-head .gx-reference {
+    font-size: 9px;
+  }
+  .gx-detail {
+    left: 18px;
+    top: auto;
+    bottom: 154px;
+    width: 85%;
+  }
+  .gx-detail > b {
+    font-size: 14px;
+    margin: 5px 0;
+  }
+  .gx-detail p {
+    font-size: 10px;
+    max-height: 32px;
+  }
+  .gx-catalog {
+    right: 8px;
+    top: 185px;
+    width: 122px;
+    max-height: 365px;
+  }
+  .gx-catalog button {
+    font-size: 9px;
+    padding: 8px 2px;
+    gap: 4px;
+  }
+  .gx-catalog small {
+    display: none;
+  }
+  .gx-stage:not([data-mode="assembled"]) .gx-detail {
+    top: auto;
+    bottom: 150px;
+    left: 18px;
+    width: 85%;
+  }
+  .gx-foot {
+    left: 14px;
+    right: 14px;
+    bottom: 16px;
+    gap: 7px;
+    padding-top: 10px;
+  }
+  .gx-foot button {
+    padding: 8px 10px;
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .gx-tools {
+    gap: 4px;
+  }
+  .gx-foot .gx-help {
+    font-size: 9px;
+  }
+  .gx-source {
+    font-size: 10px;
+  }
+  .gx-count small {
+    max-width: 220px;
+  }
+}
+
+.gx-foot button,
+.gx-foot label,
+.gx-foot input {
+  pointer-events: auto;
+}
+.gx-foot .gx-help {
+  display: block;
+}
+.gx-count small {
+  display: block;
+}
+
+.gx-stage:not([data-mode="assembled"]) .gx-detail:not(.selected) {
+  display: none;
+}
+
+.gx-part-picker {
+  position: absolute;
+  right: 25px;
+  top: 32px;
+  z-index: 6;
+  display: flex;
+  gap: 5px;
+  max-width: 45%;
+}
+.gx-part-picker select,
+.gx-part-picker button {
+  background: #111921;
+  color: #aebbbf;
+  border: 1px solid #ffffff24;
+  border-radius: 4px;
+  min-height: 34px;
+  font-size: 10px;
+  padding: 6px;
+}
+.gx-part-picker select {
+  width: 170px;
+  min-width: 0;
+}
+.gx-part-picker button {
+  white-space: nowrap;
+}
+.gx-part-picker button:disabled {
+  opacity: 0.4;
+}
+.gx-part-picker optgroup {
+  background: #152027;
+}
+.gx-part-picker option {
+  background: #152027;
+  color: #d8e1df;
+}
+@media (max-width: 700px) {
+  .gx-part-picker {
+    left: 18px;
+    right: 18px;
+    top: 140px;
+    max-width: none;
+  }
+  .gx-part-picker select {
+    width: 165px;
+  }
+  .gx-head .gx-count {
+    margin-top: 4px !important;
+  }
+  .gx-catalog {
+    top: 190px;
+  }
+}
