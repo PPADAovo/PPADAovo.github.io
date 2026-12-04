@@ -123,17 +123,11 @@
 .hero h1:hover .bu-in,.hero h1:focus-visible .bu-in,.hero h1.on .bu-in,.stage.sel .hero h1 .bu-in{animation:none}
 @media(prefers-reduced-motion:reduce){.unfold>span,.hero h1 .bu{transition:none}.bu-in{animation:none}}
 
-/* 제목 가운데 낱말에 마우스를 올렸을 때 바탕에 깔리는 프롬프트와 사진(.word-bg). 카드와 글자보다 아래, 배경과 그라디언트보다 위 */
+/* 제목 가운데 낱말에 마우스를 올렸을 때 바탕에 깔리는 사진(.word-bg). 카드와 글자보다 아래, 배경과 그라디언트보다 위 */
 .unfold b{font-weight:inherit;cursor:default;transition:color .15s}
 .unfold b:hover{color:var(--st-accent)}
 .word-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .4s}
 .word-bg.on{opacity:1}
-.word-bg img{position:absolute;left:0;top:0;width:64%;height:100%;object-fit:cover;object-position:0 0;opacity:.14;-webkit-mask-image:linear-gradient(90deg,#000 25%,transparent 96%),linear-gradient(180deg,#000 55%,transparent 96%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 25%,transparent 96%),linear-gradient(180deg,#000 55%,transparent 96%);mask-composite:intersect}
-.word-lines{position:absolute;left:40px;bottom:calc(50% + 116px);z-index:0;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;max-width:min(620px,50%);font-family:ui-monospace,'Cascadia Code',Consolas,'D2Coding',monospace}
-.word-lines p{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--st-accent);opacity:.8}
-.word-lines ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.55;color:rgba(214,240,245,.72)}
-.word-lines li{display:flex;gap:10px;word-break:keep-all}
-.word-lines li::before{content:"›";color:var(--st-accent);opacity:.7}
-@media(max-width:800px),(hover:none){.word-bg,.word-lines{display:none}}
-.word-lines.on{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.word-bg,.word-lines{transition:none}}
+.word-bg img{position:absolute;left:0;top:0;width:64%;height:100%;object-fit:cover;object-position:0 0;opacity:.2;-webkit-mask-image:linear-gradient(90deg,#000 25%,transparent 96%),linear-gradient(180deg,#000 55%,transparent 96%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 25%,transparent 96%),linear-gradient(180deg,#000 55%,transparent 96%);mask-composite:intersect}
+@media(max-width:800px),(hover:none){.word-bg{display:none}}
+@media(prefers-reduced-motion:reduce){.word-bg{transition:none}}

@@ -207,19 +207,10 @@ new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if
 // 스크롤하는 동안에도 고리는 쉬지 않고 계속 돈다(예전에는 스크롤하면 잠깐 멈췄다).
 
 // 첫 화면과 프로젝트 목록 사이는 평소처럼 스크롤한다(휠 한 번에 한 장씩 저절로 넘기던 움직임은 없앴다).
-// 제목 가운데 낱말(기획·설계·디자인·배포)에 마우스를 올리면 첫 화면 바탕에 그 단계에서 실제로 적은 프롬프트와 화면 사진이 옅게 깔린다.
-// lines 에 프롬프트를, img 에 사진 경로를 적는다(둘 중 하나만 있어도 된다)
-const WORD_BG={
-  plan:{label:'기획',lines:['(3) 출시 차단 항목과 이후 개선을 구분.','이 서로 다른 판정 중 실제로 추가 수정할 핵심 3가지만 700자 이내로 답해주세요.']},
-  arch:{label:'설계',img:'images/gemma.jpg',lines:['보안전문가로서 제가 소유한 Android/Windows 학사일정 달력의 출시 전 방어 설계를 독립적으로 검토해 주세요.','특히 바이브코딩에서 흔한 경계 누락, TOCTOU, 계정혼동, 파서 불일치, 리소스 고갈, 네이티브 브리지 권한을 검토.']},
-  design:{label:'디자인',img:'images/calendar.jpg',lines:['픽셀화가 심한데 벡터 이미지로 하자','부 중에 ㅜ 쪽에 펼칠때 잘린것처럼 안보이게 ㅜ에 마스크 제대로 씌워','전 부 글자 부가 오른쪽으로 끌렸다가 활시위 당겼다 놓듯이 왼쪽으로 다시 돌아가는 모션 3초마다 반복']},
-  ship:{label:'배포',img:'images/laundry.jpg',lines:["'확인된 취약점'과 '추가 검증할 가설'을 반드시 구분하세요. 테스트가 통과했다고 안전하다고 결론내리지 마세요.",'잔여 위험 또는 이 변경의 회귀 가능성이 있으면 3개 이내, 500자 이내로 지적해주세요. 코드 실행 검증했다고 표현하지 마세요.']}
-};
+// 제목 가운데 낱말(기획·설계·디자인·배포)에 마우스를 올리면 첫 화면 바탕에 그 낱말에 맞는 화면 사진이 옅게 깔린다. img 에 사진 경로를 적는다
+const WORD_BG={plan:{img:'images/weeding.jpg'},arch:{img:'images/gemma.jpg'},design:{img:'images/calendar.jpg'},ship:{img:'images/laundry.jpg'}};
 const wordBg=document.createElement('div');wordBg.className='word-bg';wordBg.setAttribute('aria-hidden','true');wordBg.innerHTML='<img alt="">';stage.prepend(wordBg);
-// 프롬프트 글줄은 제목과 같은 기준(.stage-in) 안에 두어 제목 바로 위에 왼쪽을 맞춰 선다
-const wordLines=document.createElement('div');wordLines.className='word-lines';wordLines.setAttribute('aria-hidden','true');wordLines.innerHTML='<p></p><ul></ul>';(stage.querySelector('.stage-in')||stage).prepend(wordLines);
-function wordShow(k){const w=WORD_BG[k];if(!w){wordBg.classList.remove('on');wordLines.classList.remove('on');return}const im=wordBg.querySelector('img');if(w.img){if(im.getAttribute('src')!==w.img)im.src=w.img;im.hidden=false}else im.hidden=true;
-  wordLines.querySelector('p').textContent='PROMPT · '+w.label;const ul=wordLines.querySelector('ul');ul.textContent='';(w.lines||[]).forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});wordBg.classList.add('on');wordLines.classList.add('on')}
+function wordShow(k){const w=WORD_BG[k];if(!w||!w.img){wordBg.classList.remove('on');return}const im=wordBg.querySelector('img');if(im.getAttribute('src')!==w.img)im.src=w.img;wordBg.classList.add('on')}
 const heroTitle=stage.querySelector('.hero h1');
 if(heroTitle){heroTitle.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-k]');if(b)wordShow(b.dataset.k)});heroTitle.addEventListener('pointerleave',()=>wordShow(null))}
 layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
