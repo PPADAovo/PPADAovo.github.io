@@ -1,125 +1,205 @@
 // 톱니 열의 동역학 모의실험. 시간표대로 각도를 정하는 대신, 힘과 접촉으로 움직임을 만들어 낸다.
 //  - 태엽이 태엽통을 민다 → 이가 맞닿은 톱니만 다음 톱니를 민다(이 사이에는 약간의 유격이 있다)
-//  - 이스케이프 휠은 팔레트에 걸려 멈춰 있다가, 밸런스가 가운데를 지나며 포크를 넘길 때만 반 이(12도)씩 풀린다
-//  - 풀리는 동안 이스케이프 휠이 밸런스를 밀어 주고(충격), 밸런스는 헤어스프링에 매달린 진동자로 적분한다
-// 그래서 처음에는 유격이 차례로 메워지고, 밸런스 진폭이 점점 커지며, 태엽 힘을 끊으면 서서히 멈춘다.
-// 좌표 q 는 각 톱니의 회전을 "이스케이프 휠 각도"로 환산한 값이다(톱니비를 곱한 값). 잇수는 watch-kinematics.mjs 의 재구성 값이다.
+//  - 이스케이프 휠은 팔레트에 걸려 있다. 밸런스가 돌아오며 포크를 밀면 먼저 살짝 뒤로 밀렸다가(후퇴) 풀리고,
+//    풀려 나가는 동안 포크를 거쳐 밸런스를 민다(충격). 충격은 상수 힘이 아니라 접촉 제약으로 풀어서 에너지가 새로 생기지 않는다
+//  - 밸런스는 헤어스프링에 매달린 진동자로 적분한다. 태엽 힘을 끊으면 잦아들어 멈추고, 멈춘 뒤에는 흔들어 줘야 다시 간다
+// 이스케이프·충격·대칭 반복 풀이 부분은 Gemini 가 검토하고 다시 짠 것을 수치로 확인한 뒤 받아들였다(초당 8박자, 진폭 약 3.6rad).
+// 좌표 q 는 각 톱니의 회전을 "이스케이프 휠 각도"로 환산한 값이다. 잇수와 축 위치는 watch-kinematics.mjs 의 재구성 값이다.
 import { TRAIN } from "./watch-kinematics.mjs";
-const PI = Math.PI,
-  TAU = 2 * PI,
-  STEP = PI / 15; // 이스케이프 휠 15잇수: 한 박자에 반 이
+const DEFAULT_RATIOS = TRAIN.map((_, i) =>
+  TRAIN.slice(i + 1).reduce(
+    (r, g, k) => (r * TRAIN[i + k].teeth) / g.pinionTeeth,
+    1,
+  ),
+);
+const DEFAULT_MASS = [0.008, 0.01, 0.014, 0.02, 0.033];
+const DEFAULT_SLACK = [0.012, 0.01, 0.008, 0.006];
+
 export function createTrainSim(opt = {}) {
-  const n = TRAIN.length,
-    R = new Array(n).fill(1);
-  for (let i = n - 2; i >= 0; i--)
-    R[i] = (R[i + 1] * TRAIN[i].teeth) / TRAIN[i + 1].pinionTeeth;
-  const mass = [0.25, 0.3, 0.4, 0.6, 1],
-    q = new Float64Array(n),
-    v = new Float64Array(n),
-    slack = [];
-  // 유격: 받는 쪽 피니언 이 간격의 6%
-  for (let i = 0; i < n - 1; i++)
-    slack[i] = 0.06 * (TAU / TRAIN[i + 1].pinionTeeth) * R[i + 1];
-  // 처음 상태: 모든 이가 떨어져 있다(유격만큼 물러나 있다)
-  let back = 0;
-  for (let i = n - 2; i >= 0; i--) {
-    back += Math.min(slack[i], STEP * (2 + (n - 2 - i) * 1.5));
-    q[i] = -back;
-    slack[i] = Math.min(slack[i], STEP * (2 + (n - 2 - i) * 1.5));
+  const n = 5;
+  const e = n - 1;
+  const H = opt.step ?? 1 / 4000;
+  const INV_H = 1 / H;
+  const MAX_STEPS = opt.maxSteps ?? 20000;
+  const FREQ = opt.freq ?? 4;
+  const W0 = 2 * Math.PI * FREQ;
+  const W02 = W0 * W0;
+  const QF = opt.Q ?? 26;
+  const DAMP_BAL = W0 / QF;
+  const I_BAL = opt.balanceInertia ?? 0.35;
+  const INV_IBAL = 1 / I_BAL;
+  const TEETH_E = opt.escapeTeeth ?? 15;
+  const STEP = Math.PI / TEETH_E;
+  const FORCE = opt.force ?? 2600;
+  const DAMP_TRAIN = Math.exp(-H * (opt.trainDamping ?? 6));
+  const FORK_MAX = opt.forkMax ?? 0.105;
+  const TH_UNLOCK = 0.48;
+  const TH_IMP0 = -0.3;
+  const TH_IMP1 = 0.24;
+  const INV_UNLOCK_SPAN = 1 / (TH_UNLOCK + TH_IMP0);
+  const U_START = 0.04;
+  const U_DROP = 0.82;
+  const DQ_IMP = (U_DROP - U_START) * STEP;
+  const G = DQ_IMP / (TH_IMP1 - TH_IMP0);
+  const ETA = opt.efficiency ?? 0.8;
+  const RECOIL = 0.04;
+  const DRAW_K = 0.065;
+  const ratios = opt.ratios ?? DEFAULT_RATIOS;
+  const mass = Float64Array.from(opt.mass ?? DEFAULT_MASS);
+  const slack = Float64Array.from(opt.slack ?? DEFAULT_SLACK);
+  const invM = new Float64Array(n);
+  for (let i = 0; i < n; i++) invM[i] = 1 / mass[i];
+  const wA = new Float64Array(n - 1);
+  const wB = new Float64Array(n - 1);
+  const kPair = new Float64Array(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    const sum = invM[i] + invM[i + 1];
+    wA[i] = invM[i] / sum;
+    wB[i] = invM[i + 1] / sum;
+    kPair[i] = 1 / sum;
   }
-  q[n - 1] = -STEP * 0.6;
-  const H = 1 / 4000,
-    W0 = TAU * 4, // 밸런스 고유 진동수 4Hz → 초당 8박자
-    QF = opt.quality ?? 26,
-    FORCE = opt.force ?? 2600,
-    KIMP = opt.impulse ?? 520;
-  const s = {
-    lock: 0,
-    power: 1,
-    bal: opt.kick ?? 0.4,
-    balV: 0,
-    side: 1,
-    fork: 0.11,
-    dir: 1,
+  const invMe = invM[e];
+  const wImp = invMe + ETA * G * G * INV_IBAL;
+  const invWImp = 1 / wImp;
+  const wImpE = invMe * invWImp;
+  const wImpB = ETA * G * INV_IBAL * invWImp;
+  const etaGInvIBal = ETA * G * INV_IBAL;
+  const q = new Float64Array(n);
+  const v = new Float64Array(n);
+  const outGaps = new Float64Array(n - 1);
+  const state = {
+    bal: opt.bal ?? opt.kick ?? 0.4, // 처음에는 살짝 흔들린 상태에서 시작한다
+    balV: opt.balV ?? 0,
+    fork: -FORK_MAX,
+    lock: STEP,
     beats: 0,
-    time: 0,
-    carry: 0,
+    power: opt.power ?? 1,
   };
+  let side = -1;
+  let impActive = 0;
+  let impDir = 1;
+  let qImp0 = 0;
+  let lockForce = 0;
+  let acc = 0;
+  function solvePair(i, rest) {
+    const a = i;
+    const b = i + 1;
+    const g = q[a] - q[b];
+    if (g > 0) {
+      q[a] -= g * wA[i];
+      q[b] += g * wB[i];
+      const rv = v[a] - v[b];
+      if (rv > 0) {
+        const j = (1 + (rv > 10 ? rest : 0)) * rv * kPair[i];
+        v[a] -= j * invM[a];
+        v[b] += j * invM[b];
+      }
+    } else if (g < -slack[i]) {
+      const d = -slack[i] - g;
+      q[a] += d * wA[i];
+      q[b] -= d * wB[i];
+      const rv = v[b] - v[a];
+      if (rv > 0) {
+        const j = (1 + (rv > 10 ? rest : 0)) * rv * kPair[i];
+        v[a] += j * invM[a];
+        v[b] -= j * invM[b];
+      }
+    }
+  }
   function sub() {
-    const e = n - 1;
-    v[0] += (H * FORCE * s.power) / mass[0];
-    for (let i = 0; i < n; i++) v[i] *= 1 - H * 6;
-    // 충격: 풀려 나가는 구간의 가운데에서 이스케이프 휠이 밸런스를 민다
-    const u = (q[e] - (s.lock - STEP)) / STEP;
-    let imp = 0;
-    if (u > 0.12 && u < 0.88 && v[e] > 0) {
-      imp = s.dir * KIMP;
-      v[e] -= H * KIMP * 0.9;
+    v[0] += H * FORCE * state.power * invM[0];
+    for (let i = 0; i < n; i++) v[i] *= DAMP_TRAIN;
+    const bDir = state.balV >= 0 ? 1 : -1;
+    const p = bDir * state.bal;
+    let tauDraw = 0;
+    let recoilActive = 0;
+    let recoilTarget = state.lock;
+    if (
+      !impActive &&
+      side === -bDir &&
+      Math.abs(state.balV) > 0.5 &&
+      state.lock - q[e] < STEP * 0.25
+    ) {
+      if (p >= -TH_UNLOCK && p < TH_IMP0) {
+        const frac = (p + TH_UNLOCK) * INV_UNLOCK_SPAN;
+        tauDraw = -bDir * DRAW_K * lockForce;
+        recoilActive = 1;
+        recoilTarget = state.lock - RECOIL * STEP * frac;
+        state.fork = -bDir * FORK_MAX * (1 - 0.25 * frac);
+      } else if (p >= TH_IMP0 && p < TH_IMP1) {
+        state.lock += STEP;
+        side = bDir;
+        state.beats++;
+        impActive = 1;
+        impDir = bDir;
+        qImp0 = state.lock - STEP + U_START * STEP;
+      }
     }
-    const prev = s.bal;
-    s.balV += H * (-W0 * W0 * s.bal - (W0 / QF) * s.balV + imp);
-    s.bal += H * s.balV;
+    state.balV +=
+      H * (-W02 * state.bal - DAMP_BAL * state.balV + tauDraw * INV_IBAL);
+    state.bal += H * state.balV;
     for (let i = 0; i < n; i++) q[i] += H * v[i];
-    // 밸런스가 가운데를 지나면 포크가 넘어가고, 걸려 있던 이가 풀린다
-    if (prev * s.bal <= 0 && prev !== s.bal && Math.abs(s.balV) > 0.5) {
-      s.side = -s.side;
-      if (s.lock - q[e] < STEP * 0.05) {
-        s.lock += STEP;
-        s.dir = Math.sign(s.balV);
-        s.beats++;
-      }
-    }
-    s.fork += (s.side * 0.11 - s.fork) * Math.min(1, H * 900);
-    // 접촉 풀기(순차 충격법). 맞닿은 이끼리만 힘을 주고받는다
-    for (let it = 0; it < 4; it++) {
-      if (q[e] > s.lock) {
-        q[e] = s.lock;
-        if (v[e] > 0) v[e] = v[e] > 4 ? -0.28 * v[e] : 0;
-      }
-      for (let i = n - 2; i >= 0; i--) {
-        const a = i,
-          b = i + 1,
-          wa = 1 / mass[a],
-          wb = 1 / mass[b],
-          g = q[a] - q[b];
-        if (g > 0) {
-          q[a] -= (g * wa) / (wa + wb);
-          q[b] += (g * wb) / (wa + wb);
-          const rv = v[a] - v[b];
-          if (rv > 0) {
-            const j = ((1 + (rv > 6 ? 0.2 : 0)) * rv) / (wa + wb);
-            v[a] -= j * wa;
-            v[b] += j * wb;
-          }
-        } else if (g < -slack[i]) {
-          const d = -slack[i] - g;
-          q[a] += (d * wa) / (wa + wb);
-          q[b] -= (d * wb) / (wa + wb);
-          const rv = v[b] - v[a];
-          if (rv > 0) {
-            const j = ((1 + (rv > 6 ? 0.2 : 0)) * rv) / (wa + wb);
-            v[a] += j * wa;
-            v[b] -= j * wb;
+    if (impActive) {
+      const pNow = impDir * state.bal;
+      const qRel = q[e] - qImp0;
+      if (impDir * state.balV <= 0 || pNow > TH_IMP1 || qRel >= DQ_IMP) {
+        impActive = 0;
+        state.fork = side * FORK_MAX;
+      } else {
+        const qPal = G * (pNow - TH_IMP0);
+        const c = qRel - qPal;
+        if (c > 0) {
+          q[e] -= c * wImpE;
+          state.bal += impDir * c * wImpB;
+          const vRel = v[e] - G * impDir * state.balV;
+          if (vRel > 0) {
+            const j = vRel * invWImp;
+            v[e] -= j * invMe;
+            state.balV += impDir * j * etaGInvIBal;
           }
         }
+        const uImp = qRel <= 0 ? 0 : qRel >= DQ_IMP ? 1 : qRel / DQ_IMP;
+        state.fork = impDir * FORK_MAX * (-0.75 + 1.75 * uImp);
       }
+    } else if (!recoilActive) {
+      state.fork = side * FORK_MAX;
     }
-    if (q[e] > s.lock) q[e] = s.lock;
-    s.time += H;
+    const lockBound = recoilActive ? recoilTarget : state.lock;
+    let jLock = 0;
+    for (let pass = 0; pass < 3; pass++) {
+      const rest = pass === 0 ? 0.15 : 0;
+      for (let i = 0; i < e; i++) solvePair(i, rest);
+      if (q[e] > lockBound) {
+        q[e] = lockBound;
+        if (v[e] > 0) {
+          const eRest = pass === 0 && !recoilActive && v[e] > 8 ? 0.22 : 0;
+          jLock += mass[e] * (1 + eRest) * v[e];
+          v[e] = -eRest * v[e];
+        }
+      }
+      for (let i = e - 1; i >= 0; i--) solvePair(i, rest);
+    }
+    if (q[e] > lockBound) q[e] = lockBound;
+    lockForce += 0.15 * (jLock * INV_H - lockForce);
   }
   return {
-    state: s,
-    ratios: R,
-    // dt 초만큼 진행한다. speed 는 시간 배율
+    state,
     advance(dt, speed = 1) {
-      s.carry += Math.min(dt, 0.05) * speed;
-      let k = Math.min(20000, Math.floor(s.carry / H));
-      s.carry -= k * H;
-      while (k-- > 0) sub();
+      if (dt <= 0 || speed <= 0) return 0;
+      acc += dt * speed;
+      let steps = (acc * INV_H) | 0;
+      if (steps > MAX_STEPS) {
+        steps = MAX_STEPS;
+        acc = 0;
+      } else {
+        acc -= steps * H;
+      }
+      for (let s = 0; s < steps; s++) sub();
+      return steps;
     },
-    // 화면에 쓸 각도. 맞물림 위상은 watch-kinematics 와 같은 식, 거기에 유격만큼의 어긋남을 더한다
+    // 화면에 쓸 각도. 이와 골이 맞물리는 위상은 watch-kinematics 와 같은 식이고, 거기에 유격만큼의 어긋남을 더한다
     angles() {
-      const out = { [TRAIN[0].id]: q[0] / R[0] };
+      const out = { [TRAIN[0].id]: q[0] / ratios[0] };
       let dir = 1;
       for (let i = 1; i < n; i++) {
         const a = TRAIN[i - 1],
@@ -127,18 +207,36 @@ export function createTrainSim(opt = {}) {
           phi = Math.atan2(b.y - a.y, b.x - a.x);
         dir = -dir;
         out[b.id] =
-          phi + PI - PI / b.pinionTeeth + (a.teeth / b.pinionTeeth) * (phi - (out[a.id] - 0)) ;
-        out[b.id] += (dir * (q[i] - q[i - 1])) / R[i];
+          phi +
+          Math.PI -
+          Math.PI / b.pinionTeeth +
+          (a.teeth / b.pinionTeeth) * (phi - out[a.id]) +
+          (dir * (q[i] - q[i - 1])) / ratios[i];
       }
       return out;
     },
-    gaps: () => Array.from({ length: n - 1 }, (_, i) => q[i] - q[i + 1]),
-    escape: () => q[n - 1],
-    setPower(p) {
-      s.power = p;
+    gaps() {
+      for (let i = 0; i < e; i++) outGaps[i] = q[i] - q[i + 1];
+      return Array.from(outGaps);
     },
+    escape: () => q[e],
+    escapeInfo() {
+      return {
+        q: q[e],
+        v: v[e],
+        lock: state.lock,
+        u: (q[e] - (state.lock - STEP)) / STEP,
+        fork: state.fork,
+        impActive: impActive === 1,
+        lockForce,
+      };
+    },
+    setPower(p) {
+      state.power = p > 0 ? +p : 0;
+    },
+    // 시계를 흔들어 밸런스를 튕겨 준다. x 는 진폭(rad)에 해당하는 세기
     kick(x = 0.5) {
-      s.balV += x * W0;
+      state.balV += x * W0;
     },
   };
 }

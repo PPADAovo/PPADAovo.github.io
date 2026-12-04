@@ -1,5 +1,5 @@
 import { createWatch } from "./watch-model.mjs?v=ppada-1";
-import { createTrainSim } from "./watch-physics.mjs?v=ppada-1";
+import { createTrainSim } from "./watch-physics.mjs?v=ppada-2";
 const section = document.querySelector("#graphics");
 if (section) {
   const stage = section.querySelector(".gx-stage"),
@@ -207,7 +207,7 @@ if (section) {
       powerBtn.addEventListener("click", () => {
         const on = sim.state.power === 0;
         sim.setPower(on ? 1 : 0);
-        if (on) sim.kick(0.12);
+        if (on) sim.kick(0.6);
         powerBtn.textContent = on ? "태엽 풀기" : "태엽 감기";
         powerBtn.setAttribute("aria-pressed", String(!on));
         kick();
