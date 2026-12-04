@@ -688,7 +688,7 @@ export function createWatch(
     s.holes.push(bowl, slot);
     return s;
   })();
-  part("dial-emblem", "PPADA P 로고", "dial", extrude(logoP, 0.24, 0.05), mat.whiteGold, 0.02, 9.0, 3.2);
+  part("dial-emblem", "PPADA P 로고", "dial", extrude(logoP, 0.24, 0.05), mat.whiteGold, 0.02, 7.7, 3.2);
   const hands = {};
   for (const [id, len, width, z] of [
     ["hour", 8.5, 0.95, 3.65],

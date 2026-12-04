@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-8";
+import { createWatch } from "./watch-model.mjs?v=ppada-9";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -127,8 +127,8 @@ if (section) {
       }
       g.textAlign = "center";
       g.fillStyle = "#eef5fb";
-      g.font = '700 40px Rockwell,"Roboto Slab","Courier New",Georgia,serif'; // 로고 P 와 같은 계열의 슬랩 세리프
-      g.fillText("P P A D A", 0, -168);
+      g.font = '700 40px Rockwell,"Roboto Slab",Georgia,"Noto Serif",serif'; // 로고 P 와 같은 계열의 슬랩 세리프
+      g.fillText("P P A D A", 0, -150);
       g.fillStyle = "#9eeede";
       g.font = "600 17px system-ui,-apple-system,Segoe UI,sans-serif";
       g.fillText("A U T O M A T I C", 0, 196);
@@ -152,7 +152,7 @@ if (section) {
       Object.assign(m.satin, { roughness: 0.3, anisotropy: 0.75, envMapIntensity: 1.1 });
       Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.6 });
       if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0.4, envMapIntensity: 1.2 });
-      Object.assign(m.whiteGold, { roughness: 0.07, envMapIntensity: 1.3 });
+      Object.assign(m.whiteGold, { roughness: 0.2, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
       Object.assign(m.brass, { roughness: 0.2, anisotropy: 0.3 });
       m.brass.color.set(0xc9a455);
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
