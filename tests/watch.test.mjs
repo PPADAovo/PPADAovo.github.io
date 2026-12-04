@@ -25,7 +25,7 @@ test("every selectable component maps to one registered physical part with finit
   }
   assert.ok(w.parts.length > 100);
 });
-test("exploding and laying out then assembling restores every part without drift", () => {
+test("exploding then assembling restores every part without drift", () => {
   const w = build();
   w.pose(0, 0);
   w.root.updateMatrixWorld(true);
@@ -38,7 +38,6 @@ test("exploding and laying out then assembling restores every part without drift
         p.node.getWorldPosition(new T.Vector3()).distanceTo(original[i]) > 10,
     ),
   );
-  w.pose(0, 1);
   w.pose(0, 0);
   w.root.updateMatrixWorld(true);
   w.parts.forEach((p, i) =>
@@ -47,6 +46,22 @@ test("exploding and laying out then assembling restores every part without drift
       p.id,
     ),
   );
+});
+
+test("exploded train stays meshed while dial and back clear the movement", () => {
+  const w = build();
+  const wheel = w.parts.find((p) => p.id === "fourth").node;
+  const escape = w.parts.find((p) => p.id === "escape").node;
+  const pos = (n) => n.getWorldPosition(new T.Vector3());
+  w.root.updateMatrixWorld(true);
+  const distance = pos(wheel).distanceTo(pos(escape));
+  w.pose(1);
+  w.root.updateMatrixWorld(true);
+  assert.ok(Math.abs(pos(wheel).distanceTo(pos(escape)) - distance) < 1e-9);
+  const dial = w.layers.find((l) => l.id === "dial").node;
+  const back = w.layers.find((l) => l.id === "back").node;
+  assert.ok(dial.position.z >= 25 && dial.position.x <= -20);
+  assert.ok(back.position.z <= -45 && back.position.x >= 20);
 });
 test("inspection changes structural opacity but leaves hands and wheels opaque and restores solid steel", () => {
   const w = build();
@@ -85,4 +100,17 @@ test("a train wheel and its coaxial pinion rotate together", () => {
     pinion = w.parts.find((p) => p.id === "third-pinion").node;
   assert.ok(Math.abs(wheel.rotation.z) > 0.01);
   assert.ok(Math.abs(wheel.rotation.z - pinion.rotation.z) < 1e-9);
+});
+
+test("motion works carry the minute drive through a 12:1 hour reduction", () => {
+  const w = build(),
+    angle = (id) => w.parts.find((p) => p.id === id).node.rotation.z;
+  w.setTime(new Date(2026, 11, 4, 3, 0, 0));
+  const initial = { hour: angle("hour-wheel"), minute: angle("minute-wheel") };
+  w.setTime(new Date(2026, 11, 4, 4, 0, 0));
+  assert.ok(Math.abs(angle("hour-wheel") - initial.hour + Math.PI / 6) < 1e-9);
+  assert.ok(
+    Math.abs(angle("minute-wheel") - initial.minute - (2 * Math.PI) / 3) < 1e-9,
+  );
+  assert.equal(angle("minute-wheel"), angle("minute-pinion"));
 });

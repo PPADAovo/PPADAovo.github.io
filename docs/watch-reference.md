@@ -18,11 +18,17 @@ Exterior diameter and broad material/architecture choices are documented. Case p
 
 Each represented component has a stable scene ID in `watch-model.mjs`. This is a model registry, NOT a complete Rolex bill of materials. A single case entry includes its integral lugs. Decorative print meshes belong to the dial and do not inflate the registry count. Some bonded or assembled components are represented separately for inspection. Jewel locations are illustrative and do not establish real bearing placement.
 
-The real caseback and structural plates are metal. Only the explicitly enabled inspection view changes opacity. The front crystal remains translucent in all modes. The train animation is illustrative; meshing, energy transfer and rate regulation are not mechanically simulated. Wall-clock hands use eight display steps per second independently of the illustrative train animation.
+## Three-stage revision — 2026-12-04
 
-## Validation
+1. Large geometry: Google image search and the side macro at https://lespetitshorlogers.ch/products/rolex-oyster-perpetual-ref-114300-dark-rhodium-full-set (DSCF7999) informed the curved lug drop, smooth bezel cross-section, and articulated bracelet. Published pictures were visually inspected; no training of a model was performed.
+2. Medium structure: the reconstructed going train shares a definition for pitch radii, tooth counts, centre distances, pinion planes and angular motion. Adjacent meshes counterrotate; the fourth wheel makes one turn per minute and the escape wheel sixteen. The 12:1 motion works follow wall-clock hand motion. These tooth counts are a functional reconstruction, not verified Rolex production counts. Contact forces, power reserve, winding transfer and rate regulation are not physically simulated. The rotor responds to view rotation, while the automatic winding wheels remain stationary.
+3. Fine detail: drilled plate relief, pivot countersinks, ruby bearings, shouldered shafts, screw slots/threads, polished bevels, finer brushed/dial textures and clear crystal rendering. Crystal uses a physical transmission material with reduced compositing opacity for clarity against the web background; this is a rendering approximation, not a measured coating model.
 
-- `npm test`: 19 passing, including 5 model behavior tests.
-- Chromium/Chrome desktop 1440px and mobile viewport 390px: 22 interaction assertions, zero page errors, no horizontal overflow.
-- Visual inspection: assembled, exploded, workbench and mobile screenshots. Real phone/GPU hardware not verified.
-- Original concurrently modified checkout left untouched. Changes prepared on `codex/oyster-perpetual-114300`; production deployment not performed.
+The screen intentionally contains only the watch and the two mode buttons. Exploded view keeps the going train together, separates the dial and back laterally/axially, and makes support plates translucent automatically. Wheel zoom is clamped to 0.65–5x. Part picking, inventory, help labels, speed controls and layout mode are removed.
+
+## Validation of this revision
+
+- Node suite: geometry, assembly restoration, exploded clearance, train spacing/ratios/lock intervals, coaxial motion and hour reduction, plus existing portfolio tests.
+- Browser: desktop assembled/exploded states, exact two-button visible text, wheel zoom from 1x to 2.373x, no console errors. Mobile viewport 390px: both controls visible, assembled watch fits, no horizontal overflow (document 383px, viewport 390px).
+- Real phone hardware and manufacturer dimensional accuracy are not verified.
+- Original concurrently modified checkout left untouched.
