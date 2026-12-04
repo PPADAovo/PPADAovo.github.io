@@ -140,12 +140,12 @@
 .stage-mark{position:absolute;left:41%;top:50%;z-index:-1;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none;white-space:nowrap;
   font-family:Pretendard,Inter,'Segoe UI',sans-serif;font-size:clamp(52px,7.4vw,104px);font-weight:800;line-height:1;letter-spacing:.04em;color:transparent}
 .stage-mark::before,.stage-mark::after{content:attr(data-t);position:absolute;inset:0;color:#fff;filter:url(#ppada-halo)}
-.stage-mark::before{opacity:.2}
+.stage-mark::before{opacity:.09}
 .stage-mark::after{opacity:0;transition:opacity .5s;
-  -webkit-mask-image:radial-gradient(circle 260px at var(--lx,50%) var(--ly,50%),#000,rgba(0,0,0,.35) 45%,transparent 100%);mask-image:radial-gradient(circle 260px at var(--lx,50%) var(--ly,50%),#000,rgba(0,0,0,.35) 45%,transparent 100%)}
+  -webkit-mask-image:radial-gradient(circle 260px at var(--lx,50%) var(--ly,50%),#000,rgba(0,0,0,.3) 40%,transparent 100%);mask-image:radial-gradient(circle 260px at var(--lx,50%) var(--ly,50%),#000,rgba(0,0,0,.3) 40%,transparent 100%)}
 .stage-defs{position:absolute;width:0;height:0;overflow:hidden}
 .stage-light{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .5s;
   background:radial-gradient(circle 300px at var(--lx,50%) var(--ly,50%),rgba(190,225,240,.085),rgba(190,225,240,0))}
-.stage.lit .stage-mark::after{opacity:.95}.stage.lit .stage-light{opacity:1}
+.stage.lit .stage-mark::after{opacity:.36}.stage.lit .stage-light{opacity:1}
 /* 좁은 화면은 글과 고리가 위아래로 쌓여 빈자리가 없고 마우스도 없으므로 보이지 않게 한다 */
 @media(max-width:760px){.stage-mark,.stage-light{display:none}}

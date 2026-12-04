@@ -9,6 +9,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HUES=[232,262,205,286,246,318,192,272,220];           // 프로젝트별 타일 색상
 const AZ=-7,AX=-30;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
 const PULL=.95,HOLD=4.2;                                     // 카드가 나오는 시간(초), 자동으로 연 상세 화면을 띄워 두는 시간(초)
+const TOUR=false;                                            // 카드가 차례로 저절로 열리는 둘러보기. 꺼 둔다: 카드는 누르거나 방향키로 골랐을 때만 열린다(true 로 바꾸면 다시 켜진다)
 const n=projects.length,pad=i=>String(i+1).padStart(2,'0');
 const art=p=>p.cover?`<img src="${p.cover}" alt="" draggable="false">`:`<span class="t t1"></span><span class="t t2"></span><span class="t t3">${p.icon}</span><span class="orb"></span>`;
 
@@ -41,7 +42,7 @@ const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1]
 const DIR=-aSign,AUTO=reduce?0:DIR*5;
 
 let cards=[],mobile=null,W=0,H=0,SW=0,RS=1,U=0,C=[0,0,0],S=1,R=0,P=[0,0,0],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000,arc=0;
-let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,Q=1,slow=0;
+let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,Q=1,slow=0;
 
 // 프로젝트 한 개에 카드 한 장(중복 없음). 그 사이는 빈 유리판으로 채워 고리를 잇는다. 도는 방향으로 01, 02, 03 … 순서
 function build(gap){scene.querySelectorAll('.panel').forEach(el=>el.remove());cards=[];const count=n*gap;arc=-DIR*360/count;
@@ -98,7 +99,7 @@ function bowSync(){const an=bowAnim();if(!an)return;let soon=false;
   if(soon&&bowRest()){if(an.playState==='running')an.pause()}else if(an.playState==='paused')an.play()}
 function open(c){panelFor(c);selCard=c;c.goal=1;sel=c.k;tourT=0;target=null;sync()}
 function shut(){selCard.goal=0;selCard=null;sel=-1;tourT=0;sync()}
-function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=null;sel=-1;target=null;vel=AUTO;tour=!reduce;tourT=-4;sync()}
+function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=null;sel=-1;target=null;vel=AUTO;tour=TOUR&&!reduce;tourT=-4;sync()}
 const user=()=>{tour=false};
 
 function frame(now){
@@ -194,7 +195,7 @@ const drop=e=>{if(!drag)return;const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y;dr
   if(e.type==='pointercancel')return;
   // 상세 화면이 열려 있을 때 이전·다음으로 넘기는 것은 손가락으로 길게, 분명히 옆으로 밀었을 때만. 스크롤하려다 조금 옆으로 흐른 것이나
   // 마우스로 끈 것, 상세 화면 안에서 시작한 것은 넘기지 않는다(예전에는 40px 만 움직여도 넘어갔다)
-  if(d.moved){if(sel>=0){if(e.pointerType==='touch'&&!d.inPanel&&Math.abs(dx)>Math.max(90,W*.22)&&Math.abs(dx)>Math.abs(dy)*2)select(sel-Math.sign(dx))}else{vel=clamp(d.v,-240,240);tour=!reduce;tourT=-6}}
+  if(d.moved){if(sel>=0){if(e.pointerType==='touch'&&!d.inPanel&&Math.abs(dx)>Math.max(90,W*.22)&&Math.abs(dx)>Math.abs(dy)*2)select(sel-Math.sign(dx))}else{vel=clamp(d.v,-240,240);tour=TOUR&&!reduce;tourT=-6}}
   else if(!e.target.closest('.panel')){const c=cardAt(e);if(c){user();select(c.k)}else if(sel>=0){user();close()}}
   if(reduce)frame(performance.now())};
 scene.addEventListener('pointerup',drop);scene.addEventListener('pointercancel',drop);
