@@ -24,7 +24,7 @@ contacts.forEach(c=>{const el=document.createElement(c.url?'a':'span');el.classN
   const wrap=document.createElement('div');wrap.className='soc-wrap';wrap.append(el);
   if(c.url){const mail=c.url.startsWith('mailto:'),text=mail?c.url.slice(7):c.name==='Instagram'?'@'+c.url.replace(/\/+$/,'').split('/').pop():c.url.replace(/^https?:\/\/(www\.)?/,'').replace(/\/+$/,'');
     const pop=document.createElement('div');pop.className='soc-pop';const v=document.createElement('span');v.className='soc-val';v.textContent=text;
-    const b=document.createElement('button');b.type='button';b.className='soc-copy';const label=`${c.name} ${text} 복사`,show=(k,l)=>{b.innerHTML=COPY_ICON[k];b.setAttribute('aria-label',l);b.title=k==='copy'?'복사':l};show('copy',label);
+    const b=document.createElement('button');b.type='button';b.className='soc-copy';const label=`${c.name} ${text} 복사`,show=(k,l)=>{b.innerHTML=COPY_ICON[k];b.dataset.state=k;b.setAttribute('aria-label',l);b.title=k==='copy'?'복사':l};show('copy',label);
     b.addEventListener('click',async()=>{const value=mail||c.name==='Instagram'?text:c.url;let ok=false;
       try{await navigator.clipboard.writeText(value);ok=true}catch(e){try{const r=document.createRange();r.selectNodeContents(v);const s=getSelection();s.removeAllRanges();s.addRange(r);ok=document.execCommand('copy');s.removeAllRanges()}catch(e2){}}
       show(ok?'done':'fail',ok?'복사됨':'복사 실패');clearTimeout(b._t);b._t=setTimeout(()=>show('copy',label),1400)});

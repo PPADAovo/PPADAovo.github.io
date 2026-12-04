@@ -533,6 +533,10 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .soc-wrap:hover .soc-pop,.soc-wrap:focus-within .soc-pop{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .15s,transform .15s,visibility 0s}
 .soc-copy{flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;padding:0;background:#0b0e15;color:#fff;cursor:pointer}
 .soc-copy svg{display:block}
+/* 복사되면 체크 표시와 함께 단추가 초록색으로 바뀐다(잠깐 뒤 원래대로). 올려도 초록을 유지한다 */
+.soc-copy{transition:background-color .18s}
+.soc-copy[data-state=done],.soc-copy[data-state=done]:hover{background:#1e9e57}
+@media(prefers-reduced-motion:reduce){.soc-copy{transition:none}}
 .soc-copy:hover{background:#2a3242}
 .soc-wrap:hover a.soc i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:translateY(-2px)}
 @media(max-width:560px){.soc-wrap{flex:1;min-width:0}.soc-pop{display:none}}
