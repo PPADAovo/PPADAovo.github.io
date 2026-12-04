@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-7";
+import { createWatch } from "./watch-model.mjs?v=ppada-8";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -127,8 +127,8 @@ if (section) {
       }
       g.textAlign = "center";
       g.fillStyle = "#eef5fb";
-      g.font = "700 46px system-ui,-apple-system,Segoe UI,sans-serif";
-      g.fillText("P P A D A", 0, -190);
+      g.font = '700 40px Rockwell,"Roboto Slab","Courier New",Georgia,serif'; // 로고 P 와 같은 계열의 슬랩 세리프
+      g.fillText("P P A D A", 0, -168);
       g.fillStyle = "#9eeede";
       g.font = "600 17px system-ui,-apple-system,Segoe UI,sans-serif";
       g.fillText("A U T O M A T I C", 0, 196);
