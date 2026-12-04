@@ -133,16 +133,19 @@
 @media(prefers-reduced-motion:reduce){.word-bg{transition:none}}
 
 /* 첫 화면 가운데의 큰 글자 PPADA: 맨 아래 층(배경 바로 위, 그라디언트·사진·카드·글자보다 아래)에 깔린다.
-   선을 긋지 않고 흐릿한 그림자처럼 둔다. 마우스를 움직이면 빛(.stage-light)이 따라다니고, 빛이 닿은 글자만 밝아진다.
+   후광(뒤에서 비추는 빛): 글자 속은 칠하지 않고 선도 긋지 않는다. 글자 뒤에서 새어 나온 빛이 글자 바깥 둘레로만 번진다.
+   #ppada-halo 필터(ring.js 가 넣는다)가 글자를 흐리게 번지게 한 뒤 글자 모양만큼 도려낸다. 그래서 속은 비고 배경이 그대로 보인다.
+   ::before = 늘 켜져 있는 옅은 후광, ::after = 마우스를 따라다니는 빛이 닿은 곳의 밝은 후광(빛 모양으로 오려 낸다).
    --lx,--ly: 빛의 위치(각 상자 안에서의 %, ring.js 가 정한다). % 로 두어 페이지 확대(zoom)와 무관하다 */
 .stage-mark{position:absolute;left:41%;top:50%;z-index:-1;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-select:none;user-select:none;white-space:nowrap;
-  font-family:Pretendard,Inter,'Segoe UI',sans-serif;font-size:clamp(52px,7.4vw,104px);font-weight:800;line-height:1;letter-spacing:.04em;
-  color:rgba(0,0,0,.34);text-shadow:0 6px 18px rgba(0,0,0,.5),0 -1px 0 rgba(255,255,255,.035)}
-.stage-mark::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:none;opacity:0;transition:opacity .5s;
-  background:radial-gradient(circle 230px at var(--lx,50%) var(--ly,50%),rgba(255,255,255,.5),rgba(255,255,255,.14) 45%,rgba(255,255,255,0) 100%);-webkit-background-clip:text;background-clip:text;
-  filter:drop-shadow(0 0 10px rgba(255,255,255,.22))}
+  font-family:Pretendard,Inter,'Segoe UI',sans-serif;font-size:clamp(52px,7.4vw,104px);font-weight:800;line-height:1;letter-spacing:.04em;color:transparent}
+.stage-mark::before,.stage-mark::after{content:attr(data-t);position:absolute;inset:0;color:#fff;filter:url(#ppada-halo)}
+.stage-mark::before{opacity:.2}
+.stage-mark::after{opacity:0;transition:opacity .5s;
+  -webkit-mask-image:radial-gradient(circle 260px at var(--lx,50%) var(--ly,50%),#000,rgba(0,0,0,.35) 45%,transparent 100%);mask-image:radial-gradient(circle 260px at var(--lx,50%) var(--ly,50%),#000,rgba(0,0,0,.35) 45%,transparent 100%)}
+.stage-defs{position:absolute;width:0;height:0;overflow:hidden}
 .stage-light{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .5s;
   background:radial-gradient(circle 300px at var(--lx,50%) var(--ly,50%),rgba(190,225,240,.085),rgba(190,225,240,0))}
-.stage.lit .stage-mark::after,.stage.lit .stage-light{opacity:1}
+.stage.lit .stage-mark::after{opacity:.95}.stage.lit .stage-light{opacity:1}
 /* 좁은 화면은 글과 고리가 위아래로 쌓여 빈자리가 없고 마우스도 없으므로 보이지 않게 한다 */
 @media(max-width:760px){.stage-mark,.stage-light{display:none}}

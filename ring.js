@@ -217,6 +217,8 @@ layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',u
 
 // 마우스를 따라다니는 빛: 무대 위에서 움직이면 빛이 조금 늦게 따라오고, 닿은 자리의 PPADA 글자가 밝아진다. 터치에서는 켜지 않는다
 (function(){const light=$('.stage-light'),mark=$('.stage-mark');if(!light||!mark)return;
+  // 후광 필터: 글자를 두 겹으로 번지게 한 뒤(가까운 빛 + 멀리 퍼지는 빛) 글자 모양만큼 도려내, 빛이 글자 바깥에만 남게 한다
+  stage.insertAdjacentHTML('beforeend','<svg class="stage-defs" aria-hidden="true" focusable="false"><filter id="ppada-halo" x="-25%" y="-70%" width="150%" height="240%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="13" result="b"/><feMerge result="m"><feMergeNode in="b"/><feMergeNode in="a"/></feMerge><feComposite in="m" in2="SourceAlpha" operator="out"/></filter></svg>');
   let tx=0,ty=0,x=0,y=0,on=false,raf=0;
   const put=()=>{const s=stage.getBoundingClientRect(),m=mark.getBoundingClientRect();if(!s.width||!m.width)return;
     light.style.setProperty('--lx',((x-s.left)/s.width*100).toFixed(2)+'%');light.style.setProperty('--ly',((y-s.top)/s.height*100).toFixed(2)+'%');
