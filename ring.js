@@ -14,7 +14,7 @@ const art=p=>p.cover?`<img src="${p.cover}" alt="" draggable="false">`:`<span cl
 
 // 무대를 만들고 기존 소개 글을 그 안으로 옮긴다
 const stage=document.createElement('section');stage.className='stage';stage.setAttribute('aria-label','프로젝트 둘러보기');
-stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="scene"><canvas class="ring-canvas" aria-hidden="true"></canvas></div></div>`;
+stage.innerHTML=`<div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="stage-mark" aria-hidden="true">PPADA</div><div class="scene"><canvas class="ring-canvas" aria-hidden="true"></canvas></div></div>`;
 hero.before(stage);stage.querySelector('.stage-copy').prepend(hero);featured.remove();document.documentElement.classList.add('has-stage');
 const $=s=>stage.querySelector(s),scene=$('.scene'),cv=$('.ring-canvas'),ctx=cv.getContext?cv.getContext('2d'):null;scene.tabIndex=0;scene.setAttribute('role','group');scene.setAttribute('aria-label','프로젝트 고리. 좌우 방향키로 프로젝트를 고르고 Esc 로 닫습니다');
 
