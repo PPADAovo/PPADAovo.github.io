@@ -87,6 +87,15 @@ function select(k){k=(k%n+n)%n;if(k===sel)return;if(selCard){selCard.goal=0;if(r
   for(const c of cards){if(c.k!==k||c===selCard)continue;const d=wrap(exit-spin-c.th);if(Math.abs(d)<Math.abs(bd)){bd=d;best=c}}
   panelFor(best);target=spin+bd;selCard=best;best.goal=1;sel=k;tourT=0;if(reduce){spin=target;best.pull=1}sync()}
 // 자동으로 열고 닫기: 고리를 당겨 오지 않는다. 고리는 제 속도로 계속 돌고, 차례가 된 카드가 나올 자리에 왔을 때만 연다
+let passed=null,passN=0,need=3,opened=0,first=true;
+// '부.' 활시위 모션과 박자 맞추기. 모션 한 번 = 3초(앞 2초 움직임 + 뒤 1초 쉼), 창이 닫힌 뒤에는 BOW_DELAY 만큼 기다렸다 다시 시작한다(ring.css 의 .bu-in 과 같은 값)
+const BOW=3000,BOW_MOVE=2000,BOW_DELAY=1100,bowEl=stage.querySelector('.bu-in');
+const bowAnim=()=>bowEl&&bowEl.getAnimations?bowEl.getAnimations()[0]:null;
+function bowRest(){const an=bowAnim();if(!an)return true;const t=+an.currentTime||0;return t<BOW_DELAY||(t-BOW_DELAY)%BOW>=BOW_MOVE}
+// 곧 창이 열릴 참이면(다음에 지나갈 창이 열릴 차례이고 2.6초 안에 도착) 쉬는 자리에서 모션을 멈춰 두어, 당기는 도중에 창이 튀어나오지 않게 한다
+function bowSync(){const an=bowAnim();if(!an)return;let soon=false;
+  if(tour&&sel<0&&tourT>=0&&(first||passN+1>=need)){let near=1e9;for(const c of cards){if(c.k<0||(first&&c.k!==0))continue;const r=wrap(exit-spin-c.th)*DIR;if(r>0&&r<near)near=r}soon=near/Math.max(1,Math.abs(vel))<2.6}
+  if(soon&&bowRest()){if(an.playState==='running')an.pause()}else if(an.playState==='paused')an.play()}
 function open(c){panelFor(c);selCard=c;c.goal=1;sel=c.k;tourT=0;target=null;sync()}
 function shut(){selCard.goal=0;selCard=null;sel=-1;tourT=0;sync()}
 function close(){if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}selCard=null;sel=-1;target=null;vel=AUTO;tour=!reduce;tourT=-4;sync()}
@@ -99,8 +108,11 @@ function frame(now){
   if(quiet>0)quiet-=dt;
   if(tour&&!drag&&!dialog.open&&quiet<=0&&scrollY<60){
     if(tourT<0)tourT+=dt;
-    else if(sel<0){for(const c of cards){if(c.k<0||c.pull>0)continue;const r=wrap(exit-spin-c.th)*DIR;if(r<=0&&r>-4){open(c);break}}}
+    else if(sel<0){for(const c of cards){if(c.k<0||c.pull>0)continue;const r=wrap(exit-spin-c.th)*DIR;if(r<=0&&r>-4){
+      // 지나가는 창을 세다가 차례가 된 창만 연다: 1번부터 시작해 두 장을 건너뛰고 세 번째. 세 번 열 때마다 한 장을 더 건너뛰어 다음 바퀴에는 다른 창들이 열린다
+      if(c!==passed){passed=c;if(first?c.k===0:++passN>=need){if(bowRest()){first=false;passN=0;opened++;need=opened%3===0?4:3;open(c)}}}break}}}
     else if(!hover){tourT+=dt;if(tourT>HOLD)shut()}}
+  bowSync();
   if(!drag){if(target!==null){spin+=(target-spin)*(1-Math.exp(-dt*3.4));target+=dt*AUTO*.15}else{spin+=vel*dt;vel+=(AUTO-vel)*(1-Math.exp(-dt*1.4))}}
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
@@ -189,6 +201,21 @@ new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if
 // 스크롤하는 동안에도 고리는 쉬지 않고 계속 돈다(예전에는 스크롤하면 잠깐 멈췄다).
 
 // 첫 화면과 프로젝트 목록 사이는 평소처럼 스크롤한다(휠 한 번에 한 장씩 저절로 넘기던 움직임은 없앴다).
+// 제목 가운데 낱말(기획·설계·디자인·배포)에 마우스를 올리면 첫 화면 바탕에 그 단계에서 실제로 적은 프롬프트와 화면 사진이 옅게 깔린다.
+// lines 에 프롬프트를, img 에 사진 경로를 적는다(둘 중 하나만 있어도 된다)
+const WORD_BG={
+  plan:{label:'기획',lines:['뭘 어떻게 바꿀지 계획','첫 화면은 더 크게만들지언정 없애진 않을거임']},
+  arch:{label:'설계',img:'images/gemma.jpg',lines:['웹에서 쓸수있게 시뮬레이션 만들어 똑같이','모바일만 있을땐 PC를 지우지말고 신호없음 검은화면 띄워']},
+  design:{label:'디자인',img:'images/calendar.jpg',lines:['글래스 효과 넣을때 좀 더 연하게 투명하게 만들어','흰색말고 검정으로','좀더 자연스럽게']},
+  ship:{label:'배포',img:'images/laundry.jpg',lines:['사이트 커밋도','적용하고 말해라']}
+};
+const wordBg=document.createElement('div');wordBg.className='word-bg';wordBg.setAttribute('aria-hidden','true');wordBg.innerHTML='<img alt="">';stage.prepend(wordBg);
+// 프롬프트 글줄은 제목과 같은 기준(.stage-in) 안에 두어 제목 바로 위에 왼쪽을 맞춰 선다
+const wordLines=document.createElement('div');wordLines.className='word-lines';wordLines.setAttribute('aria-hidden','true');wordLines.innerHTML='<p></p><ul></ul>';(stage.querySelector('.stage-in')||stage).prepend(wordLines);
+function wordShow(k){const w=WORD_BG[k];if(!w){wordBg.classList.remove('on');wordLines.classList.remove('on');return}const im=wordBg.querySelector('img');if(w.img){if(im.getAttribute('src')!==w.img)im.src=w.img;im.hidden=false}else im.hidden=true;
+  wordLines.querySelector('p').textContent='PROMPT · '+w.label;const ul=wordLines.querySelector('ul');ul.textContent='';(w.lines||[]).forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});wordBg.classList.add('on');wordLines.classList.add('on')}
+const heroTitle=stage.querySelector('.hero h1');
+if(heroTitle){heroTitle.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-k]');if(b)wordShow(b.dataset.k)});heroTitle.addEventListener('pointerleave',()=>wordShow(null))}
 layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
 
 // 상세창에는 실제 대표 이미지가 지정된 프로젝트만 이미지를 넣는다.
