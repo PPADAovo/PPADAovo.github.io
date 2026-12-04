@@ -22,6 +22,7 @@
 .stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
 .scene{position:absolute;inset:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .scene.drag{cursor:grabbing}
+.scene.over{cursor:pointer}
 /* 고리는 이 캔버스 한 장에 벡터로 그린다(ring.js). 위치와 크기는 스크립트가 무대 폭 전체에 맞춘다 */
 .ring-canvas{position:absolute;top:0;display:block}
 
