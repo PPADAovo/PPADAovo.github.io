@@ -117,3 +117,16 @@ test("motion works carry the minute drive through a 12:1 hour reduction", () => 
   );
   assert.equal(angle("minute-wheel"), angle("minute-pinion"));
 });
+test("같은 높이에서 맞물리는 톱니 쌍은 피치원이 맞닿아 있다(겹치거나 떨어져 있지 않다)", () => {
+  const w = build();
+  const at = (id) => w.parts.find((p) => p.id === id).node.position;
+  const d = (a, b) => Math.hypot(at(a).x - at(b).x, at(a).y - at(b).y);
+  for (const [a, b, sum] of [
+    ["ratchet-wheel", "crown-wheel", 2.7 + 1.7],
+    ["reverser-a", "reverser-b", 2 + 2],
+    ["reverser-a", "reduction-wheel", 2 + 1.375],
+    ["minute-wheel", "intermediate-setting-wheel", 2.16 + 0.84],
+    ["intermediate-setting-wheel", "setting-wheel", 0.84 + 0.96],
+  ])
+    assert.ok(Math.abs(d(a, b) - sum) < 1e-6, `${a} - ${b}`);
+});
