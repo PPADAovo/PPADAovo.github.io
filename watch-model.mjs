@@ -1426,22 +1426,24 @@ export function createWatch(
     p.rotation = p.node.rotation.clone();
   }
   const categories = [...layers.values()];
+  // 분해 간격(mm). 톱니가 있는 층(모션 웍스·지판·기어열·탈진기·브리지·자동감기)은 서로 바짝 붙여 한 덩어리로 보이게 한다
   const offsets = {
-    crystal: 48,
-    bezel: 39,
-    hands: 29,
-    dial: 25,
-    keyless: 9,
-    plate: 5,
+    crystal: 23,
+    bezel: 18,
+    hands: 13,
+    dial: 9,
+    keyless: 3,
+    plate: 1.5,
     train: 0,
     balance: 0,
-    bridges: -13,
-    automatic: -24,
-    rotor: -37,
-    back: -49,
+    bridges: -2.5,
+    automatic: -4.5,
+    rotor: -9,
+    back: -16,
     case: 0,
     bracelet: 0,
   };
+
   function pose(explode = 0) {
     explode = Math.max(0, Math.min(1, explode));
     for (const l of categories) {
