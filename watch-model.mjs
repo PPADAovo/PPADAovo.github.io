@@ -1,4 +1,4 @@
-import { TRAIN, trainAngles } from "./watch-kinematics.mjs";
+import { TRAIN, trainAngles } from "./watch-kinematics.mjs?v=3";
 // PPADA original dial, hands and emblem on a generic automatic three-hand steel watch. Dimensions are millimetres in the scene.
 // External diameter is documented; internal profiles/tooth counts are visual reconstructions.
 export function createWatch(
@@ -60,18 +60,18 @@ export function createWatch(
     }),
   };
   const layerInfo = [
-    ["crystal", "sapphire", "사파이어 · 가스켓", 35],
-    ["bezel", "bezel", "돔형 베젤", 29],
-    ["hands", "hands", "시침 · 분침 · 초침", 23],
-    ["dial", "dial", "다크 로듐 다이얼", 17],
-    ["keyless", "keyless", "시간 맞춤 · 모션 웍스", 10],
-    ["plate", "plate", "메인플레이트 · 보석", 3],
-    ["train", "train", "배럴 · 기어열", -5],
-    ["balance", "balance", "밸런스 · 탈진기", -10],
-    ["bridges", "bridges", "브리지 · 충격 흡수 장치", -16],
-    ["automatic", "automatic", "자동감기 · 리버싱 휠", -23],
-    ["rotor", "rotor", "퍼페츄얼 로터", -30],
-    ["back", "back", "스크루다운 케이스백", -38],
+    ["crystal", "sapphire", "사파이어 · 가스켓", 27],
+    ["bezel", "bezel", "돔형 베젤", 22],
+    ["hands", "hands", "시침 · 분침 · 초침", 17],
+    ["dial", "dial", "블랙 다이얼", 12],
+    ["keyless", "keyless", "시간 맞춤 · 모션 웍스", 4.5],
+    ["plate", "plate", "메인플레이트 · 보석", 2],
+    ["train", "train", "배럴 · 기어열", 0.4],
+    ["balance", "balance", "밸런스 · 탈진기", -1],
+    ["bridges", "bridges", "브리지 · 충격 흡수 장치", -3.2],
+    ["automatic", "automatic", "자동감기 · 리버싱 휠", -6],
+    ["rotor", "rotor", "로터", -11],
+    ["back", "back", "스크루다운 케이스백", -19],
     ["case", "case", "케이스 · 용두", 0],
     ["bracelet", "bracelet", "스틸 브레이슬릿", 0],
   ];
@@ -254,19 +254,27 @@ export function createWatch(
       z,
     );
   }
+  // 톱니 도형. 이 하나는 각도 0 에 가운데가 오고, 피치원에서 이 두께가 간격의 47%(나머지는 유격)다.
+  // 옆면은 둥글게 좁아져서 상대 톱니의 골 안으로 겹침 없이 들어간다(이끝 0.95m, 이뿌리 1.3m)
   function gearGeometry(r, n, spokes = 5) {
     const s = new T.Shape(),
       pitch = TAU / n,
-      depth = ((2 * r) / n) * 1.1;
+      mod = (2 * r) / n,
+      tip = r + mod * 0.95,
+      root = r - mod * 1.3,
+      w = 0.235;
+    const half = [
+      [0.5, root],
+      [w + 0.085, root],
+      [w + 0.02, r - mod * 0.4],
+      [w, r],
+      [w * 0.82, r + mod * 0.42],
+      [w * 0.55, r + mod * 0.74],
+      [w * 0.2, tip],
+    ];
+    const prof = [...half.map(([f, rr]) => [-f, rr]), ...half.slice().reverse()];
     for (let i = 0; i < n; i++) {
-      [
-        [-0.5, r - depth],
-        [-0.3, r - depth],
-        [-0.21, r + ((2 * r) / n) * 0.8],
-        [0.21, r + ((2 * r) / n) * 0.8],
-        [0.3, r - depth],
-        [0.5, r - depth],
-      ].forEach(([f, rr], j) => {
+      prof.forEach(([f, rr], j) => {
         const a = (i + f) * pitch,
           x = Math.cos(a) * rr,
           y = Math.sin(a) * rr;
@@ -553,7 +561,7 @@ export function createWatch(
     -46,
     -30,
   );
-  // PPADA dial: midnight-navy sunray, twelve faceted wedge indices with mint lume pips, applied lozenge emblem.
+  // PPADA dial: black sunray, twelve faceted wedge indices with mint lume pips, applied lozenge emblem.
   const dm = new T.MeshPhysicalMaterial({
     color: 0xffffff,
     metalness: 0.72,
@@ -564,7 +572,7 @@ export function createWatch(
   });
   const dialNode = part(
     "dial",
-    "미드나이트 네이비 선레이 다이얼",
+    "블랙 선레이 다이얼",
     "dial",
     disk(15.6, 0.35),
     dm,
@@ -1428,13 +1436,12 @@ export function createWatch(
   function pose(explode = 0) {
     explode = Math.max(0, Math.min(1, explode));
     for (const l of categories) {
+      // 톱니가 있는 층(지판~자동감기)은 한 축 위에 바짝 붙여 두고, 다이얼 쪽과 뒤 뚜껑·로터만 옆으로 비켜 놓는다
       const lateral = ["crystal", "bezel", "hands", "dial"].includes(l.id)
-        ? -23
+        ? -21
         : ["back", "rotor"].includes(l.id)
-          ? 23
-          : l.id === "automatic"
-            ? 12
-            : 0;
+          ? 24
+          : 0;
       l.node.position.set(lateral * explode, 0, offsets[l.id] * explode);
     }
     for (const p of parts) p.node.position.copy(p.home);
