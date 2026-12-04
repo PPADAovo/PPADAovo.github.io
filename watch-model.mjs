@@ -254,6 +254,37 @@ export function createWatch(
       z,
     );
   }
+  // 이스케이프 휠: 도는 방향으로 누운 곤봉 모양 이. 이끝이 팔레트 루비에 걸린다
+  function escapeGeometry(R, n) {
+    const s = new T.Shape(),
+      pitch = TAU / n,
+      root = R * 0.7;
+    for (let i = 0; i < n; i++)
+      [
+        [0, root],
+        [0.42, root],
+        [0.66, R * 0.95],
+        [0.8, R],
+        [0.87, R * 0.95],
+        [0.9, root * 1.12],
+      ].forEach(([f, rr], j) => {
+        const a = (i + f) * pitch,
+          x = Math.cos(a) * rr,
+          y = Math.sin(a) * rr;
+        i || j ? s.lineTo(x, y) : s.moveTo(x, y);
+      });
+    s.closePath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * TAU) / 4 + 0.22,
+        b = ((i + 1) * TAU) / 4 - 0.22,
+        h = new T.Path();
+      h.absarc(0, 0, root * 0.82, a, b, false);
+      h.absarc(0, 0, R * 0.28, b - 0.2, a + 0.2, true);
+      h.closePath();
+      s.holes.push(h);
+    }
+    return extrude(s, 0.16, 0.015);
+  }
   // 톱니 도형. 이 하나는 각도 0 에 가운데가 오고, 피치원에서 이 두께가 간격의 47%(나머지는 유격)다.
   // 옆면은 둥글게 좁아져서 상대 톱니의 골 안으로 겹침 없이 들어간다(이끝 0.95m, 이뿌리 1.3m)
   function gearGeometry(r, n, spokes = 5) {
@@ -706,8 +737,19 @@ export function createWatch(
   );
   // Reconstructed movement: shared train definition drives positions, pinion planes and animation.
   const B = TRAIN[0],
-    balanceCenter = { x: -5.8, y: -7.2 },
-    forkCenter = { x: -0.4, y: -4.4 };
+    ESC = TRAIN[TRAIN.length - 1],
+    ESC_R = 1.55, // 이스케이프 휠 이끝 반지름
+    escDir = (-105 * PI) / 180, // 이스케이프 축에서 포크 축, 밸런스 축으로 가는 방향(Gemini 가 계산한 배치: 밸런스 림이 다섯 톱니 모두와 평면에서 떨어진다)
+    ux = Math.cos(escDir),
+    uy = Math.sin(escDir),
+    // 팔레트 루비 두 개가 이 2.5개(60도)를 감싸고 이끝 원에 접하려면 포크 축은 R/cos30 거리에 있어야 한다
+    FORK_D = ESC_R / Math.cos(PI / 6),
+    LEVER = 4.2, // 포크 축에서 밸런스 축까지
+    PIN_R = 0.83, // 밸런스 축에서 충격 보석까지(포크 ±0.105rad 가 밸런스 ±26도에 해당)
+    forkCenter = { x: ESC.x + ux * FORK_D, y: ESC.y + uy * FORK_D },
+    balanceCenter = { x: forkCenter.x + ux * LEVER, y: forkCenter.y + uy * LEVER },
+    BAL_Z = 0.04, // 높이 순서: 포크(-2.15) → 롤러(-1.9) → 밸런스 림(0.04~0.27) → 헤어스프링(0.56) → 지판(0.8)
+    alongU = (p, d, s = 0) => [p.x + ux * d - uy * s, p.y + uy * d + ux * s];
   function bore(s, x, y, r) {
     const h = new T.Path();
     h.absarc(x, y, r, 0, TAU, true);
@@ -839,7 +881,7 @@ export function createWatch(
       g.id,
       g.id,
       "train",
-      gearGeometry(g.radius, g.teeth, g.id === "barrel-wheel" ? 0 : 5),
+      g.id === "escape" ? escapeGeometry(ESC_R, g.teeth) : gearGeometry(g.radius, g.teeth, g.id === "barrel-wheel" ? 0 : 5),
       g.id === "escape" ? mat.polish : mat.brass,
       g.x,
       g.y,
@@ -1025,139 +1067,81 @@ export function createWatch(
   ].forEach(([x, y], i) =>
     screw("setting-screw-" + i, "keyless", x, y, 1.8, 0.3),
   );
-  // Balance and anchored hairspring. All pivots stay with the going train in the exploded state.
+  // 밸런스: 림은 포크보다 지판 쪽(z=BAL_Z), 헤어스프링은 림 안쪽 반지름의 절반 남짓, 롤러와 충격 보석은 포크 높이까지 내려온다
   const balancePivot = new T.Group();
-  balancePivot.position.set(balanceCenter.x, balanceCenter.y, -1.8);
+  balancePivot.position.set(balanceCenter.x, balanceCenter.y, BAL_Z);
   layers.get("balance").node.add(balancePivot);
-  const bw = ring(
-    "balance-wheel",
-    "밸런스 휠",
-    "balance",
-    3.8,
-    3.5,
-    0.23,
-    mat.brass,
-    0,
-    0,
-    0,
-  );
+  const bw = ring("balance-wheel", "밸런스 휠", "balance", 3.8, 3.3, 0.23, mat.brass, 0, 0, 0);
   balancePivot.add(bw);
   for (let i = 0; i < 2; i++) {
-    const a = part(
-      "balance-arm-" + i,
-      "밸런스 암",
-      "balance",
-      new T.BoxGeometry(7.2, 0.24, 0.18),
-      mat.brass,
-    );
-    a.rotation.z = (i * PI) / 2;
+    const a = part("balance-arm-" + i, "밸런스 암", "balance", new T.BoxGeometry(6.8, 0.26, 0.2), mat.brass, 0, 0, 0.115);
+    a.rotation.z = (i * PI) / 2 + PI / 4;
     balancePivot.add(a);
   }
   for (let i = 0; i < 4; i++) {
-    const a = ((i + 0.5) * PI) / 2;
-    const n = part(
-      "microstella-" + i,
-      "조정 너트",
-      "balance",
-      gearGeometry(0.24, 8, 0),
-      mat.brass,
-      Math.cos(a) * 3.35,
-      Math.sin(a) * 3.35,
-      0.1,
-    );
+    const a = (i * PI) / 2;
+    const n = part("microstella-" + i, "조정 너트", "balance", gearGeometry(0.2, 8, 0), mat.brass, Math.cos(a) * 3.08, Math.sin(a) * 3.08, 0.03);
     balancePivot.add(n);
   }
-  const hairspring = part(
-    "parachrom",
-    "헤어스프링",
-    "balance",
-    spiral(0.45, 2.9, 11, 0, 0.022),
-    mat.blue,
-    balanceCenter.x,
-    balanceCenter.y,
-    -1.28,
-  );
-  part(
-    "balance-staff",
-    "밸런스 축",
-    "balance",
-    disk(0.17, 2.5),
-    mat.polish,
-    balanceCenter.x,
-    balanceCenter.y,
-    -0.8,
-  );
-  ring(
-    "hairspring-collet",
-    "헤어스프링 콜릿",
-    "balance",
-    0.4,
-    0.17,
-    0.16,
-    mat.polish,
-    balanceCenter.x,
-    balanceCenter.y,
-    -1.25,
-  );
-  screw(
-    "hairspring-stud",
-    "balance",
-    balanceCenter.x + 2.9,
-    balanceCenter.y,
-    -1.25,
-    0.24,
-  );
+  // 롤러 테이블과 충격 보석(포크 갈래에 물리는 루비 핀), 안전 롤러. 밸런스와 함께 돈다
+  const pinA = escDir + PI; // 밸런스가 가운데에 있을 때 충격 보석은 포크 축을 향한다
+  const roller = ring("roller-table", "롤러 테이블", "balance", PIN_R + 0.22, 0.17, 0.1, mat.polish, 0, 0, -1.9 - BAL_Z);
+  const impulse = part("impulse-jewel", "충격 보석", "balance", disk(0.12, 0.36), mat.ruby, Math.cos(pinA) * PIN_R, Math.sin(pinA) * PIN_R, -2.02 - BAL_Z);
+  const safety = ring("safety-roller", "안전 롤러", "balance", 0.6, 0.17, 0.1, mat.polish, 0, 0, -1.74 - BAL_Z);
+  const collet = ring("hairspring-collet", "헤어스프링 콜릿", "balance", 0.4, 0.17, 0.14, mat.polish, 0, 0, 0.5 - BAL_Z);
+  balancePivot.add(roller, impulse, safety, collet);
+  const hairspring = part("parachrom", "헤어스프링", "balance", spiral(0.45, 1.85, 12, 0, 0.018), mat.blue, balanceCenter.x, balanceCenter.y, 0.56);
+  part("balance-staff", "밸런스 축", "balance", disk(0.15, 3.6), mat.polish, balanceCenter.x, balanceCenter.y, -0.75);
+  screw("hairspring-stud", "balance", balanceCenter.x + 1.344, balanceCenter.y - 1.344, 0.6, 0.18);
+  part("stud-carrier", "스터드 받침", "balance", extrude(rounded(0.6, 0.6, 0.12), 0.16, 0.02), mat.polish, balanceCenter.x + 1.344, balanceCenter.y - 1.344, 0.62);
+  // 팔레트 포크. 로컬 +x 가 밸런스 축 방향. 닻의 두 팔 끝에 루비가 박혀 이스케이프 휠 이끝 원에 닿고, 반대쪽 갈래가 충격 보석을 문다
   const palletPivot = new T.Group();
   palletPivot.position.set(forkCenter.x, forkCenter.y, -2.15);
+  palletPivot.rotation.z = escDir;
   layers.get("balance").node.add(palletPivot);
+  const SLOT = LEVER - PIN_R; // 갈래 한가운데까지의 거리
+  const forkHalf = [
+    [SLOT - 0.16, 0.15],
+    [SLOT + 0.4, 0.15],
+    [SLOT + 0.5, 0.52],
+    [SLOT - 0.5, 0.5],
+    [SLOT - 0.95, 0.2],
+    [0.6, 0.17],
+    [0.3, 0.36],
+    [0.05, 0.64],
+    [-0.02, 1.08],
+    [-0.5, 1.1],
+    [-0.36, 0.7],
+    [-0.2, 0.5],
+    [-0.13, 0.22],
+  ];
   const fork = part(
     "pallet-fork",
     "팔레트 포크",
     "balance",
-    extrude(
-      shape([
-        [-0.2, -0.3],
-        [-3.7, -2],
-        [-3.5, -2.3],
-        [0.15, -0.5],
-        [1.9, 1.6],
-        [1.6, 1.9],
-        [0.2, 0.1],
-        [-1, 1.2],
-        [-1.25, 0.9],
-      ]),
-      0.16,
-      0.025,
-    ),
+    extrude(shape([[SLOT - 0.2, 0], ...forkHalf, ...forkHalf.slice().reverse().map(([x, y]) => [x, -y])]), 0.14, 0.02),
     mat.polish,
   );
   palletPivot.add(fork);
-  for (const [i, x, y] of [
-    [0, 1.75, 1.75],
-    [1, -1.1, 1.1],
+  for (const [i, sgn] of [
+    [0, 1],
+    [1, -1],
   ]) {
-    const n = part(
-      "pallet-stone-" + i,
-      "팔레트 루비",
-      "balance",
-      new T.BoxGeometry(0.48, 0.24, 0.16),
-      mat.ruby,
-      x,
-      y,
-      0.08,
-    );
+    // 루비는 이스케이프 축에서 ±30도 방향, 이끝 원을 0.08 만큼 파고든 자리
+    const a = (sgn * PI) / 6,
+      rr = ESC_R + 0.17;
+    const n = part("pallet-stone-" + i, i ? "출구 팔레트 루비" : "입구 팔레트 루비", "balance", new T.BoxGeometry(0.5, 0.2, 0.2), mat.ruby, -FORK_D + Math.cos(a) * rr, Math.sin(a) * rr, 0.07);
+    n.rotation.z = a + sgn * 0.22;
     palletPivot.add(n);
   }
-  part(
-    "pallet-staff",
-    "팔레트 축",
-    "balance",
-    disk(0.12, 1.4),
-    mat.polish,
-    forkCenter.x,
-    forkCenter.y,
-    -1.8,
-  );
+  const guard = part("guard-pin", "가드 핀", "balance", new T.BoxGeometry(0.5, 0.07, 0.07), mat.polish, SLOT + 0.2, 0, 0.2);
+  palletPivot.add(guard);
+  part("pallet-staff", "팔레트 축", "balance", disk(0.11, 3.0), mat.polish, forkCenter.x, forkCenter.y, -0.7);
+  // 뱅킹 핀: 포크가 ±0.105rad 에서 기대어 멈추는 두 기둥
+  [1, -1].forEach((sgn, i) => {
+    const [x, y] = alongU(forkCenter, 1.6, sgn * (1.6 * Math.tan(0.105) + 0.19 + 0.09));
+    part("banking-pin-" + i, "뱅킹 핀", "balance", disk(0.09, 0.3), mat.polish, x, y, -2.05);
+  });
   // Bridges have real openings, bevels, pivot seats and fastening holes.
   for (const [id, pts, holes] of [
     [
@@ -1194,24 +1178,18 @@ export function createWatch(
     ],
     [
       "balance-bridge",
-      [
-        [-11.5, -5],
-        [-11, -4.2],
-        [-3, -8],
-        [-2.5, -10],
-        [-4, -10],
-        [-11.5, -6],
-      ],
+      (() => {
+        const L = Math.hypot(balanceCenter.x, balanceCenter.y),
+          ox = balanceCenter.x / L,
+          oy = balanceCenter.y / L,
+          P = (d, s) => [balanceCenter.x + ox * d - oy * s, balanceCenter.y + oy * d + ox * s];
+        return [P(-1.1, 0.9), P(-1.1, -0.9), P(3.2, -1.2), P(3.6, -2.0), P(5.3, -2.0), P(5.3, 2.0), P(3.6, 2.0), P(3.2, 1.2)];
+      })(),
       [[balanceCenter.x, balanceCenter.y, 0.65]],
     ],
     [
       "pallet-bridge",
-      [
-        [-2, -3],
-        [1, -3],
-        [2, -6],
-        [-2, -6],
-      ],
+      [alongU(forkCenter, 0.75, 0.8), alongU(forkCenter, -0.75, 0.8), alongU(forkCenter, -0.75, -3.4), alongU(forkCenter, 0.75, -3.4)],
       [[forkCenter.x, forkCenter.y, 0.4]],
     ],
   ]) {
@@ -1411,6 +1389,37 @@ export function createWatch(
     0,
     1.9,
   );
+  // ---- 빠져 있던 부품들 ----
+  // 태엽 감기: 클릭 스프링, 태엽통 축
+  part("click-spring", "클릭 스프링 와이어", "automatic", new T.TorusGeometry(1.1, 0.04, 6, 40, PI * 0.9), mat.polish, -8.2, 4.6, -2.95);
+  part("barrel-arbor", "태엽통 축", "train", disk(0.5, 2.9), mat.polish, B.x, B.y, -0.75);
+  // 축받이 보석: 브리지 쪽 네 개, 지판 쪽 네 개, 이스케이프 휠의 덮개 보석 두 개
+  TRAIN.slice(1).forEach((g, i) => {
+    jewel("bridge-jewel-" + i, "bridges", g.x, g.y, -2.78, 0.34);
+    jewel("plate-jewel-" + i, "plate", g.x, g.y, 0.72, 0.34);
+  });
+  jewel("escape-cap-0", "bridges", ESC.x, ESC.y, -2.9, 0.26);
+  jewel("escape-cap-1", "plate", ESC.x, ESC.y, 0.6, 0.26);
+  jewel("pallet-jewel-0", "bridges", forkCenter.x, forkCenter.y, -2.78, 0.26);
+  jewel("pallet-jewel-1", "plate", forkCenter.x, forkCenter.y, 0.72, 0.26);
+  // 시간 맞춤 중간 바퀴 두 개와 요크 스프링
+  {
+    part("setting-wheel", "세팅 휠", "keyless", gearGeometry(0.9, 16, 0), mat.brass, 7.3, -1.2, 1.5);
+    part("intermediate-setting-wheel", "중간 세팅 휠", "keyless", gearGeometry(0.8, 14, 0), mat.brass, 5.7, -1.7, 1.5);
+    part("yoke-spring", "요크 스프링", "keyless", extrude(shape([[8, -3.4], [11.6, -4.2], [11.7, -3.9], [8.1, -3.1]]), 0.12, 0.02), mat.polish, 0, 0, 1.45);
+  }
+  // 자동감기: 로터 베어링(바깥 고리와 구슬 일곱 개)
+  ring("rotor-bearing", "로터 베어링 고리", "rotor", 1.75, 1.25, 0.3, mat.polish, 0, 0, -3.3);
+  for (let i = 0; i < 7; i++) {
+    const a = (i * TAU) / 7;
+    part("bearing-ball-" + i, "베어링 구슬", "rotor", new T.SphereGeometry(0.2, 16, 12), mat.polish, Math.cos(a) * 1.0, Math.sin(a) * 1.0, -3.15);
+  }
+  // 다이얼 쪽: 시 바퀴를 눌러 주는 다이얼 와셔, 다이얼 발 두 개
+  ring("dial-washer", "다이얼 와셔", "keyless", 1.1, 0.75, 0.05, mat.brass, 0, 0, 2.2);
+  [
+    [9.5, 6.5],
+    [-9.5, -6.5],
+  ].forEach(([x, y], i) => part("dial-foot-" + i, "다이얼 발", "dial", disk(0.3, 1.4), mat.brass, x, y, 2.2));
   // Store transforms only after reparenting has established the final assembly hierarchy.
   for (const p of parts) {
     p.home = p.node.position.clone();
@@ -1488,7 +1497,7 @@ export function createWatch(
       if (pin) pin.node.rotation.z = angles[g.id];
     }
     balancePivot.rotation.z = live ? sim.state.bal : Math.sin(seconds * TAU * 4) * 2.25;
-    palletPivot.rotation.z = live ? sim.state.fork : Math.tanh(Math.sin(seconds * TAU * 4) * 8) * 0.11;
+    palletPivot.rotation.z = escDir - (live ? sim.state.fork : Math.tanh(Math.sin(seconds * TAU * 4) * 8) * 0.105);
     // The outer coil is anchored; it breathes rather than rotating as a rigid disk.
     const breathing = 1 + 0.035 * (live ? Math.max(-1.2, Math.min(1.2, sim.state.bal / 3.5)) : Math.sin(seconds * TAU * 4));
     hairspring.scale.set(breathing, breathing, 1);
