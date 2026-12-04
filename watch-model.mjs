@@ -655,24 +655,44 @@ export function createWatch(
     );
     pip.rotation.z = -a;
   }
-  // PPADA 로고(다듬은 판): 가는 선 P 두 개를 한 축에 겹쳐 넣었다. 바깥 P 의 머리 안에 같은 중심의 작은 머리가 들어가고, 기둥 두 줄이 나란히 내려와 한 받침에 선다
-  const logoWire = (pts) => {
+  // PPADA 로고: 세리프 P 의 윤곽선을 금색 가는 선으로 두 번 겹치고(뒤쪽은 오른쪽 아래로 어긋남), 가는 고리 두 줄로 감쌌다
+  mat.gold = metal(0xd9bd82, 0.2);
+  const pOuter = new T.Shape();
+  pOuter.moveTo(-0.95, -1.3);
+  pOuter.lineTo(0.22, -1.3);
+  pOuter.lineTo(0.22, -1.12);
+  pOuter.lineTo(-0.08, -1.12);
+  pOuter.lineTo(-0.08, -0.3);
+  pOuter.lineTo(0.42, -0.22);
+  pOuter.quadraticCurveTo(1.0, -0.1, 1.0, 0.5);
+  pOuter.quadraticCurveTo(1.0, 1.3, 0.3, 1.3);
+  pOuter.lineTo(-0.95, 1.3);
+  pOuter.lineTo(-0.95, 1.12);
+  pOuter.lineTo(-0.62, 1.12);
+  pOuter.lineTo(-0.62, -1.12);
+  pOuter.lineTo(-0.95, -1.12);
+  pOuter.closePath();
+  const pHole = new T.Shape();
+  pHole.moveTo(-0.08, 0.1);
+  pHole.lineTo(-0.08, 0.92);
+  pHole.lineTo(0.26, 0.92);
+  pHole.quadraticCurveTo(0.58, 0.92, 0.58, 0.52);
+  pHole.quadraticCurveTo(0.58, 0.18, 0.3, 0.16);
+  pHole.closePath();
+  const outline = (sh, dx, dy) => {
+    const pts = sh.getPoints(14).map((p) => new T.Vector3((p.x + dx) * 0.62, (p.y + dy) * 0.62, 0));
+    pts.push(pts[0].clone());
     const path = new T.CurvePath();
-    for (let k = 1; k < pts.length; k++) path.add(new T.LineCurve3(new T.Vector3(pts[k - 1][0] - 0.42, pts[k - 1][1], 0), new T.Vector3(pts[k][0] - 0.42, pts[k][1], 0)));
-    return new T.TubeGeometry(path, pts.length * 6, 0.04, 8, false);
+    for (let k = 1; k < pts.length; k++) path.add(new T.LineCurve3(pts[k - 1], pts[k]));
+    return new T.TubeGeometry(path, pts.length * 4, 0.028, 6, false);
   };
-  const arcPts = (r) => Array.from({ length: 31 }, (_, k) => [0.45 + r * Math.cos(PI / 2 - (k * PI) / 30), 0.7 + r * Math.sin(PI / 2 - (k * PI) / 30)]);
-  part(
-    "dial-emblem",
-    "PPADA P 로고",
-    "dial",
-    logoWire([[0.46, -1.3], [-0.2, -1.3], [0, -1.3], [0, 1.3], [-0.2, 1.3], [0.45, 1.3], ...arcPts(0.6), [0, 0.1]]),
-    mat.whiteGold,
-    0.02,
-    7.7,
-    3.26,
-  );
-  part("dial-emblem-echo", "PPADA P 로고(안쪽 선)", "dial", logoWire([[0.26, -1.3], [0.26, 1.04], [0.45, 1.04], ...arcPts(0.34), [0.26, 0.36]]), mat.whiteGold, 0.02, 7.7, 3.26);
+  const EY = 7.75;
+  part("dial-emblem", "PPADA P 로고(앞)", "dial", outline(pOuter, -0.2, 0.16), mat.gold, 0, EY, 3.27);
+  part("dial-emblem-inner", "PPADA P 로고(앞, 속선)", "dial", outline(pHole, -0.2, 0.16), mat.gold, 0, EY, 3.27);
+  part("dial-emblem-echo", "PPADA P 로고(뒤)", "dial", outline(pOuter, 0.16, -0.16), mat.gold, 0, EY, 3.24);
+  part("dial-emblem-echo-inner", "PPADA P 로고(뒤, 속선)", "dial", outline(pHole, 0.16, -0.16), mat.gold, 0, EY, 3.24);
+  part("dial-emblem-ring", "로고 고리", "dial", new T.TorusGeometry(1.55, 0.016, 6, 96), mat.gold, 0, EY, 3.23);
+  part("dial-emblem-ring-inner", "로고 안쪽 고리", "dial", new T.TorusGeometry(1.41, 0.01, 6, 96), mat.gold, 0, EY, 3.23);
   const hands = {};
   for (const [id, len, width, z] of [
     ["hour", 8.5, 0.95, 3.65],
