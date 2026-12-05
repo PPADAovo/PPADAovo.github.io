@@ -1,5 +1,5 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-16";
-import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
+import { createWatch } from "./watch-model.mjs?v=ppada-17";
+import { createTrainSim } from "./watch-physics.mjs?v=ppada-4";
 const section = document.querySelector("#graphics");
 if (section) {
   const syncViewport = () => {
@@ -155,6 +155,7 @@ if (section) {
     rig.add(watch.root);
     // 톱니 열은 힘·접촉·진동자로 계산한다. 속도 단추는 시간 배율, 태엽 단추는 태엽 힘을 끊거나 다시 건다
     const sim = createTrainSim();
+    watch.setTime(new Date());
     let speed = 1,
       windGoal = 0,
       windNow = 0;
@@ -224,6 +225,7 @@ if (section) {
     if (powerBtn)
       powerBtn.addEventListener("click", () => {
         const on = sim.state.power === 0;
+        if(!on) watch.springDrive.release();
         sim.setPower(on ? 1 : 0);
         if (on) {
           sim.kick(0.6);
@@ -255,12 +257,12 @@ if (section) {
       rotation.y += (target.y - rotation.y) * mix;
       zoom += (targetZoom - zoom) * mix;
       watch.pose(explode);
-      if (!reduce) sim.advance(dt, speed);
-      watch.animate((Date.now() - epoch) / 1000, reduce ? null : sim);
       windNow += (windGoal - windNow) * (reduce ? 1 : Math.min(1, dt * 2.2));
       watch.wind(windNow);
-      watch.setTime(new Date());
       watch.tilt(rotation.x, rotation.y);
+      sim.setPower(watch.springDrive.power());
+      if (!reduce) sim.advance(dt, speed);
+      watch.animate((Date.now() - epoch) / 1000, sim);
       rig.position.set(0, 2, -5);
       if (Math.abs(explode - framedExplode) > .002 || framedExplode < 0) {
         rig.rotation.set(0,0,0);

@@ -91,13 +91,13 @@ test("inspection changes structural opacity but leaves hands and wheels opaque a
   );
 });
 
-test("exploded movement retains solid supporting metal and its centred rotor", () => {
+test("exploded support plates are 80 percent transparent and rotor remains centred", () => {
   const w = build();
   w.pose(1);
   for (const id of ['mainplate','barrel-bridge','train-bridge','balance-bridge','automatic-bridge']) {
     const m = w.parts.find(p=>p.id===id).node.material;
-    assert.equal(m.opacity,1,id);
-    assert.equal(m.depthWrite,true,id);
+    assert.equal(m.opacity,.2,id);
+    assert.equal(m.depthWrite,false,id);
   }
   const rotor=w.layers.find(l=>l.id==='rotor').node;
   assert.equal(rotor.position.x,0);
@@ -161,11 +161,26 @@ test("같은 높이에서 맞물리는 톱니 쌍은 피치원이 맞닿아 있�
   const at = (id) => w.parts.find((p) => p.id === id).node.position;
   const d = (a, b) => Math.hypot(at(a).x - at(b).x, at(a).y - at(b).y);
   for (const [a, b, sum] of [
-    ["ratchet-wheel", "crown-wheel", 2.7 + 1.7],
+    ["ratchet-wheel", "crown-wheel", 2.7 + 2.025],
     ["reverser-a", "reverser-b", 2 + 2],
-    ["reverser-a", "reduction-wheel", 2 + 1.375],
+    ["reverser-a-output", "reduction-wheel", .5 + 2],
     ["minute-wheel", "intermediate-setting-wheel", 2.16 + 0.84],
     ["intermediate-setting-wheel", "setting-wheel", 0.84 + 0.96],
   ])
     assert.ok(Math.abs(d(a, b) - sum) < 1e-6, `${a} - ${b}`);
+});
+
+
+test("winding changes a flat mainspring, while stationary train leaves hands stationary", () => {
+  const w=build(),node=id=>w.parts.find(p=>p.id===id).node;
+  w.setTime(new Date(2026,11,6,12,0,0));
+  w.animate(0);
+  const hand=w.hands.second.rotation.z,shape=Array.from(node('mainspring').geometry.attributes.position.array);
+  w.wind(1);
+  assert.notDeepEqual(Array.from(node('mainspring').geometry.attributes.position.array),shape);
+  w.animate(0);
+  assert.equal(w.hands.second.rotation.z,hand);
+  w.animate(1);
+  assert.ok(Math.abs(w.hands.second.rotation.z-hand)>.01);
+  assert.equal(node('ratchet-wheel').rotation.z,w.springDrive.state.arbor);
 });
