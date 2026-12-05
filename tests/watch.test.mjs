@@ -90,6 +90,41 @@ test("inspection changes structural opacity but leaves hands and wheels opaque a
       .every((p) => p.node.material.opacity === 1),
   );
 });
+
+test("exploded movement retains solid supporting metal and its centred rotor", () => {
+  const w = build();
+  w.pose(1);
+  for (const id of ['mainplate','barrel-bridge','train-bridge','balance-bridge','automatic-bridge']) {
+    const m = w.parts.find(p=>p.id===id).node.material;
+    assert.equal(m.opacity,1,id);
+    assert.equal(m.depthWrite,true,id);
+  }
+  const rotor=w.layers.find(l=>l.id==='rotor').node;
+  assert.equal(rotor.position.x,0);
+  assert.ok(Math.abs(rotor.position.z)<3);
+});
+
+test("reverser internals follow their driving wheel and bracelet pins follow curved links", () => {
+  const w = build(), node=id=>w.parts.find(p=>p.id===id).node;
+  const wheel=node('reverser-a'), pawl=node('reverser-a-pawl-0');
+  assert.equal(pawl.parent,wheel);
+  w.root.updateMatrixWorld(true);
+  const before=pawl.getWorldPosition(new T.Vector3());
+  w.tilt(.2,.3); w.tilt(.5,1.4);
+  w.root.updateMatrixWorld(true);
+  assert.ok(pawl.getWorldPosition(new T.Vector3()).distanceTo(before)>.01);
+  for(const sign of [-1,1]) {
+    const gaps=[];
+    for(let row=0;row<24;row++) {
+      const link=node(`link-${sign}-${row}-0`),pin=node(`link-pin-${sign}-${row}`);
+      const expected=new T.Vector3(0,0,.8).applyEuler(link.rotation).add(link.position);
+      assert.ok(pin.position.distanceTo(expected)<1e-8);
+      if(row)gaps.push(link.position.distanceTo(node(`link-${sign}-${row-1}-0`).position));
+    }
+    assert.ok(Math.max(...gaps)-Math.min(...gaps)<.04);
+    assert.ok(node(`link-${sign}-23-0`).position.z < -40);
+  }
+});
 test("clock hands use eight steps per second and preserve hour-minute coupling across midnight", () => {
   const w = build();
   w.setTime(new Date(2026, 11, 4, 0, 0, 0, 124));
