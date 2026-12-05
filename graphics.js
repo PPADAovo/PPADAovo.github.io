@@ -1,5 +1,5 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-17";
-import { createTrainSim } from "./watch-physics.mjs?v=ppada-4";
+import { createWatch } from "./watch-model.mjs?v=ppada-18";
+import { createTrainSim } from "./watch-physics.mjs?v=ppada-5";
 const section = document.querySelector("#graphics");
 if (section) {
   const syncViewport = () => {
@@ -260,6 +260,8 @@ if (section) {
       windNow += (windGoal - windNow) * (reduce ? 1 : Math.min(1, dt * 2.2));
       watch.wind(windNow);
       watch.tilt(rotation.x, rotation.y);
+      const springState=watch.springDrive.state;
+      sim.setBarrelLimit(Math.max(0,springState.arbor-springState.slip));
       sim.setPower(watch.springDrive.power());
       if (!reduce) sim.advance(dt, speed);
       watch.animate((Date.now() - epoch) / 1000, sim);

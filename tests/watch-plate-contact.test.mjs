@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import * as T from '../vendor/three.module.js';import {createWatch} from '../watch-model.mjs';import {makeCollisionScene} from '../scripts/watch-collision.mjs';
+test('separate structural plates do not intersect',()=>{const w=createWatch(T),s=makeCollisionScene(w);assert.deepEqual(s.hits((a,b)=>a.structural&&b.structural),[]);});

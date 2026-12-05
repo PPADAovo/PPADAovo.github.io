@@ -5,7 +5,7 @@
 //  - 밸런스는 헤어스프링에 매달린 진동자로 적분한다. 태엽 힘을 끊으면 잦아들어 멈추고, 멈춘 뒤에는 흔들어 줘야 다시 간다
 // 이스케이프·충격·대칭 반복 풀이 부분은 Gemini 가 검토하고 다시 짠 것을 수치로 확인한 뒤 받아들였다(초당 8박자, 진폭 약 3.6rad).
 // 좌표 q 는 각 톱니의 회전을 "이스케이프 휠 각도"로 환산한 값이다. 잇수와 축 위치는 watch-kinematics.mjs 의 재구성 값이다.
-import { TRAIN } from "./watch-kinematics.mjs?v=4";
+import { TRAIN } from "./watch-kinematics.mjs?v=5";
 const DEFAULT_RATIOS = TRAIN.map((_, i) =>
   TRAIN.slice(i + 1).reduce(
     (r, g, k) => (r * TRAIN[i + k].teeth) / g.pinionTeeth,
@@ -16,6 +16,16 @@ const DEFAULT_MASS = [0.008, 0.01, 0.014, 0.02, 0.033];
 const DEFAULT_SLACK = [0.012, 0.01, 0.008, 0.006];
 
 export function createTrainSim(opt = {}) {
+  for(const [key,value] of Object.entries(opt)){
+    if(Array.isArray(value)){if(value.some(v=>!Number.isFinite(v)||v<=0))throw new RangeError(key);if(value.length!==(key==='slack'?4:5))throw new RangeError(key);}
+    else if(!Number.isFinite(value))throw new RangeError(key);
+  }
+  for(const key of ['step','maxSteps','freq','Q','balanceInertia','escapeTeeth','force','forkMax'])if(opt[key]!==undefined&&opt[key]<=0)throw new RangeError(key);
+  if(opt.trainDamping!==undefined&&opt.trainDamping<0)throw new RangeError('trainDamping');
+  if(opt.maxSteps!==undefined&&(!Number.isInteger(opt.maxSteps)||opt.maxSteps>1000000))throw new RangeError('maxSteps');
+  if(opt.step!==undefined&&(opt.step>1/1000||opt.step<1e-7))throw new RangeError('step');
+  if(opt.efficiency!==undefined&&(opt.efficiency<=0||opt.efficiency>1))throw new RangeError('efficiency');
+
   const n = 5;
   const e = n - 1;
   const H = opt.step ?? 1 / 4000;
@@ -43,7 +53,6 @@ export function createTrainSim(opt = {}) {
   const G = DQ_IMP / (TH_IMP1 - TH_IMP0);
   const ETA = opt.efficiency ?? 0.8;
   const RECOIL = 0.04;
-  const DRAW_K = 0.065;
   const ratios = opt.ratios ?? DEFAULT_RATIOS;
   const mass = Float64Array.from(opt.mass ?? DEFAULT_MASS);
   const slack = Float64Array.from(opt.slack ?? DEFAULT_SLACK);
@@ -61,26 +70,25 @@ export function createTrainSim(opt = {}) {
   const invMe = invM[e];
   const wImp = invMe + ETA * G * G * INV_IBAL;
   const invWImp = 1 / wImp;
-  const wImpE = invMe * invWImp;
-  const wImpB = ETA * G * INV_IBAL * invWImp;
   const etaGInvIBal = ETA * G * INV_IBAL;
   const q = new Float64Array(n);
   const v = new Float64Array(n);
   const outGaps = new Float64Array(n - 1);
   const state = {
-    bal: opt.bal ?? opt.kick ?? 0.4, // 처음에는 살짝 흔들린 상태에서 시작한다
+    bal: opt.bal ?? opt.kick ?? 0.65, // 처음에는 살짝 흔들린 상태에서 시작한다
     balV: opt.balV ?? 0,
     fork: -FORK_MAX,
     lock: STEP,
     beats: 0,
     power: opt.power ?? 1,
   };
-  let side = -1;
+  let side = -1, unlockArmed=0, pendingBeat=false;
   let impActive = 0;
   let impDir = 1;
   let qImp0 = 0;
   let lockForce = 0;
-  let acc = 0;
+  let acc = 0, barrelLimit=Infinity;
+  function constrainBarrel(){if(q[0]>barrelLimit){q[0]=barrelLimit;if(v[0]>0)v[0]=0;}if(q[0]<0){q[0]=0;if(v[0]<0)v[0]=0;}}
   function solvePair(i, rest) {
     const a = i;
     const b = i + 1;
@@ -111,25 +119,29 @@ export function createTrainSim(opt = {}) {
     for (let i = 0; i < n; i++) v[i] *= DAMP_TRAIN;
     const bDir = state.balV >= 0 ? 1 : -1;
     const p = bDir * state.bal;
+    if(side===-bDir&&p<=-TH_UNLOCK)unlockArmed=bDir;
+    if(unlockArmed&&unlockArmed!==bDir)unlockArmed=0;
     let tauDraw = 0;
     let recoilActive = 0;
     let recoilTarget = state.lock;
     if (
       !impActive &&
+      !pendingBeat &&
       side === -bDir &&
+      unlockArmed===bDir &&
       Math.abs(state.balV) > 0.5 &&
       state.lock - q[e] < STEP * 0.25
     ) {
       if (p >= -TH_UNLOCK && p < TH_IMP0) {
         const frac = (p + TH_UNLOCK) * INV_UNLOCK_SPAN;
-        tauDraw = -bDir * DRAW_K * lockForce;
+        tauDraw = -bDir * (RECOIL * STEP * INV_UNLOCK_SPAN) * lockForce;
         recoilActive = 1;
         recoilTarget = state.lock - RECOIL * STEP * frac;
         state.fork = -bDir * FORK_MAX * (1 - 0.25 * frac);
       } else if (p >= TH_IMP0 && p < TH_IMP1) {
         state.lock += STEP;
         side = bDir;
-        state.beats++;
+        pendingBeat=true;unlockArmed=0;
         impActive = 1;
         impDir = bDir;
         qImp0 = state.lock - STEP + U_START * STEP;
@@ -149,8 +161,7 @@ export function createTrainSim(opt = {}) {
         const qPal = G * (pNow - TH_IMP0);
         const c = qRel - qPal;
         if (c > 0) {
-          q[e] -= c * wImpE;
-          state.bal += impDir * c * wImpB;
+          q[e] -= c; // Position stabilization never changes spring potential energy.
           const vRel = v[e] - G * impDir * state.balV;
           if (vRel > 0) {
             const j = vRel * invWImp;
@@ -178,16 +189,20 @@ export function createTrainSim(opt = {}) {
         }
       }
       for (let i = e - 1; i >= 0; i--) solvePair(i, rest);
+      constrainBarrel();
     }
-    if (q[e] > lockBound) q[e] = lockBound;
-    lockForce += 0.15 * (jLock * INV_H - lockForce);
+    if (q[e] > lockBound) {q[e]=lockBound;if(v[e]>0){jLock+=mass[e]*v[e];v[e]=0;}}
+    if(pendingBeat&&q[e]>=state.lock-STEP*(1-U_DROP)){state.beats++;pendingBeat=false;}
+    lockForce += (1-Math.exp(-H/.00154)) * (jLock * INV_H - lockForce);
   }
   return {
     state,
+    energy(){let E=.5*I_BAL*(state.balV**2+W02*state.bal**2);for(let i=0;i<n;i++)E+=.5*mass[i]*v[i]**2;return E;},
     advance(dt, speed = 1) {
+      if(!Number.isFinite(dt)||!Number.isFinite(speed))throw new RangeError('Invalid elapsed time');
       if (dt <= 0 || speed <= 0) return 0;
-      acc += dt * speed;
-      let steps = (acc * INV_H) | 0;
+      acc = Math.min((MAX_STEPS+1)*H,acc+dt*speed);
+      let steps = Math.floor(acc * INV_H);
       if (steps > MAX_STEPS) {
         steps = MAX_STEPS;
         acc = 0;
@@ -231,11 +246,14 @@ export function createTrainSim(opt = {}) {
         lockForce,
       };
     },
+    setBarrelLimit(angle){if(!Number.isFinite(angle)||angle<0)throw new RangeError("Invalid barrel limit");barrelLimit=angle*ratios[0];constrainBarrel();},
     setPower(p) {
+      if(!Number.isFinite(p))throw new RangeError("Invalid power");
       state.power = p > 0 ? +p : 0;
     },
     // 시계를 흔들어 밸런스를 튕겨 준다. x 는 진폭(rad)에 해당하는 세기
     kick(x = 0.5) {
+      if(!Number.isFinite(x))throw new RangeError("Invalid kick");
       state.balV += x * W0;
     },
   };
