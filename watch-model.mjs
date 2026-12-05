@@ -1435,14 +1435,14 @@ export function createWatch(
     for (const l of categories) {
       // 톱니가 있는 층(지판~자동감기)은 한 축 위에 바짝 붙여 두고, 다이얼 쪽과 뒤 뚜껑·로터만 옆으로 비켜 놓는다
       const lateral = ["crystal", "bezel", "hands", "dial"].includes(l.id)
-        ? -21
+        ? -42
         : ["back", "rotor"].includes(l.id)
-          ? 24
+          ? 42
           : 0;
-      // Keep the complete watch face assembled; halve all explosion displacement.
+      // Keep the face assembled and clear the central movement laterally; retain the compact axial gaps.
       const face = ["crystal", "bezel", "hands", "dial"].includes(l.id);
       const depth = face ? offsets.dial : offsets[l.id];
-      l.node.position.set(lateral * explode * 0.5, 0, depth * explode * 0.5);
+      l.node.position.set(lateral * explode, 0, depth * explode * 0.5);
     }
     for (const p of parts) p.node.position.copy(p.home);
     // Automatic transparency only for support plates; no user-facing extra controls.
