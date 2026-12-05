@@ -1,7 +1,16 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-15";
+import { createWatch } from "./watch-model.mjs?v=ppada-16";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-3";
 const section = document.querySelector("#graphics");
 if (section) {
+  const syncViewport = () => {
+    const scale = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    section.style.setProperty('--watch-width', document.documentElement.clientWidth / scale + 'px');
+    section.style.setProperty('--watch-height', innerHeight / scale + 'px');
+    section.style.setProperty('--watch-header', document.querySelector('header').getBoundingClientRect().height / scale + 'px');
+  };
+  syncViewport();
+  addEventListener('resize', syncViewport);
+  new ResizeObserver(syncViewport).observe(document.querySelector('header'));
   const stage = section.querySelector(".gx-stage"),
     canvas = stage.querySelector("canvas"),
     reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -152,17 +161,17 @@ if (section) {
     // 재질: 결 방향으로 늘어지는 반사(브러시드), 거울 같은 폴리싱, 맑은 유리, 속이 비치는 듯한 루비
     {
       const m = watch.materials;
-      Object.assign(m.polish, { roughness: 0.035, envMapIntensity: 1.25 });
-      Object.assign(m.satin, { roughness: 0.3, anisotropy: 0.75, envMapIntensity: 1.1 });
-      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.6 });
-      if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0.4, envMapIntensity: 1.2 });
+      Object.assign(m.polish, { roughness: 0.1, envMapIntensity: 1 });
+      Object.assign(m.satin, { roughness: 0.3, anisotropy: 0, envMapIntensity: 1 });
+      Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
+      if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
       Object.assign(m.whiteGold, { roughness: 0.2, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
-      Object.assign(m.brass, { roughness: 0.2, anisotropy: 0.3 });
+      Object.assign(m.brass, { roughness: 0.25, anisotropy: 0 });
       m.brass.color.set(0xc9a455);
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
       m.ruby.emissive = new T.Color(0x3a0312);
-      Object.assign(m.glass, { specularIntensity: 0.5, envMapIntensity: 0.55, clearcoat: 1, clearcoatRoughness: 0 });
+      Object.assign(m.glass, { specularIntensity: 0.18, envMapIntensity: 0.22, clearcoat: 0.15, clearcoatRoughness: 0 });
       m.lume.emissive = new T.Color(0x20463c);
       watch.root.traverse((o) => {
         if (!o.isMesh) return;
@@ -183,13 +192,15 @@ if (section) {
       visible = true,
       raf = 0,
       last = 0;
+    const fitBounds = new T.Box3(), fitSphere = new T.Sphere(), fitCenter = new T.Vector3();
+    let framedExplode = -1;
     const epoch = Date.now();
     function setMode(next) {
       mode = next;
       stage.dataset.mode = mode;
       target =
         mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.42, y: Math.PI - 0.62 };
-      targetZoom = mode === "assembled" ? 1 : 1.1;
+      targetZoom = 1;
       stage
         .querySelectorAll("[data-mode]")
         .forEach((b) =>
@@ -246,16 +257,28 @@ if (section) {
       watch.pose(explode);
       if (!reduce) sim.advance(dt, speed);
       watch.animate((Date.now() - epoch) / 1000, reduce ? null : sim);
-      windNow += (windGoal - windNow) * Math.min(1, dt * 2.2);
+      windNow += (windGoal - windNow) * (reduce ? 1 : Math.min(1, dt * 2.2));
       watch.wind(windNow);
       watch.setTime(new Date());
       watch.tilt(rotation.x, rotation.y);
-      rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode));
       rig.position.set(0, 2, -5);
-      const span = 104 + explode * 12,
-        needed = Math.max(span, (56 + explode * 90) / camera.aspect);
-      camera.position.set(0, 0, needed / (2 * Math.tan(Math.PI / 12)) / zoom);
-      camera.lookAt(0, 0, -5);
+      if (Math.abs(explode - framedExplode) > .002 || framedExplode < 0) {
+        rig.rotation.set(0,0,0);
+        rig.updateMatrixWorld(true);
+        fitBounds.setFromObject(rig).getBoundingSphere(fitSphere);
+        fitSphere.center.sub(rig.position);
+        framedExplode = explode;
+      }
+      rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode));
+      rig.updateMatrixWorld(true);
+      fitCenter.copy(fitSphere.center).applyMatrix4(rig.matrixWorld);
+      const tangent = Math.tan(camera.fov * Math.PI / 360),
+        fitAngle = Math.atan(tangent * Math.min(.8, camera.aspect * .9)),
+        distance = fitSphere.radius / Math.sin(fitAngle);
+      camera.position.set(fitCenter.x, fitCenter.y, fitCenter.z + distance);
+      camera.lookAt(fitCenter);
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
       renderer.render(scene, camera);
       stage.dataset.zoom = zoom.toFixed(3);

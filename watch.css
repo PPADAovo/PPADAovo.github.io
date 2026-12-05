@@ -1,10 +1,15 @@
 #graphics {
-  padding-top: 24px;
+  padding: 0;
+  width: var(--watch-width, 100vw);
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  scroll-margin-top: var(--watch-header, 81px);
 }
 #graphics .gx-stage {
   position: relative;
-  height: min(820px, 80svh);
-  min-height: 560px;
+  height: calc(var(--watch-height, 100svh) - var(--watch-header, 81px));
+  min-height: 0;
   max-height: none;
   overflow: hidden;
   background: radial-gradient(
@@ -14,7 +19,7 @@
     #0a0d12 100%
   );
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   isolation: isolate;
 }
 #graphics .gx-canvas {
@@ -83,10 +88,10 @@
 }
 @media (max-width: 700px) {
   #graphics .gx-stage {
-    height: 76svh;
-    min-height: 520px;
+    min-height: 0;
   }
   #graphics .watch-modes {
     bottom: 18px;
   }
+  #graphics .watch-modes button { padding: 11px 12px; }
 }
