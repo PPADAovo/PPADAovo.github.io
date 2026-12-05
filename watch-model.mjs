@@ -1439,7 +1439,10 @@ export function createWatch(
         : ["back", "rotor"].includes(l.id)
           ? 24
           : 0;
-      l.node.position.set(lateral * explode, 0, offsets[l.id] * explode);
+      // Keep the complete watch face assembled; halve all explosion displacement.
+      const face = ["crystal", "bezel", "hands", "dial"].includes(l.id);
+      const depth = face ? offsets.dial : offsets[l.id];
+      l.node.position.set(lateral * explode * 0.5, 0, depth * explode * 0.5);
     }
     for (const p of parts) p.node.position.copy(p.home);
     // Automatic transparency only for support plates; no user-facing extra controls.

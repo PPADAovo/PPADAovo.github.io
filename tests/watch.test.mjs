@@ -60,8 +60,12 @@ test("exploded train stays meshed while dial and back clear the movement", () =>
   assert.ok(Math.abs(pos(wheel).distanceTo(pos(escape)) - distance) < 1e-9);
   const dial = w.layers.find((l) => l.id === "dial").node;
   const back = w.layers.find((l) => l.id === "back").node;
-  assert.ok(dial.position.z >= 8 && dial.position.x <= -20);
-  assert.ok(back.position.z <= -15 && back.position.x >= 20);
+  assert.ok(dial.position.z === 4.5 && dial.position.x === -10.5);
+  assert.ok(back.position.z === -8 && back.position.x === 12);
+  for (const id of ["crystal", "bezel", "hands"]) {
+    const front = w.layers.find(l => l.id === id).node;
+    assert.deepEqual(front.position.toArray(), dial.position.toArray());
+  }
   // 톱니가 있는 층끼리는 바짝 붙어 있다(층 사이 3mm 이하)
   const z = (id) => w.layers.find((l) => l.id === id).node.position.z;
   for (const [a, b] of [["keyless", "plate"], ["plate", "train"], ["train", "bridges"], ["bridges", "automatic"]]) assert.ok(Math.abs(z(a) - z(b)) <= 3);
