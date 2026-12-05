@@ -12,6 +12,8 @@ Actual Gemini CLI reviews used gemini-4-neon-high and gemini-4-neon-medium. The 
 
 Gemini's clearance review accepted the narrower claim of rendered-mesh clearance at sampled poses, while identifying discrete sampling, solid containment, clearance margins and allowlisted contacts as remaining validation limits. Some broader CLI requests timed out without a result; those attempts are not counted as approval. No blanket factory-accuracy approval is claimed.
 
+The final focused spring review confirmed the original endpoint kink was resolved and reported no concrete remaining defect in the supplied geometric model. Its implementation checks are satisfied by the small-k fallback at 1e-8 and JavaScript float64 calculations. This review does not certify an elastic material model.
+
 ## Evidence
 `npm test`: 52 passed, 0 failed. Actual triangle-mesh tests cover 48 phases per declared gear mesh, 32 moving assembled/exploded poses, structural plates, non-coaxial supports and the central shaft. Functional escapement/click contacts and rigid/coaxial mounts have explicit exclusions. Local browser assembled/exploded rendering and console errors were checked.
 

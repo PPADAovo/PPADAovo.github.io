@@ -9,4 +9,3 @@ Tech: Three.js, node:test, Gemini CLI review.
 - [x] Run regression tests, inspect rendered states and obtain Gemini re-review with full caller context.
 - [x] Resolve confirmed review findings; all 52 regression tests pass and local rendered states checked.
 - [ ] Deploy and verify public result.
-
