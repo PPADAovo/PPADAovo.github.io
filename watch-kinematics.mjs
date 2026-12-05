@@ -22,7 +22,7 @@ export const TRAIN = [
   {
     id: "fourth",
     teeth: 96,
-    radius: 4.8,
+    radius: 2.8,
     pinionTeeth: 6,
     pinionRadius: 0.4,
     z: -1.7,
@@ -32,13 +32,14 @@ export const TRAIN = [
     teeth: 15,
     radius: 1.55,
     pinionTeeth: 6,
-    pinionRadius: 0.3,
+    pinionRadius: 0.175,
     z: -2.15,
   },
 ];
-const directions = [-25, 55, -25, -140];
-TRAIN[0].x = -4.725 * Math.cos((-25 * PI) / 180);
-TRAIN[0].y = -4.725 * Math.sin((-25 * PI) / 180);
+// Place the barrel beside the winding stem; retain the established train ratios.
+const directions = [155, 235, 155, 155];
+TRAIN[0].x = -4.725 * Math.cos((155 * PI) / 180);
+TRAIN[0].y = -4.725 * Math.sin((155 * PI) / 180);
 for (let i = 1; i < TRAIN.length; i++) {
   const a = TRAIN[i - 1],
     b = TRAIN[i],
