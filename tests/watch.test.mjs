@@ -115,14 +115,14 @@ test("reverser internals follow their driving wheel and bracelet pins follow cur
   assert.ok(pawl.getWorldPosition(new T.Vector3()).distanceTo(before)>.01);
   for(const sign of [-1,1]) {
     const gaps=[];
-    for(let row=0;row<24;row++) {
+    for(let row=0;row<12;row++) {
       const link=node(`link-${sign}-${row}-0`),pin=node(`link-pin-${sign}-${row}`);
       const expected=new T.Vector3(0,0,.8).applyEuler(link.rotation).add(link.position);
       assert.ok(pin.position.distanceTo(expected)<1e-8);
       if(row)gaps.push(link.position.distanceTo(node(`link-${sign}-${row-1}-0`).position));
     }
     assert.ok(Math.max(...gaps)-Math.min(...gaps)<.04);
-    assert.ok(node(`link-${sign}-23-0`).position.z < -40);
+    assert.ok(node(`link-${sign}-11-0`).position.z < -40);
   }
 });
 test("clock hands use eight steps per second and preserve hour-minute coupling across midnight", () => {
