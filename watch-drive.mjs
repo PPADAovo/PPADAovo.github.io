@@ -1,4 +1,4 @@
-import {TRAIN} from './watch-kinematics.mjs?v=4';
+import {TRAIN} from './watch-kinematics.mjs?v=5';
 const TAU=2*Math.PI, barrel=TRAIN[0];
 // 32xx architecture references: rotor input, paired reversers, intermediate
 // automatic wheel, ratchet/arbor. Tooth counts and coordinates are reconstructed.
@@ -11,7 +11,7 @@ function intersection(a,b,ra,rb,side=1){
 }
 const reduction={x:-2,y:1.75};
 const intermediate=intersection(reduction,barrel,3.6,3.825,-1);
-const crown={x:barrel.x+4.725*Math.cos(.46),y:barrel.y+4.725*Math.sin(.46)};
+const crown={x:barrel.x+4.725*Math.cos(Math.asin(-barrel.y/4.725)),y:barrel.y+-barrel.y};
 export const WINDING=[
   G('rotor-pinion',0,0,1.25,20,-4.05),
   G('reverser-a',0,3.25,2,32,-4.05),
@@ -24,7 +24,7 @@ export const WINDING=[
   G('automatic-intermediate-pinion',intermediate.x,intermediate.y,1.125,20,-3),
   G('ratchet-wheel',barrel.x,barrel.y,2.7,48,-3),
   G('crown-wheel',crown.x,crown.y,2.025,36,-3),
-  G('manual-crown-wheel',crown.x,crown.y,2.025,36,1.45),
+  G('manual-crown-wheel',crown.x,crown.y,2.025,36,1.235),
 ];
 export const WINDING_MESHES=[['rotor-pinion','reverser-a'],['reverser-a','reverser-b'],['reverser-a-output','reduction-wheel'],['reverser-b-output','reduction-wheel'],['reduction-output','automatic-intermediate'],['automatic-intermediate-pinion','ratchet-wheel'],['ratchet-wheel','crown-wheel']];
 const byId=new Map(WINDING.map(g=>[g.id,g]));
@@ -45,22 +45,43 @@ export function windingAngles(rotor,arbor){
   a['manual-crown-wheel']=a['crown-wheel'];
   return a;
 }
-export function createSpringDrive({initialTurns=4,maxTurns=8.75}={}){
-  const capacity=maxTurns*TAU,state={rotor:0,arbor:initialTurns*TAU,barrel:0,charge:initialTurns*TAU,clutch:null};
-  const ratio=(20/32)*(8/32)*(20/44)*(20/48);
-  function windArbor(delta){
-    const accepted=Math.max(0,delta); state.arbor+=accepted;
-    state.charge=Math.min(capacity,state.charge+accepted);
-  }
-  return {state,capacity,windArbor,
-    rotateRotor(delta){state.rotor+=delta;state.clutch=delta>0?'a':delta<0?'b':null;windArbor(Math.abs(delta)*ratio);},
-    consumeBarrel(delta){delta=Math.max(0,delta);state.barrel+=delta;state.charge=Math.max(0,state.charge-delta);},
-    release(){state.charge=0;},
-    power(){return state.charge>1e-8? .72+.28*Math.min(1,state.charge/capacity):0;},
-    angles(){return windingAngles(state.rotor,state.arbor);}
-  };
+export function createSpringDrive({initialTurns=4,maxTurns=8.75,clutchBacklash=.025}={}){
+ if(!Number.isFinite(initialTurns)||!Number.isFinite(maxTurns)||maxTurns<=0||maxTurns>8.75||!Number.isFinite(clutchBacklash)||clutchBacklash<0)throw new RangeError('Invalid spring drive');
+ const capacity=maxTurns*TAU,initial=Math.max(0,Math.min(capacity,initialTurns*TAU));
+ const state={rotor:0,arbor:initial,barrel:0,slip:0,charge:initial,clutch:null,engaged:false,gap:clutchBacklash};
+ const gaps={a:clutchBacklash,b:clutchBacklash};
+ const angles=windingAngles(0,initial);
+
+ function valid(x){if(!Number.isFinite(x))throw new RangeError('Non-finite drive input');return x;}
+ function reconcile(){
+  const available=Math.max(0,state.arbor-state.slip);state.barrel=Math.min(state.barrel,available);state.charge=available-state.barrel;
+  if(state.charge>capacity){state.slip=state.arbor-state.barrel-capacity;state.charge=capacity;}
+ }
+ function outputFromArbor(){const next=windingAngles(state.rotor,state.arbor);for(const id of Object.keys(angles))if(!['rotor-pinion','reverser-a','reverser-b'].includes(id))angles[id]=next[id];}
+ function windArbor(delta){delta=Math.max(0,valid(delta));state.arbor=valid(state.arbor+delta);reconcile();outputFromArbor();if(delta){state.engaged=false;state.clutch=null;gaps.a=gaps.b=clutchBacklash;state.gap=clutchBacklash;}}
+ return {get state(){return Object.freeze({...state});},capacity,windArbor,
+  rotateRotor(delta){valid(delta);if(delta===0){state.clutch=null;state.engaged=false;return;}
+   state.rotor=valid(state.rotor+delta);angles['rotor-pinion']=state.rotor;angles['reverser-a']=drivenAngle('rotor-pinion','reverser-a',state.rotor);angles['reverser-b']=drivenAngle('reverser-a','reverser-b',angles['reverser-a']);
+   const selected=delta>0?'a':'b',other=delta>0?'b':'a',input=Math.abs(delta)*20/32,used=Math.min(input,gaps[selected]),coupled=input-used;
+   gaps[selected]-=used;gaps[other]=Math.min(clutchBacklash,gaps[other]+input+coupled);
+   state.gap=gaps[selected];state.engaged=coupled>0;state.clutch=state.engaged?selected:null;
+   if(coupled>0){
+    const output='reverser-'+selected+'-output',reductionDelta=coupled*8/32,intermediateDelta=-reductionDelta*20/44,ratchetDelta=-intermediateDelta*20/48;
+    angles[output]-=coupled;angles['reverser-'+other+'-output']-=coupled;
+    angles['reduction-wheel']+=reductionDelta;angles['reduction-output']+=reductionDelta;
+    angles['automatic-intermediate']+=intermediateDelta;angles['automatic-intermediate-pinion']+=intermediateDelta;
+    state.arbor=valid(state.arbor+ratchetDelta);angles['ratchet-wheel']=state.arbor;
+    angles['crown-wheel']-=ratchetDelta*48/36;angles['manual-crown-wheel']=angles['crown-wheel'];reconcile();
+   }
+  },
+  trackBarrel(angle){state.barrel=Math.max(0,Math.min(valid(angle),state.arbor-state.slip));reconcile();},
+  consumeBarrel(delta){const accepted=Math.min(state.charge,Math.max(0,valid(delta)));state.barrel+=accepted;reconcile();return accepted;},
+  release(){state.barrel+=state.charge;reconcile();},
+  power(){const q=state.charge/capacity;return q<=0?0:(.72+.28*q)*(1-Math.exp(-q*40));},
+  angles(){return {...angles};}
+ };
 }
-export const SUPPORTS=[45,135,225,315].map((deg,i)=>({id:`bridge-foot-${i}`,x:12.6*Math.cos(deg*Math.PI/180),y:12.6*Math.sin(deg*Math.PI/180),radius:.45,zMin:-4.4,zMax:.8}));
+export const SUPPORTS=[35,155,225,315].map((deg,i)=>({id:`bridge-foot-${i}`,x:12.6*Math.cos(deg*Math.PI/180),y:12.6*Math.sin(deg*Math.PI/180),radius:.45,zMin:-4.4,zMax:.8}));
 export const wheelEnvelopes=[...TRAIN.map(g=>({...g,radius:g.radius+2*g.radius/g.teeth*.95,zMin:g.z-.018,zMax:g.z+.198})),...WINDING.map(g=>({...g,radius:g.radius+2*g.radius/g.teeth*.95,zMin:g.z-.018,zMax:g.z+.198}))];
 export function clearanceReport(supports=SUPPORTS,wheels=wheelEnvelopes){
   const hits=[];

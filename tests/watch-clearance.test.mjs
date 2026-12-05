@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {createWatch} from '../watch-model.mjs';
-import {TRAIN} from '../watch-kinematics.mjs';
+import {TRAIN,SECONDS_TRAIN} from '../watch-kinematics.mjs';
 import {WINDING} from '../watch-drive.mjs';
-const wheels=[...TRAIN,...TRAIN.filter(g=>g.pinionTeeth).map(g=>({...g,id:g.id+'-pinion',radius:g.pinionRadius,teeth:g.pinionTeeth})),...WINDING];
+const wheels=[...SECONDS_TRAIN,...TRAIN,...TRAIN.filter(g=>g.pinionTeeth).map(g=>({...g,id:g.id+'-pinion',radius:g.pinionRadius,teeth:g.pinionTeeth})),...WINDING];
 test('rendered gear swept volumes do not intersect non-coaxial vertical shafts or support columns',()=>{
   const w=createWatch(T),byId=new Map(w.parts.map(p=>[p.id,p.node])),hits=[];
   w.root.updateMatrixWorld(true);
