@@ -36,3 +36,12 @@ The screen intentionally contains only the watch and the two mode buttons. Explo
 - Browser: desktop assembled/exploded states, exact two-button visible text, wheel zoom from 1x to 2.373x, no console errors. Mobile viewport 390px: both controls visible, assembled watch fits, no horizontal overflow (document 383px, viewport 390px).
 - Real phone hardware and manufacturer dimensional accuracy are not verified.
 - Original concurrently modified checkout left untouched.
+
+## Realism revision — 2026-12-06
+
+- Lighting: bright studio dome (light above, dark below), large gradient softboxes, black flags and a floor bounce replace the dark room. Neutral tone mapping.
+- Finishes: mirror polish and hairline satin are separate materials. Satin uses anisotropic reflection plus a hairline colour/height texture; turned parts (caseback) use the same grain rotated to run around the axis.
+- Bracelet: three-piece links (12 rows per side, wide centre link staggered half a pitch), all brushed. End links carry a centre tab. Clasp cover carries a PPADA engraving.
+- Caseback: display back with a sapphire window and a coarse 72-flute tool rim, so the rotor and bridges are visible in the assembled view. This replaces the earlier solid back.
+- Framing: default zoom 1.5 (assembled) and 1.7 (exploded); the assembled view centres on the case rather than the whole bracelet.
+- Checked with headless Chrome software rendering at 900x700 (front, back, back close-up, side, exploded). Real GPU colour and phone hardware are not verified.

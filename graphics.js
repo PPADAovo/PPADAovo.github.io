@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-18";
+import { createWatch } from "./watch-model.mjs?v=ppada-19";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-5";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -35,21 +35,50 @@ if (section) {
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setClearColor(0, 0);
     renderer.transmissionResolutionScale = 1;
-    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMapping = T.NeutralToneMapping; // 금속의 밝은 면이 회색으로 죽지 않게
     renderer.toneMappingExposure = 1.0;
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(30, 1, 0.1, 1000),
       rig = new T.Group();
     scene.add(rig);
     scene.background = new T.Color(0x171c23);
-    // 스튜디오: 어두운 방 + 밝은 소프트박스 여러 장. 광택 금속은 "무엇이 비치느냐"로 보이므로 밝고 어두운 면의 대비를 크게 둔다
+    // 스튜디오: 위는 밝고 아래는 어두운 둥근 천막 + 넓은 소프트박스 + 검은 가림막.
+    // 금속은 "무엇이 비치느냐"로 보인다. 밝은 면이 넓게 깔리고 어두운 띠가 가늘게 끼어야 실물 사진처럼 읽힌다
     const room = new T.Scene();
-    room.background = new T.Color(0x23272e);
-    function panel(w, h, x, y, z, power, tint = 0xffffff) {
+    function gradient(stops, across = false) {
+      const c = document.createElement("canvas");
+      c.width = across ? 256 : 4;
+      c.height = across ? 4 : 256;
+      const g = c.getContext("2d"),
+        fill = across ? g.createLinearGradient(0, 0, 256, 0) : g.createLinearGradient(0, 0, 0, 256);
+      for (const [at, color] of stops) fill.addColorStop(at, color);
+      g.fillStyle = fill;
+      g.fillRect(0, 0, c.width, c.height);
+      const t = new T.CanvasTexture(c);
+      t.colorSpace = T.SRGBColorSpace;
+      return t;
+    }
+    room.add(
+      new T.Mesh(
+        new T.SphereGeometry(320, 48, 24),
+        new T.MeshBasicMaterial({
+          side: T.BackSide,
+          map: gradient([
+            [0, "#ffffff"],
+            [0.3, "#dfe3e8"],
+            [0.5, "#8d949c"],
+            [0.62, "#565c64"],
+            [1, "#2b2e33"],
+          ]),
+        }),
+      ),
+    );
+    function panel(w, h, x, y, z, power, tint = 0xffffff, map = null) {
       const p = new T.Mesh(
         new T.PlaneGeometry(w, h),
         new T.MeshBasicMaterial({
           color: new T.Color(tint).multiplyScalar(power),
+          map,
           side: T.DoubleSide,
         }),
       );
@@ -57,24 +86,28 @@ if (section) {
       p.lookAt(0, 0, 0);
       room.add(p);
     }
-    panel(60, 150, -80, 30, 55, 5.5); // 주광: 왼쪽 위의 큰 소프트박스
-    panel(16, 160, 78, 10, 40, 7, 0xeaf2ff); // 오른쪽의 가는 띠 조명(금속 모서리에 선명한 줄)
-    panel(120, 34, 0, 95, 20, 4.2); // 천장 조명
-    panel(90, 60, 0, -70, 60, 0.9, 0xbfd0e6); // 아래에서 받쳐 주는 약한 반사판
-    panel(70, 90, 0, 10, -95, 1.6, 0xd8e4f4); // 뒤쪽 윤곽광
-    panel(26, 26, 40, 70, 80, 9); // 작은 강조 조명(유리와 보석의 반짝임)
+    const soft = gradient([[0, "#000000"], [0.18, "#ffffff"], [0.82, "#ffffff"], [1, "#000000"]], true);
+    panel(190, 120, -30, 150, 60, 3.4, 0xffffff, soft); // 주광: 머리 위의 큰 소프트박스
+    panel(80, 170, -150, 30, 70, 2.6, 0xfff8f0, soft); // 왼쪽의 넓은 측면 조명
+    panel(26, 180, 150, 20, 50, 3.2, 0xeef4ff, soft); // 오른쪽의 가는 띠 조명(모서리에 선명한 줄)
+    panel(120, 80, 20, 40, 190, 1.1, 0xffffff, soft); // 카메라 쪽의 약한 보조광
+    panel(120, 90, 0, 20, -180, 1.8, 0xe6eefa, soft); // 뒤쪽 윤곽광
+    panel(200, 160, 0, -170, 30, 0.75, 0xdfe6f0, soft); // 바닥 반사판: 아래를 향한 면이 새까맣게 죽지 않게
+    panel(60, 150, 95, -10, 120, 0, 0x000000); // 검은 가림막: 유광 면에 어두운 띠를 만들어 형태를 잡는다
+    panel(40, 120, -70, -60, 110, 0, 0x000000);
     const pm = new T.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(room, 0.012).texture;
-    scene.environmentIntensity = 1.05;
+    scene.environment = pm.fromScene(room, 0.02, 0.1, 1000).texture;
+    scene.environmentIntensity = 1.0;
     pm.dispose();
     room.traverse((o) => {
       o.geometry?.dispose();
+      o.material?.map?.dispose();
       o.material?.dispose();
     });
-    scene.add(new T.HemisphereLight(0xdfeaff, 0x1c2026, 0.18));
+    scene.add(new T.HemisphereLight(0xf2f6ff, 0x1c2026, 0.25));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    const key = new T.DirectionalLight(0xffffff, 1.5);
+    const key = new T.DirectionalLight(0xffffff, 1.1);
     key.position.set(-55, 85, 120);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -94,18 +127,26 @@ if (section) {
     }
     let seed = 718;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const brush = texture((g, n) => {
-      g.fillStyle = "#d0d2d5";
+    // 헤어라인: 세로로 달리는 가는 결. 색 그림과 높이 그림을 같이 써서 결마다 빛이 다르게 걸린다
+    const hairline = (g, n, base, light, dark) => {
+      g.fillStyle = base;
       g.fillRect(0, 0, n, n);
-      for (let i = 0; i < 1500; i++) {
-        g.strokeStyle = `rgba(${rnd() > 0.5 ? "255,255,255" : "30,35,40"},${0.015 + rnd() * 0.035})`;
-        const x = rnd() * n;
+      for (let i = 0; i < 2600; i++) {
+        g.strokeStyle = `rgba(${rnd() > 0.5 ? light : dark},${0.012 + rnd() * 0.035})`;
+        g.lineWidth = 0.4 + rnd() * 1.1;
+        const x = rnd() * n,
+          y = rnd() * n * 0.4,
+          len = n * (0.35 + rnd() * 0.65);
         g.beginPath();
-        g.moveTo(x, 0);
-        g.lineTo(x, n);
+        g.moveTo(x, y - n * 0.2);
+        g.lineTo(x + (rnd() - 0.5) * 1.5, y + len);
         g.stroke();
       }
-    }, 1024);
+    };
+    const brush = texture((g, n) => hairline(g, n, "#d6d8db", "255,255,255", "40,44,50"), 1024);
+    const brushHeight = texture((g, n) => hairline(g, n, "#808080", "255,255,255", "0,0,0"), 1024);
+    brushHeight.colorSpace = T.NoColorSpace;
+    for (const t of [brush, brushHeight]) t.wrapS = t.wrapT = T.RepeatWrapping;
     // PPADA 다이얼: 블랙 선레이, 고른 분 눈금, 고유 글자. 실제 브랜드의 이름·문양은 쓰지 않는다
     const dial = texture((g, n) => {
       g.scale(n / 1024, n / 1024);
@@ -151,7 +192,7 @@ if (section) {
       emblemHeight = loader.load("images/ppada-emblem-h.png?v=1", () => kick());
     emblemMap.colorSpace = T.SRGBColorSpace;
     emblemMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const watch = createWatch(T, { dialMap: dial, brushMap: brush, emblemMap, emblemHeight });
+    const watch = createWatch(T, { dialMap: dial, brushMap: brush, brushHeight, emblemMap, emblemHeight });
     rig.add(watch.root);
     // 톱니 열은 힘·접촉·진동자로 계산한다. 속도 단추는 시간 배율, 태엽 단추는 태엽 힘을 끊거나 다시 건다
     const sim = createTrainSim();
@@ -162,13 +203,18 @@ if (section) {
     // 재질: 결 방향으로 늘어지는 반사(브러시드), 거울 같은 폴리싱, 맑은 유리, 속이 비치는 듯한 루비
     {
       const m = watch.materials;
-      Object.assign(m.polish, { roughness: 0.1, envMapIntensity: 1 });
-      Object.assign(m.satin, { roughness: 0.3, anisotropy: 0, envMapIntensity: 1 });
-      Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
-      if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
+      // 유광: 거울처럼. 무광: 결에 수직으로 길게 번지는 반사(헤어라인 스틸의 핵심)
+      Object.assign(m.polish, { roughness: 0.055, envMapIntensity: 1 });
+      m.polish.color.set(0xeceef0);
+      for (const s of [m.satin, m.satinTurned].filter(Boolean)) {
+        Object.assign(s, { roughness: 0.34, anisotropy: 0.7, envMapIntensity: 1, bumpScale: 0.1 });
+        s.color.set(0xd9dbde);
+      }
+      Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0.5 });
+      if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0.4, envMapIntensity: 1 });
       Object.assign(m.whiteGold, { roughness: 0.2, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
-      Object.assign(m.brass, { roughness: 0.25, anisotropy: 0 });
-      m.brass.color.set(0xc9a455);
+      Object.assign(m.brass, { roughness: 0.22, anisotropy: 0 });
+      m.brass.color.set(0xd2aa58);
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
       m.ruby.emissive = new T.Color(0x3a0312);
@@ -177,14 +223,16 @@ if (section) {
       watch.root.traverse((o) => {
         if (!o.isMesh) return;
         const glassy = o.material === m.glass || o.material?.transmission > 0;
-        o.castShadow = !glassy && o.material !== m.gold; // 로고 판은 네모난 그림자를 만들지 않게
+        o.castShadow = !glassy && o.material !== m.gold && !o.material.alphaMap; // 로고 판은 네모난 그림자를 만들지 않게
         o.receiveShadow = !glassy;
       });
     }
+    // 기본 배율: 완성형은 케이스가 화면을 채우도록, 분해도는 펼친 부품이 다 들어오도록
+    const baseZoom = { assembled: 1.5, exploded: 1.7 };
     let mode = "assembled",
       explode = 0,
-      zoom = 1,
-      targetZoom = 1,
+      zoom = baseZoom.assembled,
+      targetZoom = baseZoom.assembled,
       width = 1,
       height = 1;
     let rotation = { x: -0.32, y: -0.38 },
@@ -201,7 +249,7 @@ if (section) {
       stage.dataset.mode = mode;
       target =
         mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.42, y: Math.PI - 0.62 };
-      targetZoom = 1;
+      targetZoom = baseZoom[mode];
       stage
         .querySelectorAll("[data-mode]")
         .forEach((b) =>
@@ -276,6 +324,7 @@ if (section) {
       rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode));
       rig.updateMatrixWorld(true);
       fitCenter.copy(fitSphere.center).applyMatrix4(rig.matrixWorld);
+      fitCenter.lerp(rig.position, 0.55 * (1 - explode)); // 완성형은 밴드 전체가 아니라 케이스 쪽을 화면 가운데에 둔다
       const tangent = Math.tan(camera.fov * Math.PI / 360),
         fitAngle = Math.atan(tangent * Math.min(.8, camera.aspect * .9)),
         distance = fitSphere.radius / Math.sin(fitAngle);

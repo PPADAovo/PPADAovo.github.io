@@ -5,7 +5,7 @@ import {WINDING,SUPPORTS,createSpringDrive} from './watch-drive.mjs?v=2';
 // External diameter is documented; internal profiles/tooth counts are visual reconstructions.
 export function createWatch(
   T,
-  { dialMap = null, brushMap = null, rotorMap = null, emblemMap = null, emblemHeight = null } = {},
+  { dialMap = null, brushMap = null, brushHeight = null, rotorMap = null, emblemMap = null, emblemHeight = null } = {},
 ) {
   const PI = Math.PI,
     TAU = 2 * PI,
@@ -21,11 +21,25 @@ export function createWatch(
       metalness: 1,
       map,
       anisotropy: 0,
-      anisotropyRotation: Math.PI / 2,
+      anisotropyRotation: 0,
     });
+  // 결 그림을 90도 돌린 사본: 선반으로 깎은 둥근 부품은 결이 원을 따라 돈다
+  const turned = (t) => {
+    if (!t) return null;
+    const c = t.clone();
+    c.center.set(0.5, 0.5);
+    c.rotation = Math.PI / 2;
+    c.repeat.set(3, 6);
+    c.needsUpdate = true;
+    return c;
+  };
   const mat = {
     polish: metal(0xe4e7eb, 0.095),
-    satin: metal(0xd5d8db, 0.29, brushMap),
+    satin: Object.assign(metal(0xd5d8db, 0.29, brushMap), { bumpMap: brushHeight }),
+    satinTurned: Object.assign(metal(0xd5d8db, 0.29, turned(brushMap)), {
+      bumpMap: turned(brushHeight),
+      anisotropyRotation: Math.PI / 2,
+    }),
     whiteGold: metal(0xe9e6de, 0.18),
     rhodium: metal(0xc4c8cd, 0.32, brushMap),
     brass: metal(0xcdb16f, 0.3),
@@ -436,14 +450,14 @@ export function createWatch(
     0,
     3.9,
   );
-  // Solid screw-down caseback. Inspection opacity is an explicit display option.
+  // Screw-down caseback with a sapphire display window: a turned steel ring, a coarse fluted tool rim and the glass.
   part(
     "caseback",
-    "솔리드 스크루다운 케이스백",
+    "사파이어 창 스크루다운 케이스백",
     "back",
     lathe([
-      [0, -5.5],
-      [12, -5.5],
+      [11.5, -5.5],
+      [12.4, -5.5],
       [14, -5.3],
       [15.5, -4.7],
       [16.2, -4],
@@ -451,9 +465,10 @@ export function createWatch(
       [15.6, -3.6],
       [15, -4.3],
       [13, -4.95],
-      [0, -4.95],
+      [11.5, -4.95],
+      [11.5, -5.5],
     ]),
-    mat.satin,
+    mat.satinTurned,
     0,
     0,
     0,
@@ -463,14 +478,14 @@ export function createWatch(
     "caseback-grip",
     "케이스백 공구 결합 테두리",
     "back",
-    gearGeometry(15.4, 120, 0),
-    mat.satin,
+    gearGeometry(15.2, 72, 0, 0.7, 13.6, 0.2),
+    mat.polish,
     0,
     0,
-    -4.7,
+    -5.35,
     true,
   );
-  // central disk is part of the solid back, not an exhibition window
+  part("back-sapphire", "케이스백 사파이어 창", "back", disk(11.6, 0.26), mat.glass, 0, 0, -5.36);
   ring(
     "back-gasket",
     "케이스백 O링",
@@ -528,13 +543,43 @@ export function createWatch(
     0.65,
   );
   stem.rotation.y = PI / 2;
-  // Five-piece articulated bracelet: brushed outer shoulders, polished centre links.
+  // Three-piece articulated bracelet: wide brushed centre links staggered half a pitch against the outer links.
   const braceletPath = [];
   let braceletLength = 0;
   for(let i=0;i<=270;i++) {
     const theta=i/100, y=22*Math.cos(theta/2)+18*Math.sin(theta), z=-1.8-23*(1-Math.cos(theta));
     if(i) braceletLength+=Math.hypot(y-braceletPath[i-1].y,z-braceletPath[i-1].z);
     braceletPath.push({theta,y,z,length:braceletLength});
+  }
+  const LINK_ROWS = 12,
+    linkPitch = (braceletLength - 0.51) / LINK_ROWS,
+    linkLength = linkPitch - 0.18,
+    linkStart = 0.6 + linkLength / 2;
+  // 밴드 곡선 위의 한 점: 케이스에서 잰 거리로 위치와 기울기를 얻는다
+  function alongBracelet(sign, distance) {
+    const d = Math.max(0, Math.min(braceletLength, distance)),
+      next = Math.max(1, braceletPath.findIndex(p => p.length >= d)),
+      b = braceletPath[next], a = braceletPath[next - 1],
+      theta = a.theta + (b.theta - a.theta) * ((d - a.length) / (b.length - a.length || 1));
+    return {
+      y: sign * (22 * Math.cos(theta / 2) + 18 * Math.sin(theta)),
+      z: -1.8 - 23 * (1 - Math.cos(theta)),
+      angle: -sign * Math.atan2(23 * Math.sin(theta), -11 * Math.sin(theta / 2) + 18 * Math.cos(theta)),
+    };
+  }
+  function linkGeometry(w) {
+    const geo = extrude(rounded(w, linkLength, 0.5), 1.7, 0.2),
+      positions = geo.attributes.position,
+      normals = geo.attributes.normal;
+    for (let j = 0; j < positions.count; j++) {
+      const x = positions.getX(j);
+      positions.setZ(j, positions.getZ(j) + 0.16 * (1 - Math.pow(x / (w / 2), 2)));
+      if (normals.getZ(j) > 0.99) {
+        const n = new T.Vector3((0.32 * x) / (w / 2) ** 2, 0, 1).normalize();
+        normals.setXYZ(j, n.x, n.y, n.z);
+      }
+    }
+    return geo;
   }
   for (const sign of [-1, 1]) {
     const bar = part(
@@ -548,53 +593,41 @@ export function createWatch(
       -0.7,
     );
     bar.rotation.y = PI / 2;
-    const endShape = new T.Shape();
+    // 엔드 링크: 가운데가 한 칸 더 나와 첫 가운데 링크와 맞닿는다
+    const endShape = new T.Shape(), tab = 19.2 * 0.22, reach = 22.6 + linkPitch / 2;
     endShape.moveTo(-9.6, 18.1);
     endShape.quadraticCurveTo(0, 21.2, 9.6, 18.1);
     endShape.lineTo(9.6, 22.6);
+    endShape.lineTo(tab, 22.6);
+    endShape.lineTo(tab, reach);
+    endShape.lineTo(-tab, reach);
+    endShape.lineTo(-tab, 22.6);
     endShape.lineTo(-9.6, 22.6);
     endShape.closePath();
     const endGeo = extrude(endShape, 2.2, .22);
     endGeo.scale(1, sign, 1);
     part(`end-link-${sign}`, '곡면 솔리드 엔드 링크', 'bracelet', endGeo, mat.satin, 0, 0, -2.8);
-    for (let row = 0; row < 24; row++) {
-      const distance=row*braceletLength/23,
-        next=braceletPath.findIndex(p=>p.length>=distance),
-        b=braceletPath[next], a=braceletPath[Math.max(0,next-1)],
-        fraction=(distance-a.length)/(b.length-a.length||1),
-        theta=a.theta+(b.theta-a.theta)*fraction,
-        width = 19.2 - Math.min(row, 10) * 0.32,
-        cy = sign * (22 * Math.cos(theta / 2) + 18 * Math.sin(theta)),
-        cz = -1.8 - 23 * (1 - Math.cos(theta)),
-        angle = -sign * Math.atan2(23 * Math.sin(theta), -11 * Math.sin(theta / 2) + 18 * Math.cos(theta));
-      for (let col = -2; col <= 2; col++) {
-        const outer = Math.abs(col) === 2,
-          w = width * (outer ? .26 : .145),
-          x = outer ? Math.sign(col) * width * .367 : col * width * .153;
-        const geo = extrude(rounded(w, 2.65, 0.55), 1.7, 0.21),
-          positions = geo.attributes.position,
-          normals = geo.attributes.normal;
-        for (let j = 0; j < positions.count; j++) {
-          const x = positions.getX(j),
-            z = positions.getZ(j);
-          positions.setZ(j, z + 0.35 * (1 - Math.pow(x / (w / 2), 2)));
-          if (normals.getZ(j) > 0.99) {
-            const n = new T.Vector3((0.7 * x) / (w / 2) ** 2, 0, 1).normalize();
-            normals.setXYZ(j, n.x, n.y, n.z);
-          }
-        }
+    for (let row = 0; row < LINK_ROWS; row++) {
+      const width = 19.2 - Math.min(row, 5) * 0.64,
+        outer = alongBracelet(sign, linkStart + row * linkPitch),
+        centre = alongBracelet(sign, linkStart + (row + 0.5) * linkPitch);
+      for (const col of [-1, 0, 1]) {
+        const at = col ? outer : centre,
+          w = width * (col ? 0.27 : 0.44) - 0.12;
         const ln = part(
           `link-${sign}-${row}-${col}`,
           `${sign > 0 ? "12" : "6"}시 브레이슬릿 ${row + 1}열 ${col === 0 ? "중앙" : "측면"} 링크`,
           "bracelet",
-          geo,
-          outer ? mat.satin : mat.polish,
-          x,
-          cy,
-          cz,
+          linkGeometry(w),
+          mat.satin,
+          col * width * 0.365,
+          at.y,
+          at.z,
         );
-        ln.rotation.x = angle;
+        ln.rotation.x = at.angle;
       }
+      // 핀은 가운데 링크 한복판을 지난다. 그 자리가 곧 바깥 링크끼리 만나는 관절이다
+      const py = centre.y - Math.sin(centre.angle) * .8, pz = centre.z + Math.cos(centre.angle) * .8;
       const pin = part(
         `link-pin-${sign}-${row}`,
         "브레이슬릿 연결 핀",
@@ -602,12 +635,12 @@ export function createWatch(
         disk(0.19, width - 0.3),
         mat.polish,
         0,
-        cy - Math.sin(angle)*.8,
-        cz + Math.cos(angle)*.8,
+        py,
+        pz,
       );
       pin.rotation.y = PI / 2;
       for (const side of [-1, 1]) {
-        const head = part(`link-head-${sign}-${row}-${side}`, '링크 핀 헤드', 'bracelet', disk(.3,.12), mat.polish, side * width * .505, cy-Math.sin(angle)*.8, cz+Math.cos(angle)*.8);
+        const head = part(`link-head-${sign}-${row}-${side}`, '링크 핀 헤드', 'bracelet', disk(.3,.12), mat.polish, side * width * .505, py, pz);
         head.rotation.y = PI / 2;
       }
     }
@@ -632,6 +665,29 @@ export function createWatch(
     0,
     -45.6,
   );
+  // 버클 바깥면의 PPADA 각인: 로고의 높이 그림으로 모양을 따고 살짝 파인 어두운 강철로 칠한다
+  if (emblemHeight) {
+    const mark = part(
+      "clasp-engraving",
+      "버클 PPADA 각인",
+      "bracelet",
+      new T.PlaneGeometry(9, 9),
+      new T.MeshPhysicalMaterial({
+        color: 0x5d6168,
+        metalness: 1,
+        roughness: 0.48,
+        alphaMap: emblemHeight,
+        transparent: true,
+        alphaTest: 0.2,
+        bumpMap: emblemHeight,
+        bumpScale: -0.5,
+      }),
+      0,
+      3.2,
+      -47.23,
+    );
+    mark.rotation.y = PI;
+  }
   part('clasp-fold', '접이식 안쪽 버클', 'bracelet', extrude(rounded(10, 21, .7), .45, .1), mat.polish, 0, 0, -44.8);
   part('clasp-safety', '버클 안전 잠금판', 'bracelet', extrude(rounded(11, 5, .6), .6, .14), mat.polish, 0, -10, -47.8);
   for (const side of [-1, 1]) {
