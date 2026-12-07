@@ -1,4 +1,4 @@
-import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry} from './watch-detail-geometry.mjs?v=4';
+import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,pillowLinkGeometry,endLinkGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=7';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
@@ -397,6 +397,8 @@ export function createWatch(
         }
       }
       g.scale(side, sign, 1);
+      // Mirrored copies must keep outward-facing triangles, or they render inside-out.
+      if(side*sign<0)fixMirroredWinding(g);
       part(
         `lug-${sign}-${side}`,
         "곡면 러그",
@@ -548,16 +550,31 @@ export function createWatch(
     0.65,
   );
   stem.rotation.y = PI / 2;
-  // Five-piece articulated bracelet: brushed outer shoulders, polished centre links.
-  const braceletSatin=mat.satin.clone();braceletSatin.roughness=.39;braceletSatin.anisotropy=.65;braceletSatin.envMapIntensity=.8;
-  const braceletPolish=mat.polish.clone();braceletPolish.roughness=.14;
-  const braceletPath = [];
+  // Five-piece Jubilee-style bracelet: broad brushed outer links, domed polished
+  // centre pieces, and the two flanking pieces offset half a pitch. A solid end
+  // link fills the lug gap from the case to the first row.
+  const braceletSatin=mat.satin.clone();braceletSatin.roughness=.36;braceletSatin.anisotropy=.6;braceletSatin.envMapIntensity=.9;
+  const braceletPolish=mat.polish.clone();braceletPolish.roughness=.18;braceletPolish.envMapIntensity=1.25;
+  const braceletZ=-2.65,braceletPath = [];
   let braceletLength = 0;
   for(let i=0;i<=270;i++) {
-    const theta=i/100, y=22*Math.cos(theta/2)+18*Math.sin(theta), z=-1.8-23*(1-Math.cos(theta));
+    const theta=i/100, y=22*Math.cos(theta/2)+18*Math.sin(theta), z=braceletZ-23*(1-Math.cos(theta));
     if(i) braceletLength+=Math.hypot(y-braceletPath[i-1].y,z-braceletPath[i-1].z);
     braceletPath.push({theta,y,z,length:braceletLength});
   }
+  const pathAt=distance=>{
+    const next=Math.max(1,braceletPath.findIndex(p=>p.length>=distance)),b=braceletPath[next<0?braceletPath.length-1:next],a=braceletPath[Math.max(0,next-1)];
+    const theta=a.theta+(b.theta-a.theta)*Math.min(1,Math.max(0,(distance-a.length)/(b.length-a.length||1)));
+    return {theta,y:22*Math.cos(theta/2)+18*Math.sin(theta),z:braceletZ-23*(1-Math.cos(theta)),angle:Math.atan2(23*Math.sin(theta),-11*Math.sin(theta/2)+18*Math.cos(theta))};
+  };
+  const endLinkOuter=23.25,braceletHinge=braceletPath.find(p=>p.y>=endLinkOuter);
+  const rowStart=braceletHinge.length+1.32,rowPitch=(braceletLength-rowStart)/23;
+  const lugTop=y=>{const t=Math.max(0,(y-13)/10);return 2.07-2.65*t*t;},lugBottom=y=>{const t=Math.max(0,(y-13)/10);return -1.92-2.65*t*t;};
+  const blend=y=>{const t=Math.min(1,Math.max(0,(y-20.8)/(endLinkOuter-20.8)));return t*t*(3-2*t);};
+  const endLinkTemplate=endLinkGeometry(T,{halfWidth:9.1,caseRadius:19.6,outerY:endLinkOuter,polishedHalf:3.9,grooves:[1.345,3.93],
+    top:y=>lugTop(y)-.28+(braceletHinge.z+1.75-(lugTop(y)-.28))*blend(y),bottom:y=>lugBottom(y)+.4+(braceletHinge.z+.12-(lugBottom(y)+.4))*blend(y)});
+  const linkGeometry=new Map(),linkShape=(halfWidth,halfLength,top,wall,plan)=>{const key=[halfWidth,halfLength,top,wall,plan].map(v=>v.toFixed(3)).join();
+    if(!linkGeometry.has(key))linkGeometry.set(key,pillowLinkGeometry(T,{halfWidth,halfLength,top,wall,plan}));return linkGeometry.get(key);};
   for (const sign of [-1, 1]) {
     const bar = part(
       "springbar-" + sign,
@@ -570,37 +587,18 @@ export function createWatch(
       -0.7,
     );
     bar.rotation.y = PI / 2;
-    const endShape = new T.Shape();
-    endShape.moveTo(-9.6, 16.6);
-    endShape.quadraticCurveTo(0, 21.2, 9.6, 16.6);
-    endShape.lineTo(9.6, 22.5);
-    endShape.lineTo(-9.6, 22.5);
-    endShape.closePath();
-    const endGeo = extrude(endShape, 2.2, .22);
-    endGeo.scale(1, sign, 1);
-    part(`end-link-${sign}`, '곡면 솔리드 엔드 링크', 'bracelet', endGeo, braceletSatin, 0, 0, -2.8);
+    const endGeo=endLinkTemplate.clone();
+    if(sign<0){endGeo.scale(1,-1,1);fixMirroredWinding(endGeo);}
+    part(`end-link-${sign}`, '곡면 솔리드 엔드 링크', 'bracelet', endGeo, [braceletSatin,braceletPolish], 0, 0, 0);
     for (let row = 0; row < 24; row++) {
-      const distance=row*braceletLength/23,
-        next=braceletPath.findIndex(p=>p.length>=distance),
-        b=braceletPath[next], a=braceletPath[Math.max(0,next-1)],
-        fraction=(distance-a.length)/(b.length-a.length||1),
-        theta=a.theta+(b.theta-a.theta)*fraction,
-        width = 19.2 - Math.min(row, 10) * 0.32,
-        cy = sign * (22 * Math.cos(theta / 2) + 18 * Math.sin(theta)),
-        cz = -1.8 - 23 * (1 - Math.cos(theta)),
-        angle = -sign * Math.atan2(23 * Math.sin(theta), -11 * Math.sin(theta / 2) + 18 * Math.cos(theta));
+      const width = 19.2 - Math.min(row, 10) * 0.32,distance=rowStart+row*rowPitch,base=pathAt(distance);
       for (let col = -2; col <= 2; col++) {
-        const outer = Math.abs(col) === 2,
-          w = width * (outer ? .285 : .13),
-          x = outer ? Math.sign(col) * width * .35 : col * width * .137;
-        // A curved D-section along the bracelet travel creates one soft highlight
-        // per link, instead of a bevelled flat rectangular tile.
-        const section=new T.Shape(),half=outer?1.34:1.39,top=outer?1.8:2.05;
-        section.moveTo(-half,.12);section.lineTo(half,.12);section.lineTo(half,.55);
-        section.bezierCurveTo(half,top*.8,half*.55,top,0,top);
-        section.bezierCurveTo(-half*.55,top,-half,top*.8,-half,.55);section.closePath();
-        const geo=extrude(section,w-.14,.07);
-        geo.translate(0,0,-(w-.14)/2);geo.rotateX(PI/2);geo.rotateZ(PI/2);
+        const outer = Math.abs(col) === 2,flank=Math.abs(col)===1;
+        // Flanking centre pieces bridge two rows, as on a Jubilee bracelet.
+        const at=flank?pathAt(Math.min(braceletLength,distance+rowPitch/2)):base;
+        const x = outer ? Math.sign(col) * width * .35 : col * width * .137;
+        // Outer links: broad, nearly flat tops with rounded ends. Centre pieces: domed pills.
+        const geo=outer?linkShape(width*.1425-.07,rowPitch/2-.09,1.75,1.15,10):linkShape(width*.065-.06,rowPitch/2-.05,2.0,.6,4);
         const ln = part(
           `link-${sign}-${row}-${col}`,
           `${sign > 0 ? "12" : "6"}시 브레이슬릿 ${row + 1}열 ${col === 0 ? "중앙" : "측면"} 링크`,
@@ -608,16 +606,17 @@ export function createWatch(
           geo,
           outer ? braceletSatin : braceletPolish,
           x,
-          cy,
-          cz,
+          sign*at.y,
+          at.z,
         );
-        ln.rotation.x = angle;
+        ln.rotation.x = -sign*at.angle;
       }
+      const angle=-sign*base.angle,cy=sign*base.y,cz=base.z;
       const pin = part(
         `link-pin-${sign}-${row}`,
         "브레이슬릿 연결 핀",
         "bracelet",
-        disk(0.19, width - 0.3),
+        disk(0.14, width*.985 - 0.2),
         mat.polish,
         0,
         cy - Math.sin(angle)*.8,
@@ -625,7 +624,8 @@ export function createWatch(
       );
       pin.rotation.y = PI / 2;
       for (const side of [-1, 1]) {
-        const head = part(`link-head-${sign}-${row}-${side}`, '링크 핀 헤드', 'bracelet', disk(.3,.12), mat.polish, side * width * .505, cy-Math.sin(angle)*.8, cz+Math.cos(angle)*.8);
+        // Pin ends sit flush in the outer link flanks rather than standing proud.
+        const head = part(`link-head-${sign}-${row}-${side}`, '링크 핀 헤드', 'bracelet', disk(.17,.06), mat.polish, side * (width*.4925-.07+.02), cy-Math.sin(angle)*.8, cz+Math.cos(angle)*.8);
         head.rotation.y = PI / 2;
       }
     }
@@ -638,7 +638,7 @@ export function createWatch(
     mat.satin,
     0,
     0,
-    -47,
+    -47.85,
   );
   part(
     "clasp-blade",
@@ -648,13 +648,13 @@ export function createWatch(
     mat.polish,
     0,
     0,
-    -45.6,
+    -46.45,
   );
-  part('clasp-fold', '접이식 안쪽 버클', 'bracelet', extrude(rounded(10, 21, .7), .45, .1), mat.polish, 0, 0, -44.8);
-  part('clasp-safety', '버클 안전 잠금판', 'bracelet', extrude(rounded(11, 5, .6), .6, .14), mat.polish, 0, -10, -47.8);
+  part('clasp-fold', '접이식 안쪽 버클', 'bracelet', extrude(rounded(10, 21, .7), .45, .1), mat.polish, 0, 0, -45.65);
+  part('clasp-safety', '버클 안전 잠금판', 'bracelet', extrude(rounded(11, 5, .6), .6, .14), mat.polish, 0, -10, -48.65);
   for (const side of [-1, 1]) {
-    part(`clasp-rail-${side}`, '버클 측면 레일', 'bracelet', extrude(rounded(.7, 24, .25), 2, .1), mat.polish, side * 7.6, 0, -46);
-    const hinge = part(`clasp-hinge-${side}`, '버클 힌지', 'bracelet', disk(.65, 15.8), mat.polish, 0, side * 12, -45.5);
+    part(`clasp-rail-${side}`, '버클 측면 레일', 'bracelet', extrude(rounded(.7, 24, .25), 2, .1), mat.polish, side * 7.6, 0, -46.85);
+    const hinge = part(`clasp-hinge-${side}`, '버클 힌지', 'bracelet', disk(.65, 15.8), mat.polish, 0, side * 12, -46.35);
     hinge.rotation.y = PI / 2;
   }
   // PPADA dial with applied baton markers, inset luminous bars and original emblem.
@@ -1829,7 +1829,7 @@ export function createWatch(
       if(p.category!=='bracelet'||/^(springbar|end-link)/.test(p.id))continue;
       const sign=p.id.startsWith('clasp')?-1:Number(p.id.match(/^link-(?:pin-|head-)?(-?1)-/)?.[1]);
       if(!sign)continue;
-      const hinge=sign*PI/4*explode,q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),hinge),pivot=new T.Vector3(0,sign*22,-1.8);
+      const hinge=sign*PI/4*explode,q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),hinge),pivot=new T.Vector3(0,sign*braceletHinge.y,braceletHinge.z);
       p.node.position.sub(pivot).applyQuaternion(q).add(pivot);
       p.node.quaternion.copy(q).multiply(new T.Quaternion().setFromEuler(p.rotation));
     }

@@ -150,3 +150,63 @@ export function faceClutchGeometry(T,{outer,inner,teeth,lower,upper,samples=8}){
   if(Math.hypot(uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx)>1e-10)out.push(...a,...b,...c);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(out,3));g.computeVertexNormals();return g;
 }
+
+// A negative-determinant scale (mirroring) keeps vertex normals correct but
+// reverses triangle winding, so front-face culling would show the inside.
+export function fixMirroredWinding(geometry){
+ const swap=(attr,i,j)=>{for(let k=0;k<attr.itemSize;k++){const a=attr.array[i*attr.itemSize+k];attr.array[i*attr.itemSize+k]=attr.array[j*attr.itemSize+k];attr.array[j*attr.itemSize+k]=a;}};
+ if(geometry.index){const a=geometry.index.array;for(let i=0;i<a.length;i+=3){const t=a[i+1];a[i+1]=a[i+2];a[i+2]=t;}geometry.index.needsUpdate=true;}
+ else{const n=geometry.attributes.position.count;for(let i=0;i<n;i+=3)for(const attr of Object.values(geometry.attributes))swap(attr,i+1,i+2);}
+ for(const attr of Object.values(geometry.attributes))attr.needsUpdate=true;
+ return geometry;
+}
+
+// Bracelet link: superelliptic plan, short vertical wall, then a dome that is
+// elliptical along the bracelet travel (y) and nearly flat across it (x).
+// Local frame: x across the bracelet, y along travel, z outward from the wrist.
+export function pillowLinkGeometry(T,{halfWidth:A,halfLength:B,bottom=.12,top,wall=.55,plan=6,rings=12,segments=72}){
+ const pos=[],uv=[],idx=[],P=(x,y,z)=>{pos.push(x,y,z);uv.push(.5+x/(2*A),.5+y/(2*B));return pos.length/3-1;};
+ const rim=a=>{const c=Math.cos(a),s=Math.sin(a);return [A*Math.sign(c)*Math.abs(c)**(2/plan),B*Math.sign(s)*Math.abs(s)**(2/plan)];};
+ const dome=(x,y)=>Math.sqrt(Math.max(0,1-(y/B)**2))*Math.max(0,1-Math.abs(x/A)**6)**.5;
+ const H=top-bottom-wall,topZ=(x,y)=>bottom+wall+H*dome(x,y);
+ const centre=P(0,0,topZ(0,0)),grid=[];
+ for(let r=1;r<=rings;r++){const row=[],f=r/rings;for(let j=0;j<segments;j++){const [x,y]=rim(j/segments*2*Math.PI);row.push(P(x*f,y*f,topZ(x*f,y*f)));}grid.push(row);}
+ for(let j=0;j<segments;j++)idx.push(centre,grid[0][j],grid[0][(j+1)%segments]);
+ for(let r=1;r<rings;r++)for(let j=0;j<segments;j++){const a=grid[r-1][j],b=grid[r-1][(j+1)%segments],c=grid[r][j],d=grid[r][(j+1)%segments];idx.push(a,c,d,a,d,b);}
+ // Crisp edge: wall and floor use their own vertices.
+ const upper=[],lower=[];for(let j=0;j<segments;j++){const [x,y]=rim(j/segments*2*Math.PI);upper.push(P(x,y,topZ(x,y)));lower.push(P(x,y,bottom));}
+ for(let j=0;j<segments;j++){const k=(j+1)%segments;idx.push(upper[j],lower[j],lower[k],upper[j],lower[k],upper[k]);}
+ const floor=P(0,0,bottom),ring=[];for(let j=0;j<segments;j++){const [x,y]=rim(j/segments*2*Math.PI);ring.push(P(x,y,bottom));}
+ for(let j=0;j<segments;j++)idx.push(floor,ring[(j+1)%segments],ring[j]);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+
+// Solid end link: inner face follows the case radius, sides sit inside the lug
+// gap, top/bottom blend from the lug profile to the first bracelet row. Groups:
+// 0 = brushed body, 1 = polished centre band (continuing the centre links).
+export function endLinkGeometry(T,{halfWidth:W,caseRadius,outerY,top,bottom,polishedHalf,grooves=[],nx=64,ny=36}){
+ const pos=[],uv=[],sat=[],pol=[],P=(x,y,z)=>{pos.push(x,y,z);uv.push(.5+x/(2*W),(y-caseRadius+W)/(outerY-caseRadius+W));return pos.length/3-1;};
+ // Dense samples across each groove so it reads as a clean machined line.
+ const xs=[...new Set([...Array.from({length:nx+1},(_,i)=>-W*Math.cos(Math.PI*i/nx)),
+  ...grooves.flatMap(g=>[-1,1].flatMap(sg=>Array.from({length:13},(_,k)=>sg*(g+(k-6)*.025))))].map(v=>+v.toFixed(5)))].filter(v=>Math.abs(v)<=W).sort((a,b)=>a-b);
+ nx=xs.length-1;
+ const yIn=x=>Math.sqrt(caseRadius**2-x*x),Y=(x,u)=>yIn(x)+u*(outerY-yIn(x));
+ const edge=x=>{const e=Math.max(0,(Math.abs(x)-(W-.42))/.42);return e*e;};
+ const groove=x=>grooves.reduce((s,g)=>s+.07*Math.exp(-(((Math.abs(x)-g)/.05)**2)),0);
+ const zt=(x,y)=>top(y)+.1*(1-(x/W)**2)-.32*edge(x)-groove(x),zb=(x,y)=>bottom(y)+.18*edge(x);
+ const T0=[],B0=[];
+ for(let j=0;j<=ny;j++){const u=j/ny,tr=[],br=[];for(const x of xs){const y=Y(x,u);tr.push(P(x,y,zt(x,y)));br.push(P(x,y,zb(x,y)));}T0.push(tr);B0.push(br);}
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  const a=T0[j][i],b=T0[j][i+1],c=T0[j+1][i],d=T0[j+1][i+1],mid=(xs[i]+xs[i+1])/2;
+  (Math.abs(mid)<polishedHalf?pol:sat).push(a,b,d,a,d,c);
+  const e=B0[j][i],f=B0[j][i+1],g=B0[j+1][i],h=B0[j+1][i+1];sat.push(e,h,f,e,g,h);
+ }
+ const wall=(line)=>{for(let k=0;k<line.length-1;k++){const [t1,b1]=line[k],[t2,b2]=line[k+1];sat.push(t1,b2,b1,t1,t2,b2);}};
+ const dup=(id)=>P(pos[id*3],pos[id*3+1],pos[id*3+2]);
+ wall(xs.map((_,i)=>[dup(T0[0][i]),dup(B0[0][i])]).reverse());
+ wall(xs.map((_,i)=>[dup(T0[ny][i]),dup(B0[ny][i])]));
+ wall(T0.map((r,j)=>[dup(r[0]),dup(B0[j][0])]));
+ wall(T0.map((r,j)=>[dup(r[nx]),dup(B0[j][nx])]).reverse());
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ g.setIndex([...sat,...pol]);g.addGroup(0,sat.length,0);g.addGroup(sat.length,pol.length,1);g.computeVertexNormals();return g;
+}
