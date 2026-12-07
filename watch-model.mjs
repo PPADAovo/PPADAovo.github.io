@@ -1874,6 +1874,8 @@ export function createWatch(
     // Plate faces fade, including the rotor web; its dense outer weight stays metallic.
     inspect(explode > .04);
   }
+  // Off: the exploded view is seen from the front, where the clasp half sits behind the movement.
+  const FADE_CLASP_HALF = false;
   let inspected = null;
   function inspect(on) {
     if (inspected === !!on) return;
@@ -1890,7 +1892,7 @@ export function createWatch(
     // The half of the bracelet loop behind the case (clasp side) turns to glass in the exploded view,
     // so the movement seated in the case is seen from the back without the clasp in front of it.
     for (const p of parts) {
-      if (p.category !== 'bracelet' || p.home.z > -8) continue;
+      if (!FADE_CLASP_HALF || p.category !== 'bracelet' || p.home.z > -8) continue;
       if (!p.faded) { p.faded = true; const own = m => { m = m.clone(); m.userData.bandFade = true; return m; };
         p.node.material = Array.isArray(p.node.material) ? p.node.material.map(own) : own(p.node.material); }
       for (const m of [].concat(p.node.material)) { m.transparent = !!on; m.opacity = on ? 0.035 : 1; m.depthWrite = !on; m.needsUpdate = true; }
