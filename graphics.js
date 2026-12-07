@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-30";
+import { createWatch } from "./watch-model.mjs?v=ppada-33";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -35,47 +35,45 @@ if (section) {
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setClearColor(0, 0);
     renderer.transmissionResolutionScale = 1;
-    renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.85;
+    renderer.toneMapping = T.AgXToneMapping;
+    renderer.toneMappingExposure = 1.05;
     const scene = new T.Scene(),
-      camera = new T.PerspectiveCamera(30, 1, 0.1, 1000),
+      camera = new T.PerspectiveCamera(28, 1, 0.1, 1000),
       rig = new T.Group();
     scene.add(rig);
     scene.background = new T.Color(0x171c23);
     // 스튜디오: 어두운 방 + 밝은 소프트박스 여러 장. 광택 금속은 "무엇이 비치느냐"로 보이므로 밝고 어두운 면의 대비를 크게 둔다
+    // High-contrast product-photo tent: near-black room, bright softbox strips and
+    // a black negative card, so polished steel shows hard white/black reflections.
     const room = new T.Scene();
-    room.background = new T.Color(0x59616b);
-    function panel(w, h, x, y, z, power, tint = 0xffffff) {
+    room.background = new T.Color(0x050506);
+    function softbox(w, h, x, y, z, intensity, tint = 0xffffff) {
       const p = new T.Mesh(
         new T.PlaneGeometry(w, h),
-        new T.MeshBasicMaterial({
-          color: new T.Color(tint).multiplyScalar(power * 0.38),
-          side: T.DoubleSide,
-        }),
+        new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(intensity), side: T.DoubleSide }),
       );
       p.position.set(x, y, z);
       p.lookAt(0, 0, 0);
       room.add(p);
     }
-    panel(60, 150, -80, 30, 55, 5.5); // 주광: 왼쪽 위의 큰 소프트박스
-    panel(16, 160, 78, 10, 40, 7, 0xeaf2ff); // 오른쪽의 가는 띠 조명(금속 모서리에 선명한 줄)
-    panel(120, 34, 0, 95, 20, 4.2); // 천장 조명
-    panel(90, 60, 0, -70, 60, 0.9, 0xbfd0e6); // 아래에서 받쳐 주는 약한 반사판
-    panel(70, 90, 0, 10, -95, 1.6, 0xd8e4f4); // 뒤쪽 윤곽광
-    panel(26, 26, 40, 70, 80, 9); // 작은 강조 조명(유리와 보석의 반짝임)
-    panel(110,110,0,0,100,.65,0xf1f3f5); // 정면 확산광: 폴리시 링크가 검게 끊기지 않게 한다
+    softbox(140, 45, 0, 90, 40, 4.5, 0xfffaf2); // overhead key: bezel and dial highlight
+    softbox(22, 120, -90, 20, 30, 3.8, 0xf2f7ff); // left edge strip: case flank and chamfers
+    softbox(22, 120, 90, 10, 20, 2.8); // right edge strip
+    softbox(120, 30, 0, -80, 50, 1.4, 0xeef2f6); // low bounce for the 6 o'clock side
+    softbox(60, 60, 0, 30, 90, 0, 0x000000); // negative card: dark band in the polished bezel
+    softbox(150, 110, 0, -10, 105, 0.6, 0xf1f3f5); // broad front fill: satin tops stay bright silver
     const pm = new T.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(room, 0.012).texture;
+    scene.environment = pm.fromScene(room, 0.018).texture;
     scene.environmentIntensity = 1.05;
     pm.dispose();
     room.traverse((o) => {
       o.geometry?.dispose();
       o.material?.dispose();
     });
-    scene.add(new T.HemisphereLight(0xdfeaff, 0x1c2026, 0.18));
+    scene.add(new T.HemisphereLight(0xdfeaff, 0x1c2026, 0.1));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    const key = new T.DirectionalLight(0xffffff, 0.65);
+    const key = new T.DirectionalLight(0xffffff, 0.4);
     key.position.set(-55, 85, 120);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -95,11 +93,13 @@ if (section) {
     }
     let seed = 718;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // Fine linear grain used as roughness/bump detail, never as colour.
     const brush = texture((g, n) => {
-      g.fillStyle = "#d0d2d5";
+      g.fillStyle = "#ececec";
       g.fillRect(0, 0, n, n);
-      for (let i = 0; i < 1500; i++) {
-        g.strokeStyle = `rgba(${rnd() > 0.5 ? "255,255,255" : "30,35,40"},${0.015 + rnd() * 0.035})`;
+      for (let i = 0; i < 2600; i++) {
+        g.lineWidth = 1;
+        g.strokeStyle = `rgba(${rnd() > 0.5 ? "255,255,255" : "190,190,190"},${0.04 + rnd() * 0.08})`;
         const x = rnd() * n;
         g.beginPath();
         g.moveTo(x, 0);
@@ -107,6 +107,8 @@ if (section) {
         g.stroke();
       }
     }, 1024);
+    brush.colorSpace = T.NoColorSpace;
+    brush.wrapS = brush.wrapT = T.RepeatWrapping;
     // PPADA 다이얼: 블랙 선레이, 고른 분 눈금, 고유 글자. 실제 브랜드의 이름·문양은 쓰지 않는다
     const dial = texture((g, n) => {
       g.scale(n / 1024, n / 1024);
@@ -167,8 +169,10 @@ if (section) {
     // 재질: 결 방향으로 늘어지는 반사(브러시드), 거울 같은 폴리싱, 맑은 유리, 속이 비치는 듯한 루비
     {
       const m = watch.materials;
-      Object.assign(m.polish, { roughness: 0.1, envMapIntensity: 1 });
-      Object.assign(m.satin, { roughness: 0.3, anisotropy: 0, envMapIntensity: 1 });
+      Object.assign(m.polish, { roughness: 0.04, envMapIntensity: 1.35 });
+      m.polish.color.set(0xedf0f4);
+      Object.assign(m.satin, { roughness: 0.36, anisotropy: 0.85, anisotropyRotation: 0, envMapIntensity: 1.35 });
+      m.satin.color.set(0xe2e5ea);
       Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
       if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
       Object.assign(m.whiteGold, { roughness: 0.2, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
@@ -177,8 +181,11 @@ if (section) {
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
       m.ruby.emissive = new T.Color(0x3a0312);
-      Object.assign(m.glass, { specularIntensity: 0.18, envMapIntensity: 0.22, clearcoat: 0.15, clearcoatRoughness: 0 });
-      m.lume.emissive = new T.Color(0x20463c);
+      // Sapphire: no transmission blur; Fresnel reflection at grazing angles only.
+      Object.assign(m.glass, { transmission: 0, opacity: 0.07, roughness: 0.015, ior: 1.77, specularIntensity: 1, envMapIntensity: 1.4, clearcoat: 0 });
+      Object.assign(m.lume, { roughness: 0.85 });
+      m.lume.color.set(0xf4f6f2);
+      m.lume.emissive = new T.Color(0x051018);
       watch.root.traverse((o) => {
         if (!o.isMesh) return;
         const glassy = o.material === m.glass || o.material?.transmission > 0;
