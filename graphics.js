@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-40";
+import { createWatch } from "./watch-model.mjs?v=ppada-41";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -181,9 +181,9 @@ if (section) {
     // 재질: 결 방향으로 늘어지는 반사(브러시드), 거울 같은 폴리싱, 맑은 유리, 속이 비치는 듯한 루비
     {
       const m = watch.materials;
-      Object.assign(m.polish, { roughness: 0.04, envMapIntensity: 1.35 });
+      Object.assign(m.polish, { roughness: 0.04, envMapIntensity: 1.6 }); // brighter steel, closer to the studio photos
       m.polish.color.set(0xedf0f4);
-      Object.assign(m.satin, { roughness: 0.46, anisotropy: 0.85, anisotropyRotation: 0, envMapIntensity: 1.35 });
+      Object.assign(m.satin, { roughness: 0.46, anisotropy: 0.85, anisotropyRotation: 0, envMapIntensity: 1.55 });
       m.satin.color.set(0xe2e5ea);
       Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
       if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
@@ -315,6 +315,7 @@ if (section) {
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
+      updateLens();
       renderer.render(scene, camera);
       stage.dataset.zoom = zoom.toFixed(3);
       if (visible && !reduce) raf = requestAnimationFrame(draw);
@@ -367,6 +368,27 @@ if (section) {
       e.preventDefault();
       kick();
     });
+    // X-ray lens: in the exploded view a circle around the pointer sees through the solid plates.
+    const LENS_R = 55;
+    const lensRing = document.createElement("div");
+    lensRing.className = "gx-lens";
+    lensRing.setAttribute("aria-hidden", "true");
+    Object.assign(lensRing.style, { position: "absolute", left: "0", top: "0", width: 2 * LENS_R + "px", height: 2 * LENS_R + "px", borderRadius: "50%", border: "1px solid rgba(255,255,255,.35)", boxShadow: "0 0 0 1px rgba(0,0,0,.25)", pointerEvents: "none", display: "none", zIndex: "2" });
+    if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
+    stage.appendChild(lensRing);
+    let pointer = null;
+    const trackLens = (e) => { if (e.pointerType === "touch" && !drag) return; pointer = { x: e.clientX, y: e.clientY }; kick(); };
+    canvas.addEventListener("pointermove", trackLens);
+    canvas.addEventListener("pointerleave", () => { pointer = null; kick(); });
+    function updateLens() {
+      const on = pointer && explode > 0.5;
+      lensRing.style.display = on ? "block" : "none";
+      if (!on) { watch.setLens(0, 0, 0); return; }
+      const box = canvas.getBoundingClientRect(), sbox = stage.getBoundingClientRect(), k = canvas.width / box.width;
+      const x = pointer.x - box.left, y = pointer.y - box.top;
+      lensRing.style.transform = `translate(${pointer.x - sbox.left - LENS_R}px, ${pointer.y - sbox.top - LENS_R}px)`;
+      watch.setLens(x * k, (box.height - y) * k, LENS_R * k);
+    }
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY };

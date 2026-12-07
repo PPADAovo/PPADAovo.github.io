@@ -1411,11 +1411,12 @@ export function createWatch(
       id,
       id,
       "bridges",
-      extrude(sh, id==='balance-bridge'?.34:.24, id==='balance-bridge'?.045:.025),
+      // Balance bridge and automatic bridge thickened toward the rotor; barrel/train bridges are boxed in by the winding train above them.
+      extrude(sh, id==='balance-bridge'?.50:.24, id==='balance-bridge'?.045:.025),
       mat.rhodium,
       0,
       0,
-      id==='barrel-bridge'||id==='train-bridge'?-2.30:id==='balance-bridge'?-2.78:-2.68,
+      id==='barrel-bridge'||id==='train-bridge'?-2.30:id==='balance-bridge'?-2.94:-2.68,
       true,
     );
   }
@@ -1882,12 +1883,9 @@ export function createWatch(
     inspected = !!on;
     for (const p of parts)
       if (p.structural) {
-        const m = p.node.material;
-        m.transparent = !!on;
-        m.opacity = on ? 0.2 : 1;
-        m.depthWrite = !on;
-        m.needsUpdate = true;
-        if(p.outline) {p.outline.visible=!!on && ['bridges','automatic','rotor'].includes(p.category);p.outline.material.opacity=.32;}
+        // Plates stay solid metal like the real movement; the x-ray lens around the pointer
+        // (setLens) cuts a see-through circle into them only while the view is exploded.
+        if(p.outline) p.outline.visible=false;
       }
     // The half of the bracelet loop behind the case (clasp side) turns to glass in the exploded view,
     // so the movement seated in the case is seen from the back without the clasp in front of it.
@@ -1994,7 +1992,25 @@ export function createWatch(
   } };
   // Fixed draw order for the see-through plates so overlapping plates do not swap while rotating.
   parts.filter(p => p.structural).forEach((p, i) => (p.node.renderOrder = 1 + i));
+  // X-ray lens: one shared uniform (x, y, radius in drawing-buffer pixels; radius 0 = off).
+  const lens = { value: new T.Vector3(0, 0, 0) };
+  const xrayMaterial = m => {
+    if (m.userData.xray) return;
+    m.userData.xray = true;
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uLens = lens;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', 'uniform vec3 uLens;\nvoid main() {')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n\tif (uLens.z > 0.0 && distance(gl_FragCoord.xy, uLens.xy) < uLens.z) discard;');
+    };
+    m.customProgramCacheKey = () => 'xray';
+    m.needsUpdate = true;
+  };
+  for (const p of parts) if (p.structural) [].concat(p.node.material).forEach(xrayMaterial);
+  const setLens = (x, y, r) => lens.value.set(x, y, inspected ? r : 0);
   return {
+    setLens,
+    xray: () => !!inspected,
     liftOnTop,
     root,
     parts,
