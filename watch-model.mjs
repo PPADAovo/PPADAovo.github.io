@@ -666,7 +666,7 @@ export function createWatch(
     mat.polish,
     0,
     0,
-    -46.45,
+    -46.43, // 0.02 mm clear of the cover so the two faces never share a plane
   );
   part('clasp-fold', '접이식 안쪽 버클', 'bracelet', extrude(rounded(10, 21, .7), .45, .1), mat.polish, 0, 0, -45.65);
   part('clasp-safety', '버클 안전 잠금판', 'bracelet', extrude(rounded(11, 5, .6), .6, .14), mat.polish, 0, -10, -48.65);
@@ -1859,7 +1859,7 @@ export function createWatch(
       const lateral = ["crystal", "bezel", "hands", "dial"].includes(l.id)
         ? -42
         : l.id === "back"
-          ? 42
+          ? 98
           : 0;
       // Keep the face assembled and clear the central movement laterally; retain the compact axial gaps.
       const face = ["crystal", "bezel", "hands", "dial"].includes(l.id);
@@ -1868,8 +1868,9 @@ export function createWatch(
     }
     // Parts keep their home transforms; only whole layers move (see offsets).
     for (const p of parts) p.node.position.copy(p.home);
-    // The band stays on the lugs; the whole movement slides out of the back as one block.
-    movementRoot.position.z = movementOffset - 55 * explode;
+    // The band stays on the lugs. The movement leaves the case sideways as one block and lies
+    // between the case and the caseback, clear of the bracelet loop, so nothing hides it.
+    movementRoot.position.set(58 * explode, 0, movementOffset);
     // Plate faces fade, including the rotor web; its dense outer weight stays metallic.
     inspect(explode > .04);
   }
@@ -1970,7 +1971,20 @@ export function createWatch(
   setTime(new Date());
   wind(0);
   pose();
+  // Parts that sit on another part's face (inlays, jewels in their sinks, screws on their seats,
+  // shock caps, crossing balance arms) win the depth test instead of flickering with it.
+  const ON_TOP=/^(hour-lume|minute-lume|hand-cap|balance-arm-1|shock-setting-\d|shock-cap-\d|paraflex-\d|bearing-\d-(front|back)|escape-cap-\d|bridge-screw-\d|.*-bearing|.*-bridge-jewel|index-inlay-\d+|index-lume-\d+|link-head-.*|clasp-blade)$/;
+  // Called by the page after it has tuned the shared materials, so the clones inherit that tuning.
+  const liftOnTop = () => { for (const p of parts) {
+    if (!ON_TOP.test(p.id) || !p.node.isMesh || p.lifted) continue;
+    p.lifted = true;
+    const lift = m => { m = m.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; return m; };
+    p.node.material = Array.isArray(p.node.material) ? p.node.material.map(lift) : lift(p.node.material);
+  } };
+  // Fixed draw order for the see-through plates so overlapping plates do not swap while rotating.
+  parts.filter(p => p.structural).forEach((p, i) => (p.node.renderOrder = 1 + i));
   return {
+    liftOnTop,
     root,
     parts,
     layers: categories,
