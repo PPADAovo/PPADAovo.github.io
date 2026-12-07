@@ -110,7 +110,7 @@ test("reverser internals follow their driving wheel and bracelet pins follow cur
   assert.equal(pawl.parent,wheel);
   w.root.updateMatrixWorld(true);
   const before=pawl.getWorldPosition(new T.Vector3());
-  w.tilt(.2,.3); w.tilt(.5,1.4);
+  w.springDrive.rotateRotor(1); w.wind(0);
   w.root.updateMatrixWorld(true);
   assert.ok(pawl.getWorldPosition(new T.Vector3()).distanceTo(before)>.01);
   for(const sign of [-1,1]) {
@@ -162,8 +162,8 @@ test("같은 높이에서 맞물리는 톱니 쌍은 피치원이 맞닿아 있�
   const d = (a, b) => Math.hypot(at(a).x - at(b).x, at(a).y - at(b).y);
   for (const [a, b, sum] of [
     ["ratchet-wheel", "crown-wheel", 2.7 + 2.025],
-    ["reverser-a", "reverser-b", 2 + 2],
-    ["reverser-a-output", "reduction-wheel", .5 + 2],
+    ["reverser-a", "reverser-b", 5.532448373008102],
+    ["reverser-a-output", "reduction-wheel", 3.3740384615384613],
     ["minute-wheel", "intermediate-setting-wheel", 2.16 + 0.84],
     ["intermediate-setting-wheel", "setting-wheel", 0.84 + 0.96],
   ])

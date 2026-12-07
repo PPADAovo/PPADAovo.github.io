@@ -27,7 +27,10 @@ test('rendered seconds transmission and hollow central support exist',async()=>{
  const T=await import('../vendor/three.module.js'),{createWatch}=await import('../watch-model.mjs');const w=createWatch(T),node=id=>w.parts.find(p=>p.id===id)?.node;
  for(const g of K.SECONDS_TRAIN)assert.ok(node(g.id),g.id);
  assert.ok(node('seconds-staff'));w.animate(0);const a=node('seconds-output').rotation.z;w.animate(1);assert.ok(Math.abs(node('seconds-output').rotation.z-a)>0);
- assert.equal(node('centre-arbor').geometry.type,'ExtrudeGeometry');
+ w.root.updateMatrixWorld(true);
+ const shaft=node('centre-arbor');shaft.material.side=T.DoubleSide;
+ const throughBore=new T.Raycaster(new T.Vector3(0,0,4),new T.Vector3(0,0,-1));
+ assert.equal(throughBore.intersectObject(shaft).length,0,'central seconds bore must stay open');
 });
 
 test('central seconds shaft clears the concentric hour/minute tubes and bearings',async()=>{

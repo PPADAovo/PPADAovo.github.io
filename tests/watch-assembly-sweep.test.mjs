@@ -7,12 +7,15 @@ const moving=new Set([...TRAIN.flatMap(g=>[g.id,g.id+'-pinion']),...SECONDS_TRAI
 const contacts=new Set(['escape/pallet-stone-0','escape/pallet-stone-1','ratchet-wheel/click','parachrom/hairspring-stud','pallet-fork/banking-pin-0','pallet-fork/banking-pin-1','impulse-jewel/pallet-fork']);
 test('assembled/exploded moving assembly has no unintended cross-assembly surface intersections',()=>{
  const w=createWatch(T),scene=makeCollisionScene(w),out=new Set(),rotor=w.parts.find(p=>p.id==='rotor-weight').node.parent;
+ // Integral bevels and the web/rim are nested meshes of the same rigid rotor.
+ // Walk to the moving assembly so child bevels receive the same mounted-fit rule.
+ const rigidAssembly=node=>{for(let p=node.parent;p&&p!==w.root;p=p.parent)if(p.isGroup&&!p.name)return p;return null;};
  for(let i=0;i<32;i++){w.pose(i%2);w.springDrive.rotateRotor((i<16?1:-1)*.31);w.wind(0);rotor.rotation.z=i*Math.PI/16;w.animate(i*.031);
  for(const [a,b]of scene.hits((a,b)=>{
-  if(!moving.has(a.id)&&!moving.has(b.id))return false;
+  if(!moving.has(a.owner)&&!moving.has(b.owner))return false;
   if(contacts.has(a.owner+'/'+b.owner)||contacts.has(b.owner+'/'+a.owner))return false;
   if(a.owner===b.owner)return false;
-  if(a.node.parent===b.node.parent&&!a.node.parent.name)return false; // rigid balance/rotor subassembly
+  const assembly=rigidAssembly(a.node);if(assembly&&assembly===rigidAssembly(b.node))return false;
   const p=a.node.getWorldPosition(new T.Vector3()),q=b.node.getWorldPosition(new T.Vector3());if(!a.structural&&!b.structural&&Math.hypot(p.x-q.x,p.y-q.y)<1e-6)return false;
   return true;
  }))out.add(a+'/'+b);

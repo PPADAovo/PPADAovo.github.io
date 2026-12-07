@@ -5,7 +5,7 @@
 //  - 밸런스는 헤어스프링에 매달린 진동자로 적분한다. 태엽 힘을 끊으면 잦아들어 멈추고, 멈춘 뒤에는 흔들어 줘야 다시 간다
 // 이스케이프·충격·대칭 반복 풀이 부분은 Gemini 가 검토하고 다시 짠 것을 수치로 확인한 뒤 받아들였다(초당 8박자, 진폭 약 3.6rad).
 // 좌표 q 는 각 톱니의 회전을 "이스케이프 휠 각도"로 환산한 값이다. 잇수와 축 위치는 watch-kinematics.mjs 의 재구성 값이다.
-import { TRAIN } from "./watch-kinematics.mjs?v=5";
+import { TRAIN } from "./watch-kinematics.mjs?v=7";
 const DEFAULT_RATIOS = TRAIN.map((_, i) =>
   TRAIN.slice(i + 1).reduce(
     (r, g, k) => (r * TRAIN[i + k].teeth) / g.pinionTeeth,

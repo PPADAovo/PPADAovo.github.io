@@ -1,5 +1,5 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-18";
-import { createTrainSim } from "./watch-physics.mjs?v=ppada-5";
+import { createWatch } from "./watch-model.mjs?v=ppada-24";
+import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
   const syncViewport = () => {
@@ -36,7 +36,7 @@ if (section) {
     renderer.setClearColor(0, 0);
     renderer.transmissionResolutionScale = 1;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 0.85;
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(30, 1, 0.1, 1000),
       rig = new T.Group();
@@ -44,12 +44,12 @@ if (section) {
     scene.background = new T.Color(0x171c23);
     // 스튜디오: 어두운 방 + 밝은 소프트박스 여러 장. 광택 금속은 "무엇이 비치느냐"로 보이므로 밝고 어두운 면의 대비를 크게 둔다
     const room = new T.Scene();
-    room.background = new T.Color(0x23272e);
+    room.background = new T.Color(0x59616b);
     function panel(w, h, x, y, z, power, tint = 0xffffff) {
       const p = new T.Mesh(
         new T.PlaneGeometry(w, h),
         new T.MeshBasicMaterial({
-          color: new T.Color(tint).multiplyScalar(power),
+          color: new T.Color(tint).multiplyScalar(power * 0.38),
           side: T.DoubleSide,
         }),
       );
@@ -63,6 +63,7 @@ if (section) {
     panel(90, 60, 0, -70, 60, 0.9, 0xbfd0e6); // 아래에서 받쳐 주는 약한 반사판
     panel(70, 90, 0, 10, -95, 1.6, 0xd8e4f4); // 뒤쪽 윤곽광
     panel(26, 26, 40, 70, 80, 9); // 작은 강조 조명(유리와 보석의 반짝임)
+    panel(110,110,0,0,100,.65,0xf1f3f5); // 정면 확산광: 폴리시 링크가 검게 끊기지 않게 한다
     const pm = new T.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(room, 0.012).texture;
     scene.environmentIntensity = 1.05;
@@ -74,7 +75,7 @@ if (section) {
     scene.add(new T.HemisphereLight(0xdfeaff, 0x1c2026, 0.18));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    const key = new T.DirectionalLight(0xffffff, 1.5);
+    const key = new T.DirectionalLight(0xffffff, 0.65);
     key.position.set(-55, 85, 120);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -139,19 +140,23 @@ if (section) {
       g.fillStyle = "#c9b27c";
       g.font = "600 17px system-ui,-apple-system,Segoe UI,sans-serif";
       g.fillText("A U T O M A T I C", 0, 196);
-      g.fillStyle = "rgba(214,232,246,.8)";
-      g.font = "12px system-ui,-apple-system,Segoe UI,sans-serif";
-      g.fillText("25 JEWELS", 0, 220);
     }, 2048);
     dial.center.set(0.5, 0.5);
-    dial.rotation = Math.PI / 2;
+    dial.rotation = 0;
     // 로고 그림(색+투명도)과 높이 그림. 높이 그림은 색 보정 없이 값 그대로 읽는다
     const loader = new T.TextureLoader(),
       emblemMap = loader.load("images/ppada-emblem.png?v=1", () => kick()),
       emblemHeight = loader.load("images/ppada-emblem-h.png?v=1", () => kick());
     emblemMap.colorSpace = T.SRGBColorSpace;
     emblemMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const watch = createWatch(T, { dialMap: dial, brushMap: brush, emblemMap, emblemHeight });
+    const rotorBrush=texture((g,n)=>{
+      g.fillStyle='#b8bcc0';g.fillRect(0,0,n,n);g.translate(n/2,n/2);
+      for(let i=0;i<9000;i++) {const a=rnd()*Math.PI*2;
+        g.strokeStyle=`rgba(${rnd()>.5?'245,248,250':'45,50,55'},${.025+rnd()*.045})`;g.lineWidth=.55;
+        g.beginPath();g.moveTo(Math.cos(a)*n*.12,Math.sin(a)*n*.12);g.lineTo(Math.cos(a)*n*.7,Math.sin(a)*n*.7);g.stroke();
+      }
+    },1024);
+    const watch = createWatch(T, { dialMap: dial, brushMap: brush, rotorMap:rotorBrush, emblemMap, emblemHeight });
     rig.add(watch.root);
     // 톱니 열은 힘·접촉·진동자로 계산한다. 속도 단추는 시간 배율, 태엽 단추는 태엽 힘을 끊거나 다시 건다
     const sim = createTrainSim();
@@ -200,8 +205,8 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       target =
-        mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.42, y: Math.PI - 0.62 };
-      targetZoom = 1;
+        mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.12, y: Math.PI - 0.20 };
+      targetZoom = mode === "assembled" ? 1.08 : 1.4;
       stage
         .querySelectorAll("[data-mode]")
         .forEach((b) =>
@@ -273,7 +278,7 @@ if (section) {
         fitSphere.center.sub(rig.position);
         framedExplode = explode;
       }
-      rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode));
+      rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode) - .5 * explode);
       rig.updateMatrixWorld(true);
       fitCenter.copy(fitSphere.center).applyMatrix4(rig.matrixWorld);
       const tangent = Math.tan(camera.fov * Math.PI / 360),
