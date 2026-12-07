@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-36";
+import { createWatch } from "./watch-model.mjs?v=ppada-37";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -194,6 +194,7 @@ if (section) {
       Object.assign(m.lume, { roughness: 0.85 });
       m.lume.color.set(0xf4f6f2);
       m.lume.emissive = new T.Color(0x051018);
+      watch.liftOnTop?.();
       watch.root.traverse((o) => {
         if (!o.isMesh) return;
         const glassy = o.material === m.glass || o.material?.transmission > 0;
@@ -300,6 +301,9 @@ if (section) {
         fitAngle = Math.atan(tangent * Math.min(.8, camera.aspect * .9)),
         distance = fitSphere.radius / Math.sin(fitAngle);
       camera.position.set(fitCenter.x, fitCenter.y, fitCenter.z + distance);
+      // Tight clip range around the watch: depth precision ~0.00003 mm instead of ~0.02 mm.
+      camera.near = Math.max(1, distance - fitSphere.radius * 1.6);
+      camera.far = distance + fitSphere.radius * 1.6;
       camera.lookAt(fitCenter);
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
