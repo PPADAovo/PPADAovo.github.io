@@ -515,7 +515,8 @@ export function createWatch(
     "스크루다운 용두",
     "case",
     (()=>{const s=new T.Shape();for(let i=0;i<22;i++)for(const [f,r] of [[0,2.38],[.18,2.64],[.48,2.64],[.72,2.38]]){const a=(i+f)*TAU/22;i||f?s.lineTo(r*Math.cos(a),r*Math.sin(a)):s.moveTo(r*Math.cos(a),r*Math.sin(a));}s.closePath();return extrude(s,1.7,.07);})(),
-    mat.polish,
+    // Own material: a stronger reflection keeps the crown from sinking into shadow.
+    Object.assign(mat.polish.clone(),{envMapIntensity:1.3}),
     19.95,
     0,
     0,
