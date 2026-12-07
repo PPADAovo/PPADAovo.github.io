@@ -25,7 +25,7 @@ export function createWatch(
       // Brushed grain modulates roughness and a faint bump; it never tints the steel.
       roughnessMap: map,
       bumpMap: map,
-      bumpScale: map ? .002 : 0,
+      bumpScale: map ? .004 : 0,
       anisotropy: map ? .85 : .1,
       anisotropyRotation: 0,
     });
@@ -560,7 +560,8 @@ export function createWatch(
   // the clasp (21 -> ~18 mm, scaled to this case). Link pitch is estimated from
   // photographs; Rolex publishes no link dimensions.
   // Distinct finishes: long-grain satin tops vs mirror-polished flanks and chamfers.
-  const braceletSatin=mat.satin.clone();Object.assign(braceletSatin,{roughness:.38,anisotropy:.85,anisotropyRotation:0,envMapIntensity:1.35});braceletSatin.color.set(0xe2e5ea);
+  const braceletSatin=mat.satin.clone();Object.assign(braceletSatin,{roughness:.46,anisotropy:.85,anisotropyRotation:0,envMapIntensity:1.35});braceletSatin.color.set(0xe2e5ea);
+  const knuckleSteel=new T.MeshPhysicalMaterial({color:0x1c1f24,metalness:.85,roughness:.55});
   const braceletPolish=mat.polish.clone();Object.assign(braceletPolish,{roughness:.04,envMapIntensity:1.35});braceletPolish.color.set(0xedf0f4);
   const braceletZ=-2.65,braceletPath = [];
   let braceletLength = 0;
@@ -607,8 +608,8 @@ export function createWatch(
         // Outer links bridge two centre links: offset half a pitch, as on the Oyster;
         // the first outer pair meets the stepped end link.
         const outerDistance=Math.min(braceletLength,distance+rowPitch/2),at=col?pathAt(outerDistance):base,w=bandWidth(col?outerDistance:distance);
-        // Flat three-piece link, 31:38:31 across, ~0.18 mm hairline seams.
-        const x=col*w*(.19+.155),geo=col?linkShape(w*.155-.09,rowPitch/2-.09,.12+linkThickness*.985,linkThickness*.965,14):linkShape(w*.19-.09,rowPitch/2-.09,.12+linkThickness,linkThickness*.975,14);
+        // Flat three-piece link, 31:38:31 across, ~0.1 mm hairline seams.
+        const x=col*w*(.19+.155),geo=col?linkShape(w*.155-.05,rowPitch/2-.05,.12+linkThickness*.985,linkThickness*.965,14):linkShape(w*.19-.05,rowPitch/2-.05,.12+linkThickness,linkThickness*.975,14);
         const ln = part(
           `link-${sign}-${row}-${col}`,
           `${sign > 0 ? "12" : "6"}시 브레이슬릿 ${row + 1}열 ${col === 0 ? "중앙" : "측면"} 링크`,
@@ -621,6 +622,9 @@ export function createWatch(
         );
         ln.rotation.x = -sign*at.angle;
       }
+      // Inner hinge knuckle at each joint: dark steel fills what shows between
+      // rows as the band curves, instead of empty black space.
+      if(row){const joint=pathAt(distance-rowPitch/2),k=part(`link-knuckle-${sign}-${row}`,'링크 힌지 코어','bracelet',disk(linkThickness*.36,bandWidth(distance)*.97),knuckleSteel,0,sign*joint.y-Math.sin(-sign*joint.angle)*(.12+linkThickness*.5),joint.z+Math.cos(-sign*joint.angle)*(.12+linkThickness*.5));k.rotation.y=PI/2;}
       const angle=-sign*base.angle,cy=sign*base.y,cz=base.z;
       const pin = part(
         `link-pin-${sign}-${row}`,
@@ -645,7 +649,8 @@ export function createWatch(
     "버클 커버",
     "bracelet",
     extrude(rounded(16.2, 26, 1.4), 1.1, 0.2),
-    mat.satin,
+    // Brushed cover with polished chamfers, not a flat dark plate.
+    [braceletSatin, braceletPolish],
     0,
     0,
     -47.85,
