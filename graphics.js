@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-33";
+import { createWatch } from "./watch-model.mjs?v=ppada-34";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -62,6 +62,7 @@ if (section) {
     softbox(120, 30, 0, -80, 50, 1.4, 0xeef2f6); // low bounce for the 6 o'clock side
     softbox(60, 60, 0, 30, 90, 0, 0x000000); // negative card: dark band in the polished bezel
     softbox(150, 110, 0, -10, 105, 0.6, 0xf1f3f5); // broad front fill: satin tops stay bright silver
+    softbox(14, 90, 105, -20, -15, 2.2, 0xf6f8ff); // rim strip for the crown flank and bezel edge
     const pm = new T.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(room, 0.018).texture;
     scene.environmentIntensity = 1.05;
@@ -95,11 +96,12 @@ if (section) {
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     // Fine linear grain used as roughness/bump detail, never as colour.
     const brush = texture((g, n) => {
-      g.fillStyle = "#ececec";
+      // Roughness factor ~0.48-1.0 (x0.46 => 0.22-0.46): grain peaks and valleys.
+      g.fillStyle = "#c4c4c4";
       g.fillRect(0, 0, n, n);
       for (let i = 0; i < 2600; i++) {
         g.lineWidth = 1;
-        g.strokeStyle = `rgba(${rnd() > 0.5 ? "255,255,255" : "190,190,190"},${0.04 + rnd() * 0.08})`;
+        g.strokeStyle = `rgba(${rnd() > 0.5 ? "255,255,255" : "122,122,122"},${0.18 + rnd() * 0.3})`;
         const x = rnd() * n;
         g.beginPath();
         g.moveTo(x, 0);
@@ -171,7 +173,7 @@ if (section) {
       const m = watch.materials;
       Object.assign(m.polish, { roughness: 0.04, envMapIntensity: 1.35 });
       m.polish.color.set(0xedf0f4);
-      Object.assign(m.satin, { roughness: 0.36, anisotropy: 0.85, anisotropyRotation: 0, envMapIntensity: 1.35 });
+      Object.assign(m.satin, { roughness: 0.46, anisotropy: 0.85, anisotropyRotation: 0, envMapIntensity: 1.35 });
       m.satin.color.set(0xe2e5ea);
       Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
       if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
@@ -182,7 +184,8 @@ if (section) {
       m.ruby.color.set(0xa3103c);
       m.ruby.emissive = new T.Color(0x3a0312);
       // Sapphire: no transmission blur; Fresnel reflection at grazing angles only.
-      Object.assign(m.glass, { transmission: 0, opacity: 0.07, roughness: 0.015, ior: 1.77, specularIntensity: 1, envMapIntensity: 1.4, clearcoat: 0 });
+      // Anti-reflective sapphire: faint Fresnel reflections, no grey veil over the dial.
+      Object.assign(m.glass, { transmission: 0, opacity: 0.035, roughness: 0.02, ior: 1.77, specularIntensity: 0.35, envMapIntensity: 0.45, clearcoat: 0 });
       Object.assign(m.lume, { roughness: 0.85 });
       m.lume.color.set(0xf4f6f2);
       m.lume.emissive = new T.Color(0x051018);
