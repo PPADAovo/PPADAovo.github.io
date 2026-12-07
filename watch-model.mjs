@@ -1018,7 +1018,7 @@ export function createWatch(
       "train",
       g.id==='barrel-wheel'?.72:0.36,
       g.id==='barrel-wheel'?.53:0.16,
-      0.22,
+      0.05, // low hub: the next wheel of the tighter 0.35 mm stack sits right above it
       mat.polish,
       g.x,
       g.y,
@@ -1040,7 +1040,7 @@ export function createWatch(
     part(g.id,'중앙 초침 전달 휠','train',gearGeometry(g.radius,g.teeth,4,.16,g.id==='seconds-output'?.095:0),mat.brass,g.x,g.y,g.z);
   }
   const secondsIdler=SECONDS_TRAIN[1];
-  part('seconds-idler-staff','초침 중간 휠 축','train',disk(.10,.55),mat.polish,secondsIdler.x,secondsIdler.y,-2.03);
+  part('seconds-idler-staff','초침 중간 휠 축','train',disk(.10,.45),mat.polish,secondsIdler.x,secondsIdler.y,-2.08);
   ring('seconds-idler-bearing','초침 중간 휠 받침','bridges',.34,.12,.06,mat.ruby,secondsIdler.x,secondsIdler.y,-2.35);
   const secondsBottom=-2.1,secondsTop=movementZ(4.3);
   part('seconds-staff','중앙 초침 축','train',disk(.095,secondsTop-secondsBottom),mat.polish,0,0,(secondsTop+secondsBottom)/2);
@@ -1733,7 +1733,7 @@ export function createWatch(
       ring(`${g.id}-bridge-seat`, '브리지 보석 받침', 'bridges', .65, .35, .08, mat.polish, g.x, g.y, -2.45);
       jewel(`${g.id}-bridge-jewel`, 'bridges', g.x, g.y, -2.42, .34);
     }
-    ring(`${g.id}-endshake-collar`, '축 끝 단차 칼라', 'train', .24, .16, .10, mat.polish, g.x, g.y, g.z+.24);
+    ring(`${g.id}-endshake-collar`, '축 끝 단차 칼라', 'train', .24, .16, .02, mat.polish, g.x, g.y, g.z+.28);
   }
   // Reversing wheels: metal outer gear with three pawls on its dial side, a
   // sawtooth ratchet fixed to the independent output pinion, and a thin red

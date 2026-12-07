@@ -2,14 +2,14 @@
 // A common module within each mesh defines both pitch radius and centre distance.
 const PI = Math.PI;
 export const TRAIN = [
-  { id: "barrel-wheel", teeth: 48, radius: 4.2, z: -0.35 },
+  { id: "barrel-wheel", teeth: 48, radius: 4.2, z: -0.75 },
   {
     id: "centre",
     teeth: 48,
     radius: 3.2,
     pinionTeeth: 6,
     pinionRadius: 0.525,
-    z: -0.8,
+    z: -1.1,
   },
   {
     id: "third",
@@ -17,7 +17,7 @@ export const TRAIN = [
     radius: 3,
     pinionTeeth: 6,
     pinionRadius: 0.4,
-    z: -1.25,
+    z: -1.45,
   },
   {
     id: "fourth",
@@ -25,7 +25,7 @@ export const TRAIN = [
     radius: 2.8,
     pinionTeeth: 6,
     pinionRadius: 0.4,
-    z: -1.7,
+    z: -1.8,
   },
   {
     id: "escape",
