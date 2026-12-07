@@ -474,6 +474,8 @@ export function createWatch(
       [14, -5.3],
       [15.5, -4.7],
       [16.2, -4],
+      // Cut thread on the flank: four 0.1 mm turns, kept inside the 16.2 mm envelope.
+      ...[0,1,2,3].flatMap(k=>[[16.02,-3.95+k*.1],[16.2,-3.9+k*.1]]),
       [16.2, -3.6],
       [15.6, -3.6],
       [15, -4.3],
@@ -577,7 +579,7 @@ export function createWatch(
     return {theta,y:22*Math.cos(theta/2)+18*Math.sin(theta),z:braceletZ-23*(1-Math.cos(theta)),angle:Math.atan2(23*Math.sin(theta),-11*Math.sin(theta/2)+18*Math.cos(theta))};
   };
   const endLinkOuter=23.25,braceletHinge=braceletPath.find(p=>p.y>=endLinkOuter);
-  const linkThickness=3.3,approxPitch=6,rowStart=braceletHinge.length+approxPitch/2+.1,rowCount=Math.round((braceletLength-rowStart)/approxPitch)+1,rowPitch=(braceletLength-rowStart)/(rowCount-1);
+  const linkThickness=3.3,approxPitch=7,rowStart=braceletHinge.length+approxPitch/2+.1,rowCount=Math.round((braceletLength-rowStart)/approxPitch)+1,rowPitch=(braceletLength-rowStart)/(rowCount-1);
   const pathZAtY=y=>{const i=braceletPath.findIndex(p=>p.y>=y);if(i<1)return braceletPath[0].z;const a=braceletPath[i-1],b=braceletPath[i];return a.z+(b.z-a.z)*(y-a.y)/(b.y-a.y);};
   const bandWidth=distance=>18.6-3.9*Math.min(1,Math.max(0,distance-rowStart)/(4*rowPitch));
   const lugTop=y=>{const t=Math.max(0,(y-13)/10);return 2.07-2.65*t*t;},lugBottom=y=>{const t=Math.max(0,(y-13)/10);return -1.92-2.65*t*t;};
@@ -797,6 +799,11 @@ export function createWatch(
       );
       pivot.add(inlay);
     }
+    // Each hand is pressed onto its arbor by its own pipe; the hour pipe is the hour-hand tube.
+    if (id !== "hour") {
+      const [ro, ri, h, z0] = id === "minute" ? [0.5, 0.36, 0.07, -0.145] : [0.2, 0.1, 0.04, -0.095];
+      pivot.add(part(id + "-hand-pipe", id === "minute" ? "분침 파이프" : "초침 파이프", "hands", annulus(ro, ri, h), mat.whiteGold, 0, 0, z0));
+    }
     hands[id] = pivot;
   }
   part(
@@ -927,6 +934,8 @@ export function createWatch(
       ["front", 1.32],
       ["back", -2.4],
     ]) {
+      // Barrel, centre, third and fourth pivot in their bridge jewels on the back; no second stone here.
+      if (side === "back" && i < 4) continue;
       ring(
         `seat-${i}-${side}`,
         "보석 카운터싱크",
@@ -1757,7 +1766,7 @@ export function createWatch(
       const stud=new T.Mesh(disk(.05,.09),mat.polish);stud.name=`${id}-pawl-pivot-${i}`;stud.position.set(pivot.x,pivot.y,.235);parent.add(stud);
       pawls.push({node:pawl,k,pivot,length,rest});
     }
-    ring(`${id}-lower-bearing`, '리버서 하부 축받이', 'automatic', .48,.18,.18,mat.brass,parent.position.x,parent.position.y,-2.62);
+    ring(`${id}-lower-bearing`, '리버서 하부 보석', 'automatic', .48,.18,.18,mat.ruby,parent.position.x,parent.position.y,-2.62);
   }
   // Pawl angle that keeps its tip on the actual ratchet profile at this phase.
   function pawlAngle(p,phase){
@@ -1840,7 +1849,7 @@ export function createWatch(
     case: 0,
     // The whole closed bracelet moves back as one rigid loop so the rear view
     // of the movement is not covered by the clasp; it is never split open.
-    bracelet: 116,
+    bracelet: 0,
   };
 
   function pose(explode = 0) {
@@ -1859,6 +1868,8 @@ export function createWatch(
     }
     // Parts keep their home transforms; only whole layers move (see offsets).
     for (const p of parts) p.node.position.copy(p.home);
+    // The band stays on the lugs; the whole movement slides out of the back as one block.
+    movementRoot.position.z = movementOffset - 55 * explode;
     // Plate faces fade, including the rotor web; its dense outer weight stays metallic.
     inspect(explode > .04);
   }
