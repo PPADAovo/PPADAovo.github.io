@@ -37,13 +37,16 @@ test('released balance stop spring includes a real finger at the balance rim',()
  assert.ok(tip.min.z<balance.max.z&&tip.max.z>balance.min.z);
 });
 
-test('exploded bracelet clears the rear movement viewing axis and closes without drift',()=>{
- const w=createWatch(T),clasp=w.parts.find(p=>p.id==='clasp-cover').node;
- const before=clasp.getWorldPosition(new T.Vector3());
+test('bracelet stays one closed band: exploding moves it as a rigid loop behind the movement',()=>{
+ const w=createWatch(T),band=w.parts.filter(p=>p.category==='bracelet');
+ w.root.updateMatrixWorld(true);const before=band.map(p=>p.node.getWorldPosition(new T.Vector3()));
  w.pose(1);w.root.updateMatrixWorld(true);
- assert.ok(clasp.getWorldPosition(new T.Vector3()).y < -30,'open clasp must clear the rear movement silhouette');
+ const shift=band[0].node.getWorldPosition(new T.Vector3()).sub(before[0]);
+ band.forEach((p,i)=>assert.ok(p.node.getWorldPosition(new T.Vector3()).sub(before[i]).distanceTo(shift)<1e-8,p.id+' must not split away'));
+ const clasp=new T.Box3().setFromObject(w.parts.find(p=>p.id==='clasp-cover').node),movement=new T.Box3().setFromObject(w.parts.find(p=>p.id==='mainplate').node);
+ assert.ok(clasp.min.z>movement.max.z,'from the rear view the clasp sits behind the movement');
  w.pose(0);w.root.updateMatrixWorld(true);
- assert.ok(clasp.getWorldPosition(new T.Vector3()).distanceTo(before)<1e-8);
+ band.forEach((p,i)=>assert.ok(p.node.getWorldPosition(new T.Vector3()).distanceTo(before[i])<1e-8));
 });
 
 test('machined plate clears the stem and the stop finger through its full depth',()=>{

@@ -115,14 +115,17 @@ test("reverser internals follow their driving wheel and bracelet pins follow cur
   assert.ok(pawl.getWorldPosition(new T.Vector3()).distanceTo(before)>.01);
   for(const sign of [-1,1]) {
     const gaps=[];
-    for(let row=0;row<24;row++) {
+    const rows=w.parts.filter(p=>p.id.startsWith(`link-pin-${sign}-`)).length;
+    assert.ok(rows>=8,'a full three-piece bracelet run');
+    for(let row=0;row<rows;row++) {
       const link=node(`link-${sign}-${row}-0`),pin=node(`link-pin-${sign}-${row}`);
       const expected=new T.Vector3(0,0,.8).applyEuler(link.rotation).add(link.position);
       assert.ok(pin.position.distanceTo(expected)<1e-8);
       if(row)gaps.push(link.position.distanceTo(node(`link-${sign}-${row-1}-0`).position));
     }
-    assert.ok(Math.max(...gaps)-Math.min(...gaps)<.04);
-    assert.ok(node(`link-${sign}-23-0`).position.z < -40);
+    // Equal spacing along the curved path: chords differ only by curvature (<1.5%).
+    assert.ok(Math.max(...gaps)-Math.min(...gaps)<.015*Math.max(...gaps));
+    assert.ok(node(`link-${sign}-${rows-1}-0`).position.z < -40);
   }
 });
 test("clock hands use eight steps per second and preserve hour-minute coupling across midnight", () => {

@@ -1,4 +1,4 @@
-import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,pillowLinkGeometry,endLinkGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=7';
+import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,pillowLinkGeometry,endLinkGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
@@ -404,7 +404,8 @@ export function createWatch(
         "곡면 러그",
         "case",
         g,
-        mat.satin,
+        // Brushed lug tops; polished flanks and chamfers as on the Oyster case.
+        [mat.satin,mat.polish],
         0,
         0,
         -1.6,
@@ -550,11 +551,14 @@ export function createWatch(
     0.65,
   );
   stem.rotation.y = PI / 2;
-  // Five-piece Jubilee-style bracelet: broad brushed outer links, domed polished
-  // centre pieces, and the two flanking pieces offset half a pitch. A solid end
-  // link fills the lug gap from the case to the first row.
-  const braceletSatin=mat.satin.clone();braceletSatin.roughness=.36;braceletSatin.anisotropy=.6;braceletSatin.envMapIntensity=.9;
-  const braceletPolish=mat.polish.clone();braceletPolish.roughness=.18;braceletPolish.envMapIntensity=1.25;
+  // Oyster bracelet as on the 3230-equipped Oyster Perpetual 41 (m134300): broad,
+  // flat three-piece solid links in brushed Oystersteel, outer links offset half a
+  // link from the centre link, ~3 mm thick, tapering from the lug width toward
+  // the clasp (21 -> ~18 mm, scaled to this case). Link pitch is estimated from
+  // photographs; Rolex publishes no link dimensions.
+  // Distinct finishes: long-grain satin tops vs mirror-polished flanks and chamfers.
+  const braceletSatin=mat.satin.clone();braceletSatin.roughness=.44;braceletSatin.anisotropy=.75;braceletSatin.envMapIntensity=.85;
+  const braceletPolish=mat.polish.clone();braceletPolish.roughness=.06;braceletPolish.envMapIntensity=1.4;
   const braceletZ=-2.65,braceletPath = [];
   let braceletLength = 0;
   for(let i=0;i<=270;i++) {
@@ -563,16 +567,19 @@ export function createWatch(
     braceletPath.push({theta,y,z,length:braceletLength});
   }
   const pathAt=distance=>{
-    const next=Math.max(1,braceletPath.findIndex(p=>p.length>=distance)),b=braceletPath[next<0?braceletPath.length-1:next],a=braceletPath[Math.max(0,next-1)];
+    const found=braceletPath.findIndex(p=>p.length>=distance),next=found<0?braceletPath.length-1:Math.max(1,found),b=braceletPath[next],a=braceletPath[next-1];
     const theta=a.theta+(b.theta-a.theta)*Math.min(1,Math.max(0,(distance-a.length)/(b.length-a.length||1)));
     return {theta,y:22*Math.cos(theta/2)+18*Math.sin(theta),z:braceletZ-23*(1-Math.cos(theta)),angle:Math.atan2(23*Math.sin(theta),-11*Math.sin(theta/2)+18*Math.cos(theta))};
   };
   const endLinkOuter=23.25,braceletHinge=braceletPath.find(p=>p.y>=endLinkOuter);
-  const rowStart=braceletHinge.length+1.32,rowPitch=(braceletLength-rowStart)/23;
+  const linkThickness=2.75,approxPitch=6,rowStart=braceletHinge.length+approxPitch/2+.1,rowCount=Math.round((braceletLength-rowStart)/approxPitch)+1,rowPitch=(braceletLength-rowStart)/(rowCount-1);
+  const pathZAtY=y=>{const i=braceletPath.findIndex(p=>p.y>=y);if(i<1)return braceletPath[0].z;const a=braceletPath[i-1],b=braceletPath[i];return a.z+(b.z-a.z)*(y-a.y)/(b.y-a.y);};
+  const bandWidth=distance=>18.6-2.7*Math.min(1,Math.max(0,distance-rowStart)/(braceletLength*.55));
   const lugTop=y=>{const t=Math.max(0,(y-13)/10);return 2.07-2.65*t*t;},lugBottom=y=>{const t=Math.max(0,(y-13)/10);return -1.92-2.65*t*t;};
   const blend=y=>{const t=Math.min(1,Math.max(0,(y-20.8)/(endLinkOuter-20.8)));return t*t*(3-2*t);};
-  const endLinkTemplate=endLinkGeometry(T,{halfWidth:9.1,caseRadius:19.6,outerY:endLinkOuter,polishedHalf:3.9,grooves:[1.345,3.93],
-    top:y=>lugTop(y)-.28+(braceletHinge.z+1.75-(lugTop(y)-.28))*blend(y),bottom:y=>lugBottom(y)+.4+(braceletHinge.z+.12-(lugBottom(y)+.4))*blend(y)});
+  const endLinkTemplate=endLinkGeometry(T,{halfWidth:9.1,caseRadius:19.6,outerY:endLinkOuter,polishedHalf:0,grooves:[18.6*.21],step:{halfWidth:18.6*.21,extra:rowPitch/2},
+    top:y=>y>endLinkOuter?pathZAtY(y)+.12+linkThickness:lugTop(y)-.28+(braceletHinge.z+.12+linkThickness-(lugTop(y)-.28))*blend(y),
+    bottom:y=>y>endLinkOuter?pathZAtY(y)+.12:lugBottom(y)+.4+(braceletHinge.z+.12-(lugBottom(y)+.4))*blend(y)});
   const linkGeometry=new Map(),linkShape=(halfWidth,halfLength,top,wall,plan)=>{const key=[halfWidth,halfLength,top,wall,plan].map(v=>v.toFixed(3)).join();
     if(!linkGeometry.has(key))linkGeometry.set(key,pillowLinkGeometry(T,{halfWidth,halfLength,top,wall,plan}));return linkGeometry.get(key);};
   for (const sign of [-1, 1]) {
@@ -590,21 +597,20 @@ export function createWatch(
     const endGeo=endLinkTemplate.clone();
     if(sign<0){endGeo.scale(1,-1,1);fixMirroredWinding(endGeo);}
     part(`end-link-${sign}`, '곡면 솔리드 엔드 링크', 'bracelet', endGeo, [braceletSatin,braceletPolish], 0, 0, 0);
-    for (let row = 0; row < 24; row++) {
-      const width = 19.2 - Math.min(row, 10) * 0.32,distance=rowStart+row*rowPitch,base=pathAt(distance);
-      for (let col = -2; col <= 2; col++) {
-        const outer = Math.abs(col) === 2,flank=Math.abs(col)===1;
-        // Flanking centre pieces bridge two rows, as on a Jubilee bracelet.
-        const at=flank?pathAt(Math.min(braceletLength,distance+rowPitch/2)):base;
-        const x = outer ? Math.sign(col) * width * .35 : col * width * .137;
-        // Outer links: broad, nearly flat tops with rounded ends. Centre pieces: domed pills.
-        const geo=outer?linkShape(width*.1425-.07,rowPitch/2-.09,1.75,1.15,10):linkShape(width*.065-.06,rowPitch/2-.05,2.0,.6,4);
+    for (let row = 0; row < rowCount; row++) {
+      const distance=rowStart+row*rowPitch,base=pathAt(distance),width=bandWidth(distance);
+      // The last outer pair would run past the clasp; the clasp carries that joint.
+      for (const col of row===rowCount-1?[0]:[-1,0,1]) {
+        // Outer links bridge two centre links: offset half a pitch, as on the Oyster;
+        // the first outer pair meets the stepped end link.
+        const outerDistance=Math.min(braceletLength,distance+rowPitch/2),at=col?pathAt(outerDistance):base,w=bandWidth(col?outerDistance:distance);
+        const x=col*w*(.21+.145),geo=col?linkShape(w*.145-.04,rowPitch/2-.05,.12+linkThickness*.96,linkThickness*.82,12):linkShape(w*.21-.04,rowPitch/2-.05,.12+linkThickness,linkThickness*.86,12);
         const ln = part(
           `link-${sign}-${row}-${col}`,
           `${sign > 0 ? "12" : "6"}시 브레이슬릿 ${row + 1}열 ${col === 0 ? "중앙" : "측면"} 링크`,
           "bracelet",
           geo,
-          outer ? braceletSatin : braceletPolish,
+          [braceletSatin,braceletPolish],
           x,
           sign*at.y,
           at.z,
@@ -624,8 +630,8 @@ export function createWatch(
       );
       pin.rotation.y = PI / 2;
       for (const side of [-1, 1]) {
-        // Pin ends sit flush in the outer link flanks rather than standing proud.
-        const head = part(`link-head-${sign}-${row}-${side}`, '링크 핀 헤드', 'bracelet', disk(.17,.06), mat.polish, side * (width*.4925-.07+.02), cy-Math.sin(angle)*.8, cz+Math.cos(angle)*.8);
+        // Pin ends sit flush in the outer link flanks.
+        const head = part(`link-head-${sign}-${row}-${side}`, '링크 핀 헤드', 'bracelet', disk(.17,.06), mat.polish, side * (width*.5-.05+.02), cy-Math.sin(angle)*.8, cz+Math.cos(angle)*.8);
         head.rotation.y = PI / 2;
       }
     }
@@ -1821,7 +1827,9 @@ export function createWatch(
     rotor: 0,
     back: -16,
     case: 0,
-    bracelet: 0,
+    // The whole closed bracelet moves back as one rigid loop so the rear view
+    // of the movement is not covered by the clasp; it is never split open.
+    bracelet: 116,
   };
 
   function pose(explode = 0) {
@@ -1838,17 +1846,8 @@ export function createWatch(
       const depth = face ? offsets.dial : offsets[l.id];
       l.node.position.set(lateral * explode, 0, depth * explode * 0.5);
     }
-    // Open the two bracelet halves at their end-link hinges. The clasp follows
-    // the lower half, leaving the transparent movement free of a metal grid.
-    for (const p of parts) {
-      p.node.position.copy(p.home);
-      if(p.category!=='bracelet'||/^(springbar|end-link)/.test(p.id))continue;
-      const sign=p.id.startsWith('clasp')?-1:Number(p.id.match(/^link-(?:pin-|head-)?(-?1)-/)?.[1]);
-      if(!sign)continue;
-      const hinge=sign*PI/4*explode,q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),hinge),pivot=new T.Vector3(0,sign*braceletHinge.y,braceletHinge.z);
-      p.node.position.sub(pivot).applyQuaternion(q).add(pivot);
-      p.node.quaternion.copy(q).multiply(new T.Quaternion().setFromEuler(p.rotation));
-    }
+    // Parts keep their home transforms; only whole layers move (see offsets).
+    for (const p of parts) p.node.position.copy(p.home);
     // Plate faces fade, including the rotor web; its dense outer weight stays metallic.
     inspect(explode > .04);
   }

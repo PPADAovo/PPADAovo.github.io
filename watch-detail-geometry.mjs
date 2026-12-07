@@ -175,22 +175,28 @@ export function pillowLinkGeometry(T,{halfWidth:A,halfLength:B,bottom=.12,top,wa
  for(let r=1;r<rings;r++)for(let j=0;j<segments;j++){const a=grid[r-1][j],b=grid[r-1][(j+1)%segments],c=grid[r][j],d=grid[r][(j+1)%segments];idx.push(a,c,d,a,d,b);}
  // Crisp edge: wall and floor use their own vertices.
  const upper=[],lower=[];for(let j=0;j<segments;j++){const [x,y]=rim(j/segments*2*Math.PI);upper.push(P(x,y,topZ(x,y)));lower.push(P(x,y,bottom));}
- for(let j=0;j<segments;j++){const k=(j+1)%segments;idx.push(upper[j],lower[j],lower[k],upper[j],lower[k],upper[k]);}
+ const topCount=idx.length,flank=[];for(let j=0;j<segments;j++){const k=(j+1)%segments;flank.push(upper[j],lower[j],lower[k],upper[j],lower[k],upper[k]);}
  const floor=P(0,0,bottom),ring=[];for(let j=0;j<segments;j++){const [x,y]=rim(j/segments*2*Math.PI);ring.push(P(x,y,bottom));}
  for(let j=0;j<segments;j++)idx.push(floor,ring[(j+1)%segments],ring[j]);
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+ // Groups: 0 brushed top and underside, 1 polished flanks.
+ const all=[...idx,...flank],g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(all);
+ g.addGroup(0,idx.length,0);g.addGroup(idx.length,flank.length,1);g.computeVertexNormals();return g;
 }
 
 // Solid end link: inner face follows the case radius, sides sit inside the lug
 // gap, top/bottom blend from the lug profile to the first bracelet row. Groups:
-// 0 = brushed body, 1 = polished centre band (continuing the centre links).
-export function endLinkGeometry(T,{halfWidth:W,caseRadius,outerY,top,bottom,polishedHalf,grooves=[],nx=64,ny=36}){
+// 0 = brushed top and underside, 1 = polished flanks (and optional centre band).
+export function endLinkGeometry(T,{halfWidth:W,caseRadius,outerY,top,bottom,polishedHalf,grooves=[],step=null,nx=64,ny=36}){
  const pos=[],uv=[],sat=[],pol=[],P=(x,y,z)=>{pos.push(x,y,z);uv.push(.5+x/(2*W),(y-caseRadius+W)/(outerY-caseRadius+W));return pos.length/3-1;};
  // Dense samples across each groove so it reads as a clean machined line.
  const xs=[...new Set([...Array.from({length:nx+1},(_,i)=>-W*Math.cos(Math.PI*i/nx)),
   ...grooves.flatMap(g=>[-1,1].flatMap(sg=>Array.from({length:13},(_,k)=>sg*(g+(k-6)*.025))))].map(v=>+v.toFixed(5)))].filter(v=>Math.abs(v)<=W).sort((a,b)=>a-b);
  nx=xs.length-1;
- const yIn=x=>Math.sqrt(caseRadius**2-x*x),Y=(x,u)=>yIn(x)+u*(outerY-yIn(x));
+ // Optional stepped outer edge: the outer columns reach further, so the first
+ // centre link and the half-offset outer links each meet a face of the end link.
+ const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ const yOut=x=>step?outerY+step.extra*sm((Math.abs(x)-step.halfWidth+.12)/.24):outerY;
+ const yIn=x=>Math.sqrt(caseRadius**2-x*x),Y=(x,u)=>yIn(x)+u*(yOut(x)-yIn(x));
  const edge=x=>{const e=Math.max(0,(Math.abs(x)-(W-.42))/.42);return e*e;};
  const groove=x=>grooves.reduce((s,g)=>s+.07*Math.exp(-(((Math.abs(x)-g)/.05)**2)),0);
  const zt=(x,y)=>top(y)+.1*(1-(x/W)**2)-.32*edge(x)-groove(x),zb=(x,y)=>bottom(y)+.18*edge(x);
@@ -201,7 +207,7 @@ export function endLinkGeometry(T,{halfWidth:W,caseRadius,outerY,top,bottom,poli
   (Math.abs(mid)<polishedHalf?pol:sat).push(a,b,d,a,d,c);
   const e=B0[j][i],f=B0[j][i+1],g=B0[j+1][i],h=B0[j+1][i+1];sat.push(e,h,f,e,g,h);
  }
- const wall=(line)=>{for(let k=0;k<line.length-1;k++){const [t1,b1]=line[k],[t2,b2]=line[k+1];sat.push(t1,b2,b1,t1,t2,b2);}};
+ const wall=(line)=>{for(let k=0;k<line.length-1;k++){const [t1,b1]=line[k],[t2,b2]=line[k+1];pol.push(t1,b2,b1,t1,t2,b2);}};
  const dup=(id)=>P(pos[id*3],pos[id*3+1],pos[id*3+2]);
  wall(xs.map((_,i)=>[dup(T0[0][i]),dup(B0[0][i])]).reverse());
  wall(xs.map((_,i)=>[dup(T0[ny][i]),dup(B0[ny][i])]));

@@ -16,13 +16,18 @@ test('baton markers and hands retain a broad flat tip with inset lume',()=>{
  assert.ok(lume.position.z>marker.position.z);
 });
 
-test('crystal clears the hand cap and Jubilee centre links have a crowned upper surface',()=>{
+test('crystal clears the hand cap and the bracelet has broad flat three-piece links with distinct finishes',()=>{
  const w=createWatch(T), get=id=>w.parts.find(p=>p.id===id).node;
  const glass=get('sapphire'),cap=get('hand-cap');
  glass.geometry.computeBoundingBox();cap.geometry.computeBoundingBox();
  assert.ok(glass.position.z+glass.geometry.boundingBox.min.z>cap.position.z+cap.geometry.boundingBox.max.z,'glass must clear the seconds cap');
- const link=get('link-1-0-0'),p=link.geometry.attributes.position;let crown=-Infinity,edge=-Infinity;
- for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i))<.3)crown=Math.max(crown,p.getZ(i));if(Math.abs(p.getY(i))>1.2)edge=Math.max(edge,p.getZ(i));}
- assert.ok(crown-edge>.4,'link must have D-profile along bracelet travel');
- assert.ok(get('link-1-0-2').material.roughness>link.material.roughness+.15);
+ const link=get('link-1-0-0'),outer=get('link-1-0-1'),p=link.geometry.attributes.position;
+ assert.ok(!w.parts.some(q=>q.id==='link-1-0-2'),'three pieces per row, not five');
+ link.geometry.computeBoundingBox();outer.geometry.computeBoundingBox();
+ const cw=link.geometry.boundingBox.max.x-link.geometry.boundingBox.min.x,ow=outer.geometry.boundingBox.max.x-outer.geometry.boundingBox.min.x;
+ assert.ok(cw>ow,'broad centre link');
+ let crown=-Infinity,edge=-Infinity,half=link.geometry.boundingBox.max.y;
+ for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i))<.3)crown=Math.max(crown,p.getZ(i));if(Math.abs(p.getY(i))>half*.8)edge=Math.max(edge,p.getZ(i));}
+ assert.ok(crown-edge<.35&&link.geometry.boundingBox.max.z>2.5,'thick, flat-topped link');
+ assert.ok(Array.isArray(link.material)&&link.material[0].roughness-link.material[1].roughness>.3,'brushed top and polished flanks are clearly different');
 });
