@@ -22,11 +22,12 @@ export function createWatch(
       color,
       roughness,
       metalness: 1,
-      map,
+      // Brushed grain modulates roughness and a faint bump; it never tints the steel.
+      roughnessMap: map,
       bumpMap: map,
-      bumpScale: map ? .006 : 0,
-      anisotropy: map ? .45 : .1,
-      anisotropyRotation: Math.PI / 2,
+      bumpScale: map ? .002 : 0,
+      anisotropy: map ? .85 : .1,
+      anisotropyRotation: 0,
     });
   const mat = {
     polish: metal(0xe4e7eb, 0.095),
@@ -416,14 +417,16 @@ export function createWatch(
     "폴리시 돔형 베젤",
     "bezel",
     lathe([
+      // Asymmetric dome: almost vertical at the crystal, long gentle fall outward.
       [16.15, 2.7],
-      [18.65, 2.7],
-      [18.9, 3.05],
-      [18.7, 3.65],
-      [18.15, 4.18],
-      [17.35, 4.65],
-      [16.45, 4.83],
-      [16.15, 4.68],
+      [18.95, 2.7],
+      [19.05, 2.95],
+      [18.8, 3.5],
+      [18.25, 4.05],
+      [17.45, 4.55],
+      [16.6, 4.84],
+      [16.25, 4.84],
+      [16.15, 4.62],
       [16.15, 2.7],
     ]),
     mat.polish,
@@ -511,9 +514,9 @@ export function createWatch(
     "crown",
     "스크루다운 용두",
     "case",
-    (()=>{const s=new T.Shape();for(let i=0;i<32;i++)for(const [f,r] of [[0,2.38],[.18,2.64],[.48,2.64],[.72,2.38]]){const a=(i+f)*TAU/32;i||f?s.lineTo(r*Math.cos(a),r*Math.sin(a)):s.moveTo(r*Math.cos(a),r*Math.sin(a));}s.closePath();return extrude(s,1.7,.07);})(),
+    (()=>{const s=new T.Shape();for(let i=0;i<22;i++)for(const [f,r] of [[0,2.38],[.18,2.64],[.48,2.64],[.72,2.38]]){const a=(i+f)*TAU/22;i||f?s.lineTo(r*Math.cos(a),r*Math.sin(a)):s.moveTo(r*Math.cos(a),r*Math.sin(a));}s.closePath();return extrude(s,1.7,.07);})(),
     mat.polish,
-    21.2,
+    19.95,
     0,
     0,
   );
@@ -524,7 +527,7 @@ export function createWatch(
     "case",
     disk(2.4, 0.25),
     mat.polish,
-    23.0,
+    21.75,
     0,
     0,
   );
@@ -533,9 +536,9 @@ export function createWatch(
     "crown-tube",
     "용두 튜브",
     "case",
-    disk(1.05, 2.5),
+    disk(1.05, 0.9),
     mat.satin,
-    19.5,
+    19.45,
     0,
     0,
   );
@@ -557,8 +560,8 @@ export function createWatch(
   // the clasp (21 -> ~18 mm, scaled to this case). Link pitch is estimated from
   // photographs; Rolex publishes no link dimensions.
   // Distinct finishes: long-grain satin tops vs mirror-polished flanks and chamfers.
-  const braceletSatin=mat.satin.clone();braceletSatin.roughness=.44;braceletSatin.anisotropy=.75;braceletSatin.envMapIntensity=.85;
-  const braceletPolish=mat.polish.clone();braceletPolish.roughness=.06;braceletPolish.envMapIntensity=1.4;
+  const braceletSatin=mat.satin.clone();Object.assign(braceletSatin,{roughness:.38,anisotropy:.85,anisotropyRotation:0,envMapIntensity:1.35});braceletSatin.color.set(0xe2e5ea);
+  const braceletPolish=mat.polish.clone();Object.assign(braceletPolish,{roughness:.04,envMapIntensity:1.35});braceletPolish.color.set(0xedf0f4);
   const braceletZ=-2.65,braceletPath = [];
   let braceletLength = 0;
   for(let i=0;i<=270;i++) {
@@ -572,13 +575,13 @@ export function createWatch(
     return {theta,y:22*Math.cos(theta/2)+18*Math.sin(theta),z:braceletZ-23*(1-Math.cos(theta)),angle:Math.atan2(23*Math.sin(theta),-11*Math.sin(theta/2)+18*Math.cos(theta))};
   };
   const endLinkOuter=23.25,braceletHinge=braceletPath.find(p=>p.y>=endLinkOuter);
-  const linkThickness=2.75,approxPitch=6,rowStart=braceletHinge.length+approxPitch/2+.1,rowCount=Math.round((braceletLength-rowStart)/approxPitch)+1,rowPitch=(braceletLength-rowStart)/(rowCount-1);
+  const linkThickness=3.3,approxPitch=6,rowStart=braceletHinge.length+approxPitch/2+.1,rowCount=Math.round((braceletLength-rowStart)/approxPitch)+1,rowPitch=(braceletLength-rowStart)/(rowCount-1);
   const pathZAtY=y=>{const i=braceletPath.findIndex(p=>p.y>=y);if(i<1)return braceletPath[0].z;const a=braceletPath[i-1],b=braceletPath[i];return a.z+(b.z-a.z)*(y-a.y)/(b.y-a.y);};
-  const bandWidth=distance=>18.6-2.7*Math.min(1,Math.max(0,distance-rowStart)/(braceletLength*.55));
+  const bandWidth=distance=>18.6-3.9*Math.min(1,Math.max(0,distance-rowStart)/(4*rowPitch));
   const lugTop=y=>{const t=Math.max(0,(y-13)/10);return 2.07-2.65*t*t;},lugBottom=y=>{const t=Math.max(0,(y-13)/10);return -1.92-2.65*t*t;};
   const blend=y=>{const t=Math.min(1,Math.max(0,(y-20.8)/(endLinkOuter-20.8)));return t*t*(3-2*t);};
-  const endLinkTemplate=endLinkGeometry(T,{halfWidth:9.1,caseRadius:19.6,outerY:endLinkOuter,polishedHalf:0,grooves:[18.6*.21],step:{halfWidth:18.6*.21,extra:rowPitch/2},
-    top:y=>y>endLinkOuter?pathZAtY(y)+.12+linkThickness:lugTop(y)-.28+(braceletHinge.z+.12+linkThickness-(lugTop(y)-.28))*blend(y),
+  const endLinkTemplate=endLinkGeometry(T,{halfWidth:9.1,caseRadius:19.6,outerY:endLinkOuter,polishedHalf:0,grooves:[18.6*.19],step:{halfWidth:18.6*.19,extra:rowPitch/2},
+    top:y=>y>endLinkOuter?pathZAtY(y)+.12+linkThickness:lugTop(y)-.2+(braceletHinge.z+.12+linkThickness-(lugTop(y)-.2))*blend(y),
     bottom:y=>y>endLinkOuter?pathZAtY(y)+.12:lugBottom(y)+.4+(braceletHinge.z+.12-(lugBottom(y)+.4))*blend(y)});
   const linkGeometry=new Map(),linkShape=(halfWidth,halfLength,top,wall,plan)=>{const key=[halfWidth,halfLength,top,wall,plan].map(v=>v.toFixed(3)).join();
     if(!linkGeometry.has(key))linkGeometry.set(key,pillowLinkGeometry(T,{halfWidth,halfLength,top,wall,plan}));return linkGeometry.get(key);};
@@ -604,7 +607,8 @@ export function createWatch(
         // Outer links bridge two centre links: offset half a pitch, as on the Oyster;
         // the first outer pair meets the stepped end link.
         const outerDistance=Math.min(braceletLength,distance+rowPitch/2),at=col?pathAt(outerDistance):base,w=bandWidth(col?outerDistance:distance);
-        const x=col*w*(.21+.145),geo=col?linkShape(w*.145-.04,rowPitch/2-.05,.12+linkThickness*.96,linkThickness*.82,12):linkShape(w*.21-.04,rowPitch/2-.05,.12+linkThickness,linkThickness*.86,12);
+        // Flat three-piece link, 31:38:31 across, ~0.18 mm hairline seams.
+        const x=col*w*(.19+.155),geo=col?linkShape(w*.155-.09,rowPitch/2-.09,.12+linkThickness*.985,linkThickness*.965,14):linkShape(w*.19-.09,rowPitch/2-.09,.12+linkThickness,linkThickness*.975,14);
         const ln = part(
           `link-${sign}-${row}-${col}`,
           `${sign > 0 ? "12" : "6"}시 브레이슬릿 ${row + 1}열 ${col === 0 ? "중앙" : "측면"} 링크`,
@@ -666,10 +670,11 @@ export function createWatch(
   // PPADA dial with applied baton markers, inset luminous bars and original emblem.
   const dm = new T.MeshPhysicalMaterial({
     color: 0xffffff,
-    metalness: 0.72,
-    roughness: 0.36,
-    clearcoat: 0.7,
-    clearcoatRoughness: 0.12,
+    metalness: 0.3,
+    roughness: 0.24,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 0.9,
     map: dialMap,
   });
   const dialNode = part(
@@ -1766,7 +1771,7 @@ export function createWatch(
   part('mainspring-bridle','태엽 슬리핑 브라이들','train',flatBridleGeometry(T),mat.satin,B.x,B.y,.15);
   const hook=part('mainspring-hook','태엽 축 후크','train',new T.BoxGeometry(.38,.15,.2),mat.polish,B.x+.42,B.y,.16);
   // Stem seals and clutch support are coaxial with the crown, not floating washers.
-  for(const [id,x,r] of [['stem-seal',18.4,.55],['tube-seal',20.2,.95],['crown-seal',21.2,1.45]]) {
+  for(const [id,x,r] of [['stem-seal',18.4,.55],['tube-seal',19.75,.95],['crown-seal',20.05,1.45]]) {
     const seal=ring(id,'용두 방수 패킹','case',r,r*.72,.2,mat.gasket,x,0,0);
     seal.rotation.y=PI/2;
   }

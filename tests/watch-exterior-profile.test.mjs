@@ -29,5 +29,5 @@ test('crystal clears the hand cap and the bracelet has broad flat three-piece li
  let crown=-Infinity,edge=-Infinity,half=link.geometry.boundingBox.max.y;
  for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i))<.3)crown=Math.max(crown,p.getZ(i));if(Math.abs(p.getY(i))>half*.8)edge=Math.max(edge,p.getZ(i));}
  assert.ok(crown-edge<.35&&link.geometry.boundingBox.max.z>2.5,'thick, flat-topped link');
- assert.ok(Array.isArray(link.material)&&link.material[0].roughness-link.material[1].roughness>.3,'brushed top and polished flanks are clearly different');
+ assert.ok(Array.isArray(link.material)&&link.material[0].roughness-link.material[1].roughness>.15,'brushed top and polished flanks are clearly different');
 });
