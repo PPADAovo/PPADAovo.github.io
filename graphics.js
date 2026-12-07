@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-35";
+import { createWatch } from "./watch-model.mjs?v=ppada-36";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
