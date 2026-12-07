@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-27";
+import { createWatch } from "./watch-model.mjs?v=ppada-28";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -192,7 +192,7 @@ if (section) {
       targetZoom = 1,
       width = 1,
       height = 1;
-    let rotation = { x: -0.32, y: -0.38 },
+    let rotation = { x: -0.3, y: 0 },
       target = { ...rotation },
       drag = null,
       visible = true,
@@ -205,7 +205,7 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       target =
-        mode === "assembled" ? { x: -0.32, y: -0.38 } : { x: -0.12, y: Math.PI - 0.20 };
+        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.12, y: Math.PI };
       targetZoom = mode === "assembled" ? 1.08 : 1.4;
       stage
         .querySelectorAll("[data-mode]")
@@ -278,7 +278,7 @@ if (section) {
         fitSphere.center.sub(rig.position);
         framedExplode = explode;
       }
-      rig.rotation.set(rotation.x, rotation.y, -0.08 * (1 - explode) - .5 * explode);
+      rig.rotation.set(rotation.x, rotation.y, 0);
       rig.updateMatrixWorld(true);
       fitCenter.copy(fitSphere.center).applyMatrix4(rig.matrixWorld);
       const tangent = Math.tan(camera.fov * Math.PI / 360),
@@ -293,6 +293,19 @@ if (section) {
       stage.dataset.zoom = zoom.toFixed(3);
       if (visible && !reduce) raf = requestAnimationFrame(draw);
     }
+    const headCentre = new T.Vector3(), headEdge = new T.Vector3(), camRight = new T.Vector3();
+    function overWatch(e) {
+      const box = canvas.getBoundingClientRect();
+      // In the exploded view the movement stays at the centre of the case.
+      watch.root.updateMatrixWorld(true);
+      headCentre.setFromMatrixPosition(watch.root.matrixWorld);
+      camRight.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(26);
+      headEdge.copy(headCentre).add(camRight).project(camera);
+      headCentre.project(camera);
+      const sx = v => (v.x + 1) / 2 * box.width, sy = v => (1 - v.y) / 2 * box.height;
+      const radius = Math.hypot(sx(headEdge) - sx(headCentre), sy(headEdge) - sy(headCentre));
+      return Math.hypot(e.clientX - box.left - sx(headCentre), e.clientY - box.top - sy(headCentre)) <= radius;
+    }
     function kick() {
       if (!raf) {
         last = performance.now();
@@ -302,6 +315,9 @@ if (section) {
     canvas.addEventListener(
       "wheel",
       (e) => {
+        // Zoom only when the pointer is over the watch head (case and lugs);
+        // elsewhere the wheel scrolls the page as usual.
+        if (!overWatch(e)) return;
         e.preventDefault();
         const delta =
           e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? height : 1);

@@ -3,7 +3,7 @@ import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHous
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
 import {springCurve,SPRING_SEGMENTS} from './watch-spring.mjs?v=1';
-import {WINDING,SUPPORTS,createSpringDrive,ROCKER,rockerCentre,STEM_RATIO} from './watch-drive.mjs?v=6';
+import {WINDING,SUPPORTS,createSpringDrive,ROCKER,rockerCentre,STEM_RATIO} from './watch-drive.mjs?v=7';
 // PPADA dial and emblem on a 3230-reference automatic watch reconstruction. Scene units are millimetres.
 // External diameter is documented; internal profiles/tooth counts are visual reconstructions.
 export function createWatch(
@@ -850,7 +850,7 @@ export function createWatch(
   for (const [x, y] of pivots) bore(main, x, y, Math.hypot(x,y)<.01?.7:(x===B.x&&y===B.y?.78:.45));
   bore(main,balanceCenter.x+4.40,balanceCenter.y,.24);
   const crownAxis=WINDING.find(g=>g.id==='manual-crown-wheel');
-  for(const [x,y,r] of [[crownAxis.x,crownAxis.y,.15],[9,3,.27],[10,-3.2,.27],[6,4.5,.27],[2.88,0,.2],[4.38,2.598076211,.2],[6.152653955,2.910642931,.2],[balanceCenter.x+1.344,balanceCenter.y-1.344,.2],...SUPPORTS.map(p=>[p.x,p.y,p.radius+.05])])bore(main,x,y,r);
+  for(const [x,y,r] of [[crownAxis.x,crownAxis.y,.15],[9,3,.27],[10,-3.2,.27],[6,4.5,.27],[2.88,0,.2],[2.88+3*Math.cos(PI/3),-3*Math.sin(PI/3),.2],[2.88+3*Math.cos(PI/3)+1.8*Math.cos(PI/18),-3*Math.sin(PI/3)+1.8*Math.sin(PI/18),.2],[balanceCenter.x+1.344,balanceCenter.y-1.344,.2],...SUPPORTS.map(p=>[p.x,p.y,p.radius+.05])])bore(main,x,y,r);
   // Service macro: rounded triangular relief, multiple drilled seats and stepped pivot recesses.
   const relief = new T.Path();
   relief.moveTo(8, 5);
@@ -1024,7 +1024,7 @@ export function createWatch(
     "train",
     4.0,
     3.85,
-    0.85,
+    0.795,
     mat.brass,
     B.x,
     B.y,
@@ -1059,7 +1059,7 @@ export function createWatch(
     "barrel-cover",
     "배럴 커버",
     "train",
-    (()=>{const s=new T.Shape();s.absarc(0,0,4.08,0,TAU,false);bore(s,0,0,.53);const g=extrude(s,.13,.003);g.translate(0,0,-.065);return g;})(),
+    (()=>{const s=new T.Shape();s.absarc(0,0,4.08,0,TAU,false);bore(s,0,0,.75);const g=extrude(s,.13,.003);g.translate(0,0,-.065);return g;})(),
     mat.brass,
     B.x,
     B.y,
@@ -1417,7 +1417,7 @@ export function createWatch(
   // The rotor-off reference has a central crescent cover and a separate raised
   // four-pivot arch. They share neither outline nor depth; all axes still come
   // from the mechanical model rather than decorative holes in a generic plate.
-  const lowerAutomatic=new T.Shape();
+  let lowerAutomatic=new T.Shape();
   lowerAutomatic.moveTo(-7.55,3.7);
   lowerAutomatic.bezierCurveTo(-9.25,.5,-8.4,-4.2,-5.7,-6.5);
   lowerAutomatic.bezierCurveTo(-2.7,-9,2.6,-8.9,5.7,-6.35);
@@ -1437,6 +1437,21 @@ export function createWatch(
   upperAutomatic.quadraticCurveTo(-3.2,-.45,-6.4,-.9);
   upperAutomatic.quadraticCurveTo(-7.55,-1.0,-7.45,-2.4);upperAutomatic.closePath();
   orientMovementOutline(lowerAutomatic);orientMovementOutline(upperAutomatic);
+  // The escape rear bearing sat on the cover edge with no hole; extend the cover
+  // around it with a lobe so the setting is carried by a real bored seat.
+  lowerAutomatic=(shape=>{
+    const c={x:ESC.x,y:ESC.y},R=1.15,pts=shape.getPoints(48);
+    if(pts.length>1&&pts[0].distanceTo(pts.at(-1))<1e-6)pts.pop();
+    const n=pts.length,inside=pts.map(p=>Math.hypot(p.x-c.x,p.y-c.y)<R);
+    const starts=inside.map((v,i)=>v&&!inside[(i-1+n)%n]).filter(Boolean).length;
+    if(starts!==1)return shape;
+    const start=inside.findIndex((v,i)=>v&&!inside[(i-1+n)%n]);let end=start;while(inside[(end+1)%n])end=(end+1)%n;
+    const ptIn=(x,y)=>{let ok=false;for(let i=0,j=n-1;i<n;j=i++){const a=pts[i],b=pts[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)ok=!ok;}return ok;};
+    const a0=Math.atan2(pts[start].y-c.y,pts[start].x-c.x),a1=Math.atan2(pts[end].y-c.y,pts[end].x-c.x);
+    let sweep=((a1-a0)%TAU+TAU)%TAU;if(ptIn(c.x+R*Math.cos(a0+sweep/2),c.y+R*Math.sin(a0+sweep/2)))sweep-=TAU;
+    const out=[];for(let i=0;i<n;i++){if(i===start)for(let k=0;k<=24;k++){const a=a0+sweep*k/24;out.push(new T.Vector2(c.x+R*Math.cos(a),c.y+R*Math.sin(a)));}else if(!inside[i])out.push(pts[i]);}
+    const s=new T.Shape(out);s.holes=shape.holes;return s;
+  })(lowerAutomatic);
   const bridgeAxes=new Map();
   for(const [x,y,r] of [...TRAIN.map(g=>[g.x,g.y,g.id==='barrel-wheel'?.8:.71]),...WINDING.map(g=>[g.x,g.y,.52]),...SUPPORTS.map(p=>[p.x,p.y,.53])]) {
     const key=x.toFixed(4)+','+y.toFixed(4),previous=bridgeAxes.get(key);
@@ -1665,7 +1680,8 @@ export function createWatch(
   const escapeStaffGeometry=new T.LatheGeometry(escapeSection.map(([r,z])=>new T.Vector2(r,z)),48);
   escapeStaffGeometry.rotateX(PI/2);escapeStaff.node.geometry.dispose();escapeStaff.node.geometry=escapeStaffGeometry;escapeStaff.node.position.z=0;
   // 시간 맞춤 중간 바퀴 두 개(분 바퀴와 맞물려 늘 같이 돈다)와 요크 스프링
-  const IW = { x: 2.88 + 3.0 * Math.cos(PI / 3), y: 3.0 * Math.sin(PI / 3) },
+  // Below the stem axis: the former position put this post 0.6 mm from the barrel arbor.
+  const IW = { x: 2.88 + 3.0 * Math.cos(PI / 3), y: -3.0 * Math.sin(PI / 3) },
     SW = { x: IW.x + 1.8 * Math.cos(PI / 18), y: IW.y + 1.8 * Math.sin(PI / 18) };
   {
     part("setting-wheel", "세팅 휠", "keyless", gearGeometry(0.96, 16, 0), mat.brass, SW.x, SW.y, 1.9);
@@ -1693,7 +1709,7 @@ export function createWatch(
     }
     ring(`${g.id}-endshake-collar`, '축 끝 단차 칼라', 'train', .24, .16, .10, mat.polish, g.x, g.y, g.z+.24);
   }
-  // Reversing wheels: metal outer gear with three pawls on its rotor side, a
+  // Reversing wheels: metal outer gear with three pawls on its dial side, a
   // sawtooth ratchet fixed to the independent output pinion, and a thin red
   // retaining disc. Profile and pawl lead are reconstructions, not Rolex parts.
   const clutch=springDrive.clutch,ratchetTeeth=Math.round(TAU/(3*clutch.spacing));
@@ -1702,9 +1718,9 @@ export function createWatch(
   for (const id of ['reverser-a','reverser-b']) {
     const parent=parts.find(p=>p.id===id).node,output=parts.find(p=>p.id===id+'-output').node,k=id.slice(-1);
     const discShape=new T.Shape();discShape.absarc(0,0,2.2,0,TAU,false);bore(discShape,0,0,.45);
-    const disc=part(`${id}-cage`,'리버서 붉은 고정 디스크','automatic',new T.ExtrudeGeometry(discShape,{depth:.025,bevelEnabled:false,curveSegments:96}),mat.red,0,0,-.135);
+    const disc=part(`${id}-cage`,'리버서 붉은 고정 디스크','automatic',new T.ExtrudeGeometry(discShape,{depth:.025,bevelEnabled:false,curveSegments:96}),mat.red,0,0,-.035);
     parent.add(disc);
-    const ratchet=part(`${id}-inner-ratchet`,'리버서 내부 톱니 래칫','automatic',sawtoothRatchetGeometry(T,{...RATCHET,bore:.16,height:.085}),mat.polish,0,0,parent.position.z-.1-output.position.z);
+    const ratchet=part(`${id}-inner-ratchet`,'리버서 내부 톱니 래칫','automatic',sawtoothRatchetGeometry(T,{...RATCHET,bore:.16,height:.085}),mat.polish,0,0,parent.position.z+.195-output.position.z);
     ratchet.rotation.z=clutch.lock[k];output.add(ratchet);
     for(let i=0;i<3;i++) {
       // Pawls are staggered by one third of a tooth: lock spacing = clutch.spacing.
@@ -1719,9 +1735,9 @@ export function createWatch(
       const sh=new T.Shape();sh.moveTo(length,0);sh.lineTo(length+.1*ur.x+.03*ut.x,.1*ur.y+.03*ut.y);sh.lineTo(.06,side*.12);
       sh.absarc(0,0,.12,side*PI/2,side*PI/2+side*PI,side<0);sh.lineTo(.3,0);sh.closePath();
       const pin=new T.Path();pin.absarc(0,0,.056,0,TAU,true);sh.holes.push(pin);
-      const pawl=part(`${id}-pawl-${i}`,'리버서 멈춤쇠','automatic',new T.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false,curveSegments:16}),mat.polish,pivot.x,pivot.y,-.095);
+      const pawl=part(`${id}-pawl-${i}`,'리버서 멈춤쇠','automatic',new T.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false,curveSegments:16}),mat.polish,pivot.x,pivot.y,.195);
       pawl.rotation.z=rest;parent.add(pawl);
-      const stud=new T.Mesh(disk(.05,.1),mat.polish);stud.name=`${id}-pawl-pivot-${i}`;stud.position.set(pivot.x,pivot.y,-.058);parent.add(stud);
+      const stud=new T.Mesh(disk(.05,.09),mat.polish);stud.name=`${id}-pawl-pivot-${i}`;stud.position.set(pivot.x,pivot.y,.235);parent.add(stud);
       pawls.push({node:pawl,k,pivot,length,rest});
     }
     ring(`${id}-lower-bearing`, '리버서 하부 축받이', 'automatic', .48,.18,.18,mat.brass,parent.position.x,parent.position.y,-2.62);

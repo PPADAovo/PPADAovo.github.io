@@ -1,5 +1,5 @@
 import {TRAIN} from './watch-kinematics.mjs?v=7';
-import {automaticLayout} from './watch-automatic-layout.mjs?v=3';
+import {automaticLayout} from './watch-automatic-layout.mjs?v=4';
 const TAU=2*Math.PI;
 const layout=automaticLayout(TRAIN[0]);
 export const WINDING=layout.wheels;

@@ -28,10 +28,10 @@ export function automaticLayout(barrel){
   const wheels=[
     // Preserve the 4.5 mm centre distance while leaving room for the adjacent
     // reversing pivot to reach the photographed upper bridge through this plane.
-    gear('rotor-pinion',origin,1.5,24,-4.05),
-    gear('rotor-intermediate-wheel',input,3,48,-4.05),
-    gear('rotor-intermediate-pinion',input,inputPinion,6,-3.7),
-    gear('reverser-a',a,reverseRadius,32,-3.7),gear('reverser-b',b,reverseRadius,32,-3.7),
+    gear('rotor-pinion',origin,1.5,24,-4.1),
+    gear('rotor-intermediate-wheel',input,3,48,-4.1),
+    gear('rotor-intermediate-pinion',input,inputPinion,6,-3.75),
+    gear('reverser-a',a,reverseRadius,32,-3.75),gear('reverser-b',b,reverseRadius,32,-3.75),
     gear('reverser-a-output',a,reverseOutput,6,-3.35),gear('reverser-b-output',b,reverseOutput,6,-3.35),
     gear('reduction-wheel',reduction,reductionRadius,52,-3.35),
     gear('reduction-output',reduction,1.625,20,-3),
