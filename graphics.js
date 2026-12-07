@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-34";
+import { createWatch } from "./watch-model.mjs?v=ppada-35";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -63,6 +63,11 @@ if (section) {
     softbox(60, 60, 0, 30, 90, 0, 0x000000); // negative card: dark band in the polished bezel
     softbox(150, 110, 0, -10, 105, 0.6, 0xf1f3f5); // broad front fill: satin tops stay bright silver
     softbox(14, 90, 105, -20, -15, 2.2, 0xf6f8ff); // rim strip for the crown flank and bezel edge
+    // Low-luminance grey cards: steel reads silver-grey instead of dark chrome.
+    softbox(200, 120, -70, 0, -60, 0.22, 0xe6e9ee);
+    softbox(200, 120, 70, 0, -60, 0.22, 0xe6e9ee);
+    softbox(200, 60, 0, 120, -30, 0.25, 0xe6e9ee);
+    softbox(30, 30, 120, 25, 10, 1.6); // crown end face
     const pm = new T.PMREMGenerator(renderer);
     scene.environment = pm.fromScene(room, 0.018).texture;
     scene.environmentIntensity = 1.05;
@@ -177,7 +182,7 @@ if (section) {
       m.satin.color.set(0xe2e5ea);
       Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
       if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
-      Object.assign(m.whiteGold, { roughness: 0.2, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
+      Object.assign(m.whiteGold, { roughness: 0.14, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
       Object.assign(m.brass, { roughness: 0.25, anisotropy: 0 });
       m.brass.color.set(0xc9a455);
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
