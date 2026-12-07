@@ -1859,7 +1859,7 @@ export function createWatch(
       const lateral = ["crystal", "bezel", "hands", "dial"].includes(l.id)
         ? -42
         : l.id === "back"
-          ? 98
+          ? 42
           : 0;
       // Keep the face assembled and clear the central movement laterally; retain the compact axial gaps.
       const face = ["crystal", "bezel", "hands", "dial"].includes(l.id);
@@ -1868,9 +1868,9 @@ export function createWatch(
     }
     // Parts keep their home transforms; only whole layers move (see offsets).
     for (const p of parts) p.node.position.copy(p.home);
-    // The band stays on the lugs. The movement leaves the case sideways as one block and lies
-    // between the case and the caseback, clear of the bracelet loop, so nothing hides it.
-    movementRoot.position.set(58 * explode, 0, movementOffset);
+    // The band stays on the lugs and the movement stays seated in the case; the face group and
+    // the caseback clear sideways, and the clasp half of the band fades (see inspect).
+    movementRoot.position.set(0, 0, movementOffset);
     // Plate faces fade, including the rotor web; its dense outer weight stays metallic.
     inspect(explode > .04);
   }
@@ -1887,6 +1887,15 @@ export function createWatch(
         m.needsUpdate = true;
         if(p.outline) {p.outline.visible=!!on && ['bridges','automatic','rotor'].includes(p.category);p.outline.material.opacity=.32;}
       }
+    // The half of the bracelet loop behind the case (clasp side) turns to glass in the exploded view,
+    // so the movement seated in the case is seen from the back without the clasp in front of it.
+    for (const p of parts) {
+      if (p.category !== 'bracelet' || p.home.z > -8) continue;
+      if (!p.faded) { p.faded = true; const own = m => { m = m.clone(); m.userData.bandFade = true; return m; };
+        p.node.material = Array.isArray(p.node.material) ? p.node.material.map(own) : own(p.node.material); }
+      for (const m of [].concat(p.node.material)) { m.transparent = !!on; m.opacity = on ? 0.035 : 1; m.depthWrite = !on; m.needsUpdate = true; }
+      p.node.castShadow = !on;
+    }
   }
   // 맞물린 두 톱니: 앞 톱니(a)의 이가 뒤 톱니(b)의 골에 들어가는 b 의 각도
   const meshAngle = (ax, ay, na, ta, bx, by, nb) => {

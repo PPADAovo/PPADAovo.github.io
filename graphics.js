@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-37";
+import { createWatch } from "./watch-model.mjs?v=ppada-38";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -88,6 +88,11 @@ if (section) {
     key.shadow.normalBias = 0.12;
     key.shadow.radius = 5;
     scene.add(key, key.target);
+    // Exploded view only: a soft headlight from the viewer so the movement inside the open case
+    // is lit as brightly as it is outside it. Always present (intensity 0 when assembled) so
+    // switching modes never recompiles shaders.
+    const headlight = new T.DirectionalLight(0xffffff, 0);
+    headlight.position.set(0, 0, 1);
     function texture(draw, n = 1024) {
       const c = document.createElement("canvas");
       c.width = c.height = n;
@@ -305,6 +310,8 @@ if (section) {
       camera.near = Math.max(1, distance - fitSphere.radius * 1.6);
       camera.far = distance + fitSphere.radius * 1.6;
       camera.lookAt(fitCenter);
+      if (!headlight.parent) { camera.add(headlight, headlight.target); headlight.target.position.set(0, 0, -1); if (!camera.parent) scene.add(camera); }
+      headlight.intensity = 1.6 * explode;
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
