@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-41";
+import { createWatch } from "./watch-model.mjs?v=ppada-42";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -226,7 +226,7 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       target =
-        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.12, y: 0 }; // exploded: front view through the open case
+        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.32, y: -0.95 }; // exploded: three-quarter side view along the stack
       targetZoom = mode === "assembled" ? 1.08 : 1.4;
       stage
         .querySelectorAll("[data-mode]")
@@ -381,13 +381,9 @@ if (section) {
     canvas.addEventListener("pointermove", trackLens);
     canvas.addEventListener("pointerleave", () => { pointer = null; kick(); });
     function updateLens() {
-      const on = pointer && explode > 0.5;
-      lensRing.style.display = on ? "block" : "none";
-      if (!on) { watch.setLens(0, 0, 0); return; }
-      const box = canvas.getBoundingClientRect(), sbox = stage.getBoundingClientRect(), k = canvas.width / box.width;
-      const x = pointer.x - box.left, y = pointer.y - box.top;
-      lensRing.style.transform = `translate(${pointer.x - sbox.left - LENS_R}px, ${pointer.y - sbox.top - LENS_R}px)`;
-      watch.setLens(x * k, (box.height - y) * k, LENS_R * k);
+      // Lens retired: the exploded view now separates the layers instead of seeing through them.
+      lensRing.style.display = "none";
+      watch.setLens(0, 0, 0);
     }
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
