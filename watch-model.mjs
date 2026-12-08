@@ -1228,7 +1228,12 @@ export function createWatch(
   const bw = ring("balance-wheel", "밸런스 휠", "balance", 4.05, 3.52, 0.23, mat.balanceGold, 0, 0, 0);
   balancePivot.add(bw);
   for (let i = 0; i < 2; i++) {
-    const a = part("balance-arm-" + i, "밸런스 암", "balance", new T.BoxGeometry(7.18, 0.26, 0.2), mat.balanceGold, 0, 0, 0.115);
+    // Crossing with curved, tapering flanks (wide at the hub, slim at the rim) instead of a bar.
+    const arm = new T.Shape();
+    arm.moveTo(-3.59, -.11);arm.quadraticCurveTo(-1.6, -.1, 0, -.19);arm.quadraticCurveTo(1.6, -.1, 3.59, -.11);
+    arm.lineTo(3.59, .11);arm.quadraticCurveTo(1.6, .1, 0, .19);arm.quadraticCurveTo(-1.6, .1, -3.59, .11);arm.closePath();
+    const armGeometry = new T.ExtrudeGeometry(arm, { depth: .2, bevelEnabled: false, curveSegments: 12 });armGeometry.translate(0, 0, -.1);
+    const a = part("balance-arm-" + i, "밸런스 암", "balance", armGeometry, mat.balanceGold, 0, 0, 0.115);
     a.rotation.z = (i * PI) / 2 + PI / 4;
     balancePivot.add(a);
   }
@@ -1396,11 +1401,11 @@ export function createWatch(
       const x=balanceCenter.x,y=Math.abs(balanceCenter.y);
       // Wide swept feet overlap the lower outer ledges in projection, while
       // the higher bridge plane leaves a narrow, real assembly step between.
-      sh=new T.Shape();sh.moveTo(x-7.75,y-1.55);sh.lineTo(x-7.55,y-.05);
+      sh=new T.Shape();sh.moveTo(x-7.75,y-1.55);sh.quadraticCurveTo(x-8.35,y-.75,x-7.55,y-.05);
       sh.bezierCurveTo(x-6.6,y+1.2,x-4.8,y+1.4,x-2.8,y+.75);
       sh.quadraticCurveTo(x,y+2.45,x+2.8,y+.75);
       sh.bezierCurveTo(x+4.8,y+1.4,x+6.6,y+1.2,x+7.55,y-.05);
-      sh.lineTo(x+7.75,y-1.55);
+      sh.quadraticCurveTo(x+8.35,y-.75,x+7.75,y-1.55);
       sh.bezierCurveTo(x+5.9,y-1.7,x+4.2,y-1.45,x+2.7,y-.6);
       sh.quadraticCurveTo(x,y-2.2,x-2.7,y-.6);
       sh.bezierCurveTo(x-4.2,y-1.45,x-5.9,y-1.7,x-7.75,y-1.55);sh.closePath();
@@ -1609,17 +1614,21 @@ export function createWatch(
   }
   const clickPlane=WINDING.find(g=>g.id==='ratchet-wheel').z;
   const clickAngle=-2.6, clickX=B.x+Math.cos(clickAngle)*3.35, clickY=B.y+Math.sin(clickAngle)*3.35;
-  const click=part('click','래칫 멈춤쇠','automatic',extrude(shape([[.8,0],[.1,.28],[-.6,.24],[-.7,-.25],[.1,-.25]]),.14,.02),mat.polish,clickX,clickY,clickPlane);
+  const clickShape=new T.Shape();clickShape.moveTo(.8,0);clickShape.splineThru([[.1,.28],[-.6,.24],[-.72,0],[-.6,-.24],[.1,-.25],[.8,0]].map(([x,y])=>new T.Vector2(x,y)));
+  const click=part('click','래칫 멈춤쇠','automatic',extrude(clickShape,.14,.02),mat.polish,clickX,clickY,clickPlane);
   click.rotation.z=clickAngle+PI;
   screw('click-screw','automatic',clickX,clickY,clickPlane-.2,.22);
 
   const rotorPivot = new T.Group();
   rotorPivot.position.z = -5.18;
-  const rotorRestAngle=PI*1.28;rotorPivot.rotation.z=rotorRestAngle;
+  const rotorRestAngle=PI*1.28-PI/6;rotorPivot.rotation.z=rotorRestAngle;
   layers.get("rotor").node.add(rotorPivot);
-  const rs = new T.Shape();
-  rs.absarc(0, 0, 13.25, PI - 0.12, TAU + 0.12, false);
-  rs.absarc(0, 0, 9.25, TAU + 0.12, PI - 0.12, true);
+  // Weight band with rounded (semicircular) ends instead of straight radial cuts.
+  const rs = new T.Shape(), bandA = PI - 0.12, bandB = TAU + 0.12, capC = 11.25, capR = 2;
+  rs.absarc(0, 0, 13.25, bandA, bandB, false);
+  rs.absarc(capC * Math.cos(bandB), capC * Math.sin(bandB), capR, bandB, bandB + PI, false);
+  rs.absarc(0, 0, 9.25, bandB, bandA, true);
+  rs.absarc(capC * Math.cos(bandA), capC * Math.sin(bandA), capR, bandA + PI, bandA + TAU, false);
   rs.closePath();
   const rotor = part(
     "rotor-weight",
@@ -1640,11 +1649,13 @@ export function createWatch(
     rotor.add(engraving);
   }
   const web = new T.Shape();
+  // Web edge along the diameter is a sweeping S-curve into the hub, not a straight cut.
   web.moveTo(-9.55,.25);web.absarc(0,0,9.55,PI-.026,TAU+.026,false);
-  web.lineTo(2.55,.25);web.quadraticCurveTo(2.5,2.65,0,2.65);
-  web.quadraticCurveTo(-2.5,2.65,-2.55,.25);web.closePath();
+  web.bezierCurveTo(7.6,-.75,4.1,-.55,2.55,.25);web.quadraticCurveTo(2.5,2.65,0,2.65);
+  web.quadraticCurveTo(-2.5,2.65,-2.55,.25);web.bezierCurveTo(-4.1,-.55,-7.6,-.75,-9.55,.25);web.closePath();
   // Narrow arc slots retain the broad silver web seen on the 3230 rotor.
-  for(const [r,width,start,end] of [[7.8,.85,PI+.22,PI+1.24],[7.8,.85,PI+1.39,TAU-.22],[4.7,.7,PI+.38,TAU-.38]]) {
+  // Broad curved windows as on the reference: a crescent round the hub and two outer arcs.
+  for(const [r,width,start,end] of [[7.75,1.9,PI+.3,PI+1.42],[7.75,1.9,PI+1.72,TAU-.3],[4.85,2.0,PI+.5,TAU-.5]]) {
     const h=new T.Path(),ro=r+width/2,ri=r-width/2;
     h.absarc(0,0,ro,start,end,false);
     h.absarc(r*Math.cos(end),r*Math.sin(end),width/2,end,end+PI,false);
