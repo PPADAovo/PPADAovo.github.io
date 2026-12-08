@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-46";
+import { createWatch } from "./watch-model.mjs?v=ppada-47";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -93,6 +93,10 @@ if (section) {
     // switching modes never recompiles shaders.
     const headlight = new T.DirectionalLight(0xffffff, 0);
     headlight.position.set(0, 0, 1);
+    // Exploded view only: a raking rim light across the open case so gear and bridge steps read.
+    const rakeLight = new T.DirectionalLight(0xfff4e8, 0);
+    rakeLight.position.set(-60, 70, 50);
+    scene.add(rakeLight, rakeLight.target);
     function texture(draw, n = 1024) {
       const c = document.createElement("canvas");
       c.width = c.height = n;
@@ -249,7 +253,7 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       target =
-        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.26, y: -0.9 }; // exploded: three-quarter view, front assembly clear of the open case
+        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.22, y: -0.3 }; // exploded: front three-quarter, covers to either side of the open case
       targetZoom = mode === "assembled" ? 1.08 : 1.4;
       stage
         .querySelectorAll("[data-mode]")
@@ -334,7 +338,8 @@ if (section) {
       camera.far = distance + fitSphere.radius * 1.6;
       camera.lookAt(fitCenter);
       if (!headlight.parent) { camera.add(headlight, headlight.target); headlight.target.position.set(0, 0, -1); if (!camera.parent) scene.add(camera); }
-      headlight.intensity = 1.6 * explode;
+      headlight.intensity = 2.2 * explode;
+      rakeLight.intensity = 0.55 * explode;
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
