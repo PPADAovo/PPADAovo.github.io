@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-44";
+import { createWatch } from "./watch-model.mjs?v=ppada-45";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -249,7 +249,7 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       target =
-        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.32, y: -0.95 }; // exploded: three-quarter side view along the stack
+        mode === "assembled" ? { x: -0.3, y: 0 } : { x: -0.26, y: -0.9 }; // exploded: three-quarter view, front assembly clear of the open case
       targetZoom = mode === "assembled" ? 1.08 : 1.4;
       stage
         .querySelectorAll("[data-mode]")
