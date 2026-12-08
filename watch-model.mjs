@@ -40,11 +40,13 @@ export function createWatch(
     // Gilded balance (rim, arms, adjusting nuts) as on the reference calibre.
     balanceGold: metal(0xdcb860, 0.2),
     // Gold-filled engraving on the rotor band.
-    engraveGold: metal(0xe6bc5c, 0.24),
+    engraveGold: metal(0xb88628, 0.38),
     dark: metal(0x21252a, 0.45),
     steelWheel: metal(0xcfd3d8, 0.36, brushMap),
     blue: metal(0x224aac, 0.28),
     rotorSteel: metal(0xaeb4ba,0.38,rotorMap||brushMap),
+    // Heavy rim reads darker than the bright inner ring on the reference rotor.
+    rotorRim: metal(0x90969e, 0.34),
     ruby: new T.MeshPhysicalMaterial({
       color: 0xbc174c,
       roughness: 0.16,
@@ -191,7 +193,10 @@ export function createWatch(
         );
       uv.needsUpdate = true;
     }
-    const node = new T.Mesh(geometry, structural ? material.clone() : material);
+    // Structural plates get their own material (for per-plate state); remember the shared source
+    // so page-level finish tuning can be copied onto the clone.
+    const own = structural ? Object.assign(material.clone(), { userData: { ...material.userData, source: material } }) : material;
+    const node = new T.Mesh(geometry, own);
     node.position.set(x, y, z);
     node.name = id;
     node.userData.partId = id;
@@ -1439,6 +1444,16 @@ export function createWatch(
       true,
     );
   }
+  // Gold-filled PPADA lettering, read from the caseback side.
+  {
+    // On the barrel bridge's lower outer arc, the part left uncovered by the rotor at rest
+    // (where the reference carries its calibre lettering).
+    const tb = parts.find(p => p.id === 'barrel-bridge').node, at = -17 * PI / 180;
+    for (const [text, r, dA] of [['AUTOMATIC', 12.4, 0], ['31 JEWELS', 11.2, 0]]) {
+      const m = new T.Mesh(arcTextGeometry(T, text, { radius: r, at: at + dA, height: .72, stroke: .13, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
+      m.name = 'bridge-engraving'; m.position.z = -.045; tb.add(m);
+    }
+  }
   // 브리지 나사: 각 브리지의 발 위에만 박는다(허공에 뜬 나사가 없게)
   [
     ...SUPPORTS.map(p=>[p.x,p.y]),
@@ -1632,38 +1647,38 @@ export function createWatch(
   const rotorRestAngle=PI*1.28-PI/6;rotorPivot.rotation.z=rotorRestAngle;
   layers.get("rotor").node.add(rotorPivot);
   // Weight band with rounded (semicircular) ends instead of straight radial cuts.
-  const rs = new T.Shape(), bandA = PI - 0.12, bandB = TAU + 0.12, capC = 11.25, capR = 2;
-  rs.absarc(0, 0, 13.25, bandA, bandB, false);
-  rs.absarc(capC * Math.cos(bandB), capC * Math.sin(bandB), capR, bandB, bandB + PI, false);
-  rs.absarc(0, 0, 9.25, bandB, bandA, true);
-  rs.absarc(capC * Math.cos(bandA), capC * Math.sin(bandA), capR, bandA + PI, bandA + TAU, false);
+  // Heavy rim r 10.7-14.0 as on the reference rotor (full movement width).
+  // 180-degree rim; each end is a shallow convex arc (reads as a clean cut, but no straight edge).
+  const rs = new T.Shape(), bandA = PI, bandB = TAU;
+  const endArc = (a, from, to) => { const mid = (from + to) / 2, nx = Math.cos(a + (a === bandB ? PI / 2 : -PI / 2)), ny = Math.sin(a + (a === bandB ? PI / 2 : -PI / 2));
+    rs.quadraticCurveTo(mid * Math.cos(a) + .5 * nx, mid * Math.sin(a) + .5 * ny, to * Math.cos(a), to * Math.sin(a)); };
+  rs.absarc(0, 0, 14.0, bandA, bandB, false);
+  endArc(bandB, 14.0, 10.7);
+  rs.absarc(0, 0, 10.7, bandB, bandA, true);
+  endArc(bandA, 10.7, 14.0);
   rs.closePath();
   const rotor = part(
     "rotor-weight",
     "로터 외곽 중량 추",
     "rotor",
     extrude(rs, 0.62, 0.10),
-    mat.rotorSteel,
+    mat.rotorRim,
   );
   rotorPivot.add(rotor);
   // Rear-facing weight step: the mass projects towards the viewer, away from the gear planes.
-  const weightStep=rs.clone(),weightCrown=new T.Mesh(extrude(weightStep,.22,.08),mat.rotorSteel);
+  const weightStep=rs.clone(),weightCrown=new T.Mesh(extrude(weightStep,.22,.08),mat.rotorRim);
   weightCrown.position.z=-.24;rotor.add(weightCrown);
   // Gold-filled lettering on the rear face of the weight band (read from the caseback side).
-  for (const [text, at] of [['PPADA', PI * 1.5], ['AUTOMATIC', PI * 1.5 - .6], ['31 JEWELS', PI * 1.5 + .6]]) {
-    const engraving = new T.Mesh(arcTextGeometry(T, text, { radius: 11.8, at, height: .82, stroke: .15, depth: .02, gap: 1.0, mirror: true }), mat.engraveGold);
-    engraving.name = 'rotor-engraving';
-    engraving.position.z = -.34;
-    rotor.add(engraving);
-  }
+
   const web = new T.Shape();
   // Web edge along the diameter is a sweeping S-curve into the hub, not a straight cut.
-  web.moveTo(-9.55,.25);web.absarc(0,0,9.55,PI-.026,TAU+.026,false);
-  web.bezierCurveTo(7.6,-.75,4.1,-.55,2.55,.25);web.quadraticCurveTo(2.5,2.65,0,2.65);
-  web.quadraticCurveTo(-2.5,2.65,-2.55,.25);web.bezierCurveTo(-4.1,-.55,-7.6,-.75,-9.55,.25);web.closePath();
+  web.moveTo(-10.8,.25);web.absarc(0,0,10.8,PI-.024,TAU+.024,false);
+  web.bezierCurveTo(8.6,-.8,4.3,-.6,2.55,.25);web.quadraticCurveTo(2.5,2.65,0,2.65);
+  web.quadraticCurveTo(-2.5,2.65,-2.55,.25);web.bezierCurveTo(-4.3,-.6,-8.6,-.8,-10.8,.25);web.closePath();
   // Narrow arc slots retain the broad silver web seen on the 3230 rotor.
   // Broad curved windows as on the reference: a crescent round the hub and two outer arcs.
-  for(const [r,width,start,end] of [[7.75,1.9,PI+.3,PI+1.42],[7.75,1.9,PI+1.72,TAU-.3],[4.85,2.0,PI+.5,TAU-.5]]) {
+  // One broad C-shaped window (r 5.3-8.3) leaves the bright inner ring r 8.3-10.7, as on the reference.
+  for(const [r,width,start,end] of [[6.8,3.0,PI+.28,TAU-.28]]) {
     const h=new T.Path(),ro=r+width/2,ri=r-width/2;
     h.absarc(0,0,ro,start,end,false);
     h.absarc(r*Math.cos(end),r*Math.sin(end),width/2,end,end+PI,false);
@@ -1683,6 +1698,11 @@ export function createWatch(
     0,0,0,true,
   );
   rotorPivot.add(rotorWeb);
+  // Gold-filled PPADA on the inner ring, read from the caseback side.
+  {
+    const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.5, at: PI * 1.5, height: .78, stroke: .14, depth: .02, gap: 1.1, mirror: true }), mat.engraveGold);
+    mark.name = 'rotor-engraving'; mark.position.z = -.055; rotorWeb.add(mark);
+  }
   for(const mesh of [rotor,rotorWeb]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
   // Concentric machined bearing bezel on the visible rear face.
   for(const [id,ro,ri,z] of [['rotor-hub-bezel',2.95,1.82,-.12],['rotor-hub-recess',2.45,2.12,-.24]]) {
@@ -1859,7 +1879,7 @@ export function createWatch(
   }
   // Existing auxiliary plates also use isolated material state.
   const plateIds=new Set(['setting-retainer']);
-  for(const p of parts)if(plateIds.has(p.id)) {p.structural=true;p.node.material=p.node.material.clone();}
+  for(const p of parts)if(plateIds.has(p.id)) {p.structural=true;const src=p.node.material;p.node.material=Object.assign(src.clone(),{userData:{...src.userData,source:src}});}
   let previousManualWind=0,previousSeconds=null,displayTime=Date.now();
   for (const p of parts) {
     p.home = p.node.position.clone();
