@@ -1,5 +1,6 @@
 import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,pillowLinkGeometry,endLinkGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
+import { arcTextGeometry } from './watch-engraving.mjs';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
@@ -36,6 +37,10 @@ export function createWatch(
     whiteGold: metal(0xe9e6de, 0.18),
     rhodium: metal(0xc4c8cd, 0.32, brushMap),
     brass: metal(0xcdb16f, 0.3),
+    // Gilded balance (rim, arms, adjusting nuts) as on the reference calibre.
+    balanceGold: metal(0xdcb860, 0.2),
+    // Gold-filled engraving on the rotor band.
+    engraveGold: metal(0xe6bc5c, 0.24),
     dark: metal(0x21252a, 0.45),
     steelWheel: metal(0xcfd3d8, 0.36, brushMap),
     blue: metal(0x224aac, 0.28),
@@ -1220,16 +1225,16 @@ export function createWatch(
   const balancePivot = new T.Group();
   balancePivot.position.set(balanceCenter.x, balanceCenter.y, BAL_Z);
   layers.get("balance").node.add(balancePivot);
-  const bw = ring("balance-wheel", "밸런스 휠", "balance", 4.05, 3.52, 0.23, mat.brass, 0, 0, 0);
+  const bw = ring("balance-wheel", "밸런스 휠", "balance", 4.05, 3.52, 0.23, mat.balanceGold, 0, 0, 0);
   balancePivot.add(bw);
   for (let i = 0; i < 2; i++) {
-    const a = part("balance-arm-" + i, "밸런스 암", "balance", new T.BoxGeometry(7.18, 0.26, 0.2), mat.brass, 0, 0, 0.115);
+    const a = part("balance-arm-" + i, "밸런스 암", "balance", new T.BoxGeometry(7.18, 0.26, 0.2), mat.balanceGold, 0, 0, 0.115);
     a.rotation.z = (i * PI) / 2 + PI / 4;
     balancePivot.add(a);
   }
   for (let i = 0; i < 4; i++) {
     const a = (i * PI) / 2;
-    const n = part("microstella-" + i, "조정 너트", "balance", gearGeometry(0.2, 8, 0), mat.brass, Math.cos(a) * 3.30, Math.sin(a) * 3.30, 0.16);
+    const n = part("microstella-" + i, "조정 너트", "balance", gearGeometry(0.2, 8, 0), mat.balanceGold, Math.cos(a) * 3.30, Math.sin(a) * 3.30, 0.16);
     n.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(Math.cos(a),Math.sin(a),0));
     balancePivot.add(n);
   }
@@ -1627,6 +1632,13 @@ export function createWatch(
   // Rear-facing weight step: the mass projects towards the viewer, away from the gear planes.
   const weightStep=rs.clone(),weightCrown=new T.Mesh(extrude(weightStep,.22,.08),mat.rotorSteel);
   weightCrown.position.z=-.24;rotor.add(weightCrown);
+  // Gold-filled lettering on the rear face of the weight band (read from the caseback side).
+  for (const [text, at] of [['PPADA', PI * 1.5], ['AUTOMATIC', PI * 1.5 - .6], ['31 JEWELS', PI * 1.5 + .6]]) {
+    const engraving = new T.Mesh(arcTextGeometry(T, text, { radius: 11.8, at, height: .82, stroke: .15, depth: .02, gap: 1.0, mirror: true }), mat.engraveGold);
+    engraving.name = 'rotor-engraving';
+    engraving.position.z = -.34;
+    rotor.add(engraving);
+  }
   const web = new T.Shape();
   web.moveTo(-9.55,.25);web.absarc(0,0,9.55,PI-.026,TAU+.026,false);
   web.lineTo(2.55,.25);web.quadraticCurveTo(2.5,2.65,0,2.65);
