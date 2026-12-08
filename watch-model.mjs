@@ -33,6 +33,7 @@ export function createWatch(
     });
   const mat = {
     polish: metal(0xe4e7eb, 0.095),
+    screwHead: metal(0xe8ebee, 0.3),
     satin: metal(0xd5d8db, 0.29, brushMap),
     whiteGold: metal(0xe9e6de, 0.18),
     rhodium: metal(0xc4c8cd, 0.32, brushMap),
@@ -236,30 +237,31 @@ export function createWatch(
   }
   const ring = (id, name, c, ro, ri, h, m, x, y, z, structural = false) =>
     part(id, name, c, annulus(ro, ri, h), m, x, y, z, structural);
+  const slotMat = Object.assign(mat.dark.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   function screw(id, c, x, y, z, r = 0.42) {
-    const s = new T.Shape();
-    s.absarc(0, 0, r, 0, TAU, false);
-    const a = 0.075;
-    const h = new T.Path();
-    h.moveTo(-r * 0.78, -a);
-    h.lineTo(-r * 0.78, a);
-    h.lineTo(r * 0.78, a);
-    h.lineTo(r * 0.78, -a);
-    h.closePath();
-    s.holes.push(h);
+    // Domed, polished head with a crisp chamfer ring and a narrow slot cut right across it,
+    // like the slotted bridge screws of the reference movement (not a flat blunt disc).
+    const prof = [[0,.275],[r*.32,.264],[r*.58,.236],[r*.78,.196],[r*.86,.172],[r*.9,.156],[r,.11],[r,.012],[r*.96,0],[0,0]]
+      .map(([u,v])=>new T.Vector2(u,v));
+    const dome = new T.LatheGeometry(prof.reverse(), 96);
+    dome.rotateX(PI / 2);
     const head = part(
       id,
       "홈붙이 고정 나사",
       c,
-      extrude(s, 0.22, 0.025),
-      mat.polish,
+      dome,
+      mat.screwHead,
       x,
       y,
       z,
     );
-    const floor = new T.Mesh(disk(r * 0.92, 0.035), mat.dark);
-    floor.position.z = -0.025;
-    head.add(floor);
+    // The slot is a dark band laid exactly on the dome (no geometry outside the head envelope).
+    {const top=[[0,.275],[r*.32,.264],[r*.58,.236],[r*.78,.196],[r*.86,.172],[r*.9,.156],[r,.11]],
+      hAt=u=>{u=Math.abs(u);for(let k=1;k<top.length;k++)if(u<=top[k][0]){const[a0,b0]=top[k-1],[a1,b1]=top[k];return b0+(b1-b0)*(u-a0)/(a1-a0);}return .11;},
+      w=Math.max(.03,r*.1),N=40,v=[],ix=[];
+     for(let k=0;k<=N;k++){const u=-r*1.002+2*r*1.002*k/N,zz=(Math.abs(u)>r*.995?.07:hAt(u))+.006;v.push(u,-w,zz,u,w,zz);if(k){const q=2*k;ix.push(q-2,q,q-1,q-1,q,q+1);}}
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();
+     const slot=new T.Mesh(g,slotMat);slot.name='screw-slot';head.add(slot);}
     const stem = new T.Mesh(disk(r * 0.48, 0.75), mat.polish);
     stem.position.z = -0.35;
     head.add(stem);
@@ -381,11 +383,14 @@ export function createWatch(
     "미들 케이스",
     "case",
     lathe([
+      // Vertical polished flank at the lug-exit radius: the lug flanks continue it, so each side
+      // reads as one frame from lug to lug.
       [15.8, -4],
-      [18.1, -4],
-      [19.05, -3.2],
-      [19.5, -0.5],
-      [19.3, 2],
+      [18.5, -4],
+      [19.3, -3.6],
+      [19.55, -3.05],
+      [19.55, 1.95],
+      [19.3, 2.6],
       [18.6, 3],
       [16, 3],
       [15.8, -4],
@@ -410,7 +415,10 @@ export function createWatch(
       for (let j = 0; j < pos.count; j++) {
         const y = pos.getY(j),
           t = Math.max(0, (y - 13) / 10);
-        pos.setZ(j, pos.getZ(j) - 2.65 * t * t);
+        // Lug root grows to the full height of the case flank, so the lug flank and the case side
+        // read as one continuous frame from lug to lug; the tips keep the bracelet fit.
+        const e = Math.min(1, Math.max(0, 1 - (y - 14) / 5)) ** 2, u = (pos.getZ(j) + .34) / 3.99;
+        pos.setZ(j, pos.getZ(j) + e * (u * .6 - (1 - u) * 1.46) - 2.65 * t * t);
         if (nor.getZ(j) > 0.99) {
           const n = new T.Vector3(0, 0.53 * t, 1).normalize();
           nor.setXYZ(j, n.x, n.y, n.z);
@@ -1646,16 +1654,20 @@ export function createWatch(
   rotorPivot.position.z = -5.18;
   const rotorRestAngle=PI*1.28-PI/6;rotorPivot.rotation.z=rotorRestAngle;
   layers.get("rotor").node.add(rotorPivot);
-  // Weight band with rounded (semicircular) ends instead of straight radial cuts.
-  // Heavy rim r 10.7-14.0 as on the reference rotor (full movement width).
-  // 180-degree rim; each end is a shallow convex arc (reads as a clean cut, but no straight edge).
-  const rs = new T.Shape(), bandA = PI, bandB = TAU;
+  // Rotor traced on a 1 mm grid laid over the 3230 reference photo (angles clockwise from 12 o'clock
+  // as seen through the caseback, rotor axis 17.4 deg, photo scaled so the rotor radius is 14):
+  // 184 deg heavy rim 0.80-1.0 R; on the diameter side the plate is not a straight cut but wraps the
+  // hub: a lobe at r ~5.7-6.0 sweeping from the left end round to 7 o'clock, a collar r ~4.4-4.5
+  // under the hub, then rising into the near-radial right edge at ~109 deg.
+  const RIM_IN = 10.0, axis = PI * 1.5, ROT_SENSE = 1;
+  const rotorAt = (deg, r) => { const a = axis + ROT_SENSE * (deg - 17.5) * PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
+  const rs = new T.Shape(), bandA = PI - .035, bandB = TAU + .035;
   const endArc = (a, from, to) => { const mid = (from + to) / 2, nx = Math.cos(a + (a === bandB ? PI / 2 : -PI / 2)), ny = Math.sin(a + (a === bandB ? PI / 2 : -PI / 2));
     rs.quadraticCurveTo(mid * Math.cos(a) + .5 * nx, mid * Math.sin(a) + .5 * ny, to * Math.cos(a), to * Math.sin(a)); };
   rs.absarc(0, 0, 14.0, bandA, bandB, false);
-  endArc(bandB, 14.0, 10.7);
-  rs.absarc(0, 0, 10.7, bandB, bandA, true);
-  endArc(bandA, 10.7, 14.0);
+  endArc(bandB, 14.0, RIM_IN);
+  rs.absarc(0, 0, RIM_IN, bandB, bandA, true);
+  endArc(bandA, RIM_IN, 14.0);
   rs.closePath();
   const rotor = part(
     "rotor-weight",
@@ -1668,24 +1680,26 @@ export function createWatch(
   // Rear-facing weight step: the mass projects towards the viewer, away from the gear planes.
   const weightStep=rs.clone(),weightCrown=new T.Mesh(extrude(weightStep,.22,.08),mat.rotorRim);
   weightCrown.position.z=-.24;rotor.add(weightCrown);
-  // Gold-filled lettering on the rear face of the weight band (read from the caseback side).
 
-  const web = new T.Shape();
-  // Web edge along the diameter is a sweeping S-curve into the hub, not a straight cut.
-  web.moveTo(-10.8,.25);web.absarc(0,0,10.8,PI-.024,TAU+.024,false);
-  web.bezierCurveTo(8.6,-.8,4.3,-.6,2.55,.25);web.quadraticCurveTo(2.5,2.65,0,2.65);
-  web.quadraticCurveTo(-2.5,2.65,-2.55,.25);web.bezierCurveTo(-4.3,-.6,-8.6,-.8,-10.8,.25);web.closePath();
-  // Narrow arc slots retain the broad silver web seen on the 3230 rotor.
-  // Broad curved windows as on the reference: a crescent round the hub and two outer arcs.
-  // One broad C-shaped window (r 5.3-8.3) leaves the bright inner ring r 8.3-10.7, as on the reference.
-  for(const [r,width,start,end] of [[6.8,3.0,PI+.28,TAU-.28]]) {
-    const h=new T.Path(),ro=r+width/2,ri=r-width/2;
-    h.absarc(0,0,ro,start,end,false);
-    h.absarc(r*Math.cos(end),r*Math.sin(end),width/2,end,end+PI,false);
-    h.absarc(0,0,ri,end,start,true);
-    h.absarc(r*Math.cos(start),r*Math.sin(start),width/2,start+PI,start+TAU,false);
-    h.closePath();web.holes.push(h);
-  }
+  const WEB_R = RIM_IN + .1, webPts = [];
+  for (let d = 110.5; d >= -74.7; d -= 3) webPts.push(rotorAt(d, WEB_R));
+  webPts.push(rotorAt(-74.7, WEB_R));
+  for (const [d, r] of [[-75.5,11.07],[-78.5,8.86],[-82.1,6.44],[-94.3,5.87],[-107.7,5.67],[-121,5.68],[-133.2,5.83],[-144.7,5.97],
+    [-152,5.45],[-158.6,4.86],[-180,4.52],[-197,4.4],[-206.6,3.98],[-220,4.1],[-233.1,4.45],[-246.8,6.75],[-248.6,9.0],[-249.4,10.05]]) webPts.push(rotorAt(d, r));
+  const web = smoothShape(webPts, webPts.length * 6);
+  // Window outlines are dense polar traces; the centripetal spline only softens the corners slightly,
+  // so ends stay square-cut like the milled reference instead of capsule-round.
+  const rotorWindow = (outer, inner, from, to) => {
+    const pts = [], lerp = (tab, d) => { for (let k = 1; k < tab.length; k++) if (d <= tab[k][0]) { const [d0, r0] = tab[k - 1], [d1, r1] = tab[k]; return r0 + (r1 - r0) * (d - d0) / (d1 - d0); } return tab[tab.length - 1][1]; };
+    const n = Math.max(8, Math.round((to - from) / 2.5));
+    for (let k = 0; k <= n; k++) { const d = from + (to - from) * k / n; pts.push(rotorAt(d, typeof outer === 'number' ? outer : lerp(outer, d))); }
+    for (let k = n; k >= 0; k--) { const d = from + (to - from) * k / n; pts.push(rotorAt(d, typeof inner === 'number' ? inner : lerp(inner, d))); }
+    const curve = new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, 0)), true, 'centripetal');
+    return new T.Path(curve.getPoints(pts.length * 4).slice(0, -1).map(v => new T.Vector2(v.x, v.y)));
+  };
+  web.holes.push(rotorWindow([[-60,8.28],[-43.5,8.12],[-28,7.93],[-15,7.75],[-3.1,7.65],[-1,7.58],[0.6,6.82],[18.4,6.72],[40.6,7.35],[59.2,8.4],[79.8,8.6],[96,8.7]],
+    [[-60,6.26],[-40.3,6.45],[-18.8,6.23],[-1.2,6.17],[12.4,5.95],[39,6.05],[57,6.54],[72.5,6.78],[96,7.0]], -59.5, 95.5));
+  for (const [from, to] of [[-62, -32.5], [-24.5, 33.7], [41.7, 101]]) web.holes.push(rotorWindow(5.72, 4.15, from, to));
   const rotorBore = new T.Path();
   rotorBore.absarc(0, 0, 1.81, 0, TAU, true);
   web.holes.push(rotorBore);
@@ -1698,25 +1712,29 @@ export function createWatch(
     0,0,0,true,
   );
   rotorPivot.add(rotorWeb);
-  // Gold-filled PPADA on the inner ring, read from the caseback side.
+  // Gold-filled PPADA on the stepped ring above the spoke, read from the caseback side.
   {
-    const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.5, at: PI * 1.5, height: .78, stroke: .14, depth: .02, gap: 1.1, mirror: true }), mat.engraveGold);
+    const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 8.45, at: axis, height: .74, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
     mark.name = 'rotor-engraving'; mark.position.z = -.055; rotorWeb.add(mark);
   }
   for(const mesh of [rotor,rotorWeb]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
-  // Concentric machined bearing bezel on the visible rear face.
-  for(const [id,ro,ri,z] of [['rotor-hub-bezel',2.95,1.82,-.12],['rotor-hub-recess',2.45,2.12,-.24]]) {
-    const h=ring(id,'로터 중앙 베어링 턱','rotor',ro,ri,.08,mat.satin,0,0,z);rotorPivot.add(h);
+  // Polished bearing hub (0.25 R) with turned rings, a gold ball retainer and the exposed balls.
+  for(const [id,ro,ri,z,m] of [['rotor-hub-flange',3.2,2.62,-.1,mat.polish],['rotor-hub-bezel',2.6,2.4,-.16,mat.balanceGold],['rotor-hub-recess',2.38,1.84,-.2,mat.rotorSteel]]) {
+    const h=ring(id,'로터 중앙 베어링 턱','rotor',ro,ri,.08,m,0,0,z);rotorPivot.add(h);
   }
+  for(let i=0;i<9;i++){const a=i*TAU/9;rotorPivot.add(part('rotor-race-ball-'+i,'로터 베어링 노출 볼','rotor',new T.SphereGeometry(.11,14,10),mat.polish,2.5*Math.cos(a),2.5*Math.sin(a),-.2));}
   const axle = part("rotor-axle", "로터 축", "rotor", disk(0.25, 1.15), mat.polish,0,0,.4);
   rotorPivot.add(axle);
   const rscrew = screw("rotor-screw", "rotor", 0, 0, -0.1, 0.6);
   rotorPivot.add(rscrew);
   const rotorCap=new T.Shape();rotorCap.absarc(0,0,1.62,0,TAU,false);
-  const centreSlot=new T.Path();
-  for(let i=0;i<6;i++){const a=i*TAU/6,r=i%2?.28:.95;i?centreSlot.lineTo(r*Math.cos(a),r*Math.sin(a)):centreSlot.moveTo(r*Math.cos(a),r*Math.sin(a));}
-  centreSlot.closePath();rotorCap.holes.push(centreSlot);
-  const capFace=part('rotor-bearing-cap','로터 베어링 삼엽 캡','rotor',extrude(rotorCap,.08,.02),mat.satin,0,0,-.33);rotorPivot.add(capFace);
+  // Iris-like centre: six thin curved blade gaps spiralling out of a small dark eye.
+  {const eye=new T.Path();eye.absarc(0,0,.24,0,TAU,true);rotorCap.holes.push(eye);
+   for(let i=0;i<6;i++){const a0=i*TAU/6,pts=[];
+     for(let k=0;k<=10;k++){const t=k/10,r=.34+1.06*t,a=a0+1.05*t;pts.push(new T.Vector2((r)*Math.cos(a),(r)*Math.sin(a)));}
+     const back=pts.map((v,k)=>{const t=k/10,r=.34+1.06*t,a=v.angle(),w=.035+.03*t;return new T.Vector2((r)*Math.cos(a)+w*Math.cos(a+PI/2),(r)*Math.sin(a)+w*Math.sin(a+PI/2));}).reverse();
+     rotorCap.holes.push(new T.Path([...pts,...back]));}}
+  const capFace=part('rotor-bearing-cap','로터 베어링 삼엽 캡','rotor',extrude(rotorCap,.08,.02),mat.polish,0,0,-.33);rotorPivot.add(capFace);
   // Lugs are machined into the monobloc middle case, not four extra physical parts.
   const middle = parts.find((p) => p.id === "middle-case"),
     caseAssembly = new T.Group();
@@ -1873,7 +1891,7 @@ export function createWatch(
   part('rotor-bearing-cage','로터 베어링 케이지','rotor',extrude(bearingCage,.02,0),mat.brass,0,0,-4.64);
   // Recessed screw seats and separate stand-offs visibly connect bridges to the plate.
   for(const [i,p] of SUPPORTS.entries()) {
-    ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.65,.32,.1,mat.polish,p.x,p.y,-2.8);
+    ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.5,.32,.1,mat.screwHead,p.x,p.y,-2.8);
     part(p.id,'브리지 지지 기둥','bridges',disk(p.radius,p.zMax-p.zMin),mat.rhodium,p.x,p.y,(p.zMin+p.zMax)/2);
     screw(`support-screw-${i}`,'bridges',p.x,p.y,-4.0,.32);
   }
