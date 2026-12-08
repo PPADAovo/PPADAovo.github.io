@@ -112,6 +112,12 @@ export function createWatch(
     s.closePath();
     return s;
   };
+  // Machined outline through the given corner points as one smooth closed curve (centripetal
+  // Catmull-Rom): no straight edges and no sharp corners, as on real levers and bridges.
+  const smoothShape = (pts, samples = 72) => {
+    const curve = new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, 0)), true, 'centripetal');
+    return new T.Shape(curve.getPoints(samples).slice(0, -1).map(v => new T.Vector2(v.x, v.y)));
+  };
   function extrude(s, h, bevel = 0.05) {
     return new T.ExtrudeGeometry(s, {
       depth: h,
@@ -384,14 +390,16 @@ export function createWatch(
   for (const sign of [-1, 1])
     for (const side of [-1, 1]) {
       const s = new T.Shape();
+      // The outer flank leaves the case circle tangentially (no corner, no seam): <(O)>.
+      // Exit point on r = 19.55 at 31.8 degrees; the first control follows the circle tangent.
       s.moveTo(9.7, 14);
-      s.bezierCurveTo(12.7, 13.8, 15.2, 12.7, 15.8, 12.1);
-      s.bezierCurveTo(15.4, 16.5, 14.0, 20.1, 13.0, 22.4);
+      s.bezierCurveTo(12.6, 13.2, 15.0, 11.5, 16.62, 10.3);
+      s.bezierCurveTo(15.05, 12.9, 14.0, 18.6, 13.0, 22.4);
       s.quadraticCurveTo(12.9,22.7,12.55,22.7);
       s.lineTo(10.05,22.7);
       s.quadraticCurveTo(9.75,22.7,9.8,22.3);
       s.bezierCurveTo(10.05,19.5,10.05,16.7,9.7,14);
-      const g = extrude(s, 3.35, 0.32);
+      const g = extrude(s, 3.31, 0.34);
       const pos = g.attributes.position,
         nor = g.attributes.normal;
       for (let j = 0; j < pos.count; j++) {
@@ -1208,7 +1216,7 @@ export function createWatch(
       id,
       id,
       "keyless",
-      extrude(shape(pts), 0.10, 0.01),
+      extrude(smoothShape(pts), 0.10, 0.01),
       mat.polish,
       0,
       0,
@@ -1262,7 +1270,7 @@ export function createWatch(
   stopShape.lineTo(stopX,stopY-balanceSide*.12);stopShape.bezierCurveTo(9.8,balanceSide*10.1,12.5,balanceSide*5,10.6,balanceSide*1.1);stopShape.closePath();
   part('balance-stop-spring','밸런스 정지 스프링','keyless',extrude(stopShape,.08,.008),mat.polish,0,0,2.68);
   part('balance-stop-finger','밸런스 정지 접촉편','keyless',new T.BoxGeometry(.12,.22,4.15),mat.polish,stopX,stopY,.65);
-  const stopLink=orientMovementOutline(shape([[10.5,1.3],[9,2.7],[8.8,2.5],[10.4,1.1]]));
+  const stopLink=orientMovementOutline(smoothShape([[10.5,1.3],[9,2.7],[8.8,2.5],[10.4,1.1]]));
   part('balance-stop-link','정지 스프링 작동 연결편','keyless',extrude(stopLink,.08,.01),mat.polish,0,0,2.56);
   // Two feet and their adjustable threaded collars support the traversing bridge.
   for(const dx of [-4.3,4.3]){
@@ -1367,7 +1375,7 @@ export function createWatch(
       [[forkCenter.x, forkCenter.y, 0.4]],
     ],
   ]) {
-    let sh = shape(pts);
+    let sh = id==='pallet-bridge' ? smoothShape(pts.map(p=>[p.x??p[0],p.y??p[1]])) : shape(pts);
     if(id==='barrel-bridge') {
       // Outer support is an open, varying-width annulus. The broad central
       // window and the balance recess are contour cuts, not transparent disks.
@@ -1737,7 +1745,7 @@ export function createWatch(
   {
     part("setting-wheel", "세팅 휠", "keyless", gearGeometry(0.96, 16, 0), mat.brass, SW.x, SW.y, 1.9);
     part("intermediate-setting-wheel", "중간 세팅 휠", "keyless", gearGeometry(0.84, 14, 0), mat.brass, IW.x, IW.y, 1.9);
-    part("yoke-spring", "요크 스프링", "keyless", extrude(shape([[8, -3.4], [11.6, -4.2], [11.7, -3.9], [8.1, -3.1]]), 0.12, 0.02), mat.polish, 0, 0, 1.45);
+    part("yoke-spring", "요크 스프링", "keyless", extrude(smoothShape([[8, -3.4], [11.6, -4.2], [11.7, -3.9], [8.1, -3.1]]), 0.12, 0.02), mat.polish, 0, 0, 1.45);
   }
   // 자동감기: 로터 베어링(바깥 고리와 구슬 일곱 개)
   ring("rotor-bearing", "로터 베어링 고리", "rotor", 1.75, 1.2, 0.3, mat.polish, 0, 0, -4.65);
@@ -1824,7 +1832,8 @@ export function createWatch(
     part(`${id}-setting-post`,'세팅 기어 지지축','keyless',disk(.15,upper-lower),mat.polish,x,y,(upper+lower)/2);
     ring(`${id}-setting-washer`,'세팅 기어 받침','keyless',.38,.16,.07,mat.satin,x,y,2.15);
   }
-  const settingCover=rounded(6.2,6.6,.5);
+  // Retaining plate drawn as one flowing outline (no straight edges), same footprint as before.
+  const settingCover=smoothShape([[-3.1,-1.4],[-2.5,-3.25],[0,-2.85],[2.6,-3.25],[3.1,-1.1],[2.9,1.8],[1.9,3.25],[-.5,2.9],[-2.7,3.2],[-3.1,1.1]]);
   const settingWindow=new T.Path();
   settingWindow.absellipse(0,0,1.8,2.4,0,TAU,true,0);
   settingCover.holes.push(settingWindow);
@@ -1860,7 +1869,9 @@ export function createWatch(
   // 분해 간격(mm). 톱니가 있는 층(모션 웍스·지판·기어열·탈진기·브리지·자동감기)은 서로 바짝 붙여 한 덩어리로 보이게 한다
   // Exploded view: only the front assembly (crystal, bezel, dial, hands) and the caseback come
   // off, along the watch axis. The movement stays seated in the case with every wheel in place.
-  const offsets = { case: 0, bracelet: 0, back: -14, crystal: 26, bezel: 26, hands: 26, dial: 26 };
+  const offsets = { case: 0, bracelet: 0, back: -4, crystal: 4, bezel: 4, hands: 4, dial: 4 };
+  // The two covers then slide out to either side, clear of the case and the bracelet loop.
+  const sideways = { back: 46, crystal: -46, bezel: -46, hands: -46, dial: -46 };
   for (const id of ['rotor','automatic','bridges','balance','train','plate','keyless']) offsets[id] = 0;
   const MOVEMENT_LAYERS = new Set(['plate','train','balance','keyless','bridges','automatic','rotor']);
 
@@ -1869,7 +1880,7 @@ export function createWatch(
     for (const l of categories) {
       // Movement layers live inside movementRoot (z scaled), so divide to get world millimetres.
       const z = offsets[l.id] * explode / (MOVEMENT_LAYERS.has(l.id) ? movementDepth : 1);
-      l.node.position.set(0, 0, z);
+      l.node.position.set((sideways[l.id] || 0) * explode, 0, z);
     }
     // Parts keep their home transforms; only whole layers move. Wheels meshing inside a layer stay meshed.
     for (const p of parts) p.node.position.copy(p.home);
