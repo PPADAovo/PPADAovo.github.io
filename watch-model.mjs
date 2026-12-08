@@ -1659,7 +1659,7 @@ export function createWatch(
   // 184 deg heavy rim 0.80-1.0 R; on the diameter side the plate is not a straight cut but wraps the
   // hub: a lobe at r ~5.7-6.0 sweeping from the left end round to 7 o'clock, a collar r ~4.4-4.5
   // under the hub, then rising into the near-radial right edge at ~109 deg.
-  const RIM_IN = 10.0, axis = PI * 1.5, ROT_SENSE = 1;
+  const RIM_IN = 11.4, axis = PI * 1.5, ROT_SENSE = 1;
   const rotorAt = (deg, r) => { const a = axis + ROT_SENSE * (deg - 17.5) * PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
   const rs = new T.Shape(), bandA = PI - .035, bandB = TAU + .035;
   const endArc = (a, from, to) => { const mid = (from + to) / 2, nx = Math.cos(a + (a === bandB ? PI / 2 : -PI / 2)), ny = Math.sin(a + (a === bandB ? PI / 2 : -PI / 2));
@@ -1681,25 +1681,52 @@ export function createWatch(
   const weightStep=rs.clone(),weightCrown=new T.Mesh(extrude(weightStep,.22,.08),mat.rotorRim);
   weightCrown.position.z=-.24;rotor.add(weightCrown);
 
-  const WEB_R = RIM_IN + .1, webPts = [];
-  for (let d = 110.5; d >= -74.7; d -= 3) webPts.push(rotorAt(d, WEB_R));
-  webPts.push(rotorAt(-74.7, WEB_R));
-  for (const [d, r] of [[-75.5,11.07],[-78.5,8.86],[-82.1,6.44],[-94.3,5.87],[-107.7,5.67],[-121,5.68],[-133.2,5.83],[-144.7,5.97],
-    [-152,5.45],[-158.6,4.86],[-180,4.52],[-197,4.4],[-206.6,3.98],[-220,4.1],[-233.1,4.45],[-246.8,6.75],[-248.6,9.0],[-249.4,10.05]]) webPts.push(rotorAt(d, r));
-  const web = smoothShape(webPts, webPts.length * 6);
-  // Window outlines are dense polar traces; the centripetal spline only softens the corners slightly,
-  // so ends stay square-cut like the milled reference instead of capsule-round.
-  const rotorWindow = (outer, inner, from, to) => {
-    const pts = [], lerp = (tab, d) => { for (let k = 1; k < tab.length; k++) if (d <= tab[k][0]) { const [d0, r0] = tab[k - 1], [d1, r1] = tab[k]; return r0 + (r1 - r0) * (d - d0) / (d1 - d0); } return tab[tab.length - 1][1]; };
-    const n = Math.max(8, Math.round((to - from) / 2.5));
-    for (let k = 0; k <= n; k++) { const d = from + (to - from) * k / n; pts.push(rotorAt(d, typeof outer === 'number' ? outer : lerp(outer, d))); }
-    for (let k = n; k >= 0; k--) { const d = from + (to - from) * k / n; pts.push(rotorAt(d, typeof inner === 'number' ? inner : lerp(inner, d))); }
-    const curve = new T.CatmullRomCurve3(pts.map(([x, y]) => new T.Vector3(x, y, 0)), true, 'centripetal');
-    return new T.Path(curve.getPoints(pts.length * 4).slice(0, -1).map(v => new T.Vector2(v.x, v.y)));
+  // Every outline is built from analytic arcs (circle fits to edge points of the reference photo,
+  // perspective-corrected) and only true corners get a geometric fillet, so edges stay clean
+  // instead of wobbling through hand-read points.
+  const filletPoly = (pts, rad) => {
+    const out = [], n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+      const ax = p0[0] - p1[0], ay = p0[1] - p1[1], bx = p2[0] - p1[0], by = p2[1] - p1[1];
+      const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), cosT = (ax * bx + ay * by) / (la * lb);
+      const phi = Math.acos(Math.max(-1, Math.min(1, cosT))) / 2;
+      if (phi > PI / 2 - .3) { out.push(p1); continue; }               // nearly straight: keep
+      const d = Math.min(rad / Math.tan(phi), .45 * Math.min(la, lb)), r = d * Math.tan(phi);
+      const t1 = [p1[0] + ax / la * d, p1[1] + ay / la * d], t2 = [p1[0] + bx / lb * d, p1[1] + by / lb * d];
+      const mx = ax / la + bx / lb, my = ay / la + by / lb, ml = Math.hypot(mx, my), h = r / Math.sin(phi);
+      const c = [p1[0] + mx / ml * h, p1[1] + my / ml * h];
+      let a1 = Math.atan2(t1[1] - c[1], t1[0] - c[0]), a2 = Math.atan2(t2[1] - c[1], t2[0] - c[0]);
+      let da = a2 - a1; while (da > PI) da -= TAU; while (da < -PI) da += TAU;
+      for (let k = 0; k <= 8; k++) out.push([c[0] + r * Math.cos(a1 + da * k / 8), c[1] + r * Math.sin(a1 + da * k / 8)]);
+    }
+    return out;
   };
-  web.holes.push(rotorWindow([[-60,8.28],[-43.5,8.12],[-28,7.93],[-15,7.75],[-3.1,7.65],[-1,7.58],[0.6,6.82],[18.4,6.72],[40.6,7.35],[59.2,8.4],[79.8,8.6],[96,8.7]],
-    [[-60,6.26],[-40.3,6.45],[-18.8,6.23],[-1.2,6.17],[12.4,5.95],[39,6.05],[57,6.54],[72.5,6.78],[96,7.0]], -59.5, 95.5));
-  for (const [from, to] of [[-62, -32.5], [-24.5, 33.7], [41.7, 101]]) web.holes.push(rotorWindow(5.72, 4.15, from, to));
+  const toShape = (pts, ShapeT = T.Shape) => new ShapeT(pts.map(([x, y]) => new T.Vector2(x, y)));
+  const ease = s => (1 - Math.cos(PI * s)) / 2;
+  // Plate (web): rim-side arc, left end sweeping into the lobe (r 6.04 = 6.82 mm photo), a concave
+  // run down into the hub collar (r 3.89), then up into the gently curved right edge.
+  const WEB_R = RIM_IN + .1, webPts = [];
+  for (let d = 109.5; d > -74.7; d -= 1) webPts.push(rotorAt(d, WEB_R));
+  for (let k = 0; k <= 20; k++) { const s = k / 20; webPts.push(rotorAt(-74.7 - 9.3 * s * s, WEB_R + (6.04 - WEB_R) * (1 - (1 - s) * (1 - s)))); }
+  for (let d = -85; d > -138; d -= 1) webPts.push(rotorAt(d, 6.04));
+  for (let k = 0; k <= 20; k++) { const s = k / 20; webPts.push(rotorAt(-138 - 22 * s, 6.04 + (3.89 - 6.04) * ease(s))); }
+  for (let d = -161; d > -215; d -= 1) webPts.push(rotorAt(d, 3.89));
+  for (let k = 0; k <= 20; k++) { const s = k / 20; webPts.push(rotorAt(-215 - 20 * s, 3.89 + (5.6 - 3.89) * ease(s))); }
+  for (let k = 1; k <= 24; k++) { const s = k / 24; webPts.push(rotorAt(-235 - 15.5 * (1 - (1 - s) ** 3), 5.6 + (WEB_R - 5.6) * s)); }
+  const web = toShape(filletPoly(webPts, .45));
+  // Window: annular band between rIn(d) and rOut(d) from a to b, square-cut ends with small fillets.
+  const rotorWindow = (rOut, rIn, a, b, rad = .28) => {
+    const pts = [], n = Math.max(12, Math.ceil(b - a));
+    for (let k = 0; k <= n; k++) { const d = a + (b - a) * k / n; pts.push(rotorAt(d, rOut(d))); }
+    for (let k = n; k >= 0; k--) { const d = a + (b - a) * k / n; pts.push(rotorAt(d, rIn(d))); }
+    return toShape(filletPoly(pts, rad), T.Path);
+  };
+  // Outer channel: r 8.9 on the left, an S-step just left of the logo down to 8.39, holding 8.39 to
+  // the right end (9.45 mm photo at 3 o'clock); inner edge the concentric band at 6.9.
+  const chanOut = d => d < -6 ? 8.9 : d < 5 ? 8.9 + (8.39 - 8.9) * ease((d + 6) / 11) : 8.39;
+  web.holes.push(rotorWindow(chanOut, () => 6.9, -59.5, 93.5));
+  for (const [a, b] of [[-62, -32.5], [-24.5, 33.7], [41.7, 101]]) web.holes.push(rotorWindow(() => 6.02, () => 4.07, a, b));
   const rotorBore = new T.Path();
   rotorBore.absarc(0, 0, 1.81, 0, TAU, true);
   web.holes.push(rotorBore);
@@ -1714,7 +1741,7 @@ export function createWatch(
   rotorPivot.add(rotorWeb);
   // Gold-filled PPADA on the stepped ring above the spoke, read from the caseback side.
   {
-    const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 8.45, at: axis, height: .74, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
+    const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.7, at: axis, height: .74, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
     mark.name = 'rotor-engraving'; mark.position.z = -.055; rotorWeb.add(mark);
   }
   for(const mesh of [rotor,rotorWeb]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
