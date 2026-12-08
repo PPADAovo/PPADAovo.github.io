@@ -1834,45 +1834,24 @@ export function createWatch(
   }
   const categories = [...layers.values()];
   // 분해 간격(mm). 톱니가 있는 층(모션 웍스·지판·기어열·탈진기·브리지·자동감기)은 서로 바짝 붙여 한 덩어리로 보이게 한다
-  const offsets = {
-    crystal: 23,
-    bezel: 18,
-    hands: 13,
-    dial: 9,
-    keyless: 0,
-    plate: 0,
-    train: 0,
-    balance: 0,
-    bridges: 0,
-    automatic: 0,
-    rotor: 0,
-    back: -16,
-    case: 0,
-    // The whole closed bracelet moves back as one rigid loop so the rear view
-    // of the movement is not covered by the clasp; it is never split open.
-    bracelet: 0,
-  };
+  // Exploded view as in a technical drawing: every layer leaves the case along the watch axis,
+  // in physical order, through the front opening (the bracelet loop is behind the case, so
+  // nothing threads through it). Values are world millimetres at full explode.
+  const EXPLODE_ORDER = ['rotor','automatic','bridges','balance','train','plate','keyless','dial','hands','bezel','crystal'];
+  const offsets = { case: 0, bracelet: 0, back: -12 };
+  EXPLODE_ORDER.forEach((id, i) => (offsets[id] = 10 + 9 * i + (id === 'crystal' ? 4 : 0)));
+  const MOVEMENT_LAYERS = new Set(['plate','train','balance','keyless','bridges','automatic','rotor']);
 
   function pose(explode = 0) {
     explode = Math.max(0, Math.min(1, explode));
     for (const l of categories) {
-      // Keep movement and rotor centred; only the joined face and caseback clear sideways.
-      const lateral = ["crystal", "bezel", "hands", "dial"].includes(l.id)
-        ? -42
-        : l.id === "back"
-          ? 42
-          : 0;
-      // Keep the face assembled and clear the central movement laterally; retain the compact axial gaps.
-      const face = ["crystal", "bezel", "hands", "dial"].includes(l.id);
-      const depth = face ? offsets.dial : offsets[l.id];
-      l.node.position.set(lateral * explode, 0, depth * explode * 0.5);
+      // Movement layers live inside movementRoot (z scaled), so divide to get world millimetres.
+      const z = offsets[l.id] * explode / (MOVEMENT_LAYERS.has(l.id) ? movementDepth : 1);
+      l.node.position.set(0, 0, z);
     }
-    // Parts keep their home transforms; only whole layers move (see offsets).
+    // Parts keep their home transforms; only whole layers move. Wheels meshing inside a layer stay meshed.
     for (const p of parts) p.node.position.copy(p.home);
-    // The band stays on the lugs and the movement stays seated in the case; the face group and
-    // the caseback clear sideways, and the clasp half of the band fades (see inspect).
     movementRoot.position.set(0, 0, movementOffset);
-    // Plate faces fade, including the rotor web; its dense outer weight stays metallic.
     inspect(explode > .04);
   }
   // Off: the exploded view is seen from the front, where the clasp half sits behind the movement.
