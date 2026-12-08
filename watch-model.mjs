@@ -1,4 +1,5 @@
 import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,pillowLinkGeometry,endLinkGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
+import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
@@ -1963,6 +1964,61 @@ export function createWatch(
   // shock caps, crossing balance arms) win the depth test instead of flickering with it.
   const ON_TOP=/^(hour-lume|minute-lume|hand-cap|balance-arm-1|shock-setting-\d|shock-cap-\d|paraflex-\d|bearing-\d-(front|back)|escape-cap-\d|bridge-screw-\d|.*-bearing|.*-bridge-jewel|index-inlay-\d+|index-lume-\d+|link-head-.*|clasp-blade)$/;
   // Called by the page after it has tuned the shared materials, so the clones inherit that tuning.
+  // Milled mainplate: stepped levels with a pocket around every part that passes through them.
+  {
+    root.updateMatrixWorld(true);
+    const toLocal = new T.Matrix4().copy(movementRoot.matrixWorld).invert(), m = new T.Matrix4(), v = new T.Vector3();
+    const plateNode = mainplateMesh, skip = new Set(), SWEPT = new Set(['train', 'balance', 'automatic', 'rotor']);
+    plateNode.traverse(o => skip.add(o));
+    const triangles = [];
+    for (const p of parts) {
+      if (!MOVEMENT_LAYERS.has(p.category)) continue;
+      p.node.traverse(o => {
+        if (!o.isMesh || skip.has(o) || o.name === 'machined-edge') return;
+        m.multiplyMatrices(toLocal, o.matrixWorld);
+        const pos = o.geometry.attributes.position, index = o.geometry.index;
+        if (SWEPT.has(p.category) || /wheel|pinion|ratchet/.test(p.id)) {
+          // Rotating parts sweep a full disc about their own axis: pocket the whole swept disc,
+          // not just the spokes at rest, so nothing is milled inside a turning wheel.
+          const c = new T.Vector3(0, 0, 0).applyMatrix4(m);
+          let rad = 0, zmin = Infinity, zmax = -Infinity;
+          for (let q = 0; q < pos.count; q++) {
+            v.fromBufferAttribute(pos, q).applyMatrix4(m);
+            rad = Math.max(rad, Math.hypot(v.x - c.x, v.y - c.y));
+            zmin = Math.min(zmin, v.z); zmax = Math.max(zmax, v.z);
+          }
+          for (let q = 0; q < 24; q++) {
+            const a0 = q / 24 * Math.PI * 2, a1 = (q + 1) / 24 * Math.PI * 2, r = rad / Math.cos(Math.PI / 24);
+            triangles.push(new Float32Array([c.x, c.y, zmin, c.x + r * Math.cos(a0), c.y + r * Math.sin(a0), zmax, c.x + r * Math.cos(a1), c.y + r * Math.sin(a1), zmin]));
+          }
+          return;
+        }
+        const count = index ? index.count : pos.count;
+        for (let t = 0; t < count; t += 3) {
+          const tri = new Float32Array(9);
+          for (let c = 0; c < 3; c++) {
+            v.fromBufferAttribute(pos, index ? index.getX(t + c) : t + c).applyMatrix4(m);
+            tri[3 * c] = v.x; tri[3 * c + 1] = v.y; tri[3 * c + 2] = v.z;
+          }
+          triangles.push(tri);
+        }
+      });
+    }
+    const levels = milledLevels({ radius: 13.45, slabs: [{ top: .76, bottom: .1 }, { top: .1, bottom: -.9 }, { top: -.9, bottom: -1.68 }, { top: -1.68, bottom: -1.9, recess: [6.5, 10.2] }, { top: -1.9, bottom: -2.22, minRadius: 10.6 }], triangles });
+    for (const level of levels)
+      for (const { outer, holes } of nestLoops(level.loops)) {
+        const sh = new T.Shape(outer.map(([x, y]) => new T.Vector2(x, y)));
+        for (const h of holes) sh.holes.push(new T.Path(h.map(([x, y]) => new T.Vector2(x, y))));
+        // 45-degree chamfer on every step and pocket edge, kept inside the milled outline
+        // (negative offset), polished like the anglage on a real plate; flat faces stay frosted.
+        const c = Math.min(.17, (level.top - level.bottom) * .3);
+        const g = new T.ExtrudeGeometry(sh, { depth: level.top - level.bottom - .006 - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelOffset: -c, bevelSegments: 1, curveSegments: 4 });
+        const mesh = new T.Mesh(g, [plateNode.material, mat.polish]);
+        mesh.name = 'milled-level';
+        mesh.position.z = level.bottom + .003 + c - plateNode.position.z;
+        plateNode.add(mesh);
+      }
+  }
   const liftOnTop = () => { for (const p of parts) {
     if (!ON_TOP.test(p.id) || !p.node.isMesh || p.lifted) continue;
     p.lifted = true;
