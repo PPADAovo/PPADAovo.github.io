@@ -1847,12 +1847,10 @@ export function createWatch(
   }
   const categories = [...layers.values()];
   // 분해 간격(mm). 톱니가 있는 층(모션 웍스·지판·기어열·탈진기·브리지·자동감기)은 서로 바짝 붙여 한 덩어리로 보이게 한다
-  // Exploded view as in a technical drawing: every layer leaves the case along the watch axis,
-  // in physical order, through the front opening (the bracelet loop is behind the case, so
-  // nothing threads through it). Values are world millimetres at full explode.
-  const EXPLODE_ORDER = ['rotor','automatic','bridges','balance','train','plate','keyless','dial','hands','bezel','crystal'];
-  const offsets = { case: 0, bracelet: 0, back: -12 };
-  EXPLODE_ORDER.forEach((id, i) => (offsets[id] = 10 + 9 * i + (id === 'crystal' ? 4 : 0)));
+  // Exploded view: only the front assembly (crystal, bezel, dial, hands) and the caseback come
+  // off, along the watch axis. The movement stays seated in the case with every wheel in place.
+  const offsets = { case: 0, bracelet: 0, back: -14, crystal: 26, bezel: 26, hands: 26, dial: 26 };
+  for (const id of ['rotor','automatic','bridges','balance','train','plate','keyless']) offsets[id] = 0;
   const MOVEMENT_LAYERS = new Set(['plate','train','balance','keyless','bridges','automatic','rotor']);
 
   function pose(explode = 0) {
