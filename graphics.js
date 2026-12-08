@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-43";
+import { createWatch } from "./watch-model.mjs?v=ppada-44";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -185,11 +185,17 @@ if (section) {
       m.polish.color.set(0xedf0f4);
       Object.assign(m.satin, { roughness: 0.46, anisotropy: 0.85, anisotropyRotation: 0, envMapIntensity: 1.55 });
       m.satin.color.set(0xe2e5ea);
-      Object.assign(m.rhodium, { roughness: 0.3, anisotropy: 0 });
       if (m.steelWheel) Object.assign(m.steelWheel, { anisotropy: 0, envMapIntensity: 1 });
       Object.assign(m.whiteGold, { roughness: 0.14, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
-      Object.assign(m.brass, { roughness: 0.25, anisotropy: 0 });
-      m.brass.color.set(0xc9a455);
+      // Colours after the reference calibre: gilded train wheels, rhodium plates with straight
+      // brushing, bright rotor steel, gold balance and gold-filled engraving.
+      Object.assign(m.brass, { roughness: 0.22, anisotropy: 0, envMapIntensity: 1.3 });
+      m.brass.color.set(0xd3ac58);
+      if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
+      if (m.engraveGold) { m.engraveGold.color.set(0xe8be5e); Object.assign(m.engraveGold, { roughness: 0.24, anisotropy: 0, envMapIntensity: 1.5 }); }
+      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.55, envMapIntensity: 1.35 });
+      m.rhodium.color.set(0xd5d9de);
+      if (m.rotorSteel) { m.rotorSteel.color.set(0xcfd4d9); Object.assign(m.rotorSteel, { envMapIntensity: 1.35, bumpScale: 0.005 }); }
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
       m.ruby.emissive = new T.Color(0x3a0312);
@@ -199,6 +205,23 @@ if (section) {
       Object.assign(m.lume, { roughness: 0.85 });
       m.lume.color.set(0xf4f6f2);
       m.lume.emissive = new T.Color(0x051018);
+      // Perlage (overlapping circular graining) on the mainplate and its milled levels.
+      {
+        const c = document.createElement("canvas"); c.width = c.height = 256;
+        const g = c.getContext("2d"); g.fillStyle = "#9a9a9a"; g.fillRect(0, 0, 256, 256);
+        const step = 64;
+        for (let row = -1; row < 6; row++) for (let col = -1; col < 6; col++) {
+          const x = col * step + (row % 2 ? step / 2 : 0), y = row * step * 0.87;
+          const grad = g.createRadialGradient(x, y, 2, x, y, step * 0.62);
+          grad.addColorStop(0, "#d8d8d8"); grad.addColorStop(0.55, "#a8a8a8"); grad.addColorStop(0.9, "#7a7a7a"); grad.addColorStop(1, "rgba(122,122,122,0)");
+          g.fillStyle = grad; g.beginPath(); g.arc(x, y, step * 0.62, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = "rgba(80,80,80,.35)"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, step * 0.6, 0, Math.PI * 2); g.stroke();
+        }
+        const tex = new T.CanvasTexture(c); tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.colorSpace = T.NoColorSpace;
+        tex.repeat.set(0.85, 0.85); // model units are millimetres: ~1.2 mm graining circles
+        const plate = watch.parts.find((p) => p.id === "mainplate")?.node.material;
+        if (plate) Object.assign(plate, { roughnessMap: tex, bumpMap: tex, bumpScale: 0.006, roughness: 0.42, anisotropy: 0, needsUpdate: true });
+      }
       watch.liftOnTop?.();
       watch.root.traverse((o) => {
         if (!o.isMesh) return;
