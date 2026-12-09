@@ -1714,17 +1714,48 @@ export function createWatch(
   };
   const polyPts = c => c.map(([d, r]) => rotorAt(d, r));
   const rs = toShape(polyPts(RP.rim));
-  const rotor = part(
-    "rotor-weight",
-    "로터 외곽 중량 추",
-    "rotor",
-    extrude(rs, 0.62, 0.10),
-    mat.rotorRim,
-  );
+  // Heavy rim section (from photos of the rotor's top, underside and cut ends): the top face is a
+  // cone falling from a small polished step at the plate edge towards the outer rim (Z drops as the
+  // radius grows), the inner rim stays at plate thickness, and the outer band (r > 12.1) hangs down
+  // below the plate as a deep wall; the hanging band stops short of the rim ends, leaving the notch.
+  const RIM_TOP_IN = -.24, RIM_TOP_OUT = .05, RIM_BOT = .315, HANG_R = 12.1, HANG_BOT_IN = .72, HANG_BOT_OUT = .6;
+  const coneZ = (x, y) => RIM_TOP_IN + (RIM_TOP_OUT - RIM_TOP_IN) * Math.min(1, Math.max(0, (Math.hypot(x, y) - 11) / 3));
+  const remapZ = (geo, top, bot, bev, h) => { const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), t = (p.getZ(i) + bev) / (h + 2 * bev), zt = top(x, y), zb = bot(x, y); p.setZ(i, zt + t * (zb - zt)); }
+    geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere(); return geo; };
+  // Rim built on a polar grid (angle x radius) so the conical top is a true smooth cone with no
+  // triangulation creases; inner edge follows the photo-traced step, ends are cut radially.
+  const rimInner = RP.rim.filter(([, r]) => r < 12).sort((p, q) => p[0] - q[0]);
+  const rInAt = d => { if (d <= rimInner[0][0]) return rimInner[0][1]; for (let i = 1; i < rimInner.length; i++) if (d <= rimInner[i][0]) { const [d0, r0] = rimInner[i - 1], [d1, r1] = rimInner[i]; return r0 + (r1 - r0) * (d - d0) / (d1 - d0); } return rimInner.at(-1)[1]; };
+  const polarBand = (d0, d1, rIn, rOut, top, bot, na = 240, nr = 8) => {
+    const pos = [], idx = [], P = (d, r) => rotorAt(d, r);
+    const grid = (zf, flip) => { const base = pos.length / 3;
+      for (let i = 0; i <= na; i++) { const d = d0 + (d1 - d0) * i / na, ri = rIn(d); for (let j = 0; j <= nr; j++) { const r = ri + (rOut - ri) * j / nr, [x, y] = P(d, r); pos.push(x, y, zf(x, y)); } }
+      for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) { const k = base + i * (nr + 1) + j, k2 = k + nr + 1; flip ? idx.push(k, k + 1, k2, k + 1, k2 + 1, k2) : idx.push(k, k2, k + 1, k + 1, k2, k2 + 1); } };
+    const wall = (pts, flip) => { const base = pos.length / 3; for (const [x, y] of pts) pos.push(x, y, top(x, y), x, y, bot(x, y));
+      for (let i = 0; i < pts.length - 1; i++) { const k = base + 2 * i; flip ? idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3) : idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } };
+    grid(top, false); grid(bot, true);
+    const arc = (rf) => Array.from({ length: na + 1 }, (_, i) => { const d = d0 + (d1 - d0) * i / na; return P(d, rf(d)); });
+    wall(arc(rIn), false); wall(arc(() => rOut), true);
+    const end = d => Array.from({ length: nr + 1 }, (_, j) => P(d, rIn(d) + (rOut - rIn(d)) * j / nr));
+    wall(end(d0), true); wall(end(d1), false);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    g.setAttribute('uv', new T.Float32BufferAttribute(pos.flatMap((v, i) => i % 3 === 2 ? [] : [v / 28 + .5]), 2));
+    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+  };
+  const rimGeo = polarBand(-73.6, 110.9, rInAt, 13.98, coneZ, () => RIM_BOT);
+  const hangGeo = polarBand(-72.6, 109.9, () => HANG_R, 13.97, (x, y) => coneZ(x, y) + .12,
+    (x, y) => HANG_BOT_IN + (HANG_BOT_OUT - HANG_BOT_IN) * Math.min(1, Math.max(0, (Math.hypot(x, y) - HANG_R) / (14 - HANG_R))));
+  const rotor = part("rotor-weight", "로터 외곽 중량 추", "rotor", rimGeo, mat.rotorRim);
   rotorPivot.add(rotor);
-  // Rear-facing weight step: the mass projects towards the viewer, away from the gear planes.
-  const weightStep=rs.clone(),weightCrown=new T.Mesh(extrude(weightStep,.22,.08),mat.rotorRim);
-  weightCrown.position.z=-.24;rotor.add(weightCrown);
+  const rimHang = new T.Mesh(hangGeo, mat.rotorRim); rimHang.name = "rotor-weight-hang"; rotor.add(rimHang);
+  // Rotor wheel riveted under the hub (seen on the underside photo): fine-toothed steel wheel.
+  { const N = 48, ro = 2.72, rr = 2.5, pts = [];
+    for (let i = 0; i < N; i++) for (const [f, r] of [[0, rr], [.18, rr], [.32, ro], [.68, ro], [.82, rr]]) { const a = (i + f) * TAU / N; pts.push(new T.Vector2(r * Math.cos(a), r * Math.sin(a))); }
+    const sh = new T.Shape(pts); sh.holes.push(new T.Path().absarc(0, 0, 1.55, 0, TAU, true));
+    const wheel = part("rotor-wheel", "로터 휠(밑면 톱니)", "rotor", extrude(sh, .2, .015), mat.polish); wheel.position.z = .45; rotorPivot.add(wheel);
+    const boss = new T.Shape(); boss.absarc(0, 0, 2.3, 0, TAU, false); boss.holes.push(new T.Path().absarc(0, 0, 1.55, 0, TAU, true));
+    const bossM = new T.Mesh(extrude(boss, .12, .01), mat.polish); bossM.position.z = .32; wheel.parent.add(bossM); bossM.name = "rotor-wheel-boss"; }
   // Plate: the outer edge tucks 0.25 mm under the heavy rim; the milled channels are recesses in the
   // polished top plate whose matte floor is a second, deeper plate cut only by the through slots.
   const web = toShape(RP.web.map(([d, r]) => rotorAt(d, r > 9.8 && d > -80 && d < 115 ? r + .25 : r)));
@@ -1751,9 +1782,9 @@ export function createWatch(
     const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.05, at: axis + (17.2 - 19.5) * PI / 180, height: .9, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
     mark.name = 'rotor-engraving'; mark.position.z = -.055; rotorWeb.add(mark);
   }
-  for(const mesh of [rotor,rotorWeb,rotorFloor]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
+  for(const mesh of [rotor,rimHang,rotorWeb,rotorFloor]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
   // Polished bearing hub (0.25 R) with turned rings, a gold ball retainer and the exposed balls.
-  for(const [id,ro,ri,z,m] of [['rotor-hub-flange',3.55,2.88,-.1,mat.polish],['rotor-hub-recess',2.86,2.56,-.2,mat.rotorRace],['rotor-hub-bezel',2.54,2.14,-.18,mat.rotorCage],['rotor-hub-inner-race',2.12,1.5,-.2,mat.polish]]) {
+  for(const [id,ro,ri,z,m] of [['rotor-hub-flange',3.55,2.88,-.25,mat.polish],['rotor-hub-recess',2.86,2.56,-.2,mat.rotorRace],['rotor-hub-bezel',2.54,2.14,-.18,mat.rotorCage],['rotor-hub-inner-race',2.12,1.5,-.2,mat.polish]]) {
     const h=ring(id,'로터 중앙 베어링 턱','rotor',ro,ri,.08,m,0,0,z);rotorPivot.add(h);
   }
   for(let i=0;i<9;i++){const a=i*TAU/9;rotorPivot.add(part('rotor-race-ball-'+i,'로터 베어링 노출 볼','rotor',new T.SphereGeometry(.16,16,12),mat.rotorBall,2.34*Math.cos(a),2.34*Math.sin(a),-.26));}
