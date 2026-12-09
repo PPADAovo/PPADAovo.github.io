@@ -1533,6 +1533,21 @@ export function createWatch(
     }
     part(id,'자동감기 브리지','automatic',extrude(sh,depth,.01),mat.rhodium,0,0,z,true);
   }
+  // Automatic-bridge cover seen through the rotor window (layer 2 in the reference photo, traced by
+  // layer): upper half-annulus r 6.6-8.6 with a raised collar r 6.6-6.85, a groove r 5.5-6.6, an
+  // inner jewelled plate r 4.0-5.5, gold-set jewels over the winding axes and two large slotted screws.
+  {
+    const A0 = 12 * PI / 180, A1 = 198 * PI / 180, band = (ro, ri, a0, a1) => { const sh = new T.Shape(), cr = (ro - ri) / 2, cm = (ro + ri) / 2;
+      sh.absarc(0, 0, ro, a0, a1, false); sh.absarc(cm * Math.cos(a1), cm * Math.sin(a1), cr, a1, a1 + PI, false);
+      sh.absarc(0, 0, ri, a1, a0, true); sh.absarc(cm * Math.cos(a0), cm * Math.sin(a0), cr, a0 + PI, a0 + TAU, false); return sh; };
+    const cover = band(8.6, 6.6, A0, A1);
+    for (const [x, y] of [[4.6, 5.6], [-7.2, 1.2]]) { const h = new T.Path(); h.absarc(x, y, .2, 0, TAU, true); cover.holes.push(h); }
+    part('automatic-cover-bridge', '자동감기 원형 덮개 브리지', 'automatic', extrude(cover, .1, .02), mat.rhodium, 0, 0, -4.52, true);
+    part('automatic-cover-collar', '자동감기 덮개 단차 링', 'automatic', extrude(band(6.85, 6.6, A0 + .1, A1 - .1), .08, .015), mat.rhodium, 0, 0, -4.60);
+    part('automatic-cover-groove', '자동감기 덮개 홈 바닥', 'automatic', extrude(band(6.65, 5.45, A0, A1), .02, 0), mat.rotorRim, 0, 0, -4.39);
+    part('automatic-inner-plate', '자동감기 안쪽 받침판', 'automatic', extrude(band(5.5, 4.0, A0 - .1, A1 + .1), .06, .01), mat.rhodium, 0, 0, -4.46, true);
+    for (const [i, [x, y]] of [[4.6, 5.6], [-7.2, 1.2]].entries()) screw(`automatic-cover-screw-${i}`, 'automatic', x, y, -4.42, .9);
+  }
   const windingAxes=new Map();
   for(const g of WINDING){
     const gold=g.id==='automatic-intermediate'||g.id==='reduction-wheel';
@@ -1555,13 +1570,19 @@ export function createWatch(
       // The four photographed jewels are pressed into the raised arch, not
       // positioned independently at each underlying wheel plane. A fine pivot
       // continues from the existing arbor shoulder into each open hole jewel.
-      const top=-4.33,bottom=a.max+.12,center=(top+bottom)/2,shoulder=a.min-.12;
+      // Three of these jewels show through the rotor window, gold-set into the automatic cover
+      // (outside r 6.6, face at -4.54) or the inner plate (face at -4.47); the reduction-wheel stone
+      // stays in the upper bridge, hidden under the cover.
+      const shown=a.id!=='reduction-wheel', face=Math.hypot(a.x,a.y)>6?-4.54:-4.47, big=face===-4.54;
+      const jz=shown?face-.03:-4.325;
+      const top=shown?jz-.005:-4.33,bottom=a.max+.12,center=(top+bottom)/2,shoulder=a.min-.12;
       const section=[[0,top],[.065,top],[.065,shoulder],[.15,shoulder],[.15,bottom],[0,bottom]];
       const staff=new T.LatheGeometry(section.map(([r,z])=>new T.Vector2(r,z-center)),48);
       staff.rotateX(PI/2);
       part(a.id+'-winding-shaft','감기 기어 연결축','automatic',staff,mat.polish,a.x,a.y,center);
-      ring(a.id+'-winding-seat','감기 축받이','automatic',.48,.30,.10,mat.polish,a.x,a.y,-4.34);
-      ring(a.id+'-bearing','자동감기 상부 루비','automatic',.26,.15,.10,mat.ruby,a.x,a.y,-4.325);
+      ring(a.id+'-winding-seat','감기 축받이','automatic',.48,.30,.10,mat.polish,a.x,a.y,shown?face-.005:-4.34);
+      ring(a.id+'-bearing','자동감기 상부 루비','automatic',shown?(big?.5:.34):.26,.15,.10,mat.ruby,a.x,a.y,jz);
+      if(shown)ring(a.id+'-chaton','자동감기 금색 보석 테','automatic',big?1.05:.7,big?.51:.35,.08,mat.balanceGold,a.x,a.y,face-.06);
     } else {
       // Crown axis: two concentric rotating arbors (below). Intermediate: a
       // shouldered stud pressed into the barrel-bridge tongue; its head retains
