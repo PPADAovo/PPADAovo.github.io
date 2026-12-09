@@ -1657,7 +1657,7 @@ export function createWatch(
   // Rotor from the 3230 reference photo (angles clockwise from 12 o'clock as seen through the caseback,
   // rotor axis 17.4 deg, rotor radius 14): 184 deg heavy rim 0.75-1.0 R, plate edges as below.
   const RIM_IN = 10.45, axis = PI * 1.5, ROT_SENSE = 1;
-  const rotorAt = (deg, r) => { const a = axis + ROT_SENSE * (deg - 17.5) * PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
+  const rotorAt = (deg, r) => { const a = axis + ROT_SENSE * (deg - 19.5) * PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
   const filletPoly = (pts, rad) => {
     const out = [], n = pts.length;
     for (let i = 0; i < n; i++) {
@@ -1680,13 +1680,13 @@ export function createWatch(
   const ease = s => (1 - Math.cos(PI * s)) / 2;
   // Plate outer edge (= rim inner) is not a pure circle: measured 10.41 at the top widening to ~10.9
   // towards both ends of the rotor.
-  const rimIn = d => { const t = [[-80,10.92],[-65,10.77],[-55,10.59],[-45,10.52],[-30,10.47],[0,10.41],[30,10.43],[45,10.49],[55,10.62],[65,10.79],[85,10.93],[115,11.0]];
+  const rimIn = d => { const t = [[-80,10.92],[-65,10.77],[-55,10.59],[-45,10.52],[-30,10.47],[0,10.6],[30,10.8],[45,10.85],[55,10.9],[65,10.9],[85,10.8],[115,10.8]];
     for (let k = 1; k < t.length; k++) if (d <= t[k][0]) { const [d0, r0] = t[k - 1], [d1, r1] = t[k]; return r0 + (r1 - r0) * (d - d0) / (d1 - d0); } return 11.0; };
   const rimPts = [];
-  for (let d = -74.7; d <= 109.5; d += 1) rimPts.push(rotorAt(d, 14.0));
-  rimPts.push(rotorAt(109.5, 14.0));
-  for (let d = 109.5; d >= -74.7; d -= 1) rimPts.push(rotorAt(d, rimIn(d)));
-  rimPts.push(rotorAt(-74.7, rimIn(-74.7)));
+  for (let d = -70.4; d <= 107.4; d += 1) rimPts.push(rotorAt(d, 14.0));
+  rimPts.push(rotorAt(107.4, 14.0));
+  for (let d = 107.4; d >= -70.4; d -= 1) rimPts.push(rotorAt(d, rimIn(d)));
+  rimPts.push(rotorAt(-70.4, rimIn(-70.4)));
   const rs = toShape(filletPoly(rimPts, .35));
   const rotor = part(
     "rotor-weight",
@@ -1703,20 +1703,17 @@ export function createWatch(
   // Every outline is built from analytic arcs (circle fits to edge points of the reference photo,
   // perspective-corrected) and only true corners get a geometric fillet, so edges stay clean
   // instead of wobbling through hand-read points.
-  // Plate (web): radii from the reference photo traced boundary by boundary and corrected to the rotor
-  // plane (one ellipse fit shared by all concentric edges: centre 0.3 mm below the cap, tilt ratio 0.924),
-  // scaled so the rotor radius is 14. Lobe 6.17-6.36, near-radial drop to the collar 4.6, a dip to 4.2
-  // at ~145 deg, then the gently curved right edge.
-
-  const WEB_R = 11.05, webPts = [];
-  for (let d = 109.5; d > -74.7; d -= 1) webPts.push(rotorAt(d, rimIn(d) + .1));
-  for (let k = 0; k <= 20; k++) { const s = k / 20; webPts.push(rotorAt(-74.7 - 9.3 * s * s, WEB_R + (6.04 - WEB_R) * (1 - (1 - s) * (1 - s)))); }
-  const lobeR = d => 6.17 + (6.36 - 6.17) * (-85 - d) / 70;
-  for (let d = -85; d > -155; d -= 1) webPts.push(rotorAt(d, lobeR(d)));
-  for (let k = 0; k <= 20; k++) { const s = k / 20; webPts.push(rotorAt(-155 - 10 * s, 6.36 + (4.6 - 6.36) * ease(s))); }
-  for (let d = -166; d > -210; d -= 1) webPts.push(rotorAt(d, 4.6));
-  for (let k = 0; k <= 24; k++) { const s = k / 24; webPts.push(rotorAt(-210 - 25 * s, 4.6 - .4 * Math.sin(PI * Math.min(1, s * 1.6)) * (s < .625 ? 1 : 0) + (5.0 - 4.6) * ease(s))); }
-  for (let k = 1; k <= 24; k++) { const s = k / 24; webPts.push(rotorAt(-235 - 15.5 * (1 - (1 - s) ** 3), 5.0 + (WEB_R - 5.0) * s)); }
+  // Radii from the reference photo rectified to the rotor plane (shared ellipse fit: centre 0.3 mm
+  // below the cap, tilt ratio 0.924), scaled so the rotor radius is 14.
+  // Layer check (photo traced and split by layer): the rotor plate has NO lobe. Its left edge runs
+  // almost radially (~-71 deg) from the rim straight to the hub collar (r 3.7); the ring step, inner
+  // circular opening and screws seen through the window belong to the automatic bridge below.
+  const webPts = [];
+  for (let d = 107.4; d > -70.4; d -= 1) webPts.push(rotorAt(d, rimIn(d) + .1));
+  for (const [d, r] of [[-70.4, rimIn(-70.4) + .1], [-69.9, 10.76], [-71.1, 7.4], [-72.7, 4.71]]) webPts.push(rotorAt(d, r));
+  for (let d = -76; d > -234; d -= 1) webPts.push(rotorAt(d, 3.7));
+  { const right = [[-234, 3.7], [-237.3, 4.99], [-245, 6.62], [-249.6, 8.58], [-252.4, 11.1]].map(([d, r]) => { const [x, y] = rotorAt(d, r); return new T.Vector3(x, y, 0); });
+    for (const v of new T.CatmullRomCurve3(right, false, 'centripetal').getPoints(40).slice(1)) webPts.push([v.x, v.y]); }
   const web = toShape(filletPoly(webPts, .45));
   // Window: annular band between rIn(d) and rOut(d) from a to b, square-cut ends with small fillets.
   const rotorWindow = (rOut, rIn, a, b, rad = .28) => {
@@ -1727,12 +1724,10 @@ export function createWatch(
   };
   // Outer channel: r 8.9 on the left, an S-step just left of the logo down to 8.39, holding 8.39 to
   // the right end (9.45 mm photo at 3 o'clock); inner edge the concentric band at 6.9.
-  // Outer channel, from the plane-corrected photo trace: 8.26 easing to 7.98 on the left, logo step
-  // to 7.5, and a second outward step at the ruby notch (~56 deg) to 8.45-8.51 for the right end.
-  const chanOut = d => d < -6 ? 8.26 + (7.98 - 8.26) * (d + 55) / 49 : d < 5 ? 7.98 + (7.5 - 7.98) * ease((d + 6) / 11) : d < 50 ? 7.5
-    : d < 62 ? 7.5 + (8.45 - 7.5) * ease((d - 50) / 12) : 8.45 + .06 * (d - 62) / 31.5;
-  web.holes.push(rotorWindow(chanOut, () => 6.69, -59.5, 93.5));
-  for (const [a, b, rin] of [[-62, -32.5, 4.06], [-24.5, 33.7, 4.25], [41.7, 93, 4.1]]) web.holes.push(rotorWindow(() => 5.92, () => rin, a, b));
+  // One skeleton window from the hub (r 4.2) out to 8.05 on the left, 7.55 under the logo and 8.35
+  // on the right; near-radial closing edges at -62.5 and 92.5 deg.
+  const winOut = d => d < -4 ? 8.05 : d < 4 ? 8.05 + (7.55 - 8.05) * ease((d + 4) / 8) : d < 50 ? 7.55 : d < 65 ? 7.55 + (8.35 - 7.55) * ease((d - 50) / 15) : 8.35;
+  web.holes.push(rotorWindow(winOut, () => 4.2, -62.5, 92.5, .3));
   const rotorBore = new T.Path();
   rotorBore.absarc(0, 0, 1.81, 0, TAU, true);
   web.holes.push(rotorBore);
@@ -1752,10 +1747,10 @@ export function createWatch(
   }
   for(const mesh of [rotor,rotorWeb]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
   // Polished bearing hub (0.25 R) with turned rings, a gold ball retainer and the exposed balls.
-  for(const [id,ro,ri,z,m] of [['rotor-hub-flange',3.4,2.78,-.1,mat.polish],['rotor-hub-bezel',2.76,2.55,-.16,mat.balanceGold],['rotor-hub-recess',2.53,1.84,-.2,mat.rotorSteel]]) {
+  for(const [id,ro,ri,z,m] of [['rotor-hub-flange',3.55,3.02,-.1,mat.polish],['rotor-hub-bezel',3.0,2.8,-.16,mat.balanceGold],['rotor-hub-recess',2.78,1.84,-.2,mat.rotorSteel]]) {
     const h=ring(id,'로터 중앙 베어링 턱','rotor',ro,ri,.08,m,0,0,z);rotorPivot.add(h);
   }
-  for(let i=0;i<9;i++){const a=i*TAU/9;rotorPivot.add(part('rotor-race-ball-'+i,'로터 베어링 노출 볼','rotor',new T.SphereGeometry(.11,14,10),mat.polish,2.65*Math.cos(a),2.65*Math.sin(a),-.2));}
+  for(let i=0;i<9;i++){const a=i*TAU/9;rotorPivot.add(part('rotor-race-ball-'+i,'로터 베어링 노출 볼','rotor',new T.SphereGeometry(.11,14,10),mat.polish,2.9*Math.cos(a),2.9*Math.sin(a),-.2));}
   const axle = part("rotor-axle", "로터 축", "rotor", disk(0.25, 1.15), mat.polish,0,0,.4);
   rotorPivot.add(axle);
   const rscrew = screw("rotor-screw", "rotor", 0, 0, -0.1, 0.6);
