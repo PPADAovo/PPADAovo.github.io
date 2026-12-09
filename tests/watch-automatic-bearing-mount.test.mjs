@@ -8,8 +8,11 @@ const upperAxes=['rotor-intermediate-wheel','reverser-a','reverser-b','reduction
 test('four upper winding jewels and their seats are mounted at the arch face',()=>{
  const w=createWatch(T),n=id=>w.parts.find(p=>p.id===id).node;
  w.root.updateMatrixWorld(true);
- const arch=new T.Box3().setFromObject(n('automatic-upper-bridge'));
+ // Stones shown through the rotor window sit in the automatic cover or its inner plate; the
+ // reduction-wheel stone stays in the upper bridge.
+ const plateOf=id=>{if(id==='reduction-wheel')return 'automatic-upper-bridge';const c=n(id+'-bearing').getWorldPosition(new T.Vector3());return Math.hypot(c.x,c.y)>6?'automatic-cover-bridge':'automatic-inner-plate';};
  for(const id of upperAxes) {
+  const arch=new T.Box3().setFromObject(n(plateOf(id)));
   const ruby=new T.Box3().setFromObject(n(id+'-bearing'));
   const seat=new T.Box3().setFromObject(n(id+'-winding-seat'));
   assert.ok(ruby.min.z<=arch.min.z+.025&&ruby.max.z>=arch.min.z+.035,id+' ruby must enter the upper bridge face');
