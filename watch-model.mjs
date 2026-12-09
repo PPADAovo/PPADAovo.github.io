@@ -1743,9 +1743,42 @@ export function createWatch(
     g.setAttribute('uv', new T.Float32BufferAttribute(pos.flatMap((v, i) => i % 3 === 2 ? [] : [v / 28 + .5]), 2));
     g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   };
-  const rimGeo = polarBand(-73.6, 110.9, rInAt, 13.98, coneZ, () => RIM_BOT);
-  const hangGeo = polarBand(-72.6, 109.9, () => HANG_R, 13.97, (x, y) => coneZ(x, y) + .12,
-    (x, y) => HANG_BOT_IN + (HANG_BOT_OUT - HANG_BOT_IN) * Math.min(1, Math.max(0, (Math.hypot(x, y) - HANG_R) / (14 - HANG_R))));
+  // Curvature-first rim: a closed (r, z) cross-section made only of arcs and smooth curves is swept
+  // along the rim's angular span, so every edge the eye sees is rounded and the top is a convex
+  // crown, not a cone. z grows towards the movement (down); the inner edge follows the photo trace.
+  const arcPts = (cr, cz, rad, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cr + rad * Math.cos(a), cz + rad * Math.sin(a)]; });
+  const curvePts = (p0, p1, bulge, n = 22) => Array.from({ length: n + 1 }, (_, i) => { const s = i / n; return [p0[0] + (p1[0] - p0[0]) * s, p0[1] + (p1[1] - p0[1]) * s - bulge * Math.sin(PI * s)]; });
+  const upperSection = rIn => { const RB = RIM_BOT - .02;
+    const fr = .1, top0 = [rIn + fr, -.24], orr = .45, top1 = [14 - orr, -.02];
+    return [[rIn + .15, RB], [rIn, RB], [rIn, -.24 + fr],
+      ...arcPts(rIn + fr, -.24 + fr, fr, PI, PI * 1.5, 6).slice(1),
+      ...curvePts(top0, top1, .18, 28).slice(1),
+      ...arcPts(14 - orr, -.02 + orr, orr, PI * 1.5, PI * 2, 14).slice(1),
+      [14, RB]];
+  };
+  const hangSection = () => {
+    const rb = .09, ri = .09, rc = .2, bot = .7;
+    return [[HANG_R - rc, .2], [14, .2], [14, bot - rb],
+      ...arcPts(14 - rb, bot - rb, rb, 0, PI / 2, 6).slice(1),
+      ...arcPts(HANG_R + ri, bot - ri, ri, PI / 2, PI, 6),
+      ...arcPts(HANG_R - rc, RIM_BOT + rc, rc, 0, -PI / 2, 10)];
+  };
+  const sweep = (d0, d1, section, na = 260) => {
+    const pos = [], idx = [], rings = [];
+    for (let i = 0; i <= na; i++) { const d = d0 + (d1 - d0) * i / na, sec = section(d); rings.push(sec);
+      for (const [r, z] of sec) { const [x, y] = rotorAt(d, r); pos.push(x, y, z); } }
+    const m = rings[0].length;
+    for (let i = 0; i < na; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = a + m, e = b + m; idx.push(a, c, b, b, c, e); }
+    for (const [i, flip] of [[0, true], [na, false]]) { const d = d0 + (d1 - d0) * i / na, sec = rings[i], base = pos.length / 3;
+      for (const [r, z] of sec) { const [x, y] = rotorAt(d, r); pos.push(x, y, z); }
+      const tri = T.ShapeUtils.triangulateShape(sec.map(([r, z]) => new T.Vector2(r, z)), []);
+      for (const [p, q, t] of tri) flip ? idx.push(base + p, base + t, base + q) : idx.push(base + p, base + q, base + t); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    g.setAttribute('uv', new T.Float32BufferAttribute(pos.flatMap((v, k) => k % 3 === 2 ? [] : [v / 28 + .5]), 2));
+    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+  };
+  const rimGeo = sweep(-73.6, 110.9, d => upperSection(rInAt(d)));
+  const hangGeo = sweep(-72.6, 109.9, hangSection);
   const rotor = part("rotor-weight", "로터 외곽 중량 추", "rotor", rimGeo, mat.rotorRim);
   rotorPivot.add(rotor);
   const rimHang = new T.Mesh(hangGeo, mat.rotorRim); rimHang.name = "rotor-weight-hang"; rotor.add(rimHang);
