@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';import {createWatch}from'../watch-model.mjs';import{TRAIN,SECONDS_TRAIN}from'../watch-kinematics.mjs';import{WINDING}from'../watch-drive.mjs';import{makeCollisionScene}from'../scripts/watch-collision.mjs';
-const moving=new Set([...TRAIN.flatMap(g=>[g.id,g.id+'-pinion']),...SECONDS_TRAIN.map(g=>g.id),...WINDING.map(g=>g.id),'hour-wheel','minute-wheel','minute-pinion','cannon-wheel','setting-wheel','intermediate-setting-wheel','winding-pinion','sliding-pinion','balance-wheel','rotor-weight','rotor-web','pallet-fork','parachrom']);
+const moving=new Set([...TRAIN.flatMap(g=>[g.id,g.id+'-pinion']),...SECONDS_TRAIN.map(g=>g.id),...WINDING.map(g=>g.id),'hour-wheel','minute-wheel','minute-pinion','cannon-wheel','setting-wheel','intermediate-setting-wheel','winding-pinion','sliding-pinion','balance-wheel','rotor-weight','rotor-web','rotor-web-floor','pallet-fork','parachrom']);
 // Explicit functional contacts, not arbitrary collision exclusions: pallet locks/impulse,
 // banking stops, ratchet click and fixed hairspring attachment. Coaxial mounted fits
 // have dedicated shaft/bore tests; this sweep tests unwanted cross-assembly contact.
