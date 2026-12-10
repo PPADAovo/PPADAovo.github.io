@@ -1677,7 +1677,7 @@ export function createWatch(
 
   const rotorPivot = new T.Group();
   rotorPivot.position.z = -5.18;
-  const rotorRestAngle=PI*1.28-PI/6;rotorPivot.rotation.z=rotorRestAngle;
+  const rotorRestAngle=PI*1.28-PI/6+10*PI/180;rotorPivot.rotation.z=rotorRestAngle;
   layers.get("rotor").node.add(rotorPivot);
   // Rotor from the 3230 reference photo (angles clockwise from 12 o'clock as seen through the caseback,
   // rotor axis 17.4 deg, rotor radius 14): 184 deg heavy rim 0.75-1.0 R, plate edges as below.
