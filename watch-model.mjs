@@ -1757,7 +1757,7 @@ export function createWatch(
       [14, RB]];
   };
   const hangSection = () => {
-    const rb = .09, ri = .09, rc = .2, bot = .7;
+    const rb = .09, ri = .09, rc = .2, bot = .48;
     return [[HANG_R - rc, .2], [14, .2], [14, bot - rb],
       ...arcPts(14 - rb, bot - rb, rb, 0, PI / 2, 6).slice(1),
       ...arcPts(HANG_R + ri, bot - ri, ri, PI / 2, PI, 6),
@@ -1829,6 +1829,41 @@ export function createWatch(
   // Polished inner race around the hollow bore (no decorative iris).
   {const eye=new T.Path();eye.absarc(0,0,1.1,0,TAU,true);rotorCap.holes.push(eye);}
   const capFace=part('rotor-bearing-cap','로터 베어링 내륜','rotor',extrude(rotorCap,.08,.02),mat.polish,0,0,-.33);rotorPivot.add(capFace);
+  // The real oscillating weight is not a flat sheet: the whole plate is dished, falling away from the
+  // hub towards the rim (z grows towards the movement as r^2), so the rim sits lower than the bearing.
+  // Every rotor mesh is bent in the pivot frame; large plates are subdivided first so the bend is a
+  // smooth curve, and face normals are tilted by the surface slope instead of being re-smoothed.
+  const ROTOR_DISH = .00165;
+  const subdivide = (geo, L) => { const g = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(g.attributes), src = names.map(n => g.attributes[n]), out = names.map(() => []);
+    const vert = (i) => src.map(a => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k]));
+    const mid = (a, b) => a.map((arr, j) => arr.map((v, k) => (v + b[j][k]) / 2));
+    const d2 = (a, b) => (a[0][0] - b[0][0]) ** 2 + (a[0][1] - b[0][1]) ** 2;
+    const emit = (a, b, c, depth) => { const e = [d2(a, b), d2(b, c), d2(c, a)], m = Math.max(...e);
+      if (m < L * L || depth > 12) { for (const v of [a, b, c]) v.forEach((arr, j) => out[j].push(...arr)); return; }
+      if (m === e[0]) { const p = mid(a, b); emit(a, p, c, depth + 1); emit(p, b, c, depth + 1); }
+      else if (m === e[1]) { const p = mid(b, c); emit(a, b, p, depth + 1); emit(a, p, c, depth + 1); }
+      else { const p = mid(c, a); emit(a, b, p, depth + 1); emit(p, b, c, depth + 1); } };
+    const n = g.attributes.position.count; for (let i = 0; i < n; i += 3) emit(vert(i), vert(i + 1), vert(i + 2), 0);
+    const r = new T.BufferGeometry(); names.forEach((nm, j) => r.setAttribute(nm, new T.Float32BufferAttribute(out[j], src[j].itemSize))); return r; };
+  rotorPivot.updateMatrix();
+  const bendMeshes = []; rotorPivot.traverse(o => { if (o.isMesh) bendMeshes.push(o); });
+  for (const o of bendMeshes) {
+    const rel = new T.Matrix4(); for (let q = o; q && q !== rotorPivot; q = q.parent) { q.updateMatrix(); rel.premultiply(q.matrix); }
+    const inv = rel.clone().invert(), nRel = new T.Matrix3().getNormalMatrix(rel), nInv = new T.Matrix3().getNormalMatrix(inv);
+    let g = o.geometry.clone(); g.computeBoundingBox();
+    const sz = g.boundingBox.getSize(new T.Vector3()); if (Math.max(sz.x, sz.y) > 3) g = subdivide(g, .6);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const p = g.attributes.position, nm = g.attributes.normal, v = new T.Vector3(), nv = new T.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(rel); const dz = ROTOR_DISH * (v.x * v.x + v.y * v.y);
+      nv.fromBufferAttribute(nm, i).applyMatrix3(nRel);
+      nv.x -= 2 * ROTOR_DISH * v.x * nv.z; nv.y -= 2 * ROTOR_DISH * v.y * nv.z; nv.normalize();
+      v.z += dz; v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z);
+      nv.applyMatrix3(nInv).normalize(); nm.setXYZ(i, nv.x, nv.y, nv.z);
+    }
+    if (o.geometry.parameters) g.parameters = o.geometry.parameters;
+    g.computeBoundingBox(); g.computeBoundingSphere(); o.geometry = g;
+  }
   // Lugs are machined into the monobloc middle case, not four extra physical parts.
   const middle = parts.find((p) => p.id === "middle-case"),
     caseAssembly = new T.Group();
