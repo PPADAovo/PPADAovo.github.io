@@ -1749,15 +1749,17 @@ export function createWatch(
   const arcPts = (cr, cz, rad, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cr + rad * Math.cos(a), cz + rad * Math.sin(a)]; });
   const curvePts = (p0, p1, bulge, n = 22) => Array.from({ length: n + 1 }, (_, i) => { const s = i / n; return [p0[0] + (p1[0] - p0[0]) * s, p0[1] + (p1[1] - p0[1]) * s - bulge * Math.sin(PI * s)]; });
   const upperSection = rIn => { const RB = RIM_BOT - .02;
-    const fr = .1, top0 = [rIn + fr, -.24], orr = .45, top1 = [14 - orr, -.02];
-    return [[rIn + .15, RB], [rIn, RB], [rIn, -.24 + fr],
-      ...arcPts(rIn + fr, -.24 + fr, fr, PI, PI * 1.5, 6).slice(1),
-      ...curvePts(top0, top1, .18, 28).slice(1),
-      ...arcPts(14 - orr, -.02 + orr, orr, PI * 1.5, PI * 2, 14).slice(1),
+    const fr = .12, TI = -.3, TO = -.32, top0 = [rIn + fr, TI], orr = .9, top1 = [14 - orr, TO];
+    return [[rIn + .15, RB], [rIn, RB], [rIn, TI + fr],
+      ...arcPts(rIn + fr, TI + fr, fr, PI, PI * 1.5, 8).slice(1),
+      ...curvePts(top0, top1, .12, 32).slice(1),
+      ...arcPts(14 - orr, TO + .55, 1, PI * 1.5, PI * 2, 18).slice(1).map(([r, z]) => [14 - orr + (r - 14 + orr) * orr, TO + .55 + (z - TO - .55) * .55]),
       [14, RB]];
   };
-  const hangSection = () => {
-    const rb = .09, ri = .09, rc = .2, bot = 1.0;
+  const HANG_D0 = -73.2, HANG_D1 = 110.5;
+  const hangSection = d => {
+    const e = Math.min(1, Math.min(d - HANG_D0, HANG_D1 - d) / 9), taper = e * e * (3 - 2 * e);
+    const rb = .09, ri = .09, rc = .2, bot = .3 + .7 * taper;
     return [[HANG_R - rc, .2], [14, .2], [14, bot - rb],
       ...arcPts(14 - rb, bot - rb, rb, 0, PI / 2, 6).slice(1),
       ...arcPts(HANG_R + ri, bot - ri, ri, PI / 2, PI, 6),
@@ -1778,7 +1780,7 @@ export function createWatch(
     g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   };
   const rimGeo = sweep(-73.6, 110.9, d => upperSection(rInAt(d)));
-  const hangGeo = sweep(-73.2, 110.5, hangSection);
+  const hangGeo = sweep(HANG_D0, HANG_D1, hangSection);
   const rotor = part("rotor-weight", "로터 외곽 중량 추", "rotor", rimGeo, mat.rotorRim);
   rotorPivot.add(rotor);
   const rimHang = new T.Mesh(hangGeo, mat.rotorRim); rimHang.name = "rotor-weight-hang"; rotor.add(rimHang);
@@ -1800,7 +1802,7 @@ export function createWatch(
     "rotor-web",
     "로터 중앙 슬롯 플레이트",
     "rotor",
-    extrude(web, 0.28, 0.035),
+    extrude(web, 0.28, 0.05),
     mat.rotorSteel,
     0,0,0,true,
   );
@@ -1854,15 +1856,19 @@ export function createWatch(
     const r = new T.BufferGeometry(); names.forEach((nm, j) => r.setAttribute(nm, new T.Float32BufferAttribute(out[j], src[j].itemSize))); return r; };
   rotorPivot.updateMatrix();
   const bendMeshes = []; rotorPivot.traverse(o => { if (o.isMesh) bendMeshes.push(o); });
+  // The plate is ~0.45 mm thick like the real weight: its top face is lifted 0.14 mm outside the hub.
+  const thick = new Set(); rotorWeb.traverse(o => { if (o.isMesh) thick.add(o); });
   for (const o of bendMeshes) {
     const rel = new T.Matrix4(); for (let q = o; q && q !== rotorPivot; q = q.parent) { q.updateMatrix(); rel.premultiply(q.matrix); }
     const inv = rel.clone().invert(), nRel = new T.Matrix3().getNormalMatrix(rel), nInv = new T.Matrix3().getNormalMatrix(inv);
     let g = o.geometry.clone(); g.computeBoundingBox();
-    const sz = g.boundingBox.getSize(new T.Vector3()); if (Math.max(sz.x, sz.y) > 3) g = subdivide(g, .6);
+    const sz = g.boundingBox.getSize(new T.Vector3()); if (Math.max(sz.x, sz.y) > 3 || thick.has(o)) g = subdivide(g, .45);
     if (!g.attributes.normal) g.computeVertexNormals();
     const p = g.attributes.position, nm = g.attributes.normal, v = new T.Vector3(), nv = new T.Vector3();
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(rel); const dz = bendZ(v.x, v.y), e = .01;
+      v.fromBufferAttribute(p, i).applyMatrix4(rel);
+      if (thick.has(o) && (o.name === 'rotor-engraving' || v.z < .14)) { const t = Math.min(1, Math.max(0, (Math.hypot(v.x, v.y) - 3.65) / .7)); v.z -= .14 * t * t * (3 - 2 * t); }
+      const dz = bendZ(v.x, v.y), e = .01;
       const gx = (bendZ(v.x + e, v.y) - bendZ(v.x - e, v.y)) / (2 * e), gy = (bendZ(v.x, v.y + e) - bendZ(v.x, v.y - e)) / (2 * e);
       nv.fromBufferAttribute(nm, i).applyMatrix3(nRel);
       nv.x -= gx * nv.z; nv.y -= gy * nv.z; nv.normalize();
