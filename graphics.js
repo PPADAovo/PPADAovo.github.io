@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-61";
+import { createWatch } from "./watch-model.mjs?v=ppada-62";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -197,8 +197,8 @@ if (section) {
       m.brass.color.set(0xd3ac58);
       if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
       if (m.engraveGold) { m.engraveGold.color.set(0xb88628); Object.assign(m.engraveGold, { roughness: 0.38, anisotropy: 0, envMapIntensity: 1.3 }); }
-      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.55, envMapIntensity: 0.8 });
-      m.rhodium.color.set(0xb6babf);
+      Object.assign(m.rhodium, { roughness: 0.42, anisotropy: 0, envMapIntensity: 0.6 });
+      m.rhodium.color.set(0x9a9fa5);
       if (m.rotorSteel) { m.rotorSteel.color.set(0xd4d7dc); Object.assign(m.rotorSteel, { envMapIntensity: 1.0, bumpScale: 0.005 }); }
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
@@ -220,7 +220,7 @@ if (section) {
         const ring = (repeat, offset) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; t.repeat.set(repeat, repeat); t.offset.set(offset, offset); return t; };
         // Bridges use movement millimetres as UVs (centre at 0): 1/29 per mm, centred.
         const bridgeRings = ring(1 / 29, 0.5);
-        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.004, anisotropy: 0, roughness: 0.3, needsUpdate: true });
+        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.004, anisotropy: 0, roughness: 0.45, envMapIntensity: 0.6, needsUpdate: true });
         // Rotor UVs are already hub-centred 0..1 over 28 mm.
         // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
         const sc = document.createElement("canvas"); sc.width = sc.height = 1024;
