@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-59";
+import { createWatch } from "./watch-model.mjs?v=ppada-60";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -197,8 +197,8 @@ if (section) {
       m.brass.color.set(0xd3ac58);
       if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
       if (m.engraveGold) { m.engraveGold.color.set(0xb88628); Object.assign(m.engraveGold, { roughness: 0.38, anisotropy: 0, envMapIntensity: 1.3 }); }
-      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.55, envMapIntensity: 1.35 });
-      m.rhodium.color.set(0xd5d9de);
+      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.55, envMapIntensity: 1.1 });
+      m.rhodium.color.set(0xb6babf);
       if (m.rotorSteel) { m.rotorSteel.color.set(0xd4d7dc); Object.assign(m.rotorSteel, { envMapIntensity: 1.35, bumpScale: 0.005 }); }
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
@@ -370,8 +370,8 @@ if (section) {
       camera.far = distance + fitSphere.radius * 1.6;
       camera.lookAt(fitCenter);
       if (!headlight.parent) { camera.add(headlight, headlight.target); headlight.target.position.set(0, 0, -1); if (!camera.parent) scene.add(camera); }
-      headlight.intensity = 2.2 * explode;
-      rakeLight.intensity = 0.55 * explode;
+      headlight.intensity = 0.1 * explode;
+      rakeLight.intensity = 1.2 * explode;
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
