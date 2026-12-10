@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-60";
+import { createWatch } from "./watch-model.mjs?v=ppada-61";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -197,9 +197,9 @@ if (section) {
       m.brass.color.set(0xd3ac58);
       if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
       if (m.engraveGold) { m.engraveGold.color.set(0xb88628); Object.assign(m.engraveGold, { roughness: 0.38, anisotropy: 0, envMapIntensity: 1.3 }); }
-      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.55, envMapIntensity: 1.1 });
+      Object.assign(m.rhodium, { roughness: 0.27, anisotropy: 0.55, envMapIntensity: 0.8 });
       m.rhodium.color.set(0xb6babf);
-      if (m.rotorSteel) { m.rotorSteel.color.set(0xd4d7dc); Object.assign(m.rotorSteel, { envMapIntensity: 1.35, bumpScale: 0.005 }); }
+      if (m.rotorSteel) { m.rotorSteel.color.set(0xd4d7dc); Object.assign(m.rotorSteel, { envMapIntensity: 1.0, bumpScale: 0.005 }); }
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
       m.ruby.emissive = new T.Color(0x3a0312);
@@ -228,7 +228,7 @@ if (section) {
           for (let k = 0; k < 2600; k++) { const a = Math.random() * Math.PI * 2, v = 115 + Math.floor(Math.random() * 100), r0 = 20 + Math.random() * 200;
             sg.strokeStyle = `rgb(${v},${v},${v})`; sg.beginPath(); sg.moveTo(512 + r0 * Math.cos(a), 512 + r0 * Math.sin(a)); sg.lineTo(512 + 730 * Math.cos(a), 512 + 730 * Math.sin(a)); sg.stroke(); } }
         const burst = () => { const t = new T.CanvasTexture(sc); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; };
-        if (m.rotorRim) { const rb = burst(); m.rotorRim.color.set(0x9ca1a8); Object.assign(m.rotorRim, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.008, anisotropy: 0, roughness: 0.38, envMapIntensity: 0.9, needsUpdate: true }); }
+        if (m.rotorRim) { const rb = burst(); m.rotorRim.color.set(0x9ca1a8); Object.assign(m.rotorRim, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.008, anisotropy: 0, roughness: 0.38, envMapIntensity: 0.7, needsUpdate: true }); }
         if (m.rotorSteel) { const rb = burst(); Object.assign(m.rotorSteel, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.005, anisotropy: 0, roughness: 0.3, needsUpdate: true }); }
       }
       // Copy the tuned finish onto every structural plate's own material clone.
@@ -371,7 +371,7 @@ if (section) {
       camera.lookAt(fitCenter);
       if (!headlight.parent) { camera.add(headlight, headlight.target); headlight.target.position.set(0, 0, -1); if (!camera.parent) scene.add(camera); }
       headlight.intensity = 0.1 * explode;
-      rakeLight.intensity = 1.2 * explode;
+      rakeLight.intensity = 0.8 * explode;
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00022) * 0.5; // 반사가 천천히 흐른다
