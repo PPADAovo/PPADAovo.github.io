@@ -1,6 +1,7 @@
 import {overcoilGeometry,updateOvercoilGeometry,shockSpringGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,pillowLinkGeometry,endLinkGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
 import { arcTextGeometry } from './watch-engraving.mjs';
+import { TRACED } from './watch-traced-layers.mjs?v=1';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
@@ -1290,8 +1291,10 @@ export function createWatch(
   const stopLink=orientMovementOutline(smoothShape([[10.5,1.3],[9,2.7],[8.8,2.5],[10.4,1.1]]));
   part('balance-stop-link','정지 스프링 작동 연결편','keyless',extrude(stopLink,.08,.01),mat.polish,0,0,2.56);
   // Two feet and their adjustable threaded collars support the traversing bridge.
-  for(const dx of [-4.3,4.3]){
-    ring('balance-height-collar-'+dx,'밸런스 브리지 높이 조절 칼라','bridges',.78,.50,.18,mat.satin,balanceCenter.x+dx,balanceCenter.y,-2.97);
+  const clampR=(x,y,R)=>{const r=Math.hypot(x,y);return r>R?[x*R/r,y*R/r]:[x,y];};
+  const balanceFeet=TRACED.balanceScrews.map(([x,y])=>clampR(balanceCenter.x+x,balanceCenter.y+y,13.0));
+  for(const [i,[fx,fy]] of balanceFeet.entries()){
+    ring('balance-height-collar-'+(i?4.3:-4.3),'밸런스 브리지 높이 조절 칼라','bridges',.78,.50,.18,mat.satin,fx,fy,-2.97);
   }
   // 팔레트 포크. 로컬 +x 가 밸런스 축 방향. 닻의 두 팔 끝에 루비가 박혀 이스케이프 휠 이끝 원에 닿고, 반대쪽 갈래가 충격 보석을 문다
   const palletPivot = new T.Group();
@@ -1435,8 +1438,11 @@ export function createWatch(
       sh.quadraticCurveTo(x,y-2.2,x-2.7,y-.6);
       sh.bezierCurveTo(x-4.2,y-1.45,x-5.9,y-1.7,x-7.75,y-1.55);sh.closePath();
     }
-    if(['barrel-bridge','train-bridge','balance-bridge'].includes(id))orientMovementOutline(sh);
-    if(id==='balance-bridge')for(const dx of [-4.3,4.3])bore(sh,balanceCenter.x+dx,balanceCenter.y,.49);
+    // Outlines traced from the reference cut-outs replace the hand-drawn ones.
+    const tracedRing=id==='barrel-bridge'||id==='train-bridge';
+    if(tracedRing)sh=new T.Shape(TRACED.ringPieces[id].map(([x,y])=>new T.Vector2(x,y)));
+    if(id==='balance-bridge'){sh=new T.Shape(TRACED.balanceBridge.map(([x,y])=>new T.Vector2(...clampR(balanceCenter.x+x,balanceCenter.y+y,13.9))));for(const [fx,fy] of balanceFeet)bore(sh,fx,fy,.49);}
+    if(tracedRing){part(id,id,"bridges",extrude(sh,.10,.045),mat.rhodium,0,0,-2.70,true);continue;}
     // Clearance bores follow the actual shafts crossing this machined plate.
     for(const g of TRAIN)bore(sh,g.x,g.y,g.id==='barrel-wheel'?.8:.71);
     // Upper crown sleeve runs in the bridge; the intermediate stud is pressed in.
@@ -1448,7 +1454,7 @@ export function createWatch(
       id,
       "bridges",
       // Balance bridge and automatic bridge thickened toward the rotor; barrel/train bridges are boxed in by the winding train above them.
-      extrude(sh, id==='balance-bridge'?.50:.24, id==='balance-bridge'?.045:.025),
+      extrude(sh, id==='balance-bridge'?.50:.24, id==='balance-bridge'?.09:.025),
       mat.rhodium,
       0,
       0,
@@ -1469,10 +1475,13 @@ export function createWatch(
   // 브리지 나사: 각 브리지의 발 위에만 박는다(허공에 뜬 나사가 없게)
   [
     ...SUPPORTS.map(p=>[p.x,p.y]),
-    [balanceCenter.x-4.3, balanceCenter.y],
-    [balanceCenter.x+4.3, balanceCenter.y],
+    ...balanceFeet,
     alongU(forkCenter, 0, 1.9),
-  ].forEach(([x, y], i) => screw("bridge-screw-" + i, "bridges", x, y, i>=SUPPORTS.length&&i<SUPPORTS.length+2?-2.8:-2.7, 0.45));
+  ].forEach(([x, y], i) => screw("bridge-screw-" + i, "bridges", x, y, i<SUPPORTS.length?-2.42:i<SUPPORTS.length+2?-2.8:-2.7, 0.45));
+  // Remaining traced pieces of the outer bridge ring, and its screws where the cut-out shows them.
+  for(const id of ['outer-bridge-a','outer-bridge-b','outer-bridge-c'])
+    part(id,'바깥 브리지 조각','bridges',extrude(new T.Shape(TRACED.ringPieces[id].map(([x,y])=>new T.Vector2(x,y))),.10,.03),mat.rhodium,0,0,-2.70,true);
+  TRACED.ringScrews.forEach(([x,y,r],i)=>screw('ring-screw-'+i,'bridges',x,y,-2.66,Math.max(.3,Math.min(.6,r/1.44))));
   const outward=(geometry,side)=>{if(side<0)geometry.rotateX(PI);return geometry;};
   const replaceBearingPart=(id,geometry,z,name)=>{
     const p=parts.find(p=>p.id===id);p.node.geometry.dispose();p.node.geometry=geometry;
@@ -1545,36 +1554,26 @@ export function createWatch(
     // Band r ri..ro, opened where the balance circle cuts through it: a C-shape whose two ends follow
     // the balance circle; without the cut it is a plain annulus.
     const onCut = (x, y) => { const dx = x - BC.x, dy = y - BC.y, d = Math.hypot(dx, dy); return d < BR ? [BC.x + dx / d * BR, BC.y + dy / d * BR] : [x, y]; };
-    const roundBridge = (ro, ri, cut) => {
-      const N = 720, P = (r, i) => { const a = i * TAU / N; return [r * Math.cos(a), r * Math.sin(a)]; };
-      const inIn = i => { const [x, y] = P(ri, i); return Math.hypot(x - BC.x, y - BC.y) < BR; };
-      if (!cut || !Array.from({ length: N }, (_, i) => inIn(i)).some(Boolean)) {
-        const sh = new T.Shape(Array.from({ length: N }, (_, i) => new T.Vector2(...(cut ? onCut(...P(ro, i)) : P(ro, i)))));
-        const h = new T.Path(); h.absarc(0, 0, ri, 0, TAU, true); sh.holes.push(h); return sh; }
-      let s0 = 0; while (!(inIn(s0) && !inIn((s0 - 1 + N) % N))) s0++;
-      let e0 = s0; while (inIn((e0 + 1) % N)) e0 = (e0 + 1) % N;
-      const pts = [], span = ((s0 - e0 + N) % N);
-      for (let k = 1; k < span; k++) pts.push(onCut(...P(ro, (e0 + k) % N)));
-      const [ax, ay] = P(ri, s0), [bx, by] = pts.at(-1); const a1 = Math.atan2(by - BC.y, bx - BC.x), a2 = Math.atan2(ay - BC.y, ax - BC.x);
-      let d = a2 - a1; while (d > PI) d -= TAU; while (d < -PI) d += TAU;
-      for (let k = 1; k < 12; k++) { const t = a1 + d * k / 12; pts.push([BC.x + BR * Math.cos(t), BC.y + BR * Math.sin(t)]); }
-      for (let k = span - 1; k >= 1; k--) pts.push(P(ri, (e0 + k) % N));
-      const [cx2, cy2] = P(ri, e0), [dx2, dy2] = pts[0]; const b1 = Math.atan2(cy2 - BC.y, cx2 - BC.x), b2 = Math.atan2(dy2 - BC.y, dx2 - BC.x);
-      let e = b2 - b1; while (e > PI) e -= TAU; while (e < -PI) e += TAU;
-      for (let k = 0; k < 12; k++) { const t = b1 + e * k / 12; pts.push([BC.x + BR * Math.cos(t), BC.y + BR * Math.sin(t)]); }
-      return new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); };
-    const cover = roundBridge(8.6, 5.85, true);
-    for (const [x, y] of [[4.6, 5.6], [-7.2, 1.2]]) { const h = new T.Path(); h.absarc(x, y, .2, 0, TAU, true); cover.holes.push(h); }
+    const cutAt = deg => { const k = ((Math.round(deg) % 360) + 360) % 360 - TRACED.discCut.start; return k >= 0 && k < TRACED.discCut.values.length ? TRACED.discCut.values[k] : Infinity; };
+    const roundBridge = (ro, ri) => {
+      const N = 720, R = i => Math.min(ro, cutAt(i / 2)), P = (r, i) => new T.Vector2(r * Math.cos(i * TAU / N), r * Math.sin(i * TAU / N));
+      const open = i => R(((i % N) + N) % N) <= ri + .06;
+      if (!Array.from({ length: N }, (_, i) => open(i)).some(Boolean)) { const sh = new T.Shape(Array.from({ length: N }, (_, i) => P(R(i), i))); const h = new T.Path(); h.absarc(0, 0, ri, 0, TAU, true); sh.holes.push(h); return sh; }
+      let e = 0; while (!(open(e) && !open(e + 1))) e++; let n = 1; while (!open(e + n + 1)) n++;
+      const pts = []; for (let k = 1; k <= n; k++) pts.push(P(R((e + k) % N), (e + k) % N)); for (let k = n; k >= 1; k--) pts.push(P(ri, (e + k) % N));
+      return new T.Shape(pts); };
+    const cover = roundBridge(8.6, 5.85);
+    for (const [x, y] of TRACED.discScrews) { if (Math.hypot(x, y) < 6.1) continue; const h = new T.Path(); h.absarc(x, y, .2, 0, TAU, true); cover.holes.push(h); }
     part('automatic-cover-bridge', '자동감기 원형 덮개 브리지', 'automatic', extrude(cover, .1, .02), mat.rhodium, 0, 0, -4.52, true);
-    part('automatic-cover-collar', '자동감기 덮개 단차 링', 'automatic', extrude(roundBridge(6.1, 5.85, true), .08, .015), mat.polish, 0, 0, -4.60);
-    part('automatic-cover-groove', '자동감기 덮개 홈 바닥', 'automatic', extrude(roundBridge(5.9, 5.6, true), .02, 0), mat.rotorRim, 0, 0, -4.39);
-    const inner = roundBridge(5.65, 1.75, true);
+    part('automatic-cover-collar', '자동감기 덮개 단차 링', 'automatic', extrude(roundBridge(6.1, 5.85), .08, .015), mat.polish, 0, 0, -4.60);
+    part('automatic-cover-groove', '자동감기 덮개 홈 바닥', 'automatic', extrude(roundBridge(5.9, 5.6), .02, 0), mat.rotorRim, 0, 0, -4.39);
+    const inner = roundBridge(5.65, 1.75);
     // Two kidney windows in the inner disc at 12 and 6 o'clock (viewer), r 2.8-5.0, as on the reference.
     for (const c of [PI / 2, -PI / 2]) { const w = new T.Path(), a0 = c - .32, a1 = c + .32, rm = 3.9, rr = 1.1;
       w.absarc(0, 0, 5.0, a0, a1, false); w.absarc(rm * Math.cos(a1), rm * Math.sin(a1), rr, a1, a1 + PI, false);
       w.absarc(0, 0, 2.8, a1, a0, true); w.absarc(rm * Math.cos(a0), rm * Math.sin(a0), rr, a0 + PI, a0 + TAU, false); inner.holes.push(w); }
     part('automatic-inner-plate', '자동감기 안쪽 받침판', 'automatic', extrude(inner, .06, .01), mat.rhodium, 0, 0, -4.46, true);
-    for (const [i, [x, y]] of [[4.6, 5.6], [-7.2, 1.2]].entries()) screw(`automatic-cover-screw-${i}`, 'automatic', x, y, -4.42, .9);
+    for (const [i, [x, y]] of TRACED.discScrews.entries()) screw(`automatic-cover-screw-${i}`, 'automatic', x, y, -4.42, .9);
   }
   const windingAxes=new Map();
   for(const g of WINDING){
@@ -2058,7 +2057,7 @@ export function createWatch(
   part('rotor-bearing-cage','로터 베어링 케이지','rotor',extrude(bearingCage,.02,0),mat.brass,0,0,-4.64);
   // Recessed screw seats and separate stand-offs visibly connect bridges to the plate.
   for(const [i,p] of SUPPORTS.entries()) {
-    ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.5,.32,.1,mat.screwHead,p.x,p.y,-2.8);
+    ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.5,.32,.1,mat.screwHead,p.x,p.y,-2.52);
     part(p.id,'브리지 지지 기둥','bridges',disk(p.radius,p.zMax-p.zMin),mat.rhodium,p.x,p.y,(p.zMin+p.zMax)/2);
     screw(`support-screw-${i}`,'bridges',p.x,p.y,p.zMin+.4,.32);
   }

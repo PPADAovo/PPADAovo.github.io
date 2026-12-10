@@ -1,4 +1,4 @@
-import { createWatch } from "./watch-model.mjs?v=ppada-62";
+import { createWatch } from "./watch-model.mjs?v=ppada-63";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -193,12 +193,12 @@ if (section) {
       Object.assign(m.whiteGold, { roughness: 0.14, envMapIntensity: 1.5 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
       // Colours after the reference calibre: gilded train wheels, rhodium plates with straight
       // brushing, bright rotor steel, gold balance and gold-filled engraving.
-      Object.assign(m.brass, { roughness: 0.22, anisotropy: 0, envMapIntensity: 1.3 });
+      Object.assign(m.brass, { roughness: 0.3, anisotropy: 0, envMapIntensity: 1.7 });
       m.brass.color.set(0xd3ac58);
       if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
       if (m.engraveGold) { m.engraveGold.color.set(0xb88628); Object.assign(m.engraveGold, { roughness: 0.38, anisotropy: 0, envMapIntensity: 1.3 }); }
       Object.assign(m.rhodium, { roughness: 0.42, anisotropy: 0, envMapIntensity: 0.6 });
-      m.rhodium.color.set(0x9a9fa5);
+      m.rhodium.color.set(0xdde0e5);
       if (m.rotorSteel) { m.rotorSteel.color.set(0xd4d7dc); Object.assign(m.rotorSteel, { envMapIntensity: 1.0, bumpScale: 0.005 }); }
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
@@ -214,13 +214,13 @@ if (section) {
         const c = document.createElement("canvas"); c.width = c.height = 1024;
         const g = c.getContext("2d"); g.fillStyle = "#a0a0a0"; g.fillRect(0, 0, 1024, 1024);
         for (let r = 2; r < 730; r += 1.6) {
-          const v = 120 + Math.floor(Math.random() * 90);
+          const v = 150 + Math.floor(Math.random() * 52);
           g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.2; g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke();
         }
         const ring = (repeat, offset) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; t.repeat.set(repeat, repeat); t.offset.set(offset, offset); return t; };
         // Bridges use movement millimetres as UVs (centre at 0): 1/29 per mm, centred.
         const bridgeRings = ring(1 / 29, 0.5);
-        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.004, anisotropy: 0, roughness: 0.45, envMapIntensity: 0.6, needsUpdate: true });
+        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.002, anisotropy: 0, roughness: 0.34, envMapIntensity: 1.0, needsUpdate: true });
         // Rotor UVs are already hub-centred 0..1 over 28 mm.
         // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
         const sc = document.createElement("canvas"); sc.width = sc.height = 1024;
@@ -482,6 +482,8 @@ if (section) {
     stage.classList.add("ready");
     resize();
     setMode("assembled");
+    // Review hook: lets a test page stop the loop and render fixed inspection views.
+    stage.gxDebug = { T, watch, scene, renderer, rig, sim, stop() { visible = false; cancelAnimationFrame(raf); raf = 0; } };
     stage.gxState = () => ({
       mode,
       explode,
