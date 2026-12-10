@@ -49,7 +49,7 @@ export function createWatch(
     // Heavy rim reads darker than the bright inner ring on the reference rotor.
     rotorRim: metal(0x90969e, 0.34),
     rotorPocket: metal(0xa3a8af, 0.55),
-    rotorRace: metal(0x50545b, 0.35),
+    rotorRace: metal(0x34373c, 0.35),
     rotorBall: metal(0x5d636b, 0.12),
     rotorCage: metal(0xc9a24e, 0.32),
     ruby: new T.MeshPhysicalMaterial({
@@ -1822,14 +1822,14 @@ export function createWatch(
   for(const [id,ro,ri,z,m] of [['rotor-hub-flange',3.55,2.88,-.25,mat.polish],['rotor-hub-recess',2.86,2.56,-.2,mat.rotorRace],['rotor-hub-bezel',2.54,2.14,-.18,mat.rotorCage],['rotor-hub-inner-race',2.12,1.5,-.2,mat.polish]]) {
     const h=ring(id,'로터 중앙 베어링 턱','rotor',ro,ri,.08,m,0,0,z);rotorPivot.add(h);
   }
-  for(let i=0;i<9;i++){const a=i*TAU/9;rotorPivot.add(part('rotor-race-ball-'+i,'로터 베어링 노출 볼','rotor',new T.SphereGeometry(.16,16,12),mat.rotorBall,2.34*Math.cos(a),2.34*Math.sin(a),-.26));}
+  for(let i=0;i<9;i++){const a=i*TAU/9;rotorPivot.add(part('rotor-race-ball-'+i,'로터 베어링 노출 볼','rotor',new T.SphereGeometry(.12,16,12),mat.rotorBall,2.34*Math.cos(a),2.34*Math.sin(a),-.2));}
   const axle = part("rotor-axle", "로터 축", "rotor", disk(0.25, 1.15), mat.polish,0,0,.4);
   rotorPivot.add(axle);
   const rscrew = screw("rotor-screw", "rotor", 0, 0, -0.1, 0.6);
   rotorPivot.add(rscrew);
-  const rotorCap=new T.Shape();rotorCap.absarc(0,0,1.62,0,TAU,false);
-  // Polished inner race around the hollow bore (no decorative iris).
-  {const eye=new T.Path();eye.absarc(0,0,1.1,0,TAU,true);rotorCap.holes.push(eye);}
+  const rotorCap=new T.Shape();rotorCap.absarc(0,0,1.7,0,TAU,false);
+  // Bearing cover like the reference: a polished cap over the inner race with one straight slot.
+  {const w=.225,L=1.0,slot=new T.Path();slot.moveTo(-L,-w);slot.lineTo(L,-w);slot.absarc(L,0,w,-PI/2,PI/2,false);slot.lineTo(-L,w);slot.absarc(-L,0,w,PI/2,PI*1.5,false);rotorCap.holes.push(slot);}
   const capFace=part('rotor-bearing-cap','로터 베어링 내륜','rotor',extrude(rotorCap,.08,.02),mat.polish,0,0,-.33);rotorPivot.add(capFace);
   // The real oscillating weight is not a flat sheet: the whole plate is dished, falling away from the
   // hub towards the rim (z grows towards the movement as r^2), so the rim sits lower than the bearing.
