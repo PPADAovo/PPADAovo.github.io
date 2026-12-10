@@ -106,7 +106,7 @@ export function createSpringDrive({initialTurns=4,maxTurns=8.75,clutchBacklash=T
   angles(){return {...angles};}
  };
 }
-export const SUPPORTS=[35,155,225,315].map((deg,i)=>({id:`bridge-foot-${i}`,x:12.6*Math.cos(deg*Math.PI/180),y:-12.6*Math.sin(deg*Math.PI/180),radius:.45,zMin:-4.4,zMax:.8}));
+export const SUPPORTS=[35,155,225,315].map((deg,i)=>({id:`bridge-foot-${i}`,x:12.6*Math.cos(deg*Math.PI/180),y:-12.6*Math.sin(deg*Math.PI/180),radius:.45,zMin:-3.0,zMax:.8}));
 export const wheelEnvelopes=[...TRAIN.map(g=>({...g,radius:g.radius+2*g.radius/g.teeth*.95,zMin:g.z-.018,zMax:g.z+.198})),...WINDING.map(g=>({...g,radius:g.radius+2*g.radius/g.teeth*.95,zMin:g.z-.018,zMax:g.z+.198}))];
 export function clearanceReport(supports=SUPPORTS,wheels=wheelEnvelopes){
   const hits=[];

@@ -5,7 +5,7 @@ import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHous
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
 import { TRAIN, trainAngles, SECONDS_TRAIN, secondsAngles, escapeWheelAngle } from "./watch-kinematics.mjs?v=7";
 import {springCurve,SPRING_SEGMENTS} from './watch-spring.mjs?v=1';
-import {WINDING,SUPPORTS,createSpringDrive,ROCKER,rockerCentre,STEM_RATIO} from './watch-drive.mjs?v=7';
+import {WINDING,SUPPORTS,createSpringDrive,ROCKER,rockerCentre,STEM_RATIO} from './watch-drive.mjs?v=8';
 // PPADA dial and emblem on a 3230-reference automatic watch reconstruction. Scene units are millimetres.
 // External diameter is documented; internal profiles/tooth counts are visual reconstructions.
 export function createWatch(
@@ -1757,7 +1757,7 @@ export function createWatch(
       [14, RB]];
   };
   const hangSection = () => {
-    const rb = .09, ri = .09, rc = .2, bot = .48;
+    const rb = .09, ri = .09, rc = .2, bot = 1.0;
     return [[HANG_R - rc, .2], [14, .2], [14, bot - rb],
       ...arcPts(14 - rb, bot - rb, rb, 0, PI / 2, 6).slice(1),
       ...arcPts(HANG_R + ri, bot - ri, ri, PI / 2, PI, 6),
@@ -1769,7 +1769,7 @@ export function createWatch(
       for (const [r, z] of sec) { const [x, y] = rotorAt(d, r); pos.push(x, y, z); } }
     const m = rings[0].length;
     for (let i = 0; i < na; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = a + m, e = b + m; idx.push(a, c, b, b, c, e); }
-    for (const [i, flip] of [[0, true], [na, false]]) { const d = d0 + (d1 - d0) * i / na, sec = rings[i], base = pos.length / 3;
+    for (const [i, flip] of [[0, false], [na, true]]) { const d = d0 + (d1 - d0) * i / na, sec = rings[i], base = pos.length / 3;
       for (const [r, z] of sec) { const [x, y] = rotorAt(d, r); pos.push(x, y, z); }
       const tri = T.ShapeUtils.triangulateShape(sec.map(([r, z]) => new T.Vector2(r, z)), []);
       for (const [p, q, t] of tri) flip ? idx.push(base + p, base + t, base + q) : idx.push(base + p, base + q, base + t); }
@@ -1778,7 +1778,7 @@ export function createWatch(
     g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
   };
   const rimGeo = sweep(-73.6, 110.9, d => upperSection(rInAt(d)));
-  const hangGeo = sweep(-72.6, 109.9, hangSection);
+  const hangGeo = sweep(-73.2, 110.5, hangSection);
   const rotor = part("rotor-weight", "로터 외곽 중량 추", "rotor", rimGeo, mat.rotorRim);
   rotorPivot.add(rotor);
   const rimHang = new T.Mesh(hangGeo, mat.rotorRim); rimHang.name = "rotor-weight-hang"; rotor.add(rimHang);
@@ -1833,7 +1833,14 @@ export function createWatch(
   // hub towards the rim (z grows towards the movement as r^2), so the rim sits lower than the bearing.
   // Every rotor mesh is bent in the pivot frame; large plates are subdivided first so the bend is a
   // smooth curve, and face normals are tilted by the surface slope instead of being re-smoothed.
-  const ROTOR_DISH = .00165;
+  // Bend measured from the reference photos (Gemini analysis): flat hub, a radial dish from the
+  // bearing out, a quartic roll-off of the heavy rim, and a bow that drops the two fan tips further
+  // (x = distance across the rotor's symmetry axis). ~0.65 mm at the rim crown, ~1.2 mm at the tips.
+  const R0 = 3.2, K_R = .0028, K_B = .32, K_X = .0014;
+  const [axX, axY] = rotorAt(18.65, 1);
+  const bendZ = (x, y) => { const r = Math.hypot(x, y), u = Math.max(0, r - R0), across = x * -axY + y * axX;
+    const sm = Math.min(1, Math.max(0, (r - 8.5) / 3)), bow = sm * sm * (3 - 2 * sm);
+    return K_R * u * u + K_B * (u / (14 - R0)) ** 4 + K_X * across * across * bow; };
   const subdivide = (geo, L) => { const g = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(g.attributes), src = names.map(n => g.attributes[n]), out = names.map(() => []);
     const vert = (i) => src.map(a => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k]));
     const mid = (a, b) => a.map((arr, j) => arr.map((v, k) => (v + b[j][k]) / 2));
@@ -1855,9 +1862,10 @@ export function createWatch(
     if (!g.attributes.normal) g.computeVertexNormals();
     const p = g.attributes.position, nm = g.attributes.normal, v = new T.Vector3(), nv = new T.Vector3();
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(rel); const dz = ROTOR_DISH * (v.x * v.x + v.y * v.y);
+      v.fromBufferAttribute(p, i).applyMatrix4(rel); const dz = bendZ(v.x, v.y), e = .01;
+      const gx = (bendZ(v.x + e, v.y) - bendZ(v.x - e, v.y)) / (2 * e), gy = (bendZ(v.x, v.y + e) - bendZ(v.x, v.y - e)) / (2 * e);
       nv.fromBufferAttribute(nm, i).applyMatrix3(nRel);
-      nv.x -= 2 * ROTOR_DISH * v.x * nv.z; nv.y -= 2 * ROTOR_DISH * v.y * nv.z; nv.normalize();
+      nv.x -= gx * nv.z; nv.y -= gy * nv.z; nv.normalize();
       v.z += dz; v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z);
       nv.applyMatrix3(nInv).normalize(); nm.setXYZ(i, nv.x, nv.y, nv.z);
     }
@@ -2022,7 +2030,7 @@ export function createWatch(
   for(const [i,p] of SUPPORTS.entries()) {
     ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.5,.32,.1,mat.screwHead,p.x,p.y,-2.8);
     part(p.id,'브리지 지지 기둥','bridges',disk(p.radius,p.zMax-p.zMin),mat.rhodium,p.x,p.y,(p.zMin+p.zMax)/2);
-    screw(`support-screw-${i}`,'bridges',p.x,p.y,-4.0,.32);
+    screw(`support-screw-${i}`,'bridges',p.x,p.y,p.zMin+.4,.32);
   }
   // Existing auxiliary plates also use isolated material state.
   const plateIds=new Set(['setting-retainer']);
