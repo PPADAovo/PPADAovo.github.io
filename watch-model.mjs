@@ -1537,19 +1537,43 @@ export function createWatch(
     }
     part(id,'자동감기 브리지','automatic',extrude(sh,depth,.01),mat.rhodium,0,0,z,true);
   }
-  // Automatic-bridge cover seen through the rotor window (layer 2 in the reference photo, traced by
-  // layer): upper half-annulus r 6.6-8.6 with a raised collar r 6.6-6.85, a groove r 5.5-6.6, an
-  // inner jewelled plate r 4.0-5.5, gold-set jewels over the winding axes and two large slotted screws.
+  // Round automatic bridge as on the reference 3230 (rotor removed): a full disc r 8.6 whose rim is cut
+  // in a smooth concave arc around the balance, a raised outer band r 5.85-8.6 with a polished step,
+  // and a lower jewelled inner disc r 1.75-5.85 around the reverser boss.
   {
-    const A0 = 12 * PI / 180, A1 = 198 * PI / 180, band = (ro, ri, a0, a1) => { const sh = new T.Shape(), cr = (ro - ri) / 2, cm = (ro + ri) / 2;
-      sh.absarc(0, 0, ro, a0, a1, false); sh.absarc(cm * Math.cos(a1), cm * Math.sin(a1), cr, a1, a1 + PI, false);
-      sh.absarc(0, 0, ri, a1, a0, true); sh.absarc(cm * Math.cos(a0), cm * Math.sin(a0), cr, a0 + PI, a0 + TAU, false); return sh; };
-    const cover = band(8.6, 6.6, A0, A1);
+    const BC = balanceCenter, BR = 4.75;
+    // Band r ri..ro, opened where the balance circle cuts through it: a C-shape whose two ends follow
+    // the balance circle; without the cut it is a plain annulus.
+    const onCut = (x, y) => { const dx = x - BC.x, dy = y - BC.y, d = Math.hypot(dx, dy); return d < BR ? [BC.x + dx / d * BR, BC.y + dy / d * BR] : [x, y]; };
+    const roundBridge = (ro, ri, cut) => {
+      const N = 720, P = (r, i) => { const a = i * TAU / N; return [r * Math.cos(a), r * Math.sin(a)]; };
+      const inIn = i => { const [x, y] = P(ri, i); return Math.hypot(x - BC.x, y - BC.y) < BR; };
+      if (!cut || !Array.from({ length: N }, (_, i) => inIn(i)).some(Boolean)) {
+        const sh = new T.Shape(Array.from({ length: N }, (_, i) => new T.Vector2(...(cut ? onCut(...P(ro, i)) : P(ro, i)))));
+        const h = new T.Path(); h.absarc(0, 0, ri, 0, TAU, true); sh.holes.push(h); return sh; }
+      let s0 = 0; while (!(inIn(s0) && !inIn((s0 - 1 + N) % N))) s0++;
+      let e0 = s0; while (inIn((e0 + 1) % N)) e0 = (e0 + 1) % N;
+      const pts = [], span = ((s0 - e0 + N) % N);
+      for (let k = 1; k < span; k++) pts.push(onCut(...P(ro, (e0 + k) % N)));
+      const [ax, ay] = P(ri, s0), [bx, by] = pts.at(-1); const a1 = Math.atan2(by - BC.y, bx - BC.x), a2 = Math.atan2(ay - BC.y, ax - BC.x);
+      let d = a2 - a1; while (d > PI) d -= TAU; while (d < -PI) d += TAU;
+      for (let k = 1; k < 12; k++) { const t = a1 + d * k / 12; pts.push([BC.x + BR * Math.cos(t), BC.y + BR * Math.sin(t)]); }
+      for (let k = span - 1; k >= 1; k--) pts.push(P(ri, (e0 + k) % N));
+      const [cx2, cy2] = P(ri, e0), [dx2, dy2] = pts[0]; const b1 = Math.atan2(cy2 - BC.y, cx2 - BC.x), b2 = Math.atan2(dy2 - BC.y, dx2 - BC.x);
+      let e = b2 - b1; while (e > PI) e -= TAU; while (e < -PI) e += TAU;
+      for (let k = 0; k < 12; k++) { const t = b1 + e * k / 12; pts.push([BC.x + BR * Math.cos(t), BC.y + BR * Math.sin(t)]); }
+      return new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); };
+    const cover = roundBridge(8.6, 5.85, true);
     for (const [x, y] of [[4.6, 5.6], [-7.2, 1.2]]) { const h = new T.Path(); h.absarc(x, y, .2, 0, TAU, true); cover.holes.push(h); }
     part('automatic-cover-bridge', '자동감기 원형 덮개 브리지', 'automatic', extrude(cover, .1, .02), mat.rhodium, 0, 0, -4.52, true);
-    part('automatic-cover-collar', '자동감기 덮개 단차 링', 'automatic', extrude(band(6.85, 6.6, A0 + .1, A1 - .1), .08, .015), mat.rhodium, 0, 0, -4.60);
-    part('automatic-cover-groove', '자동감기 덮개 홈 바닥', 'automatic', extrude(band(6.65, 5.45, A0, A1), .02, 0), mat.rotorRim, 0, 0, -4.39);
-    part('automatic-inner-plate', '자동감기 안쪽 받침판', 'automatic', extrude(band(5.5, 4.0, A0 - .1, A1 + .1), .06, .01), mat.rhodium, 0, 0, -4.46, true);
+    part('automatic-cover-collar', '자동감기 덮개 단차 링', 'automatic', extrude(roundBridge(6.1, 5.85, true), .08, .015), mat.polish, 0, 0, -4.60);
+    part('automatic-cover-groove', '자동감기 덮개 홈 바닥', 'automatic', extrude(roundBridge(5.9, 5.6, true), .02, 0), mat.rotorRim, 0, 0, -4.39);
+    const inner = roundBridge(5.65, 1.75, true);
+    // Two kidney windows in the inner disc at 12 and 6 o'clock (viewer), r 2.8-5.0, as on the reference.
+    for (const c of [PI / 2, -PI / 2]) { const w = new T.Path(), a0 = c - .32, a1 = c + .32, rm = 3.9, rr = 1.1;
+      w.absarc(0, 0, 5.0, a0, a1, false); w.absarc(rm * Math.cos(a1), rm * Math.sin(a1), rr, a1, a1 + PI, false);
+      w.absarc(0, 0, 2.8, a1, a0, true); w.absarc(rm * Math.cos(a0), rm * Math.sin(a0), rr, a0 + PI, a0 + TAU, false); inner.holes.push(w); }
+    part('automatic-inner-plate', '자동감기 안쪽 받침판', 'automatic', extrude(inner, .06, .01), mat.rhodium, 0, 0, -4.46, true);
     for (const [i, [x, y]] of [[4.6, 5.6], [-7.2, 1.2]].entries()) screw(`automatic-cover-screw-${i}`, 'automatic', x, y, -4.42, .9);
   }
   const windingAxes=new Map();
