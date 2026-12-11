@@ -58,3 +58,11 @@ out['balanceBridge']=chaikin([rel(q) for q in outer]);out['balanceHoles']=H
 out['balanceScrews']=[[round(v,3) for v in cs[lone]],[round(v,3) for v in cs[outer_i]]]
 print('holes',[ (round(c[0],2),round(c[1],2)) for c in cs],'screws',out['balanceScrews'],'centre r',round(math.sqrt(area(H[0])/math.pi),2))
 open('/home/claude/ppadaovo.github.io/watch-traced-layers.mjs','w').write('// Contours traced from the layer cut-outs of the rotor-off reference photograph (model mm, front-view x/y).\n// Generated 2026-12-11; see docs/watch-layer-measurements-2026-12-11.md. Accuracy about +-0.5 mm.\nexport const TRACED='+json.dumps(out,separators=(',',':'))+';\n')
+
+# ---- round automatic bridge from the flat-shaded drawing
+dj=json.load(open('disc.json'))
+def circ(p):
+    A=area(p);P=sum(math.hypot(p[i][0]-p[(i+1)%len(p)][0],p[i][1]-p[(i+1)%len(p)][1]) for i in range(len(p)));return 4*math.pi*A/P/P
+out['disc']={'outer':dj['outer'],'inner':dj['inner'],'windows':[w for w in dj['windows'] if circ(w)<0.8]}
+print('disc windows kept',len(out['disc']['windows']))
+open('/home/claude/ppadaovo.github.io/watch-traced-layers.mjs','w').write('// Contours traced from the layer cut-outs of the rotor-off reference photograph (model mm, front-view x/y).\n// Generated 2026-12-11; see docs/watch-layer-measurements-2026-12-11.md. Accuracy about +-0.5 mm.\nexport const TRACED='+json.dumps(out,separators=(',',':'))+';\n')

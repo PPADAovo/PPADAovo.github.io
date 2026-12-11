@@ -198,7 +198,7 @@ if (section) {
       if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
       if (m.engraveGold) { m.engraveGold.color.set(0xb88628); Object.assign(m.engraveGold, { roughness: 0.38, anisotropy: 0, envMapIntensity: 1.3 }); }
       Object.assign(m.rhodium, { roughness: 0.42, anisotropy: 0, envMapIntensity: 0.6 });
-      m.rhodium.color.set(0xdde0e5);
+      m.rhodium.color.set(0xd2d5da);
       if (m.rotorSteel) { m.rotorSteel.color.set(0xd4d7dc); Object.assign(m.rotorSteel, { envMapIntensity: 1.0, bumpScale: 0.005 }); }
       Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.4 });
       m.ruby.color.set(0xa3103c);
@@ -214,13 +214,13 @@ if (section) {
         const c = document.createElement("canvas"); c.width = c.height = 1024;
         const g = c.getContext("2d"); g.fillStyle = "#a0a0a0"; g.fillRect(0, 0, 1024, 1024);
         for (let r = 2; r < 730; r += 1.6) {
-          const v = 150 + Math.floor(Math.random() * 52);
+          const v = 158 + Math.floor(Math.random() * 44);
           g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.2; g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke();
         }
         const ring = (repeat, offset) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; t.repeat.set(repeat, repeat); t.offset.set(offset, offset); return t; };
         // Bridges use movement millimetres as UVs (centre at 0): 1/29 per mm, centred.
         const bridgeRings = ring(1 / 29, 0.5);
-        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.002, anisotropy: 0, roughness: 0.34, envMapIntensity: 1.0, needsUpdate: true });
+        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.002, anisotropy: 0, roughness: 0.46, metalness: 0.86, envMapIntensity: 1.2, needsUpdate: true });
         // Rotor UVs are already hub-centred 0..1 over 28 mm.
         // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
         const sc = document.createElement("canvas"); sc.width = sc.height = 1024;

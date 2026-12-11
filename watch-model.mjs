@@ -1563,17 +1563,14 @@ export function createWatch(
       let e = 0; while (!(open(e) && !open(e + 1))) e++; let n = 1; while (!open(e + n + 1)) n++;
       const pts = []; for (let k = 1; k <= n; k++) pts.push(P(R((e + k) % N), (e + k) % N)); for (let k = n; k >= 1; k--) pts.push(P(ri, (e + k) % N));
       return new T.Shape(pts); };
-    const cover = roundBridge(8.6, 5.85);
-    for (const [x, y] of TRACED.discScrews) { if (Math.hypot(x, y) < 6.1) continue; const h = new T.Path(); h.absarc(x, y, .2, 0, TAU, true); cover.holes.push(h); }
+    const tracedPath = (pts, Kind = T.Path) => new Kind(pts.map(([x, y]) => new T.Vector2(x, y)));
+    const cover = tracedPath(TRACED.disc.outer, T.Shape); cover.holes.push(tracedPath(TRACED.disc.inner));
+    for (const [x, y] of TRACED.discScrews) { if (Math.hypot(x, y) < 6.6) continue; const h = new T.Path(); h.absarc(x, y, .2, 0, TAU, true); cover.holes.push(h); }
     part('automatic-cover-bridge', '자동감기 원형 덮개 브리지', 'automatic', extrude(cover, .1, .02), mat.rhodium, 0, 0, -4.52, true);
-    part('automatic-cover-collar', '자동감기 덮개 단차 링', 'automatic', extrude(roundBridge(6.1, 5.85), .08, .015), mat.polish, 0, 0, -4.60);
-    part('automatic-cover-groove', '자동감기 덮개 홈 바닥', 'automatic', extrude(roundBridge(5.9, 5.6), .02, 0), mat.rotorRim, 0, 0, -4.39);
-    const inner = roundBridge(5.65, 1.75);
-    // Two kidney windows in the inner disc at 12 and 6 o'clock (viewer), r 2.8-5.0, as on the reference.
-    for (const c of [PI / 2, -PI / 2]) { const w = new T.Path(), a0 = c - .32, a1 = c + .32, rm = 3.9, rr = 1.1;
-      w.absarc(0, 0, 5.0, a0, a1, false); w.absarc(rm * Math.cos(a1), rm * Math.sin(a1), rr, a1, a1 + PI, false);
-      w.absarc(0, 0, 2.8, a1, a0, true); w.absarc(rm * Math.cos(a0), rm * Math.sin(a0), rr, a0 + PI, a0 + TAU, false); inner.holes.push(w); }
-    part('automatic-inner-plate', '자동감기 안쪽 받침판', 'automatic', extrude(inner, .06, .01), mat.rhodium, 0, 0, -4.46, true);
+    // Inner disc, one step proud of the outer disc, with the wheel window traced from the drawing.
+    const inner = tracedPath(TRACED.disc.inner, T.Shape); for (const w of TRACED.disc.windows) inner.holes.push(tracedPath(w));
+    { const h = new T.Path(); h.absarc(0, 0, 1.75, 0, TAU, true); inner.holes.push(h); }
+    part('automatic-inner-plate', '자동감기 안쪽 받침판', 'automatic', extrude(inner, .16, .03), mat.rhodium, 0, 0, -4.62, true);
     for (const [i, [x, y]] of TRACED.discScrews.entries()) screw(`automatic-cover-screw-${i}`, 'automatic', x, y, -4.42, .9);
   }
   const windingAxes=new Map();
