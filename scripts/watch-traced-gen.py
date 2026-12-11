@@ -37,3 +37,24 @@ out={'ringPieces':pieces,
  'balanceScrews':[[7.834,-0.549],[-7.215,-1.902]]}
 open('/home/claude/ppadaovo.github.io/watch-traced-layers.mjs','w').write('// Contours traced from the layer cut-outs of the rotor-off reference photograph (model mm, front-view x/y).\n// Generated 2026-12-11; see docs/watch-layer-measurements-2026-12-11.md. Accuracy about +-0.5 mm.\nexport const TRACED='+json.dumps(out,separators=(',',':'))+';\n')
 print({k:len(v) for k,v in pieces.items()},len(out['balanceBridge']),out['discCut']['values'][::8])
+
+# ---- balance bridge from the single-part cut-out (photo pixels -> mm relative to the shock-setting hole)
+bb=json.load(open('bb_photo_px.json'));PX=283/14.1;ROT=0.80
+def cen(p):
+    return [sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p)]
+holes=[o['pts'] for o in bb if o['hole']];outer=[o['pts'] for o in bb if not o['hole']][0]
+def area(p): return abs(sum(p[i][0]*p[(i+1)%len(p)][1]-p[(i+1)%len(p)][0]*p[i][1] for i in range(len(p))))/2
+holes.sort(key=area,reverse=True);c0=cen(holes[0])
+def rel(p):
+    sx=(p[0]-c0[0])/PX;sy=-(p[1]-c0[1])/PX
+    xw=sx*math.cos(ROT)+sy*math.sin(ROT);yw=-sx*math.sin(ROT)+sy*math.cos(ROT)
+    return [round(-xw,3),round(yw,3)]
+H=[[rel(q) for q in h] for h in holes]
+cs=[cen(h) for h in H[1:]];d=[math.hypot(*c) for c in cs]
+# the lone foot and the outer hole of the pair are screws; the inner hole of the pair is the regulator window
+pair=sorted(range(3),key=lambda i:-sum(math.hypot(cs[i][0]-cs[j][0],cs[i][1]-cs[j][1]) for j in range(3)))
+lone=pair[0];two=[i for i in range(3) if i!=lone];outer_i=max(two,key=lambda i:d[i])
+out['balanceBridge']=chaikin([rel(q) for q in outer]);out['balanceHoles']=H
+out['balanceScrews']=[[round(v,3) for v in cs[lone]],[round(v,3) for v in cs[outer_i]]]
+print('holes',[ (round(c[0],2),round(c[1],2)) for c in cs],'screws',out['balanceScrews'],'centre r',round(math.sqrt(area(H[0])/math.pi),2))
+open('/home/claude/ppadaovo.github.io/watch-traced-layers.mjs','w').write('// Contours traced from the layer cut-outs of the rotor-off reference photograph (model mm, front-view x/y).\n// Generated 2026-12-11; see docs/watch-layer-measurements-2026-12-11.md. Accuracy about +-0.5 mm.\nexport const TRACED='+json.dumps(out,separators=(',',':'))+';\n')

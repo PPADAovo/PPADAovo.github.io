@@ -1441,14 +1441,15 @@ export function createWatch(
     // Outlines traced from the reference cut-outs replace the hand-drawn ones.
     const tracedRing=id==='barrel-bridge'||id==='train-bridge';
     if(tracedRing)sh=new T.Shape(TRACED.ringPieces[id].map(([x,y])=>new T.Vector2(x,y)));
-    if(id==='balance-bridge'){sh=new T.Shape(TRACED.balanceBridge.map(([x,y])=>new T.Vector2(...clampR(balanceCenter.x+x,balanceCenter.y+y,13.9))));for(const [fx,fy] of balanceFeet)bore(sh,fx,fy,.49);}
+    if(id==='balance-bridge'){sh=new T.Shape(TRACED.balanceBridge.map(([x,y])=>new T.Vector2(...clampR(balanceCenter.x+x,balanceCenter.y+y,13.9))));for(const h of TRACED.balanceHoles)sh.holes.push(new T.Path(h.map(([x,y])=>new T.Vector2(...clampR(balanceCenter.x+x,balanceCenter.y+y,13.9)))));}
+    const tracedBalance=id==='balance-bridge';
     if(tracedRing){part(id,id,"bridges",extrude(sh,.10,.045),mat.rhodium,0,0,-2.70,true);continue;}
     // Clearance bores follow the actual shafts crossing this machined plate.
-    for(const g of TRAIN)bore(sh,g.x,g.y,g.id==='barrel-wheel'?.8:.71);
+    if(!tracedBalance)for(const g of TRAIN)bore(sh,g.x,g.y,g.id==='barrel-wheel'?.8:.71);
     // Upper crown sleeve runs in the bridge; the intermediate stud is pressed in.
-    for(const g of WINDING)if(g.id!=='manual-crown-wheel')bore(sh,g.x,g.y,g.id==='crown-wheel'?.31:g.id==='intermediate-crown-wheel'?.15:.52);
-    for(const p of SUPPORTS)bore(sh,p.x,p.y,.53);
-    for (const [x,y,r] of holes) if(!TRAIN.some(g=>Math.hypot(g.x-x,g.y-y)<.01)&&!WINDING.some(g=>Math.hypot(g.x-x,g.y-y)<.01))bore(sh,x,y,r);
+    if(!tracedBalance)for(const g of WINDING)if(g.id!=='manual-crown-wheel')bore(sh,g.x,g.y,g.id==='crown-wheel'?.31:g.id==='intermediate-crown-wheel'?.15:.52);
+    if(!tracedBalance)for(const p of SUPPORTS)bore(sh,p.x,p.y,.53);
+    if(!tracedBalance)for (const [x,y,r] of holes) if(!TRAIN.some(g=>Math.hypot(g.x-x,g.y-y)<.01)&&!WINDING.some(g=>Math.hypot(g.x-x,g.y-y)<.01))bore(sh,x,y,r);
     part(
       id,
       id,
