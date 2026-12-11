@@ -1770,7 +1770,7 @@ export function createWatch(
   const arcPts = (cr, cz, rad, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cr + rad * Math.cos(a), cz + rad * Math.sin(a)]; });
   const curvePts = (p0, p1, bulge, n = 22) => Array.from({ length: n + 1 }, (_, i) => { const s = i / n; return [p0[0] + (p1[0] - p0[0]) * s, p0[1] + (p1[1] - p0[1]) * s - bulge * Math.sin(PI * s)]; });
   const upperSection = rIn => { const RB = RIM_BOT - .02;
-    const fr = .12, TI = -.3, TO = -.32, top0 = [rIn + fr, TI], orr = .9, top1 = [14 - orr, TO];
+    const fr = .08, TI = -.45, TO = -.45, top0 = [rIn + fr, TI], orr = .9, top1 = [14 - orr, TO];
     return [[rIn + .15, RB], [rIn, RB], [rIn, TI + fr],
       ...arcPts(rIn + fr, TI + fr, fr, PI, PI * 1.5, 8).slice(1),
       ...curvePts(top0, top1, .12, 32).slice(1),
@@ -1823,7 +1823,7 @@ export function createWatch(
     "rotor-web",
     "로터 중앙 슬롯 플레이트",
     "rotor",
-    extrude(web, 0.28, 0.05),
+    extrude(web, 0.46, 0.07),
     mat.rotorSteel,
     0,0,0,true,
   );
@@ -1832,7 +1832,7 @@ export function createWatch(
   for (const c of RP.through) floor.holes.push(toShape(polyPts(c), T.Path));
   floor.holes.push(new T.Path().absarc(0, 0, 1.81, 0, TAU, true));
   const rotorFloor = part("rotor-web-floor", "로터 채널 바닥면", "rotor", extrude(floor, .06, .012), mat.rotorPocket);
-  rotorFloor.position.z = .23; rotorPivot.add(rotorFloor);
+  rotorFloor.position.z = .22; rotorPivot.add(rotorFloor);
   // Gold-filled PPADA on the stepped ring above the spoke, read from the caseback side.
   {
     const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.05, at: axis + (17.2 - 19.5) * PI / 180, height: .9, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);

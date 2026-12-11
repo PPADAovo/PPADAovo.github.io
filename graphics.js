@@ -234,11 +234,18 @@ if (section) {
         // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
         const sc = document.createElement("canvas"); sc.width = sc.height = 1024;
         { const sg = sc.getContext("2d"); sg.fillStyle = "#a0a0a0"; sg.fillRect(0, 0, 1024, 1024); sg.lineWidth = 1;
-          for (let k = 0; k < 2600; k++) { const a = Math.random() * Math.PI * 2, v = 115 + Math.floor(Math.random() * 100), r0 = 20 + Math.random() * 200;
+          for (let k = 0; k < 6500; k++) { const a = Math.random() * Math.PI * 2, v = 140 + Math.floor(Math.random() * 62), r0 = 20 + Math.random() * 200;
             sg.strokeStyle = `rgb(${v},${v},${v})`; sg.beginPath(); sg.moveTo(512 + r0 * Math.cos(a), 512 + r0 * Math.sin(a)); sg.lineTo(512 + 730 * Math.cos(a), 512 + 730 * Math.sin(a)); sg.stroke(); } }
         const burst = () => { const t = new T.CanvasTexture(sc); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; };
-        if (m.rotorRim) { const rb = burst(); m.rotorRim.color.set(0x9ca1a8); Object.assign(m.rotorRim, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.008, anisotropy: 0, roughness: 0.38, envMapIntensity: 0.7, needsUpdate: true }); }
-        if (m.rotorSteel) { const rb = burst(); Object.assign(m.rotorSteel, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.005, anisotropy: 0, roughness: 0.3, needsUpdate: true }); }
+        // Rotor: same metal response, stretched along the radial (sunburst) grain.
+        const rc2 = document.createElement("canvas"); rc2.width = rc2.height = 512;
+        { const rg = rc2.getContext("2d"), d = rg.createImageData(512, 512);
+          for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const a2 = Math.atan2(255.5 - y, x - 255.5), i = (y * 512 + x) * 4;
+            d.data[i] = 127.5 + 127.5 * Math.cos(a2); d.data[i + 1] = 127.5 + 127.5 * Math.sin(a2); d.data[i + 2] = 255; d.data[i + 3] = 255; }
+          rg.putImageData(d, 0, 0); }
+        const radialDir = () => { const t = new T.CanvasTexture(rc2); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; };
+        if (m.rotorRim) { const rb = burst(); m.rotorRim.color.set(0xd9dce1); Object.assign(m.rotorRim, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.006, anisotropy: 0.8, anisotropyMap: (() => { const t = new T.CanvasTexture(ac); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; })(), roughness: 0.4, metalness: 1, envMapIntensity: 1.3, needsUpdate: true }); }
+        if (m.rotorSteel) { const rb = burst(); Object.assign(m.rotorSteel, { roughnessMap: rb, bumpMap: rb, bumpScale: 0.005, anisotropy: 0.88, anisotropyMap: radialDir(), roughness: 0.36, metalness: 1, envMapIntensity: 1.3, needsUpdate: true }); }
       }
       // Copy the tuned finish onto every structural plate's own material clone.
       for (const p of watch.parts) {
