@@ -41,7 +41,15 @@ def wrap(d):
     return (d-M+180)%360-180+M
 def fix(P):
     return [[d,round(r*RIN/rin(wrap(d)),3)] for d,r in P]
-web=[p for p in fix(web) if p[1]<=11.45];wins=[fix(w) for w in wins];thr=[fix(w) for w in thr]
+web=[p for p in fix(web) if p[1]<=11.45];
+# The near side of the oblique photo is magnified: the round tongue under the bearing is brought back to
+# a lobe just outside the hub flange (about 4.2 mm), blending in from the rim ends.
+def tongue(P):
+    out=[]
+    for d,r in P:
+        a=abs(wrap(d)-M);t=min(1,max(0,(a-100)/50));t=t*t*(3-2*t);out.append([d,round(r*(1-t*(1-4.2/7.18)),3)])
+    return out
+web=tongue(web);wins=[fix(w) for w in wins];thr=[fix(w) for w in thr]
 arc=lambda r,a,b,n=90:[[round(a+(b-a)*i/n,2),r] for i in range(n+1)]
 rim=arc(13.92,D0,D1)+arc(RIN,D1,D0)
 for n,P in (('web',web),('rim',rim)): rr=[r for d,r in P];dd=[d for d,r in P];print(n,len(P),'r',min(rr),max(rr),'deg',min(dd),max(dd))
