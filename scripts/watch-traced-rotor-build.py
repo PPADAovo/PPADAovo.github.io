@@ -47,7 +47,7 @@ web=[p for p in fix(web) if p[1]<=11.45];
 def tongue(P):
     out=[]
     for d,r in P:
-        a=abs(wrap(d)-M);t=min(1,max(0,(a-100)/50));t=t*t*(3-2*t);out.append([d,round(r*(1-t*(1-4.2/7.18)),3)])
+        a=abs(wrap(d)-M);t=min(1,max(0,(a-100)/50));t=t*t*(3-2*t);out.append([d,round(r*(1-t*(1-3.85/7.18)),3)])
     return out
 web=tongue(web);wins=[fix(w) for w in wins];thr=[fix(w) for w in thr]
 arc=lambda r,a,b,n=90:[[round(a+(b-a)*i/n,2),r] for i in range(n+1)]
