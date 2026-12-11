@@ -1770,13 +1770,10 @@ export function createWatch(
   // crown, not a cone. z grows towards the movement (down); the inner edge follows the photo trace.
   const arcPts = (cr, cz, rad, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cr + rad * Math.cos(a), cz + rad * Math.sin(a)]; });
   const curvePts = (p0, p1, bulge, n = 22) => Array.from({ length: n + 1 }, (_, i) => { const s = i / n; return [p0[0] + (p1[0] - p0[0]) * s, p0[1] + (p1[1] - p0[1]) * s - bulge * Math.sin(PI * s)]; });
-  const upperSection = rIn => { const RB = RIM_BOT - .02;
-    const fr = .08, TI = -.45, TO = -.45, top0 = [rIn + fr, TI], orr = .9, top1 = [14 - orr, TO];
-    return [[rIn + .15, RB], [rIn, RB], [rIn, TI + fr],
-      ...arcPts(rIn + fr, TI + fr, fr, PI, PI * 1.5, 8).slice(1),
-      ...curvePts(top0, top1, .12, 32).slice(1),
-      ...arcPts(14 - orr, TO + .55, 1, PI * 1.5, PI * 2, 18).slice(1).map(([r, z]) => [14 - orr + (r - 14 + orr) * orr, TO + .55 + (z - TO - .55) * .55]),
-      [14, RB]];
+  // Flat rim top, as on the part: a straight face from a crisp inner step to a small chamfer at the
+  // outer edge (no crowned or rolled surface).
+  const upperSection = rIn => { const RB = RIM_BOT - .02, TI = -.45, TO = -.40, ch = .1, st = .03;
+    return [[rIn + .15, RB], [rIn, RB], [rIn, TI + st], [rIn + st, TI], [14 - ch, TO], [14, TO + ch], [14, RB]];
   };
   const HANG_D0 = -73.2, HANG_D1 = 112.9;
   const hangSection = d => {
