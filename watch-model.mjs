@@ -1836,7 +1836,7 @@ export function createWatch(
   // Gold-filled PPADA on the stepped ring above the spoke, read from the caseback side.
   {
     const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.05, at: axis + (17.2 - 19.5) * PI / 180, height: .9, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
-    mark.name = 'rotor-engraving'; mark.position.z = -.055; rotorWeb.add(mark);
+    mark.name = 'rotor-engraving'; mark.position.z = -.088; rotorWeb.add(mark);
   }
   for(const mesh of [rotor,rimHang,rotorWeb,rotorFloor]) {const g=mesh.geometry,p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/28+.5,p.getY(i)/28+.5);uv.needsUpdate=true;}
   // Polished bearing hub (0.25 R) with turned rings, a gold ball retainer and the exposed balls.
