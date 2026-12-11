@@ -220,7 +220,16 @@ if (section) {
         const ring = (repeat, offset) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; t.repeat.set(repeat, repeat); t.offset.set(offset, offset); return t; };
         // Bridges use movement millimetres as UVs (centre at 0): 1/29 per mm, centred.
         const bridgeRings = ring(1 / 29, 0.5);
-        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.002, anisotropy: 0, roughness: 0.46, metalness: 0.86, envMapIntensity: 1.2, needsUpdate: true });
+        // Real metal response: full metalness with reflections stretched along the circular grain,
+        // so highlights sweep across the plates as the watch turns (direction map: tangent to circles).
+        const ac = document.createElement("canvas"); ac.width = ac.height = 512;
+        { const ag = ac.getContext("2d"), d = ag.createImageData(512, 512);
+          for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const a = Math.atan2(255.5 - y, x - 255.5), i = (y * 512 + x) * 4;
+            d.data[i] = 127.5 - 127.5 * Math.sin(a); d.data[i + 1] = 127.5 + 127.5 * Math.cos(a); d.data[i + 2] = 255; d.data[i + 3] = 255; }
+          ag.putImageData(d, 0, 0); }
+        const grainDir = new T.CanvasTexture(ac); grainDir.wrapS = grainDir.wrapT = T.ClampToEdgeWrapping; grainDir.colorSpace = T.NoColorSpace; grainDir.repeat.set(1 / 29, 1 / 29); grainDir.offset.set(0.5, 0.5);
+        m.rhodium.color.set(0xe3e6ea);
+        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: 0.0025, anisotropy: 0.9, anisotropyMap: grainDir, anisotropyRotation: 0, roughness: 0.4, metalness: 1, envMapIntensity: 1.6, needsUpdate: true });
         // Rotor UVs are already hub-centred 0..1 over 28 mm.
         // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
         const sc = document.createElement("canvas"); sc.width = sc.height = 1024;
@@ -237,7 +246,7 @@ if (section) {
         for (const mm of [].concat(p.node.material)) {
           const src = mm.userData?.source;
           if (!src) continue;
-          for (const k of ["roughness", "metalness", "anisotropy", "envMapIntensity", "bumpScale", "roughnessMap", "bumpMap"]) mm[k] = src[k];
+          for (const k of ["roughness", "metalness", "anisotropy", "anisotropyMap", "anisotropyRotation", "envMapIntensity", "bumpScale", "roughnessMap", "bumpMap"]) mm[k] = src[k];
           mm.color.copy(src.color); mm.needsUpdate = true;
         }
       }
