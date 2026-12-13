@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위시 진열장</title>
+<meta name="claude:search" content="사고 싶은 굿즈를 3D 유리 진열장에 올려 두고 구경하는 위시리스트 페이지. 진열장을 드래그해 돌려 보고, 물건을 누르면 가까이 꺼내 광택 나는 에나멜 뱃지를 이리저리 돌려 볼 수 있다. 밝은 회색 쇼룸 분위기의 가상 쇼케이스, 굿즈 갤러리.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 배치: 한 화면 앱. 위 제목줄, 가운데 3D 진열장, 아래 안내/상세 시트. 밝은 쇼룸 단일 테마 */
+:root{color-scheme:light;--room:#e9edf0;--room-deep:#cfd6db;--ink:#1d2327;--sub:#5b676e;--glass:#2f7a70;--sheet:#ffffff;--line:#d5dce0;
+--display:"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--room);color:var(--ink);font-family:var(--body);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--glass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 18px 6px}
+.top h1{font-family:var(--display);font-weight:400;font-size:26px;margin:0;letter-spacing:.01em}
+.top p{margin:0;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+</style>
+<header class="top">
+  <h1>위시 진열장</h1>
+  <p id="count"></p>
+</header>
+
+<style>
+.stage{position:relative;flex:1;min-height:0;background:radial-gradient(120% 80% at 50% 35%,#f6f8f9 0%,var(--room) 55%,var(--room-deep) 100%)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--sub);font-size:14px}
+</style>
+<main class="stage">
+  <canvas id="c" aria-label="3D 유리 진열장. 드래그하면 돌아가고, 물건을 누르면 가까이 봅니다."></canvas>
+  <div class="msg" id="msg">이 기기에서는 3D 화면을 열 수 없습니다. 다른 브라우저에서 다시 열어 주세요.</div>
+</main>
+
+<style>
+.foot{background:var(--sheet);border-top:1px solid var(--line);padding:12px 18px 16px;min-height:86px;display:flex;align-items:center;gap:14px}
+.foot .txt{flex:1;min-width:0}
+.foot .name{font-weight:600;font-size:16px;margin:0 0 2px;overflow-wrap:anywhere}
+.foot .meta{margin:0;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:12px;font-weight:500;color:var(--glass);border:1px solid var(--glass);border-radius:999px;padding:1px 8px;margin-right:6px}
+.back{flex:none;border:0;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:500;cursor:pointer}
+.back[hidden]{display:none}
+</style>
+<footer class="foot">
+  <div class="txt">
+    <p class="name" id="name">물건을 눌러 가까이 보기</p>
+    <p class="meta" id="meta">진열장은 드래그로 돌리고, 두 손가락이나 휠로 확대합니다.</p>
+  </div>
+  <button class="back" id="back" type="button" hidden>진열장으로</button>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="items.js"></script>
+<script>
+(function(){
+var cv=document.getElementById('c'),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.getElementById('count').textContent=ITEMS.length+'개 진열 중';
+var renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){}
+if(!renderer||!window.THREE){document.getElementById('msg').style.display='flex';cv.style.display='none';return;}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
+var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,100);
+
+/* 반사용 주변 환경: 밝은 조명판이 있는 스튜디오 */
+(function(){var e=document.createElement('canvas');e.width=1024;e.height=512;var g=e.getContext('2d');
+var gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#ffffff');gr.addColorStop(.45,'#c9d2d8');gr.addColorStop(.55,'#8d989f');gr.addColorStop(1,'#4a5257');
+g.fillStyle=gr;g.fillRect(0,0,1024,512);
+g.fillStyle='#14181b';[[60,150,90,170],[470,120,50,220],[800,160,110,150]].forEach(function(r){g.fillRect(r[0],r[1],r[2],r[3]);});
+g.fillStyle='#ffffff';[[180,40,200,110],[560,60,170,90],[900,30,110,120],[330,210,60,120],[700,230,40,90]].forEach(function(r){g.fillRect(r[0],r[1],r[2],r[3]);});
+var t=new THREE.CanvasTexture(e);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;
+var p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromEquirectangular(t).texture;t.dispose();p.dispose();})();
+
+scene.add(new THREE.AmbientLight(0xffffff,.35));
+var key=new THREE.DirectionalLight(0xffffff,.7);key.position.set(3,6,8);scene.add(key);
+
+/* ── 진열장 ── */
+var W=3,D=1,BASE=.9,GH=3,CAP=.18,TOTAL=BASE+GH+CAP,Y0=-TOTAL/2,YB=Y0+BASE,CELL=GH/4;
+var cab=new THREE.Group();scene.add(cab);
+function box(w,h,d,m,x,y,z){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);cab.add(o);return o;}
+var frame=new THREE.MeshStandardMaterial({color:0xa9afb4,roughness:.5,metalness:.2,envMapIntensity:.7});
+var wall=new THREE.MeshStandardMaterial({color:0xd3d9dd,roughness:.9,metalness:0,envMapIntensity:.35});
+var rail=new THREE.MeshStandardMaterial({color:0x6d767c,roughness:.5,metalness:.6});
+var deck=new THREE.MeshStandardMaterial({color:0x93aaae,roughness:.3,metalness:.1,envMapIntensity:.7});
+var glass=new THREE.MeshStandardMaterial({color:0x86cabd,roughness:.03,metalness:0,transparent:true,opacity:.5,depthWrite:false,envMapIntensity:1.6});
+var edge=new THREE.MeshStandardMaterial({color:0x2f7a70,roughness:.15,metalness:0,transparent:true,opacity:.85});
+var pane=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0,metalness:0,transparent:true,opacity:.07,depthWrite:false,envMapIntensity:2,side:THREE.DoubleSide});
+box(W,BASE,D,frame,0,Y0+BASE/2,0);
+box(W+.04,CAP,D+.04,frame,0,YB+GH+CAP/2,0);
+box(W,GH,.02,wall,0,YB+GH/2,-D/2+.01);
+box(W-.02,.02,D-.02,deck,0,YB+.01,0);
+[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){box(.06,GH,.06,frame,s[0]*(W/2-.03),YB+GH/2,s[1]*(D/2-.03));});
+[-W/2+.1,0,W/2-.1].forEach(function(x){box(.035,GH,.015,rail,x,YB+GH/2,-D/2+.03);});
+for(var k=1;k<4;k++){var sh=box(W-.14,.03,D-.12,glass,0,YB+CELL*k-.015,.01);sh.renderOrder=2;box(W-.14,.03,.012,edge,0,YB+CELL*k-.015,D/2-.05).renderOrder=3;}
+[[W-.12,GH,0,0,D/2-.03,0],[D-.12,GH,W/2-.03,0,0,Math.PI/2],[D-.12,GH,-W/2+.03,0,0,Math.PI/2]].forEach(function(p){
+  var o=new THREE.Mesh(new THREE.PlaneGeometry(p[0],p[1]),pane);o.position.set(p[2],YB+GH/2,p[4]);o.rotation.y=p[5];o.renderOrder=5;cab.add(o);});
+var led=new THREE.PointLight(0xfff6e6,.9,6,2);led.position.set(0,YB+GH-.1,.2);cab.add(led);
+/* 바닥 그림자 */
+(function(){var e=document.createElement('canvas');e.width=e.height=256;var g=e.getContext('2d');var r=g.createRadialGradient(128,128,10,128,128,128);
+r.addColorStop(0,'rgba(40,50,56,.42)');r.addColorStop(1,'rgba(40,50,56,0)');g.fillStyle=r;g.fillRect(0,0,256,256);
+var m=new THREE.Mesh(new THREE.PlaneGeometry(W*1.9,D*3.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(e),transparent:true,depthWrite:false}));
+m.rotation.x=-Math.PI/2;m.position.y=Y0-.002;cab.add(m);})();
+
+/* ── 뱃지: 사진 한 장으로 두께·금속 테두리·에나멜 광택을 만든다 ── */
+var PW=.6,LAYERS=12,THICK=.034,pins=[],hits=[],aniso=renderer.capabilities.getMaxAnisotropy();
+var stand=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.35,depthWrite:false,envMapIntensity:1.5});
+var postM=new THREE.MeshStandardMaterial({color:0xb9bec2,roughness:.25,metalness:1});
+var clutch=new THREE.MeshStandardMaterial({color:0x151515,roughness:.7});
+function tex(c,srgb){var t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=aniso;return t;}
+function makePin(it,idx,img){
+  var w=img.naturalWidth,h=img.naturalHeight,c0=document.createElement('canvas');c0.width=w;c0.height=h;
+  var g0=c0.getContext('2d');g0.drawImage(img,0,0);var src=g0.getImageData(0,0,w,h),s=src.data;
+  function derived(fn){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d'),d=g.createImageData(w,h),o=d.data;
+    for(var i=0;i<s.length;i+=4){var l=(s[i]+s[i+1]+s[i+2])/3,t=Math.min(1,Math.max(0,(45-l)/27));t=t*t*(3-2*t);fn(o,i,t);o[i+3]=s[i+3];}
+    g.putImageData(d,0,0);return c;}
+  var col=derived(function(o,i,t){o[i]=s[i]+(40-s[i])*t*.8;o[i+1]=s[i+1]+(40-s[i+1])*t*.8;o[i+2]=s[i+2]+(44-s[i+2])*t*.8;});
+  var bump=derived(function(o,i,t){o[i]=o[i+1]=o[i+2]=140+115*t;});               /* 금속 선이 살짝 솟음 */
+  var mr=derived(function(o,i,t){o[i]=0;o[i+1]=40-8*t;o[i+2]=150*t;});           /* 선=금속, 면=에나멜 */
+  var sil=derived(function(o,i){o[i]=30;o[i+1]=30;o[i+2]=33;});                   /* 옆면·뒷면 금속 */
+  var ph=PW*h/w,geo=new THREE.PlaneGeometry(PW,ph),grp=new THREE.Group(),body=new THREE.Group();grp.add(body);
+  var front=new THREE.MeshPhysicalMaterial({map:tex(col,true),bumpMap:tex(bump),bumpScale:.014,metalnessMap:tex(mr),roughnessMap:tex(mr),metalness:1,roughness:1,
+    clearcoat:1,clearcoatRoughness:.02,envMapIntensity:2.1,alphaTest:.5});
+  var side=new THREE.MeshStandardMaterial({map:tex(sil,true),metalness:.9,roughness:.28,alphaTest:.5,side:THREE.DoubleSide,envMapIntensity:1.3});
+  for(var i=0;i<LAYERS;i++){var m=new THREE.Mesh(geo,i===LAYERS-1?front:side);m.position.z=-THICK/2+THICK*i/(LAYERS-1);body.add(m);}
+  var post=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.07,10),postM);post.rotation.x=Math.PI/2;post.position.z=-THICK/2-.035;body.add(post);
+  var cl=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.04,20),clutch);cl.rotation.x=Math.PI/2;cl.position.z=-THICK/2-.06;body.add(cl);
+  var hit=new THREE.Mesh(new THREE.PlaneGeometry(PW*1.1,ph*1.2),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));body.add(hit);
+  hit.userData.pin=grp;hits.push(hit);
+  /* 자리: 눈높이 칸부터 가운데로 채운다 */
+  var cols=4,row=[2,1,3,0][Math.floor(idx/cols)%4],col=[1,2,0,3][idx%cols];
+  var home=new THREE.Vector3(-W/2+W/cols*(col+.5),YB+CELL*row+.04+ph/2,.05);
+  grp.position.copy(home);body.rotation.x=-.14;
+  var st=new THREE.Mesh(new THREE.BoxGeometry(PW*.55,.04,.16),stand);st.position.set(home.x,YB+CELL*row+.02,.02);st.renderOrder=1;cab.add(st);
+  grp.userData={item:it,home:home,body:body,ph:ph};cab.add(grp);pins.push(grp);
+}
+var loaded=0;ITEMS.forEach(function(it,idx){var im=new Image();im.onload=function(){makePin(it,idx,im);loaded++;dirty=true;};im.src=it.img;});
+
+var veil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0xe4e9ec,transparent:true,opacity:0,depthWrite:false}));veil.renderOrder=8;scene.add(veil);
+var spark=new THREE.PointLight(0xffffff,0,8,2);scene.add(spark);
+/* ── 보기·조작 ── */
+var rotY=-.42,rotX=.07,tRotY=rotY,tRotX=rotX,zoom=1,tZoom=1,baseDist=10,focus=null,fq={x:0,y:0,vx:0,vy:0},away=0,dirty=true,t0=performance.now();
+function resize(){var r=cv.parentNode.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;
+  var th=Math.tan(cam.fov*Math.PI/360);baseDist=Math.max((TOTAL/2+.35)/th,(W/2+.55)/(th*cam.aspect));cam.updateProjectionMatrix();dirty=true;}
+addEventListener('resize',resize);resize();
+var ptrs={},moved=0,pinch=0,ray=new THREE.Raycaster(),v2=new THREE.Vector2();
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;pinch=0;});
+cv.addEventListener('pointermove',function(e){var p=ptrs[e.pointerId];if(!p)return;var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  var ids=Object.keys(ptrs);
+  if(ids.length>=2){var a=ptrs[ids[0]],b=ptrs[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&!focus)tZoom=Math.min(2.6,Math.max(1,tZoom*d/pinch));pinch=d;moved=99;dirty=true;return;}
+  moved+=Math.abs(dx)+Math.abs(dy);
+  if(focus){fq.vy=dx*.012;fq.vx=dy*.012;fq.y+=fq.vy;fq.x=Math.max(-1.1,Math.min(1.1,fq.x+fq.vx));}
+  else{tRotY=Math.max(-1,Math.min(1,tRotY+dx*.006));tRotX=Math.max(-.12,Math.min(.4,tRotX+dy*.004));}
+  dirty=true;});
+function up(e){var had=ptrs[e.pointerId];delete ptrs[e.pointerId];if(!had||moved>8)return;
+  var r=cv.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v2,cam);
+  var h=ray.intersectObjects(hits)[0];
+  if(focus){if(!h||h.object.userData.pin!==focus)closeFocus();}else if(h)openFocus(h.object.userData.pin);}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(e){delete ptrs[e.pointerId];});
+cv.addEventListener('wheel',function(e){e.preventDefault();if(!focus){tZoom=Math.min(2.6,Math.max(1,tZoom*(e.deltaY<0?1.08:.93)));dirty=true;}},{passive:false});
+var nameEl=document.getElementById('name'),metaEl=document.getElementById('meta'),backEl=document.getElementById('back');
+function openFocus(p){focus=p;scene.attach(p);fq.x=fq.y=fq.vx=fq.vy=0;t0=performance.now();var it=p.userData.item;
+  nameEl.textContent=it.name;metaEl.innerHTML='';var c=document.createElement('span');c.className='chip';c.textContent=it.type;metaEl.appendChild(c);
+  metaEl.appendChild(document.createTextNode(it.price?it.price:'가격 미입력'));
+  if(it.url){var a=document.createElement('a');a.href=it.url;a.textContent=' · 구매 페이지';metaEl.appendChild(a);}
+  backEl.hidden=false;dirty=true;}
+function closeFocus(){if(!focus)return;var p=focus;focus=null;cab.attach(p);p.userData.returning=true;
+  nameEl.textContent='물건을 눌러 가까이 보기';metaEl.textContent='진열장은 드래그로 돌리고, 두 손가락이나 휠로 확대합니다.';backEl.hidden=true;dirty=true;}
+backEl.addEventListener('click',closeFocus);
+addEventListener('keydown',function(e){if(e.key==='Escape')closeFocus();});
+
+var tgt=new THREE.Vector3(),qT=new THREE.Quaternion(),eu=new THREE.Euler(),one=new THREE.Vector3(1,1,1);
+function tick(now){requestAnimationFrame(tick);
+  var busy=dirty||focus||Math.abs(tRotY-rotY)>1e-4||Math.abs(tRotX-rotX)>1e-4||Math.abs(tZoom-zoom)>1e-4||pins.some(function(p){return p.userData.returning;});
+  if(!busy)return;dirty=false;
+  rotY+=(tRotY-rotY)*.18;rotX+=(tRotX-rotX)*.18;zoom+=(tZoom-zoom)*.18;
+  cab.rotation.set(rotX,rotY,0);
+  var d=baseDist/zoom,lookY=(zoom-1)*.25;cam.position.set(0,lookY+.15*d/10,d);cam.lookAt(0,lookY,0);
+  away+=((focus?1:0)-away)*.12;if(away>.004&&away<.996)dirty=true;
+  veil.material.opacity=.86*away;veil.visible=away>.004;veil.quaternion.copy(cam.quaternion);tgt.set(0,0,-d*.6-.8).applyQuaternion(cam.quaternion).add(cam.position);veil.position.copy(tgt);
+  spark.intensity=1.6*away;tgt.set(Math.sin(now/900)*1.2,.9,-d*.6+1.6).applyQuaternion(cam.quaternion).add(cam.position);spark.position.copy(tgt);
+  pins.forEach(function(p){var u=p.userData;
+    if(p===focus){var th=Math.tan(cam.fov*Math.PI/360),z=Math.min(d*.6,(PW/.78)/(2*th*cam.aspect),(u.ph/.5)/(2*th));
+      tgt.set(0,0,-z).applyQuaternion(cam.quaternion).add(cam.position);p.position.lerp(tgt,.14);
+      if(!ptrs[Object.keys(ptrs)[0]]){fq.y+=fq.vy;fq.x=Math.max(-1.1,Math.min(1.1,fq.x+fq.vx));fq.vx*=.92;fq.vy*=.92;}
+      var sway=reduce?0:Math.sin((now-t0)/1100)*.38;
+      eu.set(fq.x+.14,fq.y+sway,0);qT.setFromEuler(eu).premultiply(cam.quaternion);p.quaternion.slerp(qT,.16);p.scale.lerp(one,.2);
+    }else if(u.returning){p.position.lerp(u.home,.16);qT.set(0,0,0,1);p.quaternion.slerp(qT,.18);
+      if(p.position.distanceTo(u.home)<.002){p.position.copy(u.home);p.quaternion.set(0,0,0,1);u.returning=false;}}
+  });
+  renderer.render(scene,cam);}
+requestAnimationFrame(tick);
+window.__draw=function(){dirty=true;};
+})();
+</script>
+</body>
+</html>
