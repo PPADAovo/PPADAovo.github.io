@@ -28,7 +28,24 @@ button{font:inherit;color:inherit}
 <header class="top">
   <h1>위시 진열장</h1>
   <p id="count"></p>
-</header>
+</header><style>
+.tools{display:flex;gap:6px;padding:6px 16px;align-items:center;flex-wrap:wrap}
+.tools input,.tools select,.tools button{min-width:0;font:inherit;font-size:13px;background:#fff;border:1px solid #ced9dc;border-radius:10px;padding:7px 10px}
+.tools input{flex:1;width:115px}.tools button{cursor:pointer}.tools button:disabled{opacity:.4}
+#page{font:13px var(--body);white-space:nowrap}
+#pending{overflow:auto;max-height:30vh;padding:0 18px}
+#pending a{display:block;font-size:13px;color:var(--glass);margin:7px 0}
+.foot .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:540px){.tools{padding:3px 9px;gap:4px}.tools input{flex-basis:105px}.tools select{max-width:105px}.top{padding:6px 12px}.top h1{font-size:22px}.foot{padding:8px}.tools>*{font-size:12px!important}}
+</style>
+<form class="tools" id="tools">
+<input id="query" aria-label="상품 검색" placeholder="상품명 · 번호">
+<select id="species" aria-label="동물"><option value="">모든 동물</option></select>
+<select id="state" aria-label="모델 상태"><option value="">3D 완성</option><option value="wait">사진 대기</option></select>
+<button type="submit">검색</button><button type="button" id="prev" aria-label="이전 진열장">◀</button><span id="page"></span><button type="button" id="next" aria-label="다음 진열장">▶</button>
+</form>
+<div id="pending" hidden></div>
+
 
 <style>
 .stage{position:relative;flex:1;min-height:0;background:radial-gradient(120% 80% at 50% 35%,#f6f8f9 0%,var(--room) 55%,var(--room-deep) 100%)}
@@ -61,9 +78,42 @@ button{font:inherit;color:inherit}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="items.js"></script>
 <script>
-(function(){
+(async function(){
+const el=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+const catalog=window.embeddedCatalog||await fetch('catalog-v1.json').then(r=>r.json());
+const all=ITEMS.concat(catalog),species=el('species'),query=el('query'),state=el('state');
+for(const tag of new Set(catalog.flatMap(it=>it.type.split(', '))))species.add(new Option(tag,tag));
+species.value=params.get('animal')||'';query.value=params.get('q')||'';state.value=params.get('state')||'';
+const waiting=state.value==='wait',filtered=all.filter(it=>(waiting?it.ready===false:it.ready!==false)&&(!species.value||(it.img?'고양이':it.type).split(', ').includes(species.value))&&[it.name,it.id,it.source].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()));
+const pages=Math.max(1,Math.ceil(filtered.length/16)),current=Math.min(pages,Math.max(1,parseInt(params.get('page'))||1));
+const shown=filtered.slice((current-1)*16,current*16);
+function move(page){
+ const search=new URLSearchParams({page,animal:species.value,q:query.value,state:state.value});
+ location.search=search.toString();
+}
+el('tools').onsubmit=e=>{e.preventDefault();move(1)};
+species.onchange=state.onchange=()=>move(1);
+el('prev').disabled=current===1;el('next').disabled=current===pages;
+el('prev').onclick=()=>move(current-1);el('next').onclick=()=>move(current+1);
+el('page').textContent=current+' / '+pages;
+el('count').textContent=(waiting?'사진 대기 ':'3D ')+filtered.length+'개';
+if(waiting||!shown.length){
+ el('pending').hidden=false;el('pending').style.maxHeight='none';
+ document.querySelector('.stage').hidden=true;document.querySelector('.foot').hidden=true;
+ document.querySelector('.stage').style.display='none';document.querySelector('.foot').style.display='none';
+ el('pending').textContent=shown.length?'사진이 확보되지 않아 상품 링크만 제공합니다.':'검색 결과가 없습니다.';
+ for(const it of shown){const a=document.createElement('a');a.href=it.url;a.textContent=it.source+' · '+it.name;a.target='_blank';a.rel='noreferrer';el('pending').append(a)}
+ return;
+}
+const cache={};
+async function getModel(it){
+ const group=Math.floor(it.idx/100);
+ if(!cache[group])cache[group]=window.embeddedModels?window.embeddedModels:fetch('pins-v1-'+group+'.json').then(r=>r.json());
+ return unpackPin((await cache[group])[it.idx]);
+}
+
 var cv=document.getElementById('c'),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-document.getElementById('count').textContent=ITEMS.length+'개 진열 중';
+
 var renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){}
 if(!renderer||!window.THREE){document.getElementById('msg').style.display='flex';cv.style.display='none';return;}
@@ -171,12 +221,27 @@ function vectorPin(it,idx,key){
   });
   mountPin(it,idx,grp,body,ph);
 }
+function backAnchor(THREE,body){
+ const plate=body.children[0];
+ plate.updateMatrixWorld(true);
+ const ray=new THREE.Raycaster(new THREE.Vector3(0,0,.1),new THREE.Vector3(0,0,-1));
+ for(let r=0;r<.31;r+=.03){
+   for(let j=0;j<(r?16:1);j++){
+     const x=r*Math.sin(j*Math.PI/8),y=r*Math.cos(j*Math.PI/8);
+     ray.ray.origin.set(x,y,.1);
+     if(ray.intersectObject(plate).length)return [x,y];
+   }
+ }
+ return [0,0];
+}
+
 function mountPin(it,idx,grp,body,ph){
 
 
 
   var post=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.05,10),postM);post.rotation.x=Math.PI/2;post.position.z=-BACK/2-.025;body.add(post);
   var cl=new THREE.Mesh(new THREE.CylinderGeometry(.04,.045,.028,20),clutch);cl.rotation.x=Math.PI/2;cl.position.z=-BACK/2-.04;body.add(cl);
+  if(it.ready){const a=backAnchor(THREE,body);post.position.x=cl.position.x=a[0];post.position.y=cl.position.y=a[1];}
   var hit=new THREE.Mesh(new THREE.PlaneGeometry(PW*1.1,ph*1.2),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));body.add(hit);
   hit.userData.pin=grp;hits.push(hit);
   /* 자리: 눈높이 칸부터 가운데로 채운다 */
@@ -186,7 +251,71 @@ function mountPin(it,idx,grp,body,ph){
   var st=new THREE.Mesh(new THREE.BoxGeometry(PW*.55,.04,.16),stand);st.position.set(home.x,YB+CELL*row+.02,.02);st.renderOrder=1;cab.add(st);
   grp.userData={item:it,home:home,body:body,ph:ph};cab.add(grp);pins.push(grp);
 }
-var loaded=0;ITEMS.forEach(function(it,idx){var cat=/cat-badge-a-(left|right)\.png$/.exec(it.img);if(cat){vectorPin(it,idx,cat[1]);loaded++;dirty=true;return;}var im=new Image();im.onload=function(){makePin(it,idx,im);loaded++;dirty=true;};im.src=it.img;});
+function makeRelief(THREE,m){
+  const [w,h,outline,raised,colors]=m,scale=.6/Math.max(w-16,h-16);
+  const body=new THREE.Group();
+  function path(r){
+    const pts=[];
+    for(let i=0;i<r.length;i+=2)pts.push(new THREE.Vector2((r[i]-w/2)*scale,(h/2-r[i+1])*scale));
+    return pts;
+  }
+  function shapes(parts){
+    return parts.map(part=>{
+      const shape=new THREE.Shape(path(part[0]));
+      for(let i=1;i<part.length;i++)shape.holes.push(new THREE.Path(path(part[i])));
+      return shape;
+    });
+  }
+  const nickel=new THREE.MeshStandardMaterial({color:0x272631,metalness:.62,roughness:.31,envMapIntensity:.55});
+  function solid(parts,z,depth,bevel){
+    if(!parts.length)return;
+    const g=new THREE.ExtrudeGeometry(shapes(parts),{depth,bevelEnabled:!!bevel,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});
+    const mesh=new THREE.Mesh(g,nickel);mesh.position.z=z;body.add(mesh);
+  }
+  solid(outline,-.0055,.012,.00085);
+  solid(raised,.0064,.0055,0);
+  const positions=[],rgb=[];
+  for(const [hex,parts] of colors){
+    const color=new THREE.Color('#'+hex).convertSRGBToLinear();
+    const geo=new THREE.ExtrudeGeometry(shapes(parts),{depth:.0025,bevelEnabled:false}),v=geo.attributes.position;
+    for(let index=0;index<v.count;index++){
+      positions.push(v.getX(index),v.getY(index),.006+v.getZ(index));
+      rgb.push(color.r,color.g,color.b);
+    }
+    geo.dispose();
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  g.computeVertexNormals();
+  body.add(new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.25,envMapIntensity:.44,clearcoat:.72,clearcoatRoughness:.19})));
+  body.userData.ph=(h-16)*scale;
+  return body;
+}
+
+async function unpackPin(encoded){
+ const compressed=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+ const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const b=new Uint8Array(await new Response(stream).arrayBuffer());
+ let p=0;
+ function n(){return b[p++]|(b[p++]<<8)}
+ function list(fn){return Array.from({length:n()},fn)}
+ function parts(){return list(()=>list(()=>{let len=n();p+=len;return b.subarray(p-len,p)}))}
+ const w=b[p++],h=b[p++],outer=parts(),metal=parts();
+ const colors=list(()=>{const color=[b[p++],b[p++],b[p++]].map(v=>v.toString(16).padStart(2,'0')).join('');return [color,parts()]});
+ if(p!==b.length)throw Error('Invalid pin');
+ return [w,h,outer,metal,colors];
+}
+
+var loaded=0;shown.forEach(function(it,idx){
+ if(it.ready){
+   getModel(it).then(function(model){
+     var body=makeRelief(THREE,model),grp=new THREE.Group();grp.add(body);
+     mountPin(it,idx,grp,body,body.userData.ph);loaded++;dirty=true;
+   }).catch(function(e){console.error(e);el('count').textContent='모델 로드 오류 · 새로고침해 주세요';});
+   return;
+ }
+ var cat=/cat-badge-a-(left|right)\.png$/.exec(it.img);if(cat){vectorPin(it,idx,cat[1]);loaded++;dirty=true;return;}var im=new Image();im.onload=function(){makePin(it,idx,im);loaded++;dirty=true;};im.src=it.img;});
 
 var veil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0xe4e9ec,transparent:true,opacity:0,depthWrite:false}));veil.renderOrder=8;scene.add(veil);
 var spark=new THREE.PointLight(0xffffff,0,8,2);scene.add(spark);
@@ -214,7 +343,7 @@ var nameEl=document.getElementById('name'),metaEl=document.getElementById('meta'
 function openFocus(p){focus=p;scene.attach(p);fq.x=fq.y=fq.vx=fq.vy=0;t0=performance.now();var it=p.userData.item;
   nameEl.textContent=it.name;metaEl.innerHTML='';var c=document.createElement('span');c.className='chip';c.textContent=it.type;metaEl.appendChild(c);
   metaEl.appendChild(document.createTextNode(it.price?it.price:'가격 미입력'));
-  if(it.url){var a=document.createElement('a');a.href=it.url;a.textContent=' · 구매 페이지';metaEl.appendChild(a);}
+  if(it.url){var a=document.createElement('a');a.href=it.url;a.target='_blank';a.rel='noreferrer';a.textContent=' · 상품 보기';metaEl.appendChild(a);}
   backEl.hidden=false;dirty=true;}
 function closeFocus(){if(!focus)return;var p=focus;focus=null;cab.attach(p);p.userData.returning=true;
   nameEl.textContent='물건을 눌러 가까이 보기';metaEl.textContent='진열장은 드래그로 돌리고, 두 손가락이나 휠로 확대합니다.';backEl.hidden=true;dirty=true;}
@@ -232,7 +361,7 @@ function tick(now){requestAnimationFrame(tick);
   veil.material.opacity=.86*away;veil.visible=away>.004;veil.quaternion.copy(cam.quaternion);tgt.set(0,0,-d*.6-.8).applyQuaternion(cam.quaternion).add(cam.position);veil.position.copy(tgt);
   spark.intensity=1.6*away;tgt.set(Math.sin(now/900)*1.2,.9,-d*.6+1.6).applyQuaternion(cam.quaternion).add(cam.position);spark.position.copy(tgt);
   pins.forEach(function(p){var u=p.userData;
-    if(p===focus){var th=Math.tan(cam.fov*Math.PI/360),z=Math.min(d*.6,(PW/.78)/(2*th*cam.aspect),(u.ph/.5)/(2*th));
+    if(p===focus){var th=Math.tan(cam.fov*Math.PI/360),z=Math.min(d*.6,Math.max((PW/.81)/(2*th*cam.aspect),(u.ph/.81)/(2*th)));
       tgt.set(0,0,-z).applyQuaternion(cam.quaternion).add(cam.position);p.position.lerp(tgt,.14);
       if(!ptrs[Object.keys(ptrs)[0]]){fq.y+=fq.vy;fq.x=Math.max(-1.1,Math.min(1.1,fq.x+fq.vx));fq.vx*=.92;fq.vy*=.92;}
       var sway=reduce?0:Math.sin((now-t0)/1100)*.38;
@@ -243,7 +372,7 @@ function tick(now){requestAnimationFrame(tick);
   renderer.render(scene,cam);}
 requestAnimationFrame(tick);
 window.__draw=function(){dirty=true;};
-})();
+})().catch(e=>{console.error(e);document.getElementById('count').textContent='목록을 불러오지 못했습니다.'});
 </script>
 </body>
 </html>
