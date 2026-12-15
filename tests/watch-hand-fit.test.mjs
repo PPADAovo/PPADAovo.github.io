@@ -38,7 +38,10 @@ test('the drilled batons surround close-fitting sleeves and recessed luminous in
       assert.ok(frame.max.z-lume.max.z<.025,id+' shallow lip');
     }
   }
-  assert.ok(Math.abs(bounds('second-hand').min.y+5.365)<1e-4);
+  // Check both ends independently. The shortened counterweights must not
+  // change the index reach or move any of the three fitted pivots.
+  for(const [id,tail] of [['hour',2.605],['minute',2.605],['second',4.635]])
+    assert.ok(Math.abs(bounds(id+'-hand').min.y+tail)<1e-4,id+' counterweight');
   assert.ok(bounds('sapphire').min.z-bounds('hand-pivot').max.z>.08);
 });
 

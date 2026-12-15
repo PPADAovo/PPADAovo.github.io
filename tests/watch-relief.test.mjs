@@ -70,3 +70,21 @@ test('the plate occlusion map follows the fixed seating geometry, independent of
   for(let i=0;i<next.length;i++)if(Math.abs(initial[i]-next[i])>1)changed++;
   assert.ok(changed<initial.length*.0001,changed+' view-dependent samples');
 });
+
+test('the polished countersink rises above its dark land and the jewel lip stands proud of the ruby',()=>{
+  for(const id of ['ring-screw-0','automatic-cover-screw-0']){
+    const seat=node(id).getObjectByName('turned-countersink');
+    const {index,groups,attributes:{position}}=seat.geometry;
+    const top=groups.map(({start,count})=>{
+      let z=-Infinity;
+      for(let i=start;i<start+count;i++)z=Math.max(z,position.getZ(index.getX(i)));
+      return z;
+    });
+    assert.ok(top[1]-top[0]>.10,id+' countersink');
+    assert.ok(seat.material[1].roughness<seat.material[0].roughness);
+  }
+  for(const wheel of ['reverser-a','reverser-b','reduction-wheel','rotor-intermediate-wheel']){
+    const z=suffix=>new T.Box3().setFromObject(node(wheel+suffix),true).min.z;
+    assert.ok(z('-bearing')-z('-chaton')>.04,wheel+' recessed jewel');
+  }
+});

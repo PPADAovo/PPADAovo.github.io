@@ -62,6 +62,43 @@ function boundaries(T,g,z) {
   return {keep,loops};
 }
 
+// Curved punches for the framed calibre number. The two loops of the
+// zero bound a steel island. All coordinates use the same grid as the type.
+function figurePaths(T,c){
+  const loop=(x,y,curves)=>{
+    const p=new T.Path();p.moveTo(x,y);
+    for(const s of curves)if(s.length===2)p.lineTo(...s);else p.bezierCurveTo(...s);
+    p.closePath();
+    const points=p.getPoints(9);
+    points.pop();
+    return points.flatMap(v=>[v.x,v.y]);
+  };
+  if(c==='0'){
+    const oval=(a,b)=>Array.from({length:64},(_,i)=>{
+      const t=i*Math.PI/32;
+      return [2+a*Math.cos(t),3+b*Math.sin(t)];
+    }).flat();
+    return [oval(2.42,3.4),oval(1.55,2.57)];
+  }
+  if(c==='2')return [loop(-.36,4.33,[
+    [-.27,5.65,.64,6.41,2.08,6.41],[3.50,6.41,4.35,5.64,4.35,4.57],
+    [4.35,3.24,3.43,2.68,2.23,1.81],[1.54,1.32,1.07,.87,.83,.47],
+    [4.39,.47],[4.39,-.37],[-.36,-.37],[-.36,.84,.67,1.74,1.78,2.55],
+    [2.85,3.34,3.45,3.71,3.45,4.48],[3.45,5.18,2.94,5.61,2.08,5.61],
+    [1.18,5.61,.62,5.14,.53,4.33]
+  ])];
+  if(c==='3')return [loop(-.29,4.65,[
+    [-.13,5.78,.79,6.4,2.09,6.4],[3.38,6.4,4.21,5.66,4.21,4.69],
+    [4.21,3.99,3.90,3.48,3.18,3.13],[4,2.93,4.42,2.35,4.42,1.55],
+    [4.42,.31,3.43,-.41,2.01,-.41],[.59,-.41,-.31,.27,-.41,1.49],
+    [.47,1.49],[.61,.76,1.07,.39,2,.39],[2.97,.39,3.51,.86,3.51,1.57],
+    [3.51,2.32,2.85,2.72,1.96,2.72],[1.4,2.72],[1.4,3.51],[1.93,3.51],
+    [2.75,3.51,3.32,3.96,3.32,4.61],[3.32,5.23,2.85,5.61,2.06,5.61],
+    [1.19,5.61,.68,5.28,.58,4.65]
+  ])];
+  return cuts[c];
+}
+
 function textPaths(T,{text,r,angle,h,frame=false}) {
   const units=h/6,advance=5.78*units, width=(text.length-1)*advance+4*units;
   const polar=(x,y)=>{
@@ -71,7 +108,7 @@ function textPaths(T,{text,r,angle,h,frame=false}) {
   const paths=[];
   [...text].forEach((c,i)=>{
     if(c===' ')return;
-    const loops=cuts[c].map(coords=>{
+    const loops=(frame?figurePaths(T,c):cuts[c]).map(coords=>{
       const points=[];
       for(let k=0;k<coords.length;k+=2)
         points.push(polar(i*advance+coords[k]*units-width*.5,(coords[k+1]-3)*units));
@@ -112,7 +149,7 @@ export function engravePlate(T,node,lines,gold,wall) {
   };
   for(const line of lines){
     const paths=textPaths(T,line);
-    const depth=line.h*.07;
+    const depth=Math.min(.056,line.h*.092);
     for(const [i,[outside,...islands]] of paths.entries()){
       const frame=i===0&&line.frame;
       if(!line.frame||frame)holes.push(outside);
@@ -124,7 +161,7 @@ export function engravePlate(T,node,lines,gold,wall) {
       const shape=new T.Shape(oriented(outside,true));
       for(const island of islands)shape.holes.push(new T.Path(oriented(island,false)));
       // Offset the floor inwards to give the cut a small light-catching lip.
-      const size=depth*.33;
+      const size=Math.min(line.h*.04,depth*.46);
       const cavity=new T.ExtrudeGeometry(shape,{depth:.001,bevelSize:size,
         bevelThickness:depth,bevelOffset:-size,bevelSegments:1});
       const pos=cavity.attributes.position;
@@ -158,6 +195,21 @@ export function engravePlate(T,node,lines,gold,wall) {
   for(let i=0;i<inlay.attributes.position.count;i++)uv.push(inlay.attributes.position.getX(i),inlay.attributes.position.getY(i));
   inlay.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   inlay.computeVertexNormals();
+  // Retain sharp shoulders at the floor. Average normals only across
+  // gently curving wall segments, keeping the punch corners crisp.
+  const {position:p,normal:n}=inlay.attributes;
+  const groups=new Map();
+  for(let i=floors.length/3;i<p.count;i++){
+    const key=[p.getX(i),p.getY(i),p.getZ(i)].join(',');
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push([i,new T.Vector3().fromBufferAttribute(n,i)]);
+  }
+  for(const shared of groups.values())for(const [i,a] of shared){
+    const avg=new T.Vector3();
+    for(const [,b] of shared)if(a.dot(b)>.925)avg.add(b);
+    avg.normalize();
+    n.setXYZ(i,avg.x,avg.y,avg.z);
+  }
   inlay.addGroup(0,floors.length/3,0);
   inlay.addGroup(floors.length/3,bevels.length/3,1);
   const plug=new T.Mesh(inlay,[gold,wall]);

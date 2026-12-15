@@ -60,10 +60,10 @@ function middleCase(T) {
     if(!top)return -3.55+.68*ease((radius-16.43)/2.78)-.0106*d*d*fall;
     // A slight crown across the shoulder blends the wing of the first
     // link into the brushed face while the outer flank slopes away.
-    const u=Math.abs(y), a=Math.abs(x), blend=ease((a-8)/2.6)*ease((15.5-a)/3.45);
+    const u=Math.abs(y), a=Math.abs(x), blend=ease((a-8)/2.6)*ease((14.65-a)/3.68);
     const lip=Math.max(0,(u-22.56)/.69);
     const seat=.054*Math.max(0,u-15.75)**2+.98*ease((u-20.1)/2.83)+1.54*lip*lip;
-    const outside=(.0172+.000164*d*d)*d*d+1.12*Math.max(0,(u-22.29)/.96)**2;
+    const outside=(.022+.00014*d*d)*d*d+1.17*Math.max(0,(u-22.05)/1.2)**2;
     return 2.55-fall*(outside+(seat-outside)*blend);
   };
   // Convex case band. Extra roll on the polished outer cheeks fades
@@ -246,7 +246,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   part('rehaut','경사형 리하우트','bezel',turn([[15.62,3.29],[16.14,3.29],[16.14,4.49],[15.98,4.49],
     [15.93,4.45],[15.62,3.39],[15.62,3.29]]),flange);
   part('sapphire','사파이어 크리스털','crystal',turn([[0,4.52],[15.93,4.52],[16.05,4.57],
-    [16.09,4.64],[16.09,5.21],[16.07,5.28],[15.94,5.42],[15.86,BODY.glassTop],[0,BODY.glassTop]],320),mat.glass);
+    [16.09,4.64],[16.09,5.01],[16.075,5.11],[16.01,5.24],[15.91,5.34],[15.74,5.40],[15.42,5.43],[14.68,BODY.glassTop],[0,BODY.glassTop]],320),mat.glass);
   part('crystal-gasket','크리스털 가스켓','crystal',turn([[16.15,3.3],[16.27,3.3],[16.27,4.69],[16.10,4.69],
     [16.10,4.52],[15.99,4.52],[15.99,4.5],[16.15,4.5],[16.15,3.3]]),mat.gasket);
   // The inner, screw-in rim is separate from the external tool engagement
@@ -317,10 +317,25 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   gripShape.closePath();
   gripShape.holes.push(new T.Path().absarc(0,0,1.69,0,TAU,true));
   const knurl=new T.ExtrudeGeometry(gripShape,{depth:1.62,bevelThickness:.09,bevelSize:.052,bevelSegments:4,curveSegments:32});
+  // The machining flutes are rounded sweeps. Blend adjacent face normals
+  // across the knurl while leaving its planar end faces undisturbed.
+  const kp=knurl.attributes.position,kn=knurl.attributes.normal;
+  const normals=new Map(),key=i=>[kp.getX(i),kp.getY(i),kp.getZ(i)].join(',');
+  for(let i=0;i<kp.count;i++){
+    if(Math.abs(kn.getZ(i))>.999)continue;
+    const k=key(i);
+    if(!normals.has(k))normals.set(k,new T.Vector3());
+    normals.get(k).add(new T.Vector3().fromBufferAttribute(kn,i));
+  }
+  for(let i=0;i<kp.count;i++){
+    if(Math.abs(kn.getZ(i))>.999)continue;
+    const n=normals.get(key(i)).normalize();
+    kn.setXYZ(i,n.x,n.y,n.z);
+  }
   axial('crown','톱니형 스크루다운 용두',knurl,steel,20.22);
   axial('crown-collar','용두 안쪽 칼라',turn([[1.5,0],[2.7,0],[2.89,.05],[2.98,.09],[2.98,.114],[1.5,.114],[1.5,0]],96),steel,20.01);
   const die=steel.clone();
-  Object.assign(die,{roughness:.145,envMapIntensity:.93});
+  Object.assign(die,{roughness:.129,envMapIntensity:1.045});
   axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.95,0],[3.006,.015],[3.024,.045],
     [3.022,.085],[3.004,.164],[2.961,.237],[2.898,.307],[2.826,.359],[2.737,.408],
     [2.64,.446],[2.53,.483],[2.408,.503],[2.30,.51],[0,.51]],160),die,21.935);
@@ -330,16 +345,28 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   notch.position.z=-1.69;
   if(emblemHeight){
     // Original PPADA relief on the crown die, with no added brand emblem.
-    const relief=new T.MeshPhysicalMaterial({color:0xe3e5e8,metalness:1,roughness:.16,
-      map:emblemHeight,alphaMap:emblemHeight,alphaTest:.01,transparent:true,flatShading:true,
-      displacementMap:emblemHeight,displacementScale:.142,bumpMap:emblemHeight,bumpScale:.016});
+    const relief=new T.MeshPhysicalMaterial({color:0xe3e5e8,metalness:1,roughness:.124,
+      alphaMap:emblemHeight,alphaTest:.01,transparent:true,
+      displacementMap:emblemHeight,displacementScale:.125,bumpMap:emblemHeight,bumpScale:.014});
     // Preserve subpixel strokes in the small die. The top of the relief
     // remains opaque, with a soft transition across the foot of each ridge.
     relief.onBeforeCompile=shader=>{
+      // Derive the normal from the same height field that lifts the die.
+      // A symmetric footprint across the crest avoids triangular facets.
+      shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>',`
+        vec2 stepU=vec2(1./248.,0.);
+        vec2 stepV=stepU.yx;
+        vec2 grad=vec2(
+          texture2D(displacementMap,vDisplacementMapUv+stepU).r-texture2D(displacementMap,vDisplacementMapUv-stepU).r,
+          texture2D(displacementMap,vDisplacementMapUv+stepV).r-texture2D(displacementMap,vDisplacementMapUv-stepV).r);
+        objectNormal=normalize(vec3(-grad*2.4,1.));
+        #include <defaultnormal_vertex>
+        objectNormal=normal;
+      `);
       shader.fragmentShader=shader.fragmentShader.replace('#include <alphamap_fragment>',
         '#include <alphamap_fragment>\n diffuseColor.a=smoothstep(.01,.38,diffuseColor.a);');
     };
-    const stamp=axial('crown-relief','PPADA 용두 부조',new T.PlaneGeometry(3.66,3.66,154,154),relief,22.45);
+    const stamp=axial('crown-relief','PPADA 용두 부조',new T.PlaneGeometry(3.66,3.66,248,248),relief,22.45);
     stamp.rotateZ(Math.PI/2);
     stamp.position.z=.38;
   }

@@ -1,10 +1,10 @@
-import { buildCase } from './watch-case.mjs?v=2';
-import { buildBracelet } from './watch-bracelet.mjs?v=2';
+import { buildCase } from './watch-case.mjs?v=3';
+import { buildBracelet } from './watch-bracelet.mjs?v=3';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
-import { engravePlate } from './watch-cut-marks.mjs?v=1';
+import { engravePlate } from './watch-cut-marks.mjs?v=2';
 import { arcTextGeometry } from './watch-engraving.mjs?v=2';
-import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=4';
+import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=5';
 import { TRACED } from './watch-traced-layers.mjs?v=1';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
@@ -403,10 +403,10 @@ export function createWatch(
   const markerCache=new Map();
   for(let i=1;i<12;i++){
     const a=i*TAU/12, pair=i%3===0;
-    const w=pair?1.035:1.075, len=pair?4.3:4.02;
+    const w=pair?1.063:1.12, len=pair?4.18:3.99;
     if(!markerCache.has(len)){
       const rim=rounded(w,len,.055);
-      rim.holes.push(rounded(w-.172,len-.218,.035));
+      rim.holes.push(rounded(w-.213,len-.25,.035));
       const geometry=(shape,depth,bevel)=>new T.ExtrudeGeometry(shape,{
         depth,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:5
       });
@@ -420,7 +420,7 @@ export function createWatch(
           dx>=dy?.24*Math.sign(pt.getY(j)):0,1).normalize();
         normal.setXYZ(j,edge.x,edge.y,edge.z);
       }
-      markerCache.set(len,[frame,geometry(rounded(w-.279,len-.322,.02),.194,.006)]);
+      markerCache.set(len,[frame,geometry(rounded(w-.32,len-.354,.02),.194,.006)]);
     }
     const [frame,insert]=markerCache.get(len);
     for(const side of pair?[-1,1]:[0]){
@@ -463,12 +463,12 @@ export function createWatch(
     const pivot = hands[id] = new T.Group();
     pivot.position.z = z;
     layers.get('hands').node.add(pivot);
-    // The blade and counterweight broaden around one drilled eye. The
-    // straight lips, including the seconds tail, keep their original reach.
+    // The blade and its shorter counterweight meet at a drilled eye.
+    // The front tip still extends to the original minute track.
     const fine = id === 'second';
     const tail = fine ? .105 : width*.435, blade = fine ? .085 : width/2;
     const a = Math.acos(tail/boss), b = Math.acos(blade/boss);
-    const rear = fine ? -5.34 : -2.65, tip = fine ? .044 : blade;
+    const rear = fine ? -4.61 : -2.58, tip = fine ? .044 : blade;
     const s = new T.Shape();
     s.moveTo(-tail,rear);
     s.lineTo(tail,rear);
@@ -1100,18 +1100,18 @@ export function createWatch(
     sh.moveTo(...p(-8.86,.26));
     blend(-8.61,.97,-7.23,1.51,-6.15,1.79);
     blend(-5.67,1.91,-5.22,1.78,-4.92,1.37);
-    blend(-4.28,.89,-2.24,.75,-1.65,.754);
-    blend(-1.06,.77,-.96,1.43,0,1.43);
-    blend(.94,1.43,1.07,.80,1.63,.70);
-    blend(2.46,.75,4.04,.99,4.85,1.37);
+    blend(-4.28,.97,-2.24,.89,-1.65,.88);
+    blend(-1.06,.77,-.96,1.51,0,1.51);
+    blend(.94,1.51,1.07,.95,1.63,.83);
+    blend(2.46,.86,4.04,1.04,4.85,1.37);
     blend(5.74,1.91,7.37,1.68,8.72,1.22);
     blend(9.37,.99,9.82,.83,9.62,.34);
     blend(9.11,-.71,7.17,-2.05,5.58,-2.49);
     blend(5.22,-2.59,5.12,-2.39,5.08,-2.12);
-    blend(4.92,-1.06,3.01,-.74,1.59,-.73);
-    blend(.98,-.74,.95,-1.43,0,-1.43);
-    blend(-.93,-1.43,-1.04,-.80,-1.61,-.70);
-    blend(-2.8,-.72,-4.66,-1.13,-4.91,-2.13);
+    blend(4.92,-1.06,3.01,-.83,1.59,-.84);
+    blend(.98,-.89,.95,-1.51,0,-1.51);
+    blend(-.93,-1.51,-1.04,-.91,-1.61,-.82);
+    blend(-2.8,-.84,-4.66,-1.18,-4.91,-2.13);
     blend(-4.98,-2.43,-5.14,-2.64,-5.54,-2.51);
     blend(-6.83,-2.10,-8.39,-1.09,-8.86,-.33);
     blend(-8.98,-.14,-8.93,.08,-8.86,.26);
@@ -1143,6 +1143,7 @@ export function createWatch(
     // Height adjuster on the bridge foot. The balance remains free-sprung.
     const [x,y]=TRACED.regulator[0];
     const dial=screw('balance-bridge-adjuster','bridges',x,y,-3.109,.415,.22);
+    dial.rotation.z=1.1;
     dial.material=[mat.balanceGold,mat.dark];
     const adjusterSeat=new T.Mesh(countersink(T,.415,-.002),[mat.rotorRace,mat.polish]);
     adjusterSeat.name='adjuster-counterbore';
@@ -1156,7 +1157,8 @@ export function createWatch(
     }
   }
   TRACED.ringScrews.forEach(([x,y,r],i)=>{
-    if(i===13){x=-3.81;y=10.84;}
+    // Two points on the winding pocket were highlights on the steel lip.
+    if(i===13||i===15)return;
     if(Math.hypot(x-crownAxis.x,y-crownAxis.y)<2.32 ||
        balanceFeet.some(([fx,fy])=>Math.hypot(x-fx,y-fy)<1.2) ||
        SUPPORTS.some(p=>Math.hypot(x-p.x,y-p.y)<1.48))return;
@@ -1290,7 +1292,8 @@ export function createWatch(
   for(const g of WINDING){
     const gold=g.id==='automatic-intermediate'||g.id==='reduction-wheel';
     // Reversing wheels are metal outer gears; only their retaining discs are red.
-    const m=gold?mat.brass:/^reverser-[ab]$/.test(g.id)?mat.rose:mat.steelWheel;
+    const crownFinish=g.id==='crown-wheel'||g.id==='intermediate-crown-wheel';
+    const m=crownFinish?mat.polish:/^reverser-[ab]$/.test(g.id)?mat.rose:mat.steelWheel;
     const spokes=g.id==='automatic-intermediate'?0:g.id==='reduction-wheel'?5:g.radius>1.9&&!g.id.includes('reverser')?4:0;
     // Free-running wheels carry a bore for the arbor or stud they turn on.
     const boreR=g.id==='rotor-pinion'?.47:g.id==='ratchet-wheel'?.505:.16;
@@ -1320,7 +1323,7 @@ export function createWatch(
     if(upperWindingAxes.has(a.id)) {
       const {r,z:face}=mounts.get(a.id);
       const mount=jewelMount(T,r);
-      const top=face-.026,bottom=a.max+.12,center=(top+bottom)/2,shoulder=a.min-.12;
+      const top=face-.01,bottom=a.max+.12,center=(top+bottom)/2,shoulder=a.min-.12;
       const section=[[0,top],[.065,top],[.065,shoulder],[.15,shoulder],[.15,bottom],[0,bottom]];
       const staff=new T.LatheGeometry(section.map(([r,z])=>new T.Vector2(r,z-center)),48);
       staff.rotateX(PI/2);
@@ -1344,17 +1347,17 @@ export function createWatch(
     }
   }
   const reliefWall=mat.rotorRace.clone();
-  Object.assign(reliefWall,{roughness:.28,metalness:1,anisotropy:0});
-  reliefWall.color.set(0x695130);
+  Object.assign(reliefWall,{roughness:.105,metalness:1,anisotropy:0,envMapIntensity:1.52});
+  reliefWall.color.set(0xc9b897);
   const inscribe=(id,lines)=>engravePlate(T,parts.find(p=>p.id===id).node,lines,mat.engraveGold,reliefWall);
-  inscribe('barrel-bridge',[{text:'3230',r:11.15,angle:-24,h:.765,frame:true}]);
+  inscribe('barrel-bridge',[{text:'3230',r:11.15,angle:-24,h:.847,frame:true}]);
   inscribe('outer-bridge-a',[
     {text:'THIRTY-ONE',r:12.61,angle:72,h:.555},
     {text:'31 JEWELS',r:12.66,angle:114,h:.575},
     {text:'ADJ.',r:12.51,angle:145,h:.49}
   ]);
   inscribe('train-bridge',[{text:'5 POS. & TEMP.',r:13.165,angle:188.5,h:.432}]);
-  inscribe('automatic-cover-bridge',[{text:'GENEVA SWISS',r:7.12,angle:-18,h:.551}]);
+  inscribe('automatic-cover-bridge',[{text:'GENEVA SWISS',r:7.12,angle:-18,h:.605}]);
   const springDrive=createSpringDrive();
   // Two-lobed keeper spanning the manual crown wheel and its intermediate.
   // Place the centring screws on the measured arbor axes, above the rotating
@@ -1370,7 +1373,7 @@ export function createWatch(
     retainer.bezierCurveTo(.78,.35,.69,.83,0,.83);retainer.closePath();
     bore(retainer,0,0,.31);bore(retainer,d,0,.20);
     const keeper=part('crown-keeper','크라운 휠 고정 브리지','bridges',
-      extrude(retainer,.132,.022),mat.rhodium,a.x,a.y,-2.999,true);
+      extrude(retainer,.132,.022),mat.screwHead,a.x,a.y,-2.999,true);
     keeper.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);
     screw('crown-keeper-head','bridges',a.x,a.y,-3.025,.56,.20);
     screw('crown-keeper-end','bridges',b.x,b.y,-3.025,.315,.20);

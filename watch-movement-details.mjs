@@ -2,8 +2,8 @@
 // Each half of the screw crown terminates at the wall of the driver slot.
 // The slot floor is part of the screw, so the recess remains visible at grazing angles.
 export function screwHeadGeometry(T, r) {
-  const w = (r>1?.064:.067) * r, base = .066, count = 36;
-  const profile = [[r,base],[r,.11],[.90*r,.158],[.75*r,.202],[.55*r,.238],[.32*r,.265],[w,.275]];
+  const w = .079 * r, base = .058, count = 48;
+  const profile = [[r,base],[r,.113],[.94*r,.155],[.88*r,.183],[.83*r,.198],[.77*r,.205],[.48*r,.212],[w,.216]];
   const pos=[], idx=[], slot=[];
   const vertex=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1;};
   const join=(a,b,c,d)=>idx.push(a,b,d,b,c,d);
@@ -134,8 +134,8 @@ export function rotorCapGeometry(T,r) {
 // The first band is the shadowed clearance at the head. The second is
 // the bright outer chamfer cut into the surrounding bridge.
 export function countersink(T,r,depth=0) {
-  const section=[[r+.015,0],[r+.024,.092],[r+.082,.092],
-    [r+.135,.153],[r+.165,.153],[r+.21,.096],[r+.21,0],[r+.015,0]];
+  const section=[[r+.015,0],[r+.021,.068],[r+.056,.068],
+    [r+.15,.18],[r+.171,.18],[r+.21,.124],[r+.21,0],[r+.015,0]];
   const g=new T.LatheGeometry(section.reverse().map(([x,z])=>new T.Vector2(x,z+depth)),56);
   g.rotateX(Math.PI/2);
   const faces=[[],[]];
@@ -183,12 +183,12 @@ export function jewelMount(T, radius) {
   };
   const r=radius;
   return {
-    jewel:turned([[.078,.012],[.14,-.039],[r*.70,-.049],[r-.02,-.035],[r,-.009],
+    jewel:turned([[.078,.012],[.14,-.016],[r*.70,-.025],[r-.028,-.014],[r,.005],
       [r,.078],[r-.016,.093],[.11,.093],[.078,.065],[.078,.012]]),
     seat:turned([[r+.005,-.012],[r+.07,-.012],[r+.116,.02],[r+.116,.097],
       [r+.005,.097],[r+.005,-.012]]),
-    lip:turned([[r+.006,-.016],[r+.062,-.074],[r+.078,-.078],[r+.097,-.078],
-      [r+.131,-.056],[r+.172,-.016],[r+.201,-.008],[r+.205,-.001],
+    lip:turned([[r+.006,-.016],[r+.074,-.081],[r+.093,-.092],[r+.107,-.092],
+      [r+.139,-.067],[r+.172,-.016],[r+.201,-.008],[r+.205,-.001],
       [r+.121,-.001],[r+.075,-.016],[r+.006,-.016]]),
   };
 }

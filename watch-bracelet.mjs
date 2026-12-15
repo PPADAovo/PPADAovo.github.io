@@ -56,10 +56,11 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
     return pos.length/3-1;
   };
   const quad = (list,a,b,c,d) => list.push(a,b,c,a,c,d);
-  const bevel = cover ? .34 : rail ? .235 : .132;
+  const bevel = cover ? .37 : rail ? .27 : .132;
   const samples = terminal ? 24 : 12;
-  const stages = Array.from({length:6},(_,i)=>{
-    const a=i*Math.PI/10;
+  const steps=cover||rail ? 9 : 5;
+  const stages = Array.from({length:steps+1},(_,i)=>{
+    const a=i*Math.PI/(2*steps);
     return [bevel*(1-Math.cos(a)),bevel*(1-Math.sin(a))];
   });
   const divisions=cover?54:terminal?14:6;
@@ -100,14 +101,14 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
     const arc = (s,h,r,from) => {
       for(let i=0;i<=9;i++){
         const a=(from+i/9)*Math.PI/2;
-        const endRadius=cover ? .14-inset*.25 : r-inset;
+        const endRadius=cover ? .17-inset*.25 : r-inset;
         push(s+endRadius*Math.cos(a),h+(r-inset)*Math.sin(a),
           !terminal && Math.abs(Math.sin(a))>.92);
       }
     };
-    const rt=cover ? .42 : terminal ? .48 : 1.19;
-    const rb=cover ? .42 : terminal ? .7 : 1.30;
-    const end=cover ? .14 : rb, start=cover ? .14 : rt;
+    const rt=cover ? .5 : rail ? .66 : terminal ? .48 : 1.19;
+    const rb=cover ? .5 : terminal ? .7 : 1.30;
+    const end=cover ? .17 : rb, start=cover ? .17 : rt;
     arc(s0+end,-half+rb,rb,2);
     for(let k=1;k<samples;k++) push(lerp(s0+end,s1-end,k/samples),-half+inset,true);
     arc(s1-end,-half+rb,rb,3);
@@ -143,10 +144,11 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
       const blind=isBlind(hole);
       return {x:walls[side](cy,cz)+(blind?(side?-.15:.15):0),y:cy,z:cz,s};
     }));
-    const counterbore=(h,i)=>outer===side&&holes[i].open&&!isBlind(holes[i]);
+    const counterbore=(_,i)=>outer===side&&holes[i].open&&!isBlind(holes[i]);
+    const lipRadius=.052;
     const mouths=apertures.map((h,j)=>!counterbore(h,j) ? h : h.map((p,k)=>{
       const a=-tau*k/h.length;
-      return {...p,y:p.y+.065*Math.cos(a),z:p.z+.065*Math.sin(a)};
+      return {...p,y:p.y+lipRadius*Math.cos(a),z:p.z+lipRadius*Math.sin(a)};
     }));
     const through=mouths.filter((_,j)=>!isBlind(holes[j]));
     const triangles=T.ShapeUtils.triangulateShape(boundary.map(loop),through.map(h=>h.map(loop)));
@@ -157,19 +159,30 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
     if(cover || (rail && outer===side)){
       [...boundary,...through.flat()].forEach(({y,z},j)=>{
         const h=radius-Math.hypot(y,z-centreZ);
-        const slope=.108*(h+.41);
+        const slope=.127*(h+.41);
         faceNormals.push([ids[j],new T.Vector3(side?1:-1,-y*slope/radius,slope).normalize()]);
       });
     }
     boreSides.push(apertures.map((h,j)=>{
       const bevel=counterbore(h,j);
-      const rim=h.map(p=>put(p.x+(bevel?(side?-.055:.055):0),p.y,p.z,p.s));
+      const rim=h.map(p=>put(p.x+(bevel?(side?-lipRadius:lipRadius):0),p.y,p.z,p.s));
       if(bevel){
-        const mouth=mouths[j].map(p=>put(p.x,p.y,p.z,p.s));
-        for(let k=0;k<h.length;k++){
-          const n=(k+1)%h.length;
-          if(side)quad(bright,rim[k],rim[n],mouth[n],mouth[k]);
-          else quad(bright,mouth[k],mouth[n],rim[n],rim[k]);
+        // A tangent radius between the drilled wall and the cheek gives a
+        // fine moving highlight rather than a broad planar counterbore.
+        let last=rim;
+        for(let step=1;step<=5;step++){
+          const a=step*Math.PI/10, t=1-Math.cos(a);
+          const inset=lipRadius*(1-Math.sin(a))*(side?-1:1);
+          const ring=h.map((p,k)=>{
+            const q=mouths[j][k];
+            return put(p.x+inset,lerp(p.y,q.y,t),lerp(p.z,q.z,t),p.s);
+          });
+          for(let k=0;k<h.length;k++){
+            const n=(k+1)%h.length;
+            if(side)quad(bright,last[k],last[n],ring[n],ring[k]);
+            else quad(bright,ring[k],ring[n],last[n],last[k]);
+          }
+          last=ring;
         }
       }
       // Blind seats for the fixed pins. Only the adjustment screws show
@@ -232,6 +245,8 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
   polished.color.set(0xe1e6ed);
   Object.assign(polished,{roughness:.097,anisotropy:0,metalness:1,envMapIntensity:1.12});
   const steel=[satin,polished];
+  const fastener=polished.clone();
+  Object.assign(fastener,{roughness:.20,envMapIntensity:1.02});
   const slotSteel=mat.dark.clone();
   slotSteel.color.set(0x75797c);
   Object.assign(slotSteel,{metalness:.84,roughness:.51,envMapIntensity:.8});
@@ -256,7 +271,7 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
       g.translate(0,0,-.141);
       g.rotateZ(Math.sin(y)*1.28);
       axle(id+'-slot','일자 드라이버 홈 바닥',disk(r,.012),slotSteel,(x-.172)*side,y,z);
-      const head=axle(id,'브레이슬릿 체결 나사 머리',g,polished,x*side,y,z);
+      const head=axle(id,'브레이슬릿 체결 나사 머리',g,fastener,x*side,y,z);
       head.rotation.y*=side;
   };
   // The spring tube, stepped shoulders and protruding plungers
@@ -349,7 +364,9 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
       holes:[pins.at(-1)],surface:at});
     makePair(sign=>'clasp-ear-'+sign+'-'+side,()=>'버클 연결 힌지',ear,{y:14,z:-48.5});
   }
-  const edge=reach-pitch/2-.088;
+  // The shorter lifting tab occupies roughly one fifth of the visible
+  // cover. Its seam must pass through the side rails on the same radius.
+  const edge=reach-pitch/2-.088, split=7.96, bodyEnd=split-.04, tabStart=split+.04;
   const plate = (id,name,x0,x1,a,b,lo,hi,m=steel,scallop=0,holes=[])=>{
     const rail=id.startsWith('clasp-rail-');
     const g=linkSolid(T,{s0:a,s1:b,x0:()=>x0,x1:()=>x1,terminal:true,holes,cover:!!scallop,
@@ -380,16 +397,16 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   };
   // Uniformly curved cover, unbroken satin grain and scalloped fingernail
   // relief at the opening blade. No projecting safety flip-lock on this model.
-  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,6.46,-2.31,-1.29,steel,.15);
-  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,6.54,edge,-2.31,-1.29,steel,-.645);
+  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,bodyEnd,-2.31,-1.29,steel,.15);
+  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-2.31,-1.29,steel,-.645);
   const pivots = [-10.48,10.48].map(s=>({...curved(s,.04),r:.565,s}));
   const mounts = [-1,1].map(k=>({...pins.at(-1),y:k*pins.at(-1).y,s:k*(reach-pitch/4)}));
   for(const side of [-1,1]){
     const bounds=(a,b)=>side<0?[-b,-a]:[a,b];
     const p=pivots[side<0?0:1];
-    plate('clasp-rail-'+side,'버클 측면 레일',...bounds(8.055,railHalf),-reach+.48,6.46,-1.27,1.55,
+    plate('clasp-rail-'+side,'버클 측면 레일',...bounds(8.055,railHalf),-reach+.48,bodyEnd,-1.27,1.55,
       polished,0,[pivots[0],mounts[0]]);
-    plate('clasp-rail-lift-'+side,'개방 탭 측면 레일',...bounds(8.055,railHalf),6.54,reach-.48,-1.27,1.55,
+    plate('clasp-rail-lift-'+side,'개방 탭 측면 레일',...bounds(8.055,railHalf),tabStart,reach-.48,-1.27,1.55,
       polished,0,[pivots[1],mounts[1]]);
     plate('clasp-fold-'+side,'접이식 안쪽 버클 날개',...bounds(5.8,7.95),-12.2,12.2,-.99,1.32,
       polished,0,pivots);
