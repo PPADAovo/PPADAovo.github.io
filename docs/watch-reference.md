@@ -1,6 +1,38 @@
 # PPADA watch model
 
-> 2026-12-04 revision: the dial, hands, emblem, wording and part names are PPADA originals. No third-party brand name, logo or dial design is used. The notes below record earlier research into how automatic movements are built in general and are kept for history only.
+## 2026-12-15 · OP41 / 3230
+
+The current black-dial model takes its silhouette and bracelet from the
+[Oyster Perpetual 41, ref. 134300-0008](https://www.rolex.com/ko/watches/oyster-perpetual/m134300-0008).
+The [manufacturer's brochure](https://assets.rolex.com/api/brochure/en/oyster-perpetual/m134300-0008.pdf)
+shows the dial, crown-side profile, folding clasp and rotor. The PPADA
+emblem and watch lettering are original to this site.
+
+| Feature | Scene measurement | Basis |
+| --- | --- | --- |
+| Case across the flanks | 40 mm excluding the crown | [Hands-on measurement](https://www.youtube.com/watch?v=_-OVQHBk5no), sold as 41 mm |
+| Glass to back | 11.60 mm | [Watch Advice](https://www.watchadvice.com.au/54291/the-new-rolex-oyster-perpetual-is-less-more-hands-on-rolex2025/) |
+| Lug to lug | 46.5 mm | Same review |
+| Lug opening | 21 mm | [Monochrome](https://monochrome-watches.com/rolex-oyster-perpetual-41-ref-134300-pistachio-dial-new-reference-update-124300-lacquered-dial-new-case-review-price/) |
+| Bracelet | 20.84 mm at the end link, tapering to 16 mm | 0.08 mm modeled clearance at each lug, 16 mm based on the hands-on measurement |
+| Crown | approximately 7 mm | [Quark model comparison](https://www.909.co.jp/rolex_catalog/mens_oypp.html) |
+
+The sidewall rolls, link pitch, folded clasp internals, gear profiles,
+bearing tolerances and axial spacing are estimates. The clasp is shown closed.
+The visual model makes no claim about manufacturing tolerances or the complete
+production parts list. See [movement reference measurements](watch-layer-measurements-2026-12-11.md).
+
+The assembled view omits the sealed movement from rendering. The exploded
+view lifts the covers before shifting them sideways, keeping the bracelet on
+its spring bars and the gear train in engagement. The third view hides the
+exterior and rotor, then lowers the opacity of the plates to expose the train.
+Run `npm test` after installing dependencies with `npm ci`. The casing,
+bracelet, hands and movement have separate fit and motion tests. Sampled
+intersection checks cannot establish continuous or real-world clearance.
+
+## Historical references
+
+Earlier development notes below describe previous versions of the model.
 
 # 114300 / 3132 reference study
 

@@ -60,8 +60,14 @@ test("exploded train stays meshed while dial and back clear the movement", () =>
   assert.ok(Math.abs(pos(wheel).distanceTo(pos(escape)) - distance) < 1e-9);
   const dial = w.layers.find((l) => l.id === "dial").node;
   const back = w.layers.find((l) => l.id === "back").node;
-  assert.ok(dial.position.z === 4.5 && dial.position.x === -42);
-  assert.ok(back.position.z === -8 && back.position.x === 42);
+  // Withdraw axially before translating the covers, clearing the hands,
+  // sealing lips and the new, deeper screw-down threaded rim.
+  w.pose(.36);
+  assert.deepEqual(dial.position.toArray().map(v=>v||0),[0,0,4.5]);
+  assert.deepEqual(back.position.toArray(),[0,0,-8]);
+  w.pose(1);
+  assert.ok(dial.position.z === 4.5 && dial.position.x === -69);
+  assert.ok(back.position.z === -8 && back.position.x === 48);
   for (const id of ["crystal", "bezel", "hands"]) {
     const front = w.layers.find(l => l.id === id).node;
     assert.deepEqual(front.position.toArray(), dial.position.toArray());
@@ -80,8 +86,8 @@ test("inspection changes structural opacity but leaves hands and wheels opaque a
   );
   assert.ok(
     w.parts
-      .filter((p) => p.category === "train" && !p.structural)
-      .every((p) => p.node.material.opacity === 1),
+      .filter((p) => ["train","hands"].includes(p.category) && !p.structural)
+      .every((p) => [].concat(p.node.material).every(m=>m.opacity===1 && !m.transparent)),
   );
   w.inspect(false);
   assert.ok(

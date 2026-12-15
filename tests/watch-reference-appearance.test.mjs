@@ -11,7 +11,13 @@ test('exploding exposes the winding train through plate faces while preserving t
  assert.equal(n('rotor-weight').material.opacity,1,'the dense rim preserves the rotor silhouette');
  assert.equal(n('mainplate').material.opacity,.2);
  const web=n('rotor-web').geometry.parameters.shapes;
- assert.ok(web.holes.length>=4,'three actual arc openings and a bearing bore');
+ const floor=n('rotor-web-floor').geometry.parameters.shapes;
+ assert.equal(web.holes.length,3,'two concentric recessed channels plus the bearing bore');
+ assert.equal(floor.holes.length,5,'four through slots below the channels plus the bearing bore');
+ for(const level of [web,floor]){
+   const radius=level.holes.at(-1).getPoints().map(p=>p.length());
+   assert.ok(radius.every(r=>Math.abs(r-2.97)<1e-6),'continuous concentric bearing bore');
+ }
 });
 
 test('balance bridge supports both sides of the oscillator rather than a single cantilever',()=>{
@@ -37,14 +43,26 @@ test('released balance stop spring includes a real finger at the balance rim',()
  assert.ok(tip.min.z<balance.max.z&&tip.max.z>balance.min.z);
 });
 
-test('bracelet stays one closed band: exploding moves it as a rigid loop behind the movement',()=>{
+test('the bracelet stays on the lugs and clears the calibre in the rear three-quarter view',()=>{
  const w=createWatch(T),band=w.parts.filter(p=>p.category==='bracelet');
  w.root.updateMatrixWorld(true);const before=band.map(p=>p.node.getWorldPosition(new T.Vector3()));
  w.pose(1);w.root.updateMatrixWorld(true);
  const shift=band[0].node.getWorldPosition(new T.Vector3()).sub(before[0]);
  band.forEach((p,i)=>assert.ok(p.node.getWorldPosition(new T.Vector3()).sub(before[i]).distanceTo(shift)<1e-8,p.id+' must not split away'));
- const clasp=new T.Box3().setFromObject(w.parts.find(p=>p.id==='clasp-cover').node),movement=new T.Box3().setFromObject(w.parts.find(p=>p.id==='mainplate').node);
- assert.ok(clasp.min.z>movement.max.z,'from the rear view the clasp sits behind the movement');
+ assert.equal(shift.length(),0,'end links remain captive on both spring bars');
+ // The mounted clasp stays on the wrist side. Check actual projected clearance
+ // at the default rear camera angle instead of moving the band through the case.
+ const orientation=new T.Euler(-.17,-2.605,0);
+ const span=object=>{
+   const box=new T.Box3().setFromObject(object,true);
+   const xs=[];
+   for(const x of [box.min.x,box.max.x])for(const z of [box.min.z,box.max.z])
+     xs.push(new T.Vector3(x,0,z).applyEuler(orientation).x);
+   return [Math.min(...xs),Math.max(...xs)];
+ };
+ const edge=span(w.parts.find(p=>p.id==='mainplate').node)[1];
+ for(const p of band.filter(p=>p.id.startsWith('clasp-')))
+   assert.ok(span(p.node)[0]>edge,p.id+' must leave the movement visible');
  w.pose(0);w.root.updateMatrixWorld(true);
  band.forEach((p,i)=>assert.ok(p.node.getWorldPosition(new T.Vector3()).distanceTo(before[i])<1e-8));
 });

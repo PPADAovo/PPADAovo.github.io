@@ -1,0 +1,278 @@
+// All dimensions in mm. See docs/watch-reference.md for measured dimensions and estimates.
+export const BODY = Object.freeze({ radius:20, lugHalfWidth:10.5, lugReach:23.25,
+  springY:21.65, springZ:-2, crownRadius:3.5, glassTop:5.45, backFace:-6.15 });
+
+const TAU = Math.PI * 2;
+
+// A continuous polished flank from one horn to the other. Each blind hole is
+// drilled into the inner wall only, leaving the outside of the lug unbroken.
+function middleCase(T) {
+  const {radius:R, lugHalfWidth:L, lugReach:Y, springY, springZ}=BODY;
+  const xy=[], uv=[], indices=[], positions=[], groups=[];
+  const v=(x,y,z)=>{
+    positions.push(x,y,z);
+    uv.push(.5+x/12, .5+y/18);
+    return positions.length/3-1;
+  };
+  const quad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
+  let start=0;
+  const group=material=>{groups.push([start,indices.length-start,material]); start=indices.length;};
+  // A circle tangent to a gently tapering horn. Inward offsets below follow
+  // the same normal around the tiny radii at the two corners of the tip.
+  const q=[];
+  const put=(x,y,nx,ny)=>q.push({x,y,nx,ny});
+  const arc=(x,y,r,a,b,n,skip=1)=>{
+    for(let i=skip;i<=n;i++){
+      const t=a+(b-a)*i/n, c=Math.cos(t),s=Math.sin(t);
+      put(x+r*c,y+r*s,c,s);
+    }
+  };
+  const a=.343, r=.45, cx=R*Math.cos(a),cy=R*Math.sin(a);
+  arc(0,0,R,0,a,28,0);
+  const x0=cx-Math.tan(a)*(Y-r-cy)-r/Math.cos(a);
+  const x1=x0+r*Math.cos(a), y1=Y-r+r*Math.sin(a);
+  for(let k=1;k<=48;k++)put(cx+(x1-cx)*k/48,cy+(y1-cy)*k/48,Math.cos(a),Math.sin(a));
+  arc(x0,Y-r,r,a,Math.PI/2,10);
+  put(L+r,Y,0,1);
+  arc(L+r,Y-r,r,Math.PI/2,Math.PI,10);
+  const inner=Math.sqrt(R*R-L*L);
+  for(const y of [22.71,22.62,22.5,22.3,21,20.6,20.2,19.8,19.4,19,18.6,18.2,17.8,17.4,inner])put(L,y,-1,0);
+  const join=Math.acos(L/R);
+  // Intersection of the two offset walls.
+  Object.assign(q.at(-1),{nx:-1,ny:(R+L)/inner});
+  arc(0,0,R,join,Math.PI/2,32);
+  for(const [sx,sy] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
+    for(const p of (sx===sy?q:[...q].reverse()).slice(0,-1))
+      xy.push({x:sx*p.x,y:sy*p.y,nx:sx*p.nx,ny:sy*p.ny});
+  }
+  const H=(x,y,top)=>{
+    const d=Math.max(0,Math.abs(y)-16), t=Math.max(0,Math.min(1,(Math.hypot(x,y)-19.4)/1.6));
+    const drop=d*d*t*t*(3-2*t);
+    // A thinning lip beyond the spring-bar axis. Keep the bearing wall
+    // intact and blend the final millimetre into the rolled end face.
+    const nose=Math.max(0,(Math.abs(y)-22.12)/1.13);
+    return top ? 2.55-.0595*drop-1.21*nose*nose
+               : -3.55-.0238*drop+.39*nose*nose;
+  };
+  // Convex case band. Extra roll on the polished outer cheeks fades
+  // to zero at the inner faces to retain the full 21 mm end-link opening.
+  const roll=({x,nx})=>Math.max(0,Math.min(1,(x*nx-3)/7.5));
+  const edge=p=>.34+.39*roll(p);
+  const profile=[[.34,0],[.215,.006],[.115,.018],[.052,.04],[.016,.072],[0,.13],
+    [0,.79],[.014,.86],[.045,.914],[.098,.956],[.185,.986],[.29,.998],[.34,1]];
+  const rows=profile.map(([inset,t])=>xy.map(p=>{
+    const {x,y,nx,ny}=p;
+    const depth=inset+.39*roll(p)*(2*t-1)**2;
+    const px=x-depth*nx,py=y-depth*ny;
+    return v(px,py,H(px,py,false)*(1-t)+H(px,py,true)*t);
+  }));
+  // Share every vertex around the barrel so its highlights stay continuous
+  // across the tangent between the circular section and the tapered lug.
+  const count=xy.length;
+  const rolls=xy.map(point=>{
+    if(!roll(point))return [];
+    const {x,y,nx,ny}=point;
+    return [.20,.275,.35,.425,.5,.575,.65,.72].map(t=>{
+      const inset=.39*roll(point)*(2*t-1)**2;
+      const px=x-inset*nx,py=y-inset*ny;
+      return v(px,py,H(px,py,false)*(1-t)+H(px,py,true)*t);
+    });
+  });
+  // Triangulate a wall with a circular opening in (y,z) space. A normal
+  // offset of the inner ring gives the counterbore a true cylindrical wall.
+  function pierced(rim,sx,cy,cz,r,depth){
+    const yz=i=>new T.Vector2(positions[3*i+1],positions[3*i+2]);
+    const circle=Array.from({length:48},(_,i)=>{
+      const a=TAU*i/48; return new T.Vector2(cy+r*Math.cos(a),cz+r*Math.sin(a));
+    });
+    const front=circle.map(({x:y,y:z})=>v(sx*L,y,z));
+    const back=circle.map(({x:y,y:z})=>v(sx*(L+depth),y,z));
+    const all=[...rim,...front],tri=(a,b,c)=>sx<0?indices.push(a,b,c):indices.push(a,c,b);
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(rim.map(yz),[circle]))tri(all[a],all[b],all[c]);
+    const floor=v(sx*(L+depth),cy,cz);
+    for(let i=0;i<front.length;i++){
+      const j=(i+1)%front.length;
+      tri(front[i],front[j],back[j]);tri(front[i],back[j],back[i]);tri(floor,back[i],back[j]);
+    }
+  }
+  for(let k=0;k<rows.length-1;k++) for(let i=0;i<count;i++){
+    const j=(i+1)%count,p=xy[i],q=xy[j];
+    const rim=[rows[k][i],rows[k][j],rows[k+1][j],rows[k+1][i]];
+    if(k===5 && (i<5 || i>=count-5))continue; // through-bore below
+    if(k===5 && Math.abs(p.x)===L && p.x===q.x && Math.min(Math.abs(p.y),Math.abs(q.y))===21){
+      pierced(rim,Math.sign(p.x),Math.sign(p.y)*springY,springZ,.385,.85);
+    }else if(k===5 && (rolls[i].length||rolls[j].length)){
+      const a=[rim[0],...rolls[i],rim[3]],b=[rim[1],...rolls[j],rim[2]];
+      for(let t=0;t<Math.max(a.length,b.length)-1;t++){
+        if(a.length===b.length)quad(a[t],b[t],b[t+1],a[t+1]);
+        else if(a.length===2)indices.push(a[0],b[t],b[t+1]);
+        else indices.push(a[t],b[0],a[t+1]);
+      }
+      if(a.length===2)indices.push(a[0],b.at(-1),a[1]);
+      if(b.length===2)indices.push(a.at(-1),b[0],b[1]);
+    }else quad(...rim);
+  }
+  group(1);
+  // The annular faces are tessellated locally at the downward bend. No
+  // coincident cylinder / separate lug caps or seams in the brushed shoulders.
+  const faceRadius=15.82;
+  const bore=Array.from({length:256},(_,i)=>new T.Vector2(faceRadius*Math.cos(TAU*i/256),faceRadius*Math.sin(TAU*i/256)));
+  const borders=[];
+  for(const top of [false,true]){
+    const outer=xy.map(p=>new T.Vector2(p.x-edge(p)*p.nx,p.y-edge(p)*p.ny));
+    const all=outer.concat(bore),grid=new Map();
+    const id=p=>{
+      if(!grid.has(p))grid.set(p,v(p.x,p.y,H(p.x,p.y,top)));
+      return grid.get(p);
+    };
+    const emit=(a,b,c)=>{
+      const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ac=a.distanceToSquared(c);
+      if(Math.max(ab,bc,ac)>.28 && [a,b,c].some(p=>Math.abs(p.y)>16 && p.length()>19.39)){
+        if(bc>ab && bc>=ac) [a,b,c]=[b,c,a];
+        else if(ac>ab && ac>=bc) [a,b,c]=[c,a,b];
+        const m=a.clone().lerp(b,.5);
+        emit(a,m,c);emit(m,b,c);return;
+      }
+      indices.push(id(a),id(top?b:c),id(top?c:b));
+    };
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(outer,[bore]))emit(all[a],all[b],all[c]);
+    borders.push(bore.map(p=>v(p.x,p.y,H(p.x,p.y,top))));
+  }
+  group(0);
+  for(let i=3;i<bore.length-3;i++){
+    const j=i+1;quad(borders[0][j],borders[0][i],borders[1][i],borders[1][j]);
+  }
+  // A horizontal through-hole through both curved faces of the case. All
+  // vertices on each lip follow the corresponding cylinder, not a flat disk.
+  const cutStem=(bottom,top,n,radius,outer)=>{
+    const edge=[];
+    for(let i=-n;i<=n;i++)edge.push(bottom[(bottom.length+i)%bottom.length]);
+    if(outer)edge.push(...rolls[n]);
+    for(let i=n;i>=-n;i--)edge.push(top[(top.length+i)%top.length]);
+    if(outer)edge.push(...rolls[count-n].slice().reverse());
+    const hole=Array.from({length:64},(_,i)=>new T.Vector2(.934*Math.cos(TAU*i/64),.934*Math.sin(TAU*i/64)));
+    const ring=hole.map(p=>{
+      const r=outer?radius-.39*((p.y+.5)/3.05)**2:radius;
+      return v(Math.sqrt(r*r-p.x*p.x),p.x,p.y);
+    });
+    const all=edge.concat(ring),face=edge.map(i=>new T.Vector2(positions[3*i+1],positions[3*i+2]));
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(face,[hole]))
+      indices.push(all[a],all[outer?b:c],all[outer?c:b]);
+    return ring;
+  };
+  const first=cutStem(rows[5],rows[6],5,R,true);
+  const last=cutStem(...borders,3,faceRadius,false);
+  for(let i=0;i<first.length;i++){
+    const j=(i+1)%first.length;
+    quad(first[i],first[j],last[j],last[i]);
+  }
+  group(1);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);
+  groups.forEach(group=>g.addGroup(...group));
+  g.computeVertexNormals();
+  return g;
+}
+
+// Short straight lands between tangent arcs avoid Catmull-Rom overshoot at
+// gasket seats, the back face, and the contact plane of the crystal.
+export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
+  const turn=(points,n=240)=>{
+    const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),n);
+    g.rotateX(Math.PI/2);return g;
+  };
+  const steel=mat.polish.clone();
+  Object.assign(steel,{roughness:.086,anisotropy:0,envMapIntensity:1.1});
+  const satin=mat.satin.clone();
+  Object.assign(satin,{roughness:.47,anisotropy:.55,envMapIntensity:1.14,bumpScale:.0011});
+  part('middle-case','일체형 미들 케이스와 러그','case',middleCase(T),[satin,steel]);
+  // A thin seating ledge and the changing curvature of the rolled dome.
+  part('bezel','돔형 폴리시 베젤','bezel',turn([
+    [16.28,2.56],[18.9,2.56],[19.16,2.565],[19.24,2.59],[19.30,2.65],[19.32,2.74],
+    [19.29,2.87],[19.2,3.04],[19.04,3.28],[18.84,3.52],[18.56,3.80],[18.235,4.05],
+    [17.94,4.27],[17.55,4.445],[17.20,4.57],[16.90,4.65],[16.61,4.70],[16.40,4.71],
+    [16.32,4.7],[16.28,4.66],[16.28,4.56],[16.28,2.56]
+  ],320),steel);
+  part('bezel-seat','베젤 안착 턱','bezel',turn([[16.16,2.551],[19.03,2.551],[19.03,2.559],[16.16,2.559],[16.16,2.551]]),mat.dark);
+  const flange=mat.satin.clone();
+  Object.assign(flange,{anisotropy:.24,roughness:.39,bumpScale:.0006});
+  part('rehaut','경사형 리하우트','bezel',turn([[15.62,3.29],[16.14,3.29],[16.14,4.49],[15.98,4.49],
+    [15.93,4.45],[15.62,3.39],[15.62,3.29]]),flange);
+  part('sapphire','사파이어 크리스털','crystal',turn([[0,4.52],[15.93,4.52],[16.05,4.57],
+    [16.09,4.64],[16.09,5.21],[16.07,5.28],[15.94,5.42],[15.86,BODY.glassTop],[0,BODY.glassTop]],320),mat.glass);
+  part('crystal-gasket','크리스털 가스켓','crystal',turn([[16.15,3.3],[16.27,3.3],[16.27,4.69],[16.10,4.69],
+    [16.10,4.52],[15.99,4.52],[15.99,4.5],[16.15,4.5],[16.15,3.3]]),mat.gasket);
+  // The inner, screw-in rim is separate from the external tool engagement
+  // flutes. The latter must be an open ring, never a gear through the rotor.
+  const back=turn([[0,BODY.backFace],[12.85,BODY.backFace],[13.14,-6.14],[13.26,-6.10],[13.34,-6.04],
+    [13.49,-5.9],[14.08,-5.68],[14.31,-5.52],[14.46,-5.31],[14.98,-4.26],[15.54,-4.11],
+    [16.35,-3.96],[16.48,-3.88],[16.48,-3.80],[16.36,-3.75],[15.64,-3.75],
+    [15.64,-3.62],[15.53,-3.62],...[0,1,2,3].flatMap(k=>[[15.52,-3.6+k*.24],[15.72,-3.51+k*.24],[15.72,-3.46+k*.24]]),
+    [15.52,-2.64],[14.92,-2.64],[14.92,-4.08],[14.53,-4.73],[14.16,-5.23],[13.93,-5.4],[0,-5.4]],256);
+  const backFinish=satin.clone();
+  Object.assign(backFinish,{roughness:.52,anisotropy:.38,bumpScale:.001});
+  // Parallel hairlines on the flat back. The polished chamfer is a separate cut.
+  const p=back.attributes.position;
+  for(let i=0;i<p.count;i++)back.attributes.uv.setXY(i,p.getX(i)/23+.5,p.getY(i)/23+.5);
+  part('caseback','솔리드 스크루다운 케이스백','back',back,backFinish);
+  part('caseback-step','케이스백 경면 테두리','back',turn([[13.28,-6.11],[13.38,-6.065],[13.58,-5.97],
+    [14.17,-5.77],[14.37,-5.60],[14.33,-5.56],[14.11,-5.70],[13.51,-5.935],[13.28,-6.11]]),steel);
+  const flutes=new T.Shape(),hole=new T.Path();
+  for(let i=0;i<126;i++) for(const [f,r] of [[0,15.33],[.28,15.57],[.58,15.57],[.86,15.33]]){
+    const a=(i+f)*TAU/126;flutes[i||f?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);
+  }
+  hole.absarc(0,0,15.06,0,TAU,true);flutes.holes.push(hole);
+  const grip=new T.ExtrudeGeometry(flutes,{depth:.75,bevelThickness:.04,bevelSize:.045,bevelSegments:2,curveSegments:80});
+  const gp=grip.attributes.position;
+  for(let i=0;i<gp.count;i++){
+    const t=gp.getZ(i)/.75, s=.97+.03*t;
+    gp.setXY(i,gp.getX(i)*s,gp.getY(i)*s);
+  }
+  grip.computeVertexNormals();
+  part('caseback-grip','케이스백 공구 결합 홈','back',grip,steel,0,0,-5.21);
+  part('back-gasket','케이스백 O링','back',new T.TorusGeometry(16.045,.095,12,240),mat.gasket,0,0,-3.65);
+  // Concentric sleeve supports the calibre inside the much wider case.
+  const sleeve=new T.Shape();
+  sleeve.absarc(0,0,15.772,.069,TAU-.069,false);
+  sleeve.lineTo(15.11*Math.cos(.069),-15.11*Math.sin(.069));
+  sleeve.absarc(0,0,15.11,-.069,.069,true);sleeve.closePath();
+  const spacer=new T.ExtrudeGeometry(sleeve,{depth:5.28,bevelSize:.035,bevelThickness:.035,bevelSegments:3,curveSegments:118});
+  spacer.translate(0,0,-2.45);
+  part('movement-seat','무브먼트 고정 링','case',spacer,flange);
+
+  const axial=(id,name,g,m,x)=>{const o=part(id,name,'case',g,m,x);o.rotation.y=Math.PI/2;return o;};
+  axial('crown-tube','나사식 용두 튜브',turn([[.36,0],[.89,0],[.89,4.445],[1.43,4.445],[1.43,4.70],
+    [.36,4.70],[.36,4.405],[.67,4.405],[.67,4.095],[.36,4.095],[.36,3.11],[.57,3.11],[.57,2.8],[.36,2.8],[.36,0]],80),satin,15.58);
+  for(const [id,x,r,section] of [['stem-seal',18.53,.415,.115],['tube-seal',19.83,.485,.13],['crown-seal',20.42,1.35,.127]]){
+    axial(id,'용두 방수 패킹',new T.TorusGeometry(r,section,12,80),mat.gasket,x);
+  }
+  // Threaded end of the stem, captured in the crown. The train-side stem
+  // ends at 19.5, inside the tube. A shoulder joins it to the wider socket.
+  axial('stem-extension','용두 체결축',turn([[0,0],[.235,0],[.235,.80],[1.2,.80],[1.2,1.06],[1.57,1.06],
+    [1.57,2.047],[0,2.047]],80),steel,19.505);
+  const gripShape=new T.Shape();
+  for(let i=0;i<24;i++)for(const [f,r] of [[0,3.115],[.14,3.115],[.38,3.4],[.50,3.428],[.64,3.428],[.76,3.40]]){
+    const a=(i+f)*TAU/24;gripShape[i||f?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a));
+  }
+  gripShape.closePath();
+  gripShape.holes.push(new T.Path().absarc(0,0,1.69,0,TAU,true));
+  const knurl=new T.ExtrudeGeometry(gripShape,{depth:1.74,bevelThickness:.09,bevelSize:.074,bevelSegments:3,curveSegments:32});
+  axial('crown','톱니형 스크루다운 용두',knurl,steel,20.22);
+  axial('crown-collar','용두 안쪽 칼라',turn([[1.5,0],[2.7,0],[2.89,.05],[2.98,.09],[2.98,.114],[1.5,.114],[1.5,0]],96),steel,20.01);
+  axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.93,0],[3.01,.022],[3.035,.09],
+    [2.98,.18],[2.87,.283],[2.72,.38],[2.53,.45],[2.24,.492],[2.0,.51],[0,.51]],128),steel,22.055);
+  const dash=extrude(rounded(1.83,.14,.065),.046,.022);
+  const notch=axial('crown-dash','용두 밀폐 표시',dash,satin,22.59);
+  notch.rotateZ(Math.PI/2);
+  notch.position.z=-1.55;
+  if(emblemHeight){
+    // Original PPADA relief on the crown die, with no added brand emblem.
+    const relief=new T.MeshPhysicalMaterial({color:0xe4e6e8,metalness:1,roughness:.24,
+      alphaMap:emblemHeight,alphaTest:.19,displacementMap:emblemHeight,displacementScale:.095,
+      bumpMap:emblemHeight,bumpScale:.17});
+    const stamp=axial('crown-relief','PPADA 용두 부조',new T.PlaneGeometry(3.66,3.66,96,96),relief,22.57);
+    stamp.rotateZ(Math.PI/2);
+    stamp.position.z=.38;
+  }
+}

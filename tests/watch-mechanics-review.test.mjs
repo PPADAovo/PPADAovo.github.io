@@ -35,7 +35,10 @@ test('rendered seconds transmission and hollow central support exist',async()=>{
 
 test('central seconds shaft clears the concentric hour/minute tubes and bearings',async()=>{
  const T=await import('../vendor/three.module.js'),{createWatch}=await import('../watch-model.mjs'),{makeCollisionScene}=await import('../scripts/watch-collision.mjs');const w=createWatch(T),s=makeCollisionScene(w);
- const hits=['centre-arbor','centre','centre-pinion','cannon-pinion','cannon-wheel','hour-wheel','bearing-1-front','bearing-1-back','centre-bridge-jewel','centre-endshake-collar'].filter(id=>s.intersects('seconds-staff',id));assert.deepEqual(hits,[]);
+ // The rear jewel is mounted in the centre bridge. There must not also be
+ // a duplicate plate jewel occupying that seat.
+ assert.ok(!w.parts.some(p=>p.id==='bearing-1-back'));
+ const hits=['centre-arbor','centre','centre-pinion','cannon-pinion','cannon-wheel','hour-wheel','bearing-1-front','seat-1-front','centre-bridge-jewel','centre-bridge-seat','centre-endshake-collar'].filter(id=>s.intersects('seconds-staff',id));assert.deepEqual(hits,[]);
 });
 
 test('spring has no radial kink at the arbor and rejects invalid resolution',()=>{

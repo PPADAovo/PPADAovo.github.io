@@ -1,0 +1,186 @@
+// Section dimensions are a reconstruction in scene millimetres.
+// Each half of the screw crown terminates at the wall of the driver slot.
+// The slot floor is part of the screw, so the recess remains visible at grazing angles.
+export function screwHeadGeometry(T, r) {
+  const w = (r>1?.064:.087) * r, base = .066, count = 36;
+  const profile = [[r,base],[r,.11],[.90*r,.158],[.75*r,.202],[.55*r,.238],[.32*r,.265],[w,.275]];
+  const pos=[], idx=[], slot=[];
+  const vertex=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1;};
+  const join=(a,b,c,d)=>idx.push(a,b,d,b,c,d);
+  for (const sign of [1,-1]) {
+    const rows=[];
+    for (const [radius,z] of profile) {
+      const min=Math.asin(w/radius), row=[];
+      for (let i=0;i<=count;i++) {
+        const a=min+(Math.PI-2*min)*i/count;
+        row.push(vertex(sign*radius*Math.cos(a),sign*radius*Math.sin(a),z));
+      }
+      const prev=rows.at(-1);
+      if(prev) for(let i=0;i<count;i++) join(prev[i],prev[i+1],row[i+1],row[i]);
+      rows.push(row);
+    }
+    // Separate vertices keep the lip sharp against the rounded screw head.
+    const wall=rows.slice(1).map(row=>row[0]).concat(rows.slice(1,-1).reverse().map(row=>row[count]));
+    let prev;
+    for(const id of wall){
+      const x=pos[3*id], lo=vertex(x,sign*w,base), hi=vertex(x,sign*w,pos[3*id+2]);
+      if(prev) slot.push(lo,prev[0],hi,prev[0],prev[1],hi);
+      prev=[lo,hi];
+    }
+  }
+  // Turned underside with a short cylindrical land. Only the slot exposes its flat top.
+  const a0=Math.asin(w/r);
+  const azimuths=[];
+  for(const a of [0,Math.PI]){
+    for(let i=0;i<=count;i++)azimuths.push(a+a0+(Math.PI-2*a0)*i/count);
+    azimuths.push(a+Math.PI);
+  }
+  const bottom=vertex(0,0,0), rim=[], lower=[], upper=[];
+  for(const a of azimuths){
+    const x=r*Math.cos(a),y=r*Math.sin(a);
+    rim.push(vertex(x*.96,y*.96,0));
+    lower.push(vertex(x,y,.012));
+    upper.push(vertex(x,y,base));
+  }
+  for(let i=0;i<rim.length;i++){
+    const j=(i+1)%rim.length;
+    idx.push(bottom,rim[j],rim[i]);
+    join(rim[i],rim[j],lower[j],lower[i]);
+    join(lower[i],lower[j],upper[j],upper[i]);
+  }
+  const floor=[0,count,count+1,count+2,2*count+2,2*count+3].map(i=>{
+    const v=upper[i];return vertex(pos[v*3],pos[v*3+1],base);
+  });
+  const centre=vertex(0,0,base);
+  for(let i=0;i<floor.length;i++)slot.push(centre,floor[i],floor[(i+1)%floor.length]);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  const uv=[];
+  for(let i=0;i<pos.length;i+=3)uv.push(.5+.5*pos[i]/r,.5+.5*pos[i+1]/r);
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(idx.concat(slot));
+  g.addGroup(0,idx.length,0);
+  g.addGroup(idx.length,slot.length,1);
+  g.computeVertexNormals();
+  return g;
+}
+
+// The hub in the manufacturer's rear view shows three swept facets around
+// a dark central socket. This reconstruction keeps the same bearing envelope.
+export function rotorCapGeometry(T,r) {
+  const count=120, period=2*Math.PI/3;
+  const vertices=[],uv=[],metal=[],recess=[];
+  const vertex=(radius,a,z)=>{
+    const x=radius*Math.cos(a),y=radius*Math.sin(a);
+    uv.push(.5+.5*x/r,.5+.5*y/r);
+    vertices.push(x,y,z);
+    return vertices.length/3-1;
+  };
+  // Turn the underside, a narrow polished rim and the recessed socket floor.
+  const rings=[[.01,0],[.94,0],[1,.036],[1,.115],[.97,.16],[.92,.17],
+    [.90,.145],[.90,.071],[.32,.071],[.27,.058],[.01,.058]];
+  let prev;
+  for(const [j,[f,z]] of rings.entries()){
+    const row=Array.from({length:count},(_,i)=>vertex(f*r,i*2*Math.PI/count,z));
+    if(prev)for(let i=0;i<count;i++){
+      const k=(i+1)%count, faces=j>=7?recess:metal;
+      faces.push(prev[i],prev[k],row[k],prev[i],row[k],row[i]);
+    }
+    if(j===0||j===rings.length-1){
+      const centre=vertex(0,0,z);
+      for(let i=0;i<count;i++){
+        const k=(i+1)%count;
+        if(j===0)metal.push(centre,row[k],row[i]);
+        else recess.push(centre,row[i],row[k]);
+      }
+    }
+    prev=row;
+  }
+  for(let wing=0;wing<3;wing++){
+    const rows=[],steps=38;
+    for(const [f,h] of [[.272,.057],[.312,.17],[.36,.20],[.77,.208],[.87,.186],[.899,.069]]){
+      const row=[];
+      for(let i=0;i<=steps;i++){
+        const t=i/steps, a=period*(wing+t)+f*.44+(.5-t)*.065/f;
+        row.push(vertex(f*r,a,h+(h>.10?.045*(.5-t):0)));
+      }
+      const last=rows.at(-1);
+      if(last)for(let i=0;i<steps;i++)
+        metal.push(last[i],row[i],row[i+1],last[i],row[i+1],last[i+1]);
+      rows.push(row);
+    }
+    for(const side of [0,steps]){
+      let last;
+      for(const row of rows){
+        const hi=row[side],x=vertices[3*hi],y=vertices[3*hi+1];
+        const lo=vertex(Math.hypot(x,y),Math.atan2(y,x),.056);
+        if(last){
+          const face=[last.lo,lo,hi,last.lo,hi,last.hi];
+          recess.push(...(side===0?face:face.reverse()));
+        }
+        last={hi,lo};
+      }
+    }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(metal.concat(recess));
+  g.addGroup(0,metal.length,0);g.addGroup(metal.length,recess.length,1);
+  g.computeVertexNormals();
+  return g;
+}
+
+// The first band is the shadowed clearance at the head. The second is
+// the bright outer chamfer cut into the surrounding bridge.
+export function countersink(T,r,depth=0) {
+  const section=[[r+.015,0],[r+.024,.092],[r+.082,.092],
+    [r+.135,.153],[r+.165,.153],[r+.21,.096],[r+.21,0],[r+.015,0]];
+  const g=new T.LatheGeometry(section.reverse().map(([x,z])=>new T.Vector2(x,z+depth)),56);
+  g.rotateX(Math.PI/2);
+  const faces=[[],[]];
+  for(let i=0;i<g.index.count;i++){
+    const band=Math.floor(i/6)%(section.length-1);
+    faces[band>=5?0:1].push(g.index.getX(i));
+  }
+  g.setIndex(faces.flat());
+  g.addGroup(0,faces[0].length,0);
+  g.addGroup(faces[0].length,faces[1].length,1);
+  return g;
+}
+
+// Slender opposing arms spring over the cap, leaving a round opening.
+export function balanceRetainer(T) {
+  const s=new T.Shape();
+  s.moveTo(.78,-.109);s.lineTo(.78,.109);s.lineTo(.50,.109);
+  s.bezierCurveTo(.31,.55,-.31,.55,-.50,.109);
+  s.lineTo(-.78,.109);s.lineTo(-.78,-.109);s.lineTo(-.50,-.109);
+  s.bezierCurveTo(-.31,-.55,.31,-.55,.50,-.109);s.closePath();
+  const h=new T.Path();h.absarc(0,0,.334,0,2*Math.PI,true);s.holes.push(h);
+  return new T.ExtrudeGeometry(s,{depth:.035,bevelEnabled:true,
+    bevelSize:.007,bevelThickness:.007,bevelSegments:2,curveSegments:24});
+}
+
+// Convex ruby around an oil sink, polished seat and thin raised gold lip.
+// Local z = 0 is the rear face of the bridge, positive z enters the bridge.
+export function jewelMount(T, radius) {
+  const turned=profile=>{
+    const g=new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),48);
+    g.rotateX(Math.PI/2);return g;
+  };
+  const r=radius;
+  return {
+    jewel:turned([[.078,.012],[.14,-.039],[r*.70,-.049],[r-.02,-.035],[r,-.009],
+      [r,.078],[r-.016,.093],[.11,.093],[.078,.065],[.078,.012]]),
+    seat:turned([[r+.005,-.012],[r+.07,-.012],[r+.116,.02],[r+.116,.097],
+      [r+.005,.097],[r+.005,-.012]]),
+    lip:turned([[r+.006,-.016],[r+.045,-.059],[r+.11,-.059],[r+.208,-.023],
+      [r+.23,-.001],[r+.121,-.001],[r+.075,-.016],[r+.006,-.016]]),
+  };
+}
+
+export function finishRadial(g, diameter) {
+  const {position:p,uv}=g.attributes;
+  for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/diameter+.5,p.getY(i)/diameter+.5);
+  return g;
+}
