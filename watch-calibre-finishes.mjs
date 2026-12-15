@@ -124,8 +124,10 @@ export function finishCalibre(T,watch,brush,rnd) {
     bumpScale:.017,anisotropy:.918,anisotropyMap:direction(true,true),anisotropyRotation:0,roughness:.331,metalness:1});
   tune(m.rotorSteel,0xf5f5f3,{map:lift(burst,.62),roughnessMap:radial,bumpMap:radial,
     bumpScale:.0185,anisotropy:.94,anisotropyMap:rays,roughness:.29,metalness:1});
+  // The domed heavy rim carries the same radial tool marks. The
+  // specular lobe spreads across those grooves around its circumference.
   tune(m.rotorRim,0xcfd0d2,{map:lift(burst,.37),roughnessMap:radial,bumpMap:radial,
-    bumpScale:.011,anisotropy:.72,anisotropyMap:rays,roughness:.325,metalness:1});
+    bumpScale:.009,anisotropy:.51,anisotropyMap:direction(true),roughness:.515,metalness:1});
   tune(m.windingGold,0xefbe64,{map:m.rotorRim.map,roughnessMap:radial,bumpMap:radial,
     bumpScale:.0045,roughness:.356,anisotropy:.81,anisotropyMap:rays});
   // The wheel blanks use millimetre UVs centred on their own arbors.
@@ -151,7 +153,7 @@ export function finishCalibre(T,watch,brush,rnd) {
   const reflect=(material,strength)=>{
     // Preserve the dark reflections between highlights on turned
     // surfaces. Restrict the contrast curve to indirect metal lighting.
-    const turned=material===m.rotorSteel||material===m.rotorRim||material===m.rhodium||
+    const turned=material===m.rotorSteel||material===m.rhodium||
       material.userData.source===m.rotorSteel||material.userData.source===m.rhodium;
     material.onBeforeCompile=shader=>{
       shader.uniforms.calibreReflectance={value:strength};
@@ -169,7 +171,7 @@ export function finishCalibre(T,watch,brush,rnd) {
   Object.assign(m.screwHead,{roughnessMap:screwRings,bumpMap:screwRings,bumpScale:.00027});
   Object.assign(m.engraveGold,{roughnessMap:bridgeRings,bumpMap:bridgeRings,bumpScale:.00082});
   const levels=new Map([[m.screwHead,1.18],[m.balanceGold,1.51],[m.chaton,1.15],
-    [m.rotorSteel,1.77],[m.rotorRim,1.06],[m.windingGold,1.33],[m.engraveGold,1.64],
+    [m.rotorSteel,1.77],[m.rotorRim,1.14],[m.windingGold,1.33],[m.engraveGold,1.64],
     [m.rhodium,1.53],[m.rotorBall,1.26],[m.red,1.6],[m.brass,1.48],[m.rotorPocket,.82],[m.rose,1.48]]);
   for(const [material,strength] of levels)reflect(material,strength);
   // The mirrored screw heads see a narrow dark strip beside a strip

@@ -1,4 +1,4 @@
-import { finishCalibre } from './watch-calibre-finishes.mjs?v=1';
+import { finishCalibre } from './watch-calibre-finishes.mjs?v=2';
 import { reflectedOcclusion } from './watch-occlusion.mjs?v=2';
 import { illuminate, brushed, finishCrystal } from './watch-finishes.mjs?v=2';
 import { createWatch } from "./watch-model.mjs?v=op41-8";
