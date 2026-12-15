@@ -263,37 +263,59 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding,caseReflection
   const {at,width,pitch,length} = wrist(T);
   const satin = mat.satin.clone(), polished=mat.polish.clone();
   satin.color.set(0xe8e9eb);
-  // Fine hairlines run down the band. A narrow roughness range keeps
-  // individual brush marks from turning into deeply striped reflections.
+  // Overlap fine abrasive scratches and longer, wider passes left by
+  // the finishing belt. Keep both maps periodic over the 18 mm UV tile.
   {
-    const width=1024, height=128, data=new Uint8Array(width*height*4);
+    const width=1024, height=256, tone=new Uint8Array(width*height*4);
+    const finish=new Uint8Array(tone.length);
     let seed=134300;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+    const strokes=(cols,rows)=>{
+      const field=Float32Array.from({length:cols*rows},()=>2*rand()-1);
+      return (i,j)=>{
+        const x=i*cols/width,y=j*rows/height;
+        const a=Math.floor(x),b=Math.floor(y),c=(a+1)%cols,d=(b+1)%rows;
+        const t=ease(x-a);
+        return lerp(lerp(field[b*cols+a],field[b*cols+c],t),
+                    lerp(field[d*cols+a],field[d*cols+c],t),ease(y-b));
+      };
+    };
+    const fine=strokes(width,31), streak=strokes(width,5);
+    const medium=strokes(384,11), broad=strokes(112,4);
     for(let i=0;i<width;i++){
-      const base=(rand()-.5)*20, phase=tau*rand(), freq=1+Math.floor(3*rand());
       for(let j=0;j<height;j++){
-        const wave=.59+.41*Math.sin(phase+tau*j*freq/height);
-        const level=215+base*wave+rand()*2;
-        data.set([level,level,level,255],4*(i+j*width));
+        const f=fine(i,j),s=streak(i,j),m=medium(i,j),b=broad(i,j);
+        const k=4*(i+j*width);
+        const level=218+10*f+8*s+5*m+2*b;
+        tone[k]=tone[k+1]=tone[k+2]=level;
+        // Three reads relief from red and microsurface roughness from
+        // green. A deep furrow should scatter light, even in a highlight.
+        finish[k]=128+54*f+32*s+22*m+9*b;
+        finish[k+1]=204-20*f-10*s-8*m-4*b;
+        tone[k+3]=finish[k+3]=255;
       }
     }
-    const grain=new T.DataTexture(data,width,height);
-    grain.anisotropy=4;
-    grain.wrapS=grain.wrapT=T.RepeatWrapping;
-    grain.minFilter=T.LinearMipmapLinearFilter;
-    grain.magFilter=T.LinearFilter;
-    grain.generateMipmaps=true;
-    grain.needsUpdate=true;
-    satin.map=satin.roughnessMap=satin.bumpMap=grain;
+    const grain=data=>{
+      const tex=new T.DataTexture(data,width,height);
+      tex.anisotropy=8;
+      tex.wrapS=tex.wrapT=T.RepeatWrapping;
+      tex.minFilter=T.LinearMipmapLinearFilter;
+      tex.magFilter=T.LinearFilter;
+      tex.generateMipmaps=true;
+      tex.needsUpdate=true;
+      return tex;
+    };
+    satin.map=grain(tone);
+    satin.roughnessMap=satin.bumpMap=grain(finish);
   }
-  Object.assign(satin,{roughness:.515,anisotropy:.48,bumpScale:.00079,envMapIntensity:1.04,vertexColors:true});
+  Object.assign(satin,{roughness:.465,anisotropy:.63,bumpScale:.00242,envMapIntensity:1.04,vertexColors:true});
   polished.color.set(0xe1e6ed);
-  Object.assign(polished,{envMap:caseReflection,roughness:.123,anisotropy:0,metalness:1,envMapIntensity:.945});
+  Object.assign(polished,{envMap:caseReflection,roughness:.063,anisotropy:0,metalness:1,envMapIntensity:1.31});
   const cheek=polished.clone();
-  cheek.vertexColors=true;
+  Object.assign(cheek,{vertexColors:true,roughness:.058});
   const steel=[satin,cheek];
   const fastener=polished.clone();
-  Object.assign(fastener,{roughness:.17,envMapIntensity:1.05});
+  Object.assign(fastener,{roughness:.127,envMapIntensity:1.05});
   const slotSteel=mat.dark.clone();
   slotSteel.color.set(0x535a62);
   Object.assign(slotSteel,{metalness:.84,roughness:.51,envMapIntensity:.61});
@@ -449,8 +471,13 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   };
   // Uniformly curved cover, unbroken satin grain and scalloped fingernail
   // relief at the opening blade. No projecting safety flip-lock on this model.
-  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,bodyEnd,-2.98,-1.29,steel,-.365);
-  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-3.115,-1.29,steel,-.612);
+  // The broad, gently curved clasp reflects the same long softboxes
+  // as the case. The smaller links retain the studio's narrower panels.
+  const face=steel[0].clone();
+  Object.assign(face,{envMap:polished.envMap,envMapIntensity:.685,roughness:.478});
+  const coverFinish=[face,steel[1]];
+  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,bodyEnd,-2.98,-1.29,coverFinish,-.365);
+  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-3.115,-1.29,coverFinish,-.612);
   const pivots = [-10.48,10.48].map(s=>({...curved(s,.04),r:.565,s}));
   const mounts = [-1,1].map(k=>({...pins.at(-1),y:k*pins.at(-1).y,s:k*(reach-pitch/4)}));
   for(const side of [-1,1]){
@@ -461,14 +488,14 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
     plate('clasp-rail-lift-'+side,'개방 탭 측면 레일',...bounds(8.055,railHalf),tabStart,reach-.48,-1.27,2.02,
       steel[1],0,[pivots[1],mounts[1]]);
     plate('clasp-fold-'+side,'접이식 안쪽 버클 날개',...bounds(5.8,7.95),-12.2,12.2,-.99,1.32,
-      polished,0,pivots);
+      steel[1],0,pivots);
     axle('clasp-hinge-'+side,'접이식 버클 축',new T.CylinderGeometry(.515,.515,2*(railHalf-.2),36).rotateX(Math.PI/2),polished,0,p.y,p.z);
   }
   // The shorter 5 mm comfort extension folds under the lift.
   plate('clasp-easylink','5 mm 길이 조절 링크',-5.7,5.7,7.15,12.15,-1.08,1.04,steel,0,[pivots[1]]);
   plate('clasp-fold','안쪽 접이식 힌지',-5.7,5.7,-12.15,-8.85,-1.08,1.04,polished,0,[pivots[0]]);
-  const bladeFinish=polished.clone();
-  bladeFinish.roughness=.29;
+  const bladeFinish=steel[0].clone();
+  Object.assign(bladeFinish,{roughness:.411,anisotropy:.45,bumpScale:.0019});
   plate('clasp-blade','접이식 버클 블레이드',-5.71,5.71,-12.2,12.2,1.085,2.05,[bladeFinish,polished]);
   plate('clasp-spring','버클 래치 스프링',-4.6,4.6,-8.73,7,-.62,.12,polished);
 }

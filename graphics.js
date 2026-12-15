@@ -1,6 +1,7 @@
+import { finishCalibre } from './watch-calibre-finishes.mjs?v=1';
 import { reflectedOcclusion } from './watch-occlusion.mjs?v=2';
-import { illuminate, brushed } from './watch-finishes.mjs?v=1';
-import { createWatch } from "./watch-model.mjs?v=op41-7";
+import { illuminate, brushed, finishCrystal } from './watch-finishes.mjs?v=2';
+import { createWatch } from "./watch-model.mjs?v=op41-8";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -74,7 +75,7 @@ if (section) {
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       return t;
     }
-    let seed = 718;
+    let seed = 603929603;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const brush=brushed(T,renderer);
     // The minute track is pad-printed on lacquer. Lay it out in millimetres
@@ -82,12 +83,25 @@ if (section) {
     const dial = texture((g,n)=>{
       // The inclined flange shades the outer edge of the lacquer.
       const lacquer=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
-      lacquer.addColorStop(0,'#202124');
-      lacquer.addColorStop(.85,'#1d1f21');
-      lacquer.addColorStop(.95,'#191a1d');
-      lacquer.addColorStop(1,'#08090b');
+      lacquer.addColorStop(0,'#0e0e11');
+      lacquer.addColorStop(.82,'#0b0c10');
+      lacquer.addColorStop(.946,'#0a0b0e');
+      lacquer.addColorStop(1,'#060709');
       g.fillStyle=lacquer;g.fillRect(0,0,n,n);
       g.translate(n/2,n/2);g.scale(n/31.43,n/31.43);
+      // Contact under the applied batons stays fixed on the dial.
+      // The moving hands still cast their own shadows from the key.
+      g.save();
+      g.fillStyle='rgba(0,0,0,.61)';
+      g.shadowColor='rgba(0,0,0,.66)';g.shadowBlur=n*.0058;
+      for(let i=1;i<12;i++){
+        g.save();g.rotate(i*Math.PI/6);
+        const pair=i%3===0, width=pair?1.063:1.12;
+        for(const offset of pair?[-.606,.606]:[0])
+          g.fillRect(offset-width/2,-13.82,width,pair?4.18:3.99);
+        g.restore();
+      }
+      g.restore();
       g.fillStyle='#f5f5f1';
       for(let i=0;i<60;i++){
         g.save();g.rotate(i*Math.PI/30);
@@ -110,16 +124,7 @@ if (section) {
       emblemHeight = loader.load("images/ppada-emblem-h.png?v=1", () => kick());
     emblemMap.colorSpace = T.SRGBColorSpace;
     emblemMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const rotorBrush=texture((g,n)=>{
-      g.fillStyle='#b8bcc0';g.fillRect(0,0,n,n);g.translate(n/2,n/2);
-      for(let i=0;i<9000;i++) {const a=rnd()*Math.PI*2;
-        g.strokeStyle=`rgba(${rnd()>.5?'245,248,250':'45,50,55'},${.025+rnd()*.045})`;g.lineWidth=.55;
-        const start=n*rnd()*.075;
-        g.beginPath();g.moveTo(Math.cos(a)*start,Math.sin(a)*start);g.lineTo(Math.cos(a)*n*.7,Math.sin(a)*n*.7);g.stroke();
-      }
-    },1024);
-    rotorBrush.colorSpace=T.NoColorSpace;
-    const watch = createWatch(T, { dialMap: dial, brushMap: brush, rotorMap:rotorBrush, emblemMap, emblemHeight });
+    const watch = createWatch(T, { dialMap: dial, brushMap: brush, emblemMap, emblemHeight });
     rig.add(watch.root);
     // Inner link faces see the opposite wall of the closed bracelet in
     // place of the studio ceiling. Bake this view-independent attenuation
@@ -154,186 +159,8 @@ if (section) {
       m.satin.color.set(0xe2e5ea);
       m.steelWheel.color.set(0xbec3c8);
       Object.assign(m.steelWheel,{anisotropy:.4,roughness:.258,envMapIntensity:1.21});
-      Object.assign(m.whiteGold, { roughness: 0.092, anisotropy:0, envMapIntensity:1.6 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
-      // Colours after the reference calibre: gilded train wheels, rhodium plates with straight
-      // brushing, bright rotor steel, gold balance and gold-filled engraving.
-      Object.assign(m.brass, { roughness: 0.27, anisotropy: 0, envMapIntensity: 1.35 });
-      m.screwHead.color.set(0xd8dbdc);
-      // Turned screw heads reflect the studio in every direction.
-      m.screwHead.anisotropy=0;
-      m.screwHead.roughness=.152;
-      m.screwHead.envMapIntensity=1.88;
-      m.brass.color.set(0xd3ac58);
-      if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
-      if (m.engraveGold) { m.engraveGold.color.set(0xe3b667); Object.assign(m.engraveGold, { roughness: 0.354, anisotropy: 0, envMapIntensity: 1.68 }); }
-      Object.assign(m.rhodium, { roughness: 0.42, anisotropy: 0, envMapIntensity: 0.6 });
-      m.rhodium.color.set(0xd2d5da);
-      if (m.rotorSteel) { m.rotorSteel.color.set(0xebedee); Object.assign(m.rotorSteel, { envMapIntensity: 1.0, bumpScale: 0.005 }); }
-      Object.assign(m.ruby, { roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.76, sheen: 0.12 });
-      m.ruby.color.set(0x550822);
-      m.ruby.emissive = new T.Color(0x19020a);
-      m.blue.color.set(0x205dd2);
-      m.chaton.envMapIntensity=1.46;
-      m.blue.envMapIntensity=1.55;
-      m.glass.onBeforeCompile=shader=>{
-        // Bevel and exposed crystal edge carry stronger Fresnel reflection.
-        shader.vertexShader='varying float crystalSide;\n'+shader.vertexShader
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\ncrystalSide=1.-abs(normal.z);');
-        shader.fragmentShader='varying float crystalSide;\n'+shader.fragmentShader
-          .replace('#include <opaque_fragment>', `
-            float grazing=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);
-            vec3 viewDir=normalize(vViewPosition);
-            vec3 strip=reflect(-viewDir,normal);
-            float reflection=smoothstep(.135,.625,abs(dot(strip,normalize(vec3(.63,.75,.2)))));
-            float edge=smoothstep(.003,.128,crystalSide);
-            diffuseColor.a+=.385*edge;
-            // The bright cut and the darker vertical edge describe the
-            // thickness of the crystal while its centre stays clear.
-            outgoingLight+=vec3(.65,.72,.825)*edge;
-            diffuseColor.a+=.28*crystalSide+.23*grazing+.05*reflection;
-            outgoingLight+=vec3(.155,.18,.205)*reflection;
-            outgoingLight=mix(outgoingLight,vec3(.052,.072,.095),.935*crystalSide);
-            #include <opaque_fragment>`);
-      };
-      m.blue.emissive=new T.Color(0x041847);
-      m.rose.envMapIntensity=1.19;
-      m.red.color.set(0xba6570);
-      Object.assign(m.red,{metalness:.79,roughness:.179,clearcoat:.52,clearcoatRoughness:.11});
-      m.rotorBall.color.set(0xeaedf2);
-      m.rotorBall.roughness=.076;
-      m.rotorBall.envMapIntensity=2.08;
-      m.rotorRace.color.set(0x555960);
-      m.rotorPocket.color.set(0x96999b);
-      Object.assign(m.rotorPocket,{roughness:.325,anisotropy:.51,envMapIntensity:1.21});
-      // Sapphire: no transmission blur; Fresnel reflection at grazing angles only.
-      // Anti-reflective sapphire: faint Fresnel reflections, no grey veil over the dial.
-      Object.assign(m.glass, { transmission: 0, opacity: .058, roughness: .018, ior: 1.77, specularIntensity: .42, envMapIntensity: .32, clearcoat: 0 });
-      Object.assign(m.lume, { roughness: 0.85 });
-      m.lume.color.set(0xf4f6f2);
-      m.lume.emissive = new T.Color(0x929691);
-      // The seconds needle has very little area to catch a reflection.
-      // A fine satin centre keeps it legible when a dark card crosses it.
-      const needle=watch.parts.find(p=>p.id==='second-hand').node;
-      needle.material=m.whiteGold.clone();
-      Object.assign(needle.material,{roughness:.27,metalness:.86});
-      // Concentric (circular) graining on bridges and rotor, centred on the movement / rotor hub.
-      {
-        const c = document.createElement("canvas"); c.width = c.height = 1536;
-        const g = c.getContext("2d"); g.fillStyle = "#ababab"; g.fillRect(0,0,c.width,c.height);
-        // Vary the length and pressure of individual tool passes. Full
-        // rings stay faint while partial, offset arcs break up the grain.
-        for(let i=0;i<9200;i++){
-          const r=2+rnd()*803, start=rnd()*Math.PI*2;
-          const v=96+Math.floor(rnd()*150);
-          g.strokeStyle=`rgb(${v},${v},${v})`;
-          g.globalAlpha=i<850?.37:.63;
-          g.lineWidth=.37+rnd()*.69;
-          g.beginPath();g.arc(768,768,r,start,start+(i<850?Math.PI*2:.035+rnd()*.84));g.stroke();
-        }
-        g.globalAlpha=1;
-        const ring = (repeat, offset) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; t.repeat.set(repeat, repeat); t.offset.set(offset, offset); return t; };
-        // Bridges use movement millimetres as UVs (centre at 0): 1/29 per mm, centred.
-        const bridgeRings = ring(1 / 29, 0.5);
-        // Real metal response: full metalness with reflections stretched along the circular grain,
-        // so highlights sweep across the plates as the watch turns (direction map: tangent to circles).
-        const ac = document.createElement("canvas"); ac.width = ac.height = 512;
-        { const ag = ac.getContext("2d"), d = ag.createImageData(512, 512);
-          for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const a = Math.atan2(255.5 - y, x - 255.5), i = (y * 512 + x) * 4;
-            d.data[i] = 127.5 - 127.5 * Math.sin(a); d.data[i + 1] = 127.5 + 127.5 * Math.cos(a); d.data[i + 2] = 255; d.data[i + 3] = 255; }
-          ag.putImageData(d, 0, 0); }
-        const grainDir = new T.CanvasTexture(ac); grainDir.wrapS = grainDir.wrapT = T.ClampToEdgeWrapping; grainDir.colorSpace = T.NoColorSpace; grainDir.repeat.set(1 / 29, 1 / 29); grainDir.offset.set(0.5, 0.5);
-        m.rhodium.color.set(0xe9e9e9);
-        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: .0085, anisotropy: 0.82, anisotropyMap: grainDir, anisotropyRotation: 0, roughness: .349, metalness: 1, envMapIntensity: 1.72, needsUpdate: true });
-        // Rotor UVs are already hub-centred 0..1 over 28 mm.
-        // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
-        const sc = document.createElement("canvas"); sc.width = sc.height = 1024;
-        { const sg = sc.getContext("2d"); sg.fillStyle = "#a0a0a0"; sg.fillRect(0, 0, 1024, 1024); sg.lineWidth = 1;
-          for (let k = 0; k < 6500; k++) { const a = rnd() * Math.PI * 2, v = 96 + Math.floor(rnd() * 137), r0 = 20 + rnd() * 200;
-            sg.strokeStyle = `rgb(${v},${v},${v})`; sg.beginPath(); sg.moveTo(512 + r0 * Math.cos(a), 512 + r0 * Math.sin(a)); sg.lineTo(512 + 730 * Math.cos(a), 512 + 730 * Math.sin(a)); sg.stroke(); } }
-        const burst = () => { const t = new T.CanvasTexture(sc); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; };
-        // Rotor: same metal response, stretched along the radial (sunburst) grain.
-        const rc2 = document.createElement("canvas"); rc2.width = rc2.height = 512;
-        { const rg = rc2.getContext("2d"), d = rg.createImageData(512, 512);
-          for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const a2 = Math.atan2(255.5 - y, x - 255.5), i = (y * 512 + x) * 4;
-            d.data[i] = 127.5 + 127.5 * Math.cos(a2); d.data[i + 1] = 127.5 + 127.5 * Math.sin(a2); d.data[i + 2] = 255; d.data[i + 3] = 255; }
-          rg.putImageData(d, 0, 0); }
-        const radialDir = () => { const t = new T.CanvasTexture(rc2); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; };
-        // Scatter a small fraction of the reflected light along each
-        // machined groove. Lift the low end so steel stays neutral silver.
-        const relief=(src,base)=>{
-          const t=src.clone(),c=document.createElement('canvas');
-          c.width=c.height=1024;
-          const g=c.getContext('2d');
-          g.fillStyle='#ffffff';g.fillRect(0,0,1024,1024);g.globalAlpha=base;
-          g.drawImage(src.image,0,0);t.source=new T.Source(c);
-          t.needsUpdate=true;return t;
-        };
-        m.rhodium.map=relief(bridgeRings,.47);
-        m.rotorSteel.map=relief(burst(),.65);
-        // The underside of the removed back has a wide radial finish.
-        // Its UV centre follows the spindle, including the cylindrical lip.
-        const back=watch.parts.find(p=>p.id==='caseback').node.material;
-        const backGrain=burst();
-        Object.assign(back,{map:relief(backGrain,.56),bumpMap:backGrain,roughnessMap:backGrain,
-          bumpScale:.009,anisotropyMap:radialDir(),anisotropy:.84,roughness:.386,
-          envMap:null,envMapIntensity:1.19,needsUpdate:true});
-        m.rotorRim.map=relief(burst(),.20);
-        const wheelGrain=burst();
-        Object.assign(m.windingGold,{map:relief(wheelGrain,.35),roughnessMap:wheelGrain,bumpMap:wheelGrain,bumpScale:.0036,
-          roughness:.33,anisotropy:.82,anisotropyMap:radialDir(),envMapIntensity:1.3});
-        if (m.rotorRim) { const rb = burst(); m.rotorRim.color.set(0xc9cbcd); Object.assign(m.rotorRim, { roughnessMap: rb, bumpMap: rb, bumpScale: .008, anisotropy: .59, anisotropyMap: (() => { const t = new T.CanvasTexture(ac); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; })(), roughness: .40, metalness: 1, envMapIntensity: 1.38, needsUpdate: true }); }
-        if (m.rotorSteel) { const rb = burst(); Object.assign(m.rotorSteel, { roughnessMap: rb, bumpMap: rb, bumpScale: .018, anisotropy: .88, anisotropyMap: radialDir(), roughness: 0.292, metalness: 1, envMapIntensity: 1.62, needsUpdate: true }); }
-      }
-      // Copy the tuned finish onto every structural plate's own material clone.
-      for (const p of watch.parts) {
-        if (!p.structural || p.id === "mainplate") continue;
-        for (const mm of [].concat(p.node.material)) {
-          const src = mm.userData?.source;
-          if (!src) continue;
-          for (const k of ["map","roughness", "metalness", "anisotropy", "anisotropyMap", "anisotropyRotation", "envMapIntensity", "bumpScale", "roughnessMap", "bumpMap"]) mm[k] = src[k];
-          if(p.id==='balance-bridge'){
-            const linear=brush.clone(); linear.needsUpdate=true;
-            mm.map=linear;mm.bumpMap=linear;mm.roughnessMap=linear;
-            linear.center.set(.5,.5);linear.rotation=Math.PI*.39;
-            mm.bumpScale=.0057;mm.roughness=.378;mm.anisotropy=.62;mm.envMapIntensity=1.52;
-          }
-          mm.color.copy(src.color); mm.needsUpdate = true;
-        }
-      }
-      // Perlage (overlapping circular graining) on the mainplate and its milled levels.
-      {
-        // Overlapping tool swirls. Set the direction field to follow each
-        // circular tool path so the highlight turns independently per swirl.
-        const size=512,step=size/4,grain=new Uint8Array(size*size*4);
-        const direction=new Uint8Array(grain.length);
-        for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-          const start=Math.floor(y/step);
-          let u,v;
-          for(let row=start+1;row>=start-1;row--){
-            v=y-row*step;
-            const px=x-(row&1)*step/2;
-            const edge=Math.sqrt(Math.max(0,(step*.81)**2-v*v));
-            u=px-step*Math.floor((px+edge)/step);
-            if(Math.abs(u)<=edge&&Math.abs(v)<=step*.81)break;
-          }
-          const r=Math.max(.1,Math.hypot(u,v)),i=4*(y*size+x);
-          const a=r*2.41+.84*Math.sin(r*.65);
-          const light=178+23*Math.sin(a)+10*Math.cos(1.44*a)+rnd()*16;
-          grain.set([light,light,light,255],i);
-          direction.set([127.5+127*v/r,127.5+127*u/r,255,255],i);
-        }
-        const toolMap=data=>{
-          const t=new T.DataTexture(data,size,size);
-          t.wrapS=t.wrapT=T.RepeatWrapping;
-          t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
-          t.generateMipmaps=true;t.repeat.set(.234,.234);t.needsUpdate=true;
-          return t;
-        };
-        const tex=toolMap(grain);
-        const plate=watch.parts.find(p=>p.id==='mainplate')?.node.material;
-        if(plate)Object.assign(plate,{roughnessMap:tex,bumpMap:tex,bumpScale:.0038,
-          roughness:.418,anisotropy:.63,anisotropyMap:toolMap(direction),envMapIntensity:1.47,needsUpdate:true});
-      }
+      finishCalibre(T,watch,brush,rnd);
+      finishCrystal(T,watch,scene);
       watch.liftOnTop?.();
       const shadePlate=reflectedOcclusion(T,watch,scene);
       const finishes=new Set();
@@ -493,7 +320,7 @@ if (section) {
       rakeLight.intensity = 0.45 * explode;
       camera.zoom = zoom;
       camera.updateProjectionMatrix();
-      if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00015) * 0.26; // 반사가 천천히 흐른다
+      if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00015) * 0.167; // 반사가 천천히 흐른다
 
       renderer.render(scene, camera);
       stage.dataset.zoom = zoom.toFixed(3);

@@ -73,3 +73,84 @@ export function brushed(T,renderer) {
   grain.generateMipmaps=true;grain.needsUpdate=true;
   return grain;
 }
+
+// Use the reflection vector and actual surface position to place a finite
+// softbox above the dial. The AR finish is nearly clear along the optical
+// axis, with more light caught by the bevel and the upright polished edge.
+export function finishCrystal(T,watch,scene) {
+  const {glass,lume,whiteGold}=watch.materials;
+  const byId=id=>watch.parts.find(p=>p.id===id).node;
+  const chrome=byId('bezel').material.envMap;
+  const dial=byId('dial').material[0];
+  Object.assign(dial,{clearcoat:.186,clearcoatRoughness:.044,roughness:.247,
+    specularIntensity:.068,envMapIntensity:.19});
+  Object.assign(glass,{transmission:0,opacity:.018,roughness:.024,ior:1.77,
+    specularIntensity:.43,envMapIntensity:.36,clearcoat:0});
+  glass.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 glassOffset;varying float crystalSide;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        glassOffset=mat3(modelViewMatrix)*vec3(position.xy,position.z-5.45);
+        crystalSide=1.-abs(normal.z);`);
+    shader.fragmentShader='varying vec3 glassOffset;varying float crystalSide;\n'+shader.fragmentShader
+      .replace('#include <opaque_fragment>',`
+        vec3 V=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+        vec3 ray=reflect(-V,normal);
+        float grazing=pow(clamp(1.-abs(dot(normal,V)),0.,1.),4.);
+        vec3 hit=ray+glassOffset/54.;
+        float h=dot(hit,vec3(-.45,.893,-.07));
+        float card=smoothstep(.205,.337,h)*(1.-smoothstep(.365,.87,h));
+        float fill=smoothstep(.07,.76,h);
+        float glint=exp(-pow(abs(h-.278)*30.,2.));
+        float reflection=card*.57+fill*.117+.74*glint;
+        float edge=smoothstep(.003,.19,crystalSide);
+        diffuseColor.a=clamp(.012+.117*reflection+.34*grazing+.37*edge+.085*crystalSide,0.,.955);
+        outgoingLight+=vec3(.195,.242,.32)*reflection;
+        outgoingLight+=vec3(.56,.665,.79)*edge;
+        outgoingLight=mix(outgoingLight,vec3(.15,.191,.226)+.21*reflection,.792*crystalSide);
+        #include <opaque_fragment>`);
+  };
+  // The insert is a granular optical coating held in a polished surround.
+  // A small common grain tile uses mm-space UVs from the machined pockets.
+  const size=192, grain=new Uint8Array(size*size*4);
+  let seed=324;
+  for(let i=0;i<grain.length;i+=4){
+    seed=seed*16807%2147483647;
+    const value=207+Math.round(46*seed/2147483647);
+    grain.set([value,value,value,255],i);
+  }
+  const paint=new T.DataTexture(grain,size,size);
+  paint.wrapS=paint.wrapT=T.RepeatWrapping;
+  paint.repeat.set(.32,.32);
+  paint.generateMipmaps=true;
+  paint.magFilter=T.LinearFilter;paint.minFilter=T.LinearMipmapLinearFilter;
+  paint.needsUpdate=true;
+  Object.assign(lume,{map:paint,bumpMap:paint,bumpScale:.00043,roughness:.79,metalness:.016});
+  lume.color.set(0xf7f8f4);lume.emissive.set(0x989b97);
+  // The metal is just below the glass. Side facets in the recessed
+  // setting reflect the dark dial, while the upper bevel sees the lights.
+  Object.assign(whiteGold,{envMap:chrome,roughness:.057,anisotropy:0,envMapIntensity:.94});
+  whiteGold.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float settingExposure;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        settingExposure=.20+.80*smoothstep(.03,.97,normal.z);`);
+    shader.fragmentShader='varying float settingExposure;\n'+shader.fragmentShader
+      .replace('#include <opaque_fragment>',`
+        vec3 V=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+        vec3 reflected=reflect(-V,normal);
+        float rail=dot(reflected,vec3(.86,.43,.22));
+        float flag=1.-smoothstep(.22,.45,abs(rail+.43));
+        outgoingLight*=settingExposure*(1.-.92*flag);
+        #include <opaque_fragment>`);
+  };
+  whiteGold.color.set(0xf7efe5);
+  const needle=byId('second-hand');
+  needle.material=whiteGold.clone();
+  Object.assign(needle.material,{roughness:.224,metalness:.83,envMapIntensity:1.42});
+  // All explicitly environment-mapped metals follow the same studio
+  // rotation as the scene, including cloned crown and bracelet materials.
+  watch.root.traverse(o=>{
+    if(o.isMesh)for(const mat of [].concat(o.material)){
+      if(mat.envMap && mat.envMapRotation)mat.envMapRotation=scene.environmentRotation;
+    }
+  });
+}

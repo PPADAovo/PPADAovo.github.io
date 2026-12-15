@@ -1,5 +1,5 @@
-import { buildCase } from './watch-case.mjs?v=7';
-import { buildBracelet } from './watch-bracelet.mjs?v=6';
+import { buildCase } from './watch-case.mjs?v=8';
+import { buildBracelet } from './watch-bracelet.mjs?v=7';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
 import { engravePlate } from './watch-cut-marks.mjs?v=3';
@@ -1963,16 +1963,24 @@ export function createWatch(
   }
   const surfaceDetails=new Set(['machined-edge','milled-level','recessed-inscription',
     'bridge-pocket-floor','turned-rotor-seat','rotor-engraving']);
+  // Three's standard clone copies uniforms and textures but omits
+  // material-specific shader hooks. The visible finish must not change
+  // when isolating the depth bias.
+  function cloneFinish(source){
+    const copy=source.clone();
+    copy.onBeforeCompile=source.onBeforeCompile;
+    copy.customProgramCacheKey=source.customProgramCacheKey;
+    if(source.envMap)copy.envMapRotation=source.envMapRotation;
+    return copy;
+  }
   let inspected=null;
   function inspect(on){
     if(inspected===!!on)return;
     inspected=!!on;
     for(const p of parts) {
       if(!p.structural && p.id!=='rotor-web-floor')continue;
-      if(p.id==='rotor-web-floor' && !p.isolated){
-        p.isolated=true;
-        p.node.material=p.node.material.clone();
-      }
+      // The floor already has a dedicated finish. Keep the same instance
+      // so the renderer can still calibrate it after the initial pose.
       const m=p.node.material;
       m.transparent=inspected;
       m.depthWrite=!inspected;
@@ -2136,7 +2144,7 @@ export function createWatch(
   const liftOnTop = () => { for (const p of parts) {
     if (!ON_TOP.test(p.id) || !p.node.isMesh || p.lifted) continue;
     p.lifted = true;
-    const lift = m => { m = m.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; return m; };
+    const lift = m => { m = cloneFinish(m); m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; return m; };
     p.node.material = Array.isArray(p.node.material) ? p.node.material.map(lift) : lift(p.node.material);
   } };
   // Fixed draw order for the see-through plates so overlapping plates do not swap while rotating.

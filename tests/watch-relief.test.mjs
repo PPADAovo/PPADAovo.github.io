@@ -2,12 +2,55 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {createWatch} from '../watch-model.mjs';
+import {finishCrystal} from '../watch-finishes.mjs';
 import {plateHeights,reflectedOcclusion} from '../watch-occlusion.mjs';
 
 const watch=createWatch(T);
 const node=id=>watch.parts.find(p=>p.id===id).node;
 const letters=['barrel-bridge','outer-bridge-a','train-bridge','automatic-cover-bridge','rotor-web'];
 const mark=id=>node(id).getObjectByName('recessed-inscription');
+
+test('cutaway and depth offsets preserve the calibrated reflection shader and shared rotation',()=>{
+  const w=createWatch(T),find=id=>w.parts.find(p=>p.id===id).node;
+  const screw=find('bridge-screw-0'),floor=find('rotor-web-floor');
+  const head=screw.material[0],pocket=floor.material;
+  const shade=()=>{},key=()=>'finish-regression',shared=new T.Euler(.01,.2,0);
+  for(const m of [head,pocket]){
+    m.onBeforeCompile=shade;
+    m.customProgramCacheKey=key;
+    m.envMap=new T.Texture();
+    m.envMapRotation=shared;
+  }
+  w.liftOnTop();
+  w.pose(1,true);
+  assert.notEqual(screw.material[0],head);
+  assert.equal(floor.material,w.materials.rotorPocket);
+  assert.notEqual(floor.material,find('rotor-web').material);
+  for(const m of [screw.material[0],floor.material]){
+    assert.equal(m.onBeforeCompile,shade);
+    assert.equal(m.customProgramCacheKey(),key());
+    assert.equal(m.envMapRotation,shared);
+  }
+  assert.ok(floor.material.opacity<1);
+  assert.equal(w.materials.rotorSteel.opacity,1);
+  w.pose(0,false);
+  assert.equal(floor.material.opacity,1);
+});
+
+test('polished surrounds, granular inlays, lacquer and clear crystal retain separate optical properties',()=>{
+  const w=createWatch(T),scene=new T.Scene();
+  const find=id=>w.parts.find(p=>p.id===id).node;
+  finishCrystal(T,w,scene);
+  const {glass,lume,whiteGold}=w.materials;
+  const dial=find('dial').material[0];
+  assert.ok(dial.clearcoat>0 && dial.clearcoatRoughness<dial.roughness);
+  assert.ok(glass.transparent && !glass.depthWrite && glass.ior>1.7);
+  assert.ok(lume.roughness>whiteGold.roughness && lume.metalness<whiteGold.metalness);
+  assert.ok(lume.map.image.data.some((v,i,data)=>i%4===0 && v!==data[0]));
+  assert.equal(whiteGold.envMap,find('bezel').material.envMap);
+  assert.equal(whiteGold.envMapRotation,scene.environmentRotation);
+  assert.equal(find('second-hand').material.envMapRotation,scene.environmentRotation);
+});
 
 test('real cuts sit below the steel surface and no original cap spans the gilded floors',()=>{
   for(const id of letters.slice(0,-1)){

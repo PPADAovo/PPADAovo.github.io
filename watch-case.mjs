@@ -231,26 +231,36 @@ function middleCase(T) {
 // panels used for the dial would reflect as sharp bends at the crown.
 // This is an environment texture, so highlights travel as the watch turns.
 function caseStudio(T) {
-  const w=384, h=192, data=new Uint16Array(w*h*4);
+  // Model luminous panels as bands on a sphere. Give the softboxes a
+  // bright cut edge, a diffused tail and slightly different temperatures.
+  // A dark flag between them stays visible on narrow polished sections.
+  const w=768, h=384, data=new Uint16Array(w*h*4);
   const half=T.DataUtils.toHalfFloat;
+  const step=T.MathUtils.smoothstep;
+  const fall=(x,width)=>Math.exp(-((x/width)**2));
   for(let j=0;j<h;j++){
-    const phi=(j+.5)*Math.PI/h, y=Math.cos(phi);
+    const phi=(j+.5)*Math.PI/h, y=-Math.cos(phi), s=Math.sin(phi);
     for(let i=0;i<w;i++){
-      const a=((i+.5)/w-.5)*TAU, x=Math.cos(a)*Math.sin(phi), z=Math.sin(a)*Math.sin(phi);
-      const d=Math.abs(x+.094);
-      const t=Math.min(1,Math.max(0,(d-.17)/.062));
-      const panel=.31+.18*(1-.64*Math.abs(y))+.74*Math.abs(x);
-      const top=.009+t*t*(3-2*t)*panel+.69*Math.exp(-((d-.46)**2)/.017);
-      // Accent panels on the side walls carry the reflection around the
-      // bevel when the viewing angle moves away from the crown.
-      const side=.047+1.54*Math.exp(-((z+.15*y-.425)**2)/.034)
-                     +1.10*Math.exp(-((z+.15*y+.56)**2)/.035)
-                     +.405*Math.exp(-((z-.26*y-.07)**2)/.012);
-      const u=Math.min(1,Math.max(0,(.64-z)/.31));
-      const luminance=top+(side-top)*u*u*(3-2*u);
+      const a=((i+.5)/w-.5)*TAU,x=Math.cos(a)*s,z=Math.sin(a)*s;
+      // An elongated negative fill runs along the mid-case. The panel
+      // narrows towards its upper end and rolls off at the corners.
+      const d=Math.abs(x+.075-.029*y);
+      const panel=step(d,.166,.195)*(.29+.81*d+.51*fall(d-.254,.139));
+      const ceiling=.014+panel*(1.12+.39*y)+1.13*fall(d-.467,.095);
+      const u=z-.152*y;
+      const key=step(u,.218,.251)*fall(u-.307,.185)*(2.06+.68*y);
+      const bounce=step(-u,.325,.39)*fall(u+.479,.236)*(1.02-.49*y);
+      const fill=.047+.38*fall(z+.257*y-.084,.116);
+      const blend=step(z,.33,.644);
+      const cool=1.18*fall(z+.186*y+.756,.042)*(.55+.45*x)
+                 +.45*fall(x+.17*y+.64,.065)*step(z,.44,.69);
+      const warm=.66*fall(z+.14*y-.191,.046)*step(-x,.13,.58);
+      const light=blend*ceiling+(1-blend)*(key+bounce+fill);
       const k=4*(j*w+i);
-      data[k]=half(luminance); data[k+1]=half(luminance*1.012);
-      data[k+2]=half(luminance*1.027); data[k+3]=half(1);
+      data[k]=half(light+cool*.825+warm);
+      data[k+1]=half(light*1.015+cool*.937+warm*.97);
+      data[k+2]=half(light*1.034+cool*1.11+warm*.882);
+      data[k+3]=half(1);
     }
   }
   const map=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType);
@@ -269,17 +279,17 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
   const steel=mat.polish.clone();
   Object.assign(steel,{roughness:.082,anisotropy:0,envMapIntensity:1.025});
   const envMap=caseStudio(T), cheek=steel.clone();
-  Object.assign(cheek,{envMap,roughness:.081,envMapIntensity:.825,vertexColors:true});
+  Object.assign(cheek,{envMap,roughness:.051,envMapIntensity:.95,vertexColors:true});
   const satin=mat.satin.clone();
-  satin.color.set(0xdfe1e3);
-  Object.assign(satin,{roughness:.493,anisotropy:.49,vertexColors:true,envMapIntensity:.838,bumpScale:.00073});
+  satin.color.set(0xe4e4e3);
+  Object.assign(satin,{roughness:.508,anisotropy:.665,vertexColors:true,envMapIntensity:.894,bumpScale:.00133});
   part('middle-case','일체형 미들 케이스와 러그','case',middleCase(T),[satin,cheek]);
   // The domed face follows one continuous curve from the vertical outer
   // lip to the flat at the crystal. Keep the skirt hidden below its equator.
   const dome=new T.CubicBezierCurve(new T.Vector2(19.32,2.895),new T.Vector2(19.32,3.51),
     new T.Vector2(17.96,4.71),new T.Vector2(16.399,4.71));
   const rim=steel.clone();
-  Object.assign(rim,{envMap,roughness:.114,envMapIntensity:1.11});
+  Object.assign(rim,{envMap,roughness:.078,envMapIntensity:1.038});
   // A recessed seating land and turned step below the domed bezel
   // leave a narrow shadow visible from a three-quarter viewing angle.
   const bezel=turn([
@@ -299,7 +309,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
   part('bezel-seat','베젤 안착 턱','bezel',turn([[16.16,2.551],[19.03,2.551],[19.03,2.559],[16.16,2.559],[16.16,2.551]]),mat.dark);
   const flange=mat.satin.clone();
   // The rehaut carries a softer, deeper reflection under the crystal.
-  Object.assign(flange,{envMap,anisotropy:.18,roughness:.335,envMapIntensity:1.09,bumpScale:.00036});
+  Object.assign(flange,{envMap,anisotropy:.33,roughness:.348,envMapIntensity:.775,bumpScale:.00021});
   part('rehaut','경사형 리하우트','bezel',turn([[15.42,3.29],[16.14,3.29],[16.14,4.49],[16.015,4.49],
     [15.966,4.45],[15.474,3.435],[15.42,3.39],[15.42,3.29]]),flange);
   part('sapphire','사파이어 크리스털','crystal',turn([[0,4.52],[15.93,4.52],[16.05,4.57],
@@ -401,7 +411,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
   // Turn the crown end as a shallow dome. Conform the underside of
   // the raised marks to this same radius so the feet follow the metal.
   const die=steel.clone(),curvature=.026;
-  Object.assign(die,{envMap,roughness:.087,envMapIntensity:1.15});
+  Object.assign(die,{envMap,roughness:.074,envMapIntensity:1.13});
   const top=Array.from({length:41},(_,i)=>{
     const r=2.33*(1-i/40);
     return [r,.51-curvature*r*r];
