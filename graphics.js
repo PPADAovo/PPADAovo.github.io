@@ -1,6 +1,6 @@
 import { reflectedOcclusion } from './watch-occlusion.mjs?v=1';
 import { illuminate, brushed } from './watch-finishes.mjs?v=1';
-import { createWatch } from "./watch-model.mjs?v=op41-4";
+import { createWatch } from "./watch-model.mjs?v=op41-5";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -172,6 +172,8 @@ if (section) {
       m.rotorBall.roughness=.076;
       m.rotorBall.envMapIntensity=2.08;
       m.rotorRace.color.set(0x676d76);
+      m.rotorPocket.color.set(0xb4b8bd);
+      Object.assign(m.rotorPocket,{roughness:.24,anisotropy:.33,envMapIntensity:1.24});
       // Sapphire: no transmission blur; Fresnel reflection at grazing angles only.
       // Anti-reflective sapphire: faint Fresnel reflections, no grey veil over the dial.
       Object.assign(m.glass, { transmission: 0, opacity: .058, roughness: .018, ior: 1.77, specularIntensity: .42, envMapIntensity: .32, clearcoat: 0 });

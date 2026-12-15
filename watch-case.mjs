@@ -310,7 +310,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   const gripShape=new T.Shape();
   // Broad flutes with narrow rounded crests, cut into the skirt. The
   // clearance under each root preserves the raised face and its roll.
-  const teeth=20, ridge=[[0,3.447],[.085,3.446],[.145,3.438],[.191,3.417],[.22,3.381],[.36,3.129],[.40,3.091],[.46,3.078],[.54,3.078],[.60,3.091],[.64,3.129],[.78,3.381],[.809,3.417],[.855,3.438],[.915,3.446]];
+  const teeth=20, ridge=[[0,3.447],[.065,3.442],[.121,3.429],[.162,3.405],[.198,3.369],[.36,3.129],[.40,3.091],[.46,3.078],[.54,3.078],[.60,3.091],[.64,3.129],[.802,3.369],[.838,3.405],[.879,3.429],[.935,3.442]];
   for(let i=0;i<teeth;i++)for(const [f,r] of ridge){
     const a=(i+f)*TAU/teeth;gripShape[i||f?'lineTo':'moveTo'](r*Math.cos(a),r*Math.sin(a));
   }
@@ -335,8 +335,8 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   axial('crown','톱니형 스크루다운 용두',knurl,steel,20.22);
   axial('crown-collar','용두 안쪽 칼라',turn([[1.5,0],[2.7,0],[2.89,.05],[2.98,.09],[2.98,.114],[1.5,.114],[1.5,0]],96),steel,20.01);
   const die=steel.clone();
-  Object.assign(die,{roughness:.235,envMapIntensity:1.045,
-    roughnessMap:satin.roughnessMap,bumpMap:satin.bumpMap,bumpScale:.00095});
+  Object.assign(die,{roughness:.206,envMapIntensity:1.025,
+    roughnessMap:satin.roughnessMap,bumpMap:satin.bumpMap,bumpScale:.00032});
   const cap=axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.95,0],[3.006,.015],[3.024,.045],
     [3.022,.085],[3.004,.164],[2.961,.237],[2.898,.307],[2.826,.359],[2.737,.408],
     [2.64,.446],[2.53,.483],[2.408,.503],[2.30,.51],[0,.51]],160),die,21.935);
@@ -348,26 +348,28 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   notch.position.z=-1.69;
   if(emblemHeight){
     // Original PPADA relief on the crown die, with no added brand emblem.
-    const relief=new T.MeshPhysicalMaterial({color:0xe3e5e8,metalness:1,roughness:.124,
+    const relief=new T.MeshPhysicalMaterial({color:0xe3e5e8,metalness:1,roughness:.154,
       alphaMap:emblemHeight,alphaTest:.01,transparent:true,
-      displacementMap:emblemHeight,displacementScale:.125,bumpMap:emblemHeight,bumpScale:.014});
+      displacementMap:emblemHeight,displacementScale:.11});
     // Preserve subpixel strokes in the small die. The top of the relief
     // remains opaque, with a soft transition across the foot of each ridge.
     relief.onBeforeCompile=shader=>{
-      // Derive the normal from the same height field that lifts the die.
-      // A symmetric footprint across the crest avoids triangular facets.
-      shader.vertexShader=shader.vertexShader.replace('#include <defaultnormal_vertex>',`
-        vec2 stepU=vec2(1./248.,0.);
-        vec2 stepV=stepU.yx;
-        vec2 grad=vec2(
-          texture2D(displacementMap,vDisplacementMapUv+stepU).r-texture2D(displacementMap,vDisplacementMapUv-stepU).r,
-          texture2D(displacementMap,vDisplacementMapUv+stepV).r-texture2D(displacementMap,vDisplacementMapUv-stepV).r);
-        objectNormal=normalize(vec3(-grad*2.4,1.));
+      // Sample the crest independently of the satin background. Use
+      // screen-pixel derivatives on the die, even between mesh vertices.
+      const basis='varying vec3 punchX; varying vec3 punchY;\n';
+      shader.vertexShader=basis+shader.vertexShader.replace('#include <defaultnormal_vertex>',`
         #include <defaultnormal_vertex>
-        objectNormal=normal;
-      `);
-      shader.fragmentShader=shader.fragmentShader.replace('#include <alphamap_fragment>',
-        '#include <alphamap_fragment>\n diffuseColor.a=smoothstep(.01,.38,diffuseColor.a);');
+        punchX=normalize(normalMatrix[0]);
+        punchY=normalize(normalMatrix[1]);`);
+      shader.fragmentShader=basis+shader.fragmentShader
+        .replace('#include <alphamap_fragment>',`
+          #include <alphamap_fragment>
+          diffuseColor.a=smoothstep(.015,.245,diffuseColor.a);`)
+        .replace('#include <normal_fragment_maps>',`
+          vec2 off=vec2(.0021,0.);
+          float u=texture2D(alphaMap,vAlphaMapUv+off,1.05).g-texture2D(alphaMap,vAlphaMapUv-off,1.05).g;
+          float v=texture2D(alphaMap,vAlphaMapUv+off.yx,1.05).g-texture2D(alphaMap,vAlphaMapUv-off.yx,1.05).g;
+          normal=normalize(normal-1.08*(punchX*u+punchY*v));`);
     };
     const stamp=axial('crown-relief','PPADA 용두 부조',new T.PlaneGeometry(3.66,3.66,248,248),relief,22.45);
     stamp.rotateZ(Math.PI/2);

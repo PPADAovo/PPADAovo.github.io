@@ -1,4 +1,4 @@
-import { buildCase } from './watch-case.mjs?v=4';
+import { buildCase } from './watch-case.mjs?v=5';
 import { buildBracelet } from './watch-bracelet.mjs?v=4';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
@@ -1048,10 +1048,25 @@ export function createWatch(
   Object.assign(bridgePolish,{roughness:.076,envMapIntensity:1.49,polygonOffset:true,
     polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   bridgePolish.color.set(0xe2dfe0);
+  // Smooth the highlight along circular cutter paths without rounding
+  // the intersection of the bevel and either of the two flat lands.
+  const polishArc=edge=>{
+    const {position:p,normal:n}=edge.attributes,seen=new Map();
+    for(const i of new Set(edge.index.array)){
+      const key=[p.getX(i),p.getY(i),p.getZ(i)].join(',');
+      if(!seen.has(key))seen.set(key,[]);
+      seen.get(key).push([i,new T.Vector3().fromBufferAttribute(n,i)]);
+    }
+    for(const group of seen.values())for(const [i,v] of group){
+      const avg=new T.Vector3();
+      for(const [,other] of group)if(v.dot(other)>.923)avg.add(other);
+      avg.normalize();n.setXYZ(i,avg.x,avg.y,avg.z);
+    }
+  };
   const bridgePart=(...args)=>{
     const node=part(...args);
     const facet=node.getObjectByName('machined-edge');
-    if(facet)facet.material=bridgePolish;
+    if(facet){facet.material=bridgePolish;polishArc(facet.geometry);}
     return node;
   };
   const reductionAxis=WINDING.find(g=>g.id==='reduction-wheel');
@@ -1574,11 +1589,11 @@ export function createWatch(
   const rotorBore = new T.Path();
   rotorBore.absarc(0, 0, 2.97, 0, TAU, true);
   web.holes.push(rotorBore);
-  const rotorWeb = part(
+  const rotorWeb = bridgePart(
     "rotor-web",
     "로터 중앙 슬롯 플레이트",
     "rotor",
-    extrude(web, 0.46, 0.07),
+    bridgeCut(web,.46,.07,.135,-.065),
     mat.rotorSteel,
     0,0,0,true,
   );
@@ -1586,7 +1601,18 @@ export function createWatch(
   const floor = toShape(polyPts(RP.web));
   for (const c of RP.through) floor.holes.push(toShape(polyPts(c), T.Path));
   floor.holes.push(new T.Path().absarc(0, 0, 2.97, 0, TAU, true));
-  const rotorFloor = part("rotor-web-floor", "로터 채널 바닥면", "rotor", extrude(floor, .06, .012), mat.rotorPocket);
+  // The top land, milled step and open window have separate reflections.
+  // Keep this floor thin, with a bright bevel cut into the aperture.
+  const recess=bridgeCut(floor,.06,.012,.064,-.052);
+  const rotorFloor=part("rotor-web-floor","로터 채널 바닥면","rotor",recess,mat.rotorPocket);
+  const side=recess.groups.find(g=>g.materialIndex===1);
+  const pocketEdge=recess.clone();
+  pocketEdge.clearGroups();
+  pocketEdge.setIndex(Array.from({length:side.count},(_,i)=>i+side.start));
+  polishArc(pocketEdge);
+  const gleam=new T.Mesh(pocketEdge,bridgePolish);
+  gleam.name='machined-edge';
+  rotorFloor.add(gleam);
   rotorFloor.position.z = .22; rotorPivot.add(rotorFloor);
   inscribe('rotor-web',[
     {text:'PERPETUAL',r:9.48,angle:-48,h:.704},

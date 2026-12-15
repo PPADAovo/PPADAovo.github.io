@@ -105,3 +105,17 @@ test('each rear screw seats on its own bridge level and enters a hollow post',()
     assert.ok(ray.intersectObject(post,false)[0].point.z>base+.725,plate+' clear thread');
   }
 });
+
+test('both levels of the rotor window have a polished bevel that fades in the cutaway',()=>{
+  const ids=['rotor-web','rotor-web-floor'];
+  for(const xray of [false,true,false]){
+    watch.pose(xray?1:0,xray);
+    for(const id of ids){
+      const plate=node(id),rim=plate.getObjectByName('machined-edge');
+      assert.ok(rim.geometry.attributes.position.count>0);
+      assert.equal(rim.visible,!xray);
+      assert.ok(rim.material.roughness<plate.material.roughness);
+      assert.equal(rim.material.transparent,false);
+    }
+  }
+});
