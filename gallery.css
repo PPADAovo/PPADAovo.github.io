@@ -591,22 +591,22 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(prefers-reduced-motion:reduce){.gx-canvas,.gx-toggle{transition:none}}
 
 /* ── 수상 · 자격증 · 이수증: 층별 전시대 ──
-   판(.st-plate)이 비스듬히 줄지어 선다. 앞에서부터 이수증 · 자격증 · 수상. 원근 없이 같은 각도로 본다(등각).
-   --s: 무대 폭에 맞춘 전체 배율, --z: 판이 선 깊이, --w/--h: 판 크기 (records.js 가 정한다) */
+   판(.st-plate)이 가로 일직선으로 줄지어 선다. 왼쪽(앞)부터 이수증 · 자격증 · 수상. 줄은 기울이지 않고, 판 면만 사선으로 눕혀 그린다(사투영).
+   --s: 무대 폭에 맞춘 전체 배율, --x: 판이 선 자리, --w/--h: 판 크기, --tw: 줄 전체 폭 (records.js 가 정한다) */
 .strata{--s:1;--c-award:#8ddfe6;--c-cert:#f2c36b;--c-course:#b9a7ff;position:relative}
-.st-stage{position:relative;height:calc(600px*var(--s));overflow:visible}
-.st-scene{position:absolute;left:50%;bottom:calc(118px*var(--s));width:0;height:0;transform-style:preserve-3d;transform:scale(var(--s)) rotateX(-20deg) rotateY(-44deg)}
-.st-plate{position:absolute;left:calc(var(--w)/-2);bottom:0;width:var(--w)}
-.st-plate{--c:var(--c-course);--lift:0px;height:var(--h);padding:0;border:0;background:none;color:#fff;text-align:left;transform-style:preserve-3d;transform:translateZ(var(--z)) translateY(var(--lift));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.st-stage{position:relative;height:calc(530px*var(--s));overflow:visible}
+.st-scene{position:absolute;left:calc(50% - var(--tw)*var(--s)/2);bottom:calc(130px*var(--s));width:var(--tw);height:0;transform-origin:0 100%;transform:scale(var(--s))}
+.st-plate{position:absolute;left:var(--x);bottom:0;width:var(--w)}
+.st-plate{--c:var(--c-course);--lift:0px;height:var(--h);padding:0;border:0;background:none;color:#fff;text-align:left;transform-origin:0 100%;transform:translateY(var(--lift)) matrix(.62,.3,0,1,0,0);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .st-plate.st-cert{--c:var(--c-cert)}.st-plate.st-award{--c:var(--c-award)}
 .st-plate.on{--lift:calc(var(--h)*-.6)}
 .st-plate:focus-visible{outline:0}.st-plate:focus-visible .st-face{box-shadow:inset 0 0 0 3px #2356de}
 .st-face{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px 18px 16px;border-radius:3px;background:#0b0e14;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);overflow:hidden;transition:background .3s}
 .st-face::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c)}
 .st-plate:not(.on) .st-face{background:#161a22}
-.st-top,.st-side{position:absolute;background:#2b313c}
-.st-top{left:0;right:0;top:0;height:7px;transform-origin:50% 0;transform:rotateX(90deg);background:var(--c)}
-.st-side{right:0;top:0;bottom:0;width:7px;transform-origin:100% 50%;transform:rotateY(90deg)}
+/* 판 두께: 오른쪽 끝에 붙는 옆면. 판의 사선 변형을 되돌려 화면에서 곧은 띠로 보이게 한다 */
+.st-top{display:none}
+.st-side{position:absolute;left:100%;top:0;bottom:0;width:7px;background:#2b313c;transform-origin:0 0;transform:matrix(1.6129,-.48387,0,1,0,0)}
 .st-head{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;letter-spacing:.08em}
 .st-head b{font-weight:800;color:var(--c)}
 .st-head i{font-style:normal;color:#7f8a9a;font-variant-numeric:tabular-nums}
