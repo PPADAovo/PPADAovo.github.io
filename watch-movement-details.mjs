@@ -2,7 +2,7 @@
 // Each half of the screw crown terminates at the wall of the driver slot.
 // The slot floor is part of the screw, so the recess remains visible at grazing angles.
 export function screwHeadGeometry(T, r) {
-  const w = .079 * r, base = .058, count = 48;
+  const w = .104 * r, base = .058, count = 48;
   const profile = [[r,base],[r,.113],[.94*r,.155],[.88*r,.183],[.83*r,.198],[.77*r,.205],[.48*r,.212],[w,.216]];
   const pos=[], idx=[], slot=[];
   const vertex=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1;};
@@ -134,8 +134,8 @@ export function rotorCapGeometry(T,r) {
 // The first band is the shadowed clearance at the head. The second is
 // the bright outer chamfer cut into the surrounding bridge.
 export function countersink(T,r,depth=0) {
-  const section=[[r+.015,0],[r+.021,.068],[r+.056,.068],
-    [r+.15,.18],[r+.171,.18],[r+.21,.124],[r+.21,0],[r+.015,0]];
+  const section=[[r+.015,0],[r+.021,.068],[r+.044,.068],
+    [r+.126,.176],[r+.144,.176],[r+.185,.115],[r+.185,0],[r+.015,0]];
   const g=new T.LatheGeometry(section.reverse().map(([x,z])=>new T.Vector2(x,z+depth)),56);
   g.rotateX(Math.PI/2);
   const faces=[[],[]];

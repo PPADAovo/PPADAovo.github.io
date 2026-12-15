@@ -378,7 +378,7 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
         // incising long decorative lines in the continuous brushed face.
         const lip=scallop ? 1-ease((Math.abs(x)-.26)/3.85) : 0;
         const cut=scallop>0?ease(2*u-1):ease(1-2*u);
-        const corner=1.10;
+        const corner=1.19;
         const fraction=clamp(1-(coverHalf-Math.abs(x))/corner);
         const rounding=scallop ? corner*(1-Math.sqrt(1-fraction*fraction)) : 0;
         const y=s-lip*cut*scallop+rounding*(1-2*ease(u));
@@ -398,7 +398,7 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   // Uniformly curved cover, unbroken satin grain and scalloped fingernail
   // relief at the opening blade. No projecting safety flip-lock on this model.
   plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,bodyEnd,-2.31,-1.29,steel,.15);
-  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-2.31,-1.29,steel,-.645);
+  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-2.424,-1.29,steel,-.7);
   const pivots = [-10.48,10.48].map(s=>({...curved(s,.04),r:.565,s}));
   const mounts = [-1,1].map(k=>({...pins.at(-1),y:k*pins.at(-1).y,s:k*(reach-pitch/4)}));
   for(const side of [-1,1]){

@@ -1,6 +1,6 @@
 import { reflectedOcclusion } from './watch-occlusion.mjs?v=1';
 import { illuminate, brushed } from './watch-finishes.mjs?v=1';
-import { createWatch } from "./watch-model.mjs?v=op41-3";
+import { createWatch } from "./watch-model.mjs?v=op41-4";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -135,8 +135,8 @@ if (section) {
       m.screwHead.color.set(0xd8dbdc);
       // Turned screw heads reflect the studio in every direction.
       m.screwHead.anisotropy=0;
-      m.screwHead.roughness=.084;
-      m.screwHead.envMapIntensity=1.34;
+      m.screwHead.roughness=.131;
+      m.screwHead.envMapIntensity=1.49;
       m.brass.color.set(0xd3ac58);
       if (m.balanceGold) Object.assign(m.balanceGold, { roughness: 0.16, anisotropy: 0, envMapIntensity: 1.45 });
       if (m.engraveGold) { m.engraveGold.color.set(0xcfa85d); Object.assign(m.engraveGold, { roughness: 0.29, anisotropy: 0, envMapIntensity: 1.06 }); }
@@ -166,8 +166,8 @@ if (section) {
       };
       m.blue.emissive=new T.Color(0x041847);
       m.rose.envMapIntensity=1.19;
-      m.red.color.set(0xc45162);
-      Object.assign(m.red,{metalness:.79,roughness:.245,clearcoat:.42,clearcoatRoughness:.11});
+      m.red.color.set(0xba6570);
+      Object.assign(m.red,{metalness:.79,roughness:.179,clearcoat:.52,clearcoatRoughness:.11});
       m.rotorBall.color.set(0xeaedf2);
       m.rotorBall.roughness=.076;
       m.rotorBall.envMapIntensity=2.08;
@@ -203,7 +203,7 @@ if (section) {
           ag.putImageData(d, 0, 0); }
         const grainDir = new T.CanvasTexture(ac); grainDir.wrapS = grainDir.wrapT = T.ClampToEdgeWrapping; grainDir.colorSpace = T.NoColorSpace; grainDir.repeat.set(1 / 29, 1 / 29); grainDir.offset.set(0.5, 0.5);
         m.rhodium.color.set(0xe9e9e9);
-        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: .013, anisotropy: 0.76, anisotropyMap: grainDir, anisotropyRotation: 0, roughness: .45, metalness: 1, envMapIntensity: 1.15, needsUpdate: true });
+        Object.assign(m.rhodium, { roughnessMap: bridgeRings, bumpMap: bridgeRings, bumpScale: .013, anisotropy: 0.76, anisotropyMap: grainDir, anisotropyRotation: 0, roughness: .407, metalness: 1, envMapIntensity: 1.31, needsUpdate: true });
         // Rotor UVs are already hub-centred 0..1 over 28 mm.
         // Rotor: sunburst (radial) brushing from the hub, as on the reference rotor.
         const sc = document.createElement("canvas"); sc.width = sc.height = 1024;
@@ -235,7 +235,7 @@ if (section) {
         Object.assign(m.windingGold,{map:relief(wheelGrain,.35),roughnessMap:wheelGrain,bumpMap:wheelGrain,bumpScale:.0036,
           roughness:.33,anisotropy:.82,anisotropyMap:radialDir(),envMapIntensity:1.3});
         if (m.rotorRim) { const rb = burst(); m.rotorRim.color.set(0xbdbfc3); Object.assign(m.rotorRim, { roughnessMap: rb, bumpMap: rb, bumpScale: .008, anisotropy: .59, anisotropyMap: (() => { const t = new T.CanvasTexture(ac); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.colorSpace = T.NoColorSpace; return t; })(), roughness: .55, metalness: 1, envMapIntensity: 1.03, needsUpdate: true }); }
-        if (m.rotorSteel) { const rb = burst(); Object.assign(m.rotorSteel, { roughnessMap: rb, bumpMap: rb, bumpScale: .033, anisotropy: .72, anisotropyMap: radialDir(), roughness: 0.36, metalness: 1, envMapIntensity: 1.05, needsUpdate: true }); }
+        if (m.rotorSteel) { const rb = burst(); Object.assign(m.rotorSteel, { roughnessMap: rb, bumpMap: rb, bumpScale: .033, anisotropy: .72, anisotropyMap: radialDir(), roughness: 0.318, metalness: 1, envMapIntensity: 1.16, needsUpdate: true }); }
       }
       // Copy the tuned finish onto every structural plate's own material clone.
       for (const p of watch.parts) {
@@ -247,7 +247,7 @@ if (section) {
           if(p.id==='balance-bridge'){
             const linear=brush.clone(); linear.needsUpdate=true;
             mm.map=linear;mm.bumpMap=linear;mm.roughnessMap=linear;
-            linear.center.set(.5,.5);linear.rotation=Math.PI/2;
+            linear.center.set(.5,.5);linear.rotation=Math.PI*.39;
             mm.bumpScale=.0063;mm.roughness=.41;mm.anisotropy=.5;
           }
           mm.color.copy(src.color); mm.needsUpdate = true;

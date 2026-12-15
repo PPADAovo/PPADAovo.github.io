@@ -1,10 +1,10 @@
-import { buildCase } from './watch-case.mjs?v=3';
-import { buildBracelet } from './watch-bracelet.mjs?v=3';
+import { buildCase } from './watch-case.mjs?v=4';
+import { buildBracelet } from './watch-bracelet.mjs?v=4';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
 import { engravePlate } from './watch-cut-marks.mjs?v=2';
 import { arcTextGeometry } from './watch-engraving.mjs?v=2';
-import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=5';
+import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=6';
 import { TRACED } from './watch-traced-layers.mjs?v=1';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
@@ -1130,13 +1130,20 @@ export function createWatch(
     bore(palletBridge,...alongU(forkCenter,0,1.9),.245);
     part('pallet-bridge','앵커 브리지','bridges',extrude(palletBridge,.24,.025),mat.rhodium,0,0,-2.68,true);
   }
-  // 브리지 나사: 각 브리지의 발 위에만 박는다(허공에 뜬 나사가 없게)
+  // The four supports pass through three different terrace heights.
+  // Derive the seat from the actual bevel, keeping the driver slot open.
+  const supportDepth=SUPPORTS.map(({x,y})=>{
+    const plate=y>0?'outer-bridge-a':x>0?'barrel-bridge':'train-bridge';
+    const mesh=parts.find(p=>p.id===plate).node;
+    mesh.geometry.computeBoundingBox();
+    return mesh.position.z+mesh.geometry.boundingBox.min.z+.018;
+  });
   [
     ...SUPPORTS.map(p=>[p.x,p.y]),
     ...balanceFeet,
     alongU(forkCenter, 0, 1.9),
   ].forEach(([x, y], i) => screw("bridge-screw-" + i, "bridges", x, y,
-    i<SUPPORTS.length?(y>0?-3.29:-3.01):i<SUPPORTS.length+2?-3.11:-2.7, 0.45));
+    i<SUPPORTS.length?supportDepth[i]:i<SUPPORTS.length+2?-3.11:-2.7,i<SUPPORTS.length?.49:.45));
   // Several bright spots in the trace are the same screws as the two
   // adjustable feet and support posts. No second screw through the crown gear.
   {
@@ -1812,9 +1819,14 @@ export function createWatch(
   screw('balance-stud-screw','balance',balanceCenter.x+1.344,balanceCenter.y-1.344,BAL_Z+.9,.17);
   // Recessed screw seats and separate stand-offs visibly connect bridges to the plate.
   for(const [i,p] of SUPPORTS.entries()) {
-    ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.5,.32,.1,mat.screwHead,p.x,p.y,-2.52);
-    part(p.id,'브리지 지지 기둥','bridges',disk(p.radius,p.zMax-p.zMin),mat.rhodium,p.x,p.y,(p.zMin+p.zMax)/2);
-    screw(`support-screw-${i}`,'bridges',p.x,p.y,p.zMin+.4,.32);
+    const seat=supportDepth[i],top=seat+.104;
+    // One screw threads into a blind-bored post through a separate washer.
+    ring(`bridge-screw-seat-${i}`,'브리지 나사 받침','bridges',.505,.298,.05,mat.screwHead,p.x,p.y,seat+.027);
+    const profile=[[0,seat+.758],[.267,seat+.758],[.267,top+.022],[.29,top],
+      [p.radius-.02,top],[p.radius,top+.02],[p.radius,p.zMax],[0,p.zMax]];
+    const post=new T.LatheGeometry(profile.map(([r,z])=>new T.Vector2(r,z)),64);
+    post.rotateX(PI/2);
+    part(p.id,'브리지 지지 기둥','bridges',post,mat.rhodium,p.x,p.y,0);
   }
   // Existing auxiliary plates also use isolated material state.
   const plateIds=new Set(['setting-retainer']);

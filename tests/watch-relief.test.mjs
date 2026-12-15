@@ -88,3 +88,20 @@ test('the polished countersink rises above its dark land and the jewel lip stand
     assert.ok(z('-bearing')-z('-chaton')>.04,wheel+' recessed jewel');
   }
 });
+
+test('each rear screw seats on its own bridge level and enters a hollow post',()=>{
+  const minZ=id=>{
+    const mesh=node(id);
+    mesh.geometry.computeBoundingBox();
+    return mesh.position.z+mesh.geometry.boundingBox.min.z;
+  };
+  for(const [i,plate] of ['barrel-bridge','train-bridge','outer-bridge-a','outer-bridge-a'].entries()){
+    const base=node('bridge-screw-'+i).position.z;
+    assert.ok(Math.abs(base-minZ(plate)-.018)<.001,plate+' screw elevation');
+    assert.ok(Math.abs(minZ('bridge-screw-seat-'+i)-base-.002)<.001,plate+' washer');
+    assert.ok(Math.abs(minZ('bridge-foot-'+i)-base-.104)<.001,plate+' column');
+    const post=new T.Mesh(node('bridge-foot-'+i).geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
+    const ray=new T.Raycaster(new T.Vector3(0,0,-5),new T.Vector3(0,0,1));
+    assert.ok(ray.intersectObject(post,false)[0].point.z>base+.725,plate+' clear thread');
+  }
+});

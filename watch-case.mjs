@@ -62,8 +62,8 @@ function middleCase(T) {
     // link into the brushed face while the outer flank slopes away.
     const u=Math.abs(y), a=Math.abs(x), blend=ease((a-8)/2.6)*ease((14.65-a)/3.68);
     const lip=Math.max(0,(u-22.56)/.69);
-    const seat=.054*Math.max(0,u-15.75)**2+.98*ease((u-20.1)/2.83)+1.54*lip*lip;
-    const outside=(.022+.00014*d*d)*d*d+1.17*Math.max(0,(u-22.05)/1.2)**2;
+    const seat=.054*Math.max(0,u-15.75)**2+.98*ease((u-20.1)/2.83)+1.63*lip*lip;
+    const outside=(.022+.00014*d*d)*d*d+1.28*Math.max(0,(u-21.8)/1.45)**2;
     return 2.55-fall*(outside+(seat-outside)*blend);
   };
   // Convex case band. Extra roll on the polished outer cheeks fades
@@ -259,7 +259,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
     [15.64,-3.62],[15.53,-3.62],...[0,1,2,3].flatMap(k=>[[15.52,-3.6+k*.24],[15.72,-3.51+k*.24],[15.72,-3.46+k*.24]]),
     [15.52,-2.64],[14.92,-2.64],[14.92,-4.08],[14.53,-4.73],[14.16,-5.23],[13.93,-5.4],[0,-5.4]],256);
   const backFinish=satin.clone();
-  Object.assign(backFinish,{roughness:.505,anisotropy:.16,bumpScale:.00095,
+  Object.assign(backFinish,{roughness:.436,anisotropy:.2,bumpScale:.00095,envMapIntensity:1.175,
     roughnessMap:mat.rotorSteel.roughnessMap,bumpMap:mat.rotorSteel.bumpMap});
   // Radiating hairlines on the flat back. The polished chamfer is a separate cut.
   const p=back.attributes.position;
@@ -285,7 +285,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   }
   grip.computeVertexNormals();
   const cutSteel=steel.clone();
-  Object.assign(cutSteel,{roughness:.37,envMapIntensity:1.025});
+  Object.assign(cutSteel,{roughness:.323,envMapIntensity:1.17});
   part('caseback-grip','케이스백 공구 결합 홈','back',grip,cutSteel);
   part('back-gasket','케이스백 O링','back',new T.TorusGeometry(16.045,.095,12,240),mat.gasket,0,0,-3.65);
   // Concentric sleeve supports the calibre inside the much wider case.
@@ -335,10 +335,13 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
   axial('crown','톱니형 스크루다운 용두',knurl,steel,20.22);
   axial('crown-collar','용두 안쪽 칼라',turn([[1.5,0],[2.7,0],[2.89,.05],[2.98,.09],[2.98,.114],[1.5,.114],[1.5,0]],96),steel,20.01);
   const die=steel.clone();
-  Object.assign(die,{roughness:.129,envMapIntensity:1.045});
-  axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.95,0],[3.006,.015],[3.024,.045],
+  Object.assign(die,{roughness:.235,envMapIntensity:1.045,
+    roughnessMap:satin.roughnessMap,bumpMap:satin.bumpMap,bumpScale:.00095});
+  const cap=axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.95,0],[3.006,.015],[3.024,.045],
     [3.022,.085],[3.004,.164],[2.961,.237],[2.898,.307],[2.826,.359],[2.737,.408],
     [2.64,.446],[2.53,.483],[2.408,.503],[2.30,.51],[0,.51]],160),die,21.935);
+  const {position:dp,uv:du}=cap.geometry.attributes;
+  for(let i=0;i<dp.count;i++)du.setXY(i,dp.getX(i)/8+.5,dp.getY(i)/8+.5);
   const dash=extrude(rounded(1.83,.14,.065),.068,.035);
   const notch=axial('crown-dash','용두 밀폐 표시',dash,steel,22.484);
   notch.rotateZ(Math.PI/2);
