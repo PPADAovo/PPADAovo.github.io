@@ -11,7 +11,7 @@ function studio(T, p, name) {
   const gold = /ゴールド|金色|금색|골드|\bgold\b/i.test(finish);
   const matte = /つや消し|マット仕上|무광|matte/i.test(finish);
   // Separate alloys for the bright polished edges, drawn sheet stock and work-hardened pin.
-  const chrome = surface(pink ? 0xf6c8b5 : gold ? 0xfada96 : 0xe3e7eb,.91,matte ? .305 : .175);
+  const chrome = surface(p.gear?.tint??(pink ? 0xf6c8b5 : gold ? 0xfada96 : 0xe3e7eb),p.gear?.tint?.68:.91,matte ? .305 : .175);
   const satin = surface(pink ? 0xe4b7a4 : gold ? 0xe7c282 : 0xc8c9c7,.81,matte ? .47 : .395);
   const dark = surface(gold ? 0x796448 : 0x737a83,.8,.38);
   const springSteel = surface(0xc8d2da,.87,.235);
@@ -162,6 +162,7 @@ export function makeBadge(T, p, aspect = 1) {
     [.797,-.058],[.784,-.045],[.77,-.04],[.75,-.041],[.733,-.048],[.71,-.051],
     [.697,-.051],[.691,-.047],[.682,-.046],[.676,-.05],[.66,-.051],[0,-.051]], rim), satin);
 
+  if(p.n===2175){satin.roughness=.625;satin.metalness=.59}
   const lapel = /ピンバッ[ジヂチ]|ピンズ|lapel pin/i.test(p.jp || '');
   if (lapel) butterflyClutch(s);
   else broochPin(s);
@@ -460,7 +461,7 @@ function strap(s,p,title) {
 
 // IKEBUKURO fan series, ordered by catalogue number. These are the median enamel
 // colours on the upper clasps, not the generally stronger inks of the printed bows.
-const fanFinishes = ['#a5c3f3','#b6bec7','#feb604','#afea6d','#e8a9e7','#fed842','#84d7fc','#fdbbc6'];
+const fanFinishes = ['#a5c3f3','#b6bec7','#feb604','#afea6d','#cfa5ee','#fed842','#84d7fc','#fdbbc6'];
 
 function heartClasp(s, finish) {
   const { T, surface, stamp, turned, group } = s;
@@ -531,13 +532,15 @@ function heartClasp(s, finish) {
 export function makeHardware(T, p) {
   const s = studio(T, p, 'hardware');
   const title = [p.jp, p.name].filter(Boolean).join(' ');
-  const finish = fanFinishes[p.n - 2064];
+  const finish = fanFinishes[p.n - 2064]??(p.gear?.type==='heart'?p.gear.tint:null);
   if (finish) {
     heartClasp(s, finish);
     return s.group;
   }
   oval(s,'jump ring',0,.274,.258,.021,Math.PI/2,.096);
-  if (/ストラップ|ストラッピ|스트랩|strap|lanyard/i.test(title)) strap(s,p,title);
+  if(p.gear?.type==='ring')splitRing(s,title);
+  else if(p.gear?.type==='hook')hook(s,false);
+  else if (/ストラップ|ストラッピ|스트랩|strap|lanyard/i.test(title)) strap(s,p,title);
   else if (/ボールチェーン|ボールチェイン|玉鎖|볼체인|군번줄|ball.?chain|bead/i.test(title)
     || /マスコット|ぬいぐるみ|봉제|인형|mascot|plush/i.test(title+' '+p.kind)) beadChain(s);
   else if (/ナスカン|カニカン|カラビナ|フック|チャーム|후크|카라비너|참 장식|carabiner|clasp|charm/i.test(title))

@@ -19,13 +19,14 @@ test('전시관 상품 번호와 진열 위치, 캐릭터 구역, 품목별 수�
     counts[kind] = (counts[kind] ?? 0) + 1;
   });
   assert.deepEqual(counts, {plush:252, mascot:592, keyring:520, badge:112});
-  assert.equal(shelf.filter(row => row.fallback).length, 19);
+  assert.equal(shelf.filter(row => row.fallback).length, 0);
 });
 
 test('모든 상품의 상세 데이터와 진열장 순서가 일치하고 인형의 입체 정보가 완전하다', () => {
   const size = 6;
   const chunks = readdirSync(join(dir, 'pieces')).filter(name => name.endsWith('.bin')).sort();
   assert.equal(chunks.length, Math.ceil(shelf.length / size));
+  const custom = [], backs = new Set(), fitted = new Set(), charms = new Set();
   chunks.forEach((file, i) => {
     assert.equal(file, String(i).padStart(3, '0') + '.bin');
     const items = unpack(join('pieces', file));
@@ -35,10 +36,35 @@ test('모든 상품의 상세 데이터와 진열장 순서가 일치하고 인�
       const row = rows[j];
       assert.equal(item.n, row.n);
       assert.ok(item.paint?.length, String(row.n));
+      if (item.rescue) custom.push(row.n);
+      if (item.rearPaint) {
+        assert.ok(item.rearPaint.startsWith('/9j/'));
+        assert.notEqual(item.rearPaint, item.paint);
+        backs.add(row.n);
+      }
+      if (item.extraPaint) assert.ok(item.extraPaint.startsWith('iVBOR'));
+      if (item.triple) charms.add(row.n);
+      if (item.fitting) fitted.add(row.n);
       if (row.soft) {
         assert.equal(Buffer.from(item.field, 'base64').length, 84 * 84);
         assert.equal(Buffer.from(item.back, 'base64').length, 14 * 14 * 3);
       }
     });
   });
+
+  assert.deepEqual(custom, [28,68,74,75,76,77,78,79,80,81,1785,3165,3180,6301,6452,6696,8717,8718,9089]);
+  assert.ok(backs.size >= 143);
+  for(let n = 2064; n <= 2071; n++) assert.ok(backs.has(n) && fitted.has(n));
+  assert.ok(charms.size >= 54);
+});
+
+test('상품별 소품과 실제 규격은 맞는 상품에만 적용한다', () => {
+  const byId = new Map(shelf.map(item => [item.n, item]));
+  assert.deepEqual(byId.get(6166).mm,[120,180,95]);
+  assert.equal(byId.get(263).gear.type,'drop');
+  assert.equal(byId.get(8459).gear.type,'hook');
+  assert.equal(byId.get(8610).gear.type,'none');
+  assert.equal(byId.get(10447).gear.type,'ring');
+  assert.notEqual(byId.get(345).gear.tint,byId.get(346).gear.tint);
+  assert.ok(shelf.every(item => !item.paint && !item.rearPaint && !item.extraPaint));
 });

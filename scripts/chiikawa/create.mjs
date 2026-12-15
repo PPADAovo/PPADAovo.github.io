@@ -1,3 +1,10 @@
+import {rescue} from './rescue.mjs';
+import {specialHardware,fanAccents,fanHoles} from './hardware-extra.mjs';
+import {molded,pendant,garment} from './trim.mjs';
+import {customShape} from './extra-models.mjs';
+import {makeAddon} from './addons.mjs';
+import {triple} from './triple.mjs';
+import {details} from './details.mjs';
 import * as T from 'three';
 import Delaunator from 'delaunator';
 import {makeFigure,emblem} from './figures.mjs';
@@ -7,7 +14,7 @@ const bytes=s=>Uint8Array.from(atob(s),a=>a.charCodeAt(0));
 const mat=(color,metalness=.1,roughness=.5)=>new T.MeshStandardMaterial({color,metalness,roughness});
 function insert(group,g,m,name,x=0,y=0,z=0,paint=false){
  const a=new T.Mesh(g,m);a.name=name;a.position.set(x,y,z);
- if(paint)a.userData.paint=true;
+ if(paint)a.userData.paint=paint;
  group.add(a);return a;
 }
 function scaled(object,size){
@@ -28,7 +35,7 @@ function fabric(group,p,w,h){
  const coords=[],z=[],uv=[],rgb=[],sample=[],shift=[];
  const sitting=/お座り|おすわり|座る|ちょこん/.test(p.jp);
  const wrapped=p.n>=4014&&p.n<=4021;
- const person=!wrapped&&p.kind!=='badge'&&p.aspect<1.03&&!/フェイス|おかお|顔型|寝そべり|おひるね|まんまる|寝ころび|もちころ/.test(p.jp);
+ const person=!p.fitting&&![2295,6609,10220,10222,3030,3032].includes(p.n)&&p.sewn!==false&&!wrapped&&!/歯|はみがき|ハミガキ|おかお|まんじゅう型|おまんじゅう|かぶりもの|ポーチ|お顔|まんまる/.test(p.jp)&&!((p.n>=101&&p.n<=109)||(p.n>=201&&p.n<=209))&&p.kind!=='badge'&&p.aspect<1.03&&!/フェイス|おかお|顔型|寝そべり|おひるね|まんまる|寝ころび|もちころ/.test(p.jp);
  const widths=Array.from({length:g},(_,r)=>field.subarray(r*g,(r+1)*g).reduce((s,v)=>s+Number(v>30),0));
  let neck=.607,score=-1;
  for(let r=41;r<61;r++){const val=(widths[r-7]+widths[r+6])*.5-widths[r]-Math.abs(r-51)*.31;if(val>score){score=val;neck=r/g}}
@@ -36,7 +43,7 @@ function fabric(group,p,w,h){
  function vertex(x,y,d){
   coords.push((x-.5)*w,(.5-y)*h);
   const legs=bump(y,.875,.099)*bump(Math.abs(x-.5),.238,.154);
-  const waist=person?bump(y,neck,.051)*(.145+.09*Math.min(1,score/9)):0;
+  const waist=person&&score>2?bump(y,neck,.066)*(.052+.058*Math.min(1,score/12)):0;
   const crinkle=1+.003*Math.sin(33*x+6*y)*Math.cos(27*y-3*x);
   z.push(d*crinkle*(1-waist+(person?.075*bump(y,neck-.185,.21)+.085*bump(y,.795,.14):0)));
   shift.push(person?(d*(sitting?.55:.24)*legs+d*.065*bump(y,.78,.155)):wrapped?d*.045*bump(y,.57,.23):0);
@@ -65,31 +72,42 @@ function fabric(group,p,w,h){
   vertex((x+.5)/g,(y+.5)/g,d/244*Math.min(w,h)*p.bulge*.5);
  }
  const dt=Delaunator.from(sample),tri=dt.triangles,faces=[];
- const allowed=(x,y)=>field[Math.min(83,Math.floor(84*y))*84+Math.min(83,Math.floor(84*x))]>0;
+ const allowed=(x,y)=>field[Math.min(83,Math.max(0,Math.floor(84*y)))*84+Math.min(83,Math.max(0,Math.floor(84*x)))]>0;
  for(let i=0;i<tri.length;i+=3){
   let a=tri[i],b=tri[i+1],c=tri[i+2];
   let x=(sample[a][0]+sample[b][0]+sample[c][0])/3,y=(sample[a][1]+sample[b][1]+sample[c][1])/3;
-  if(a<rim&&b<rim&&c<rim&&!allowed(x,y))continue;
+  if(!allowed(x,y)&&(a<rim&&b<rim&&c<rim||Math.hypot(sample[a][0]-sample[c][0],sample[a][1]-sample[c][1])>.04))continue;
   const cross=(coords[2*b]-coords[2*a])*(coords[2*c+1]-coords[2*a+1])-(coords[2*b+1]-coords[2*a+1])*(coords[2*c]-coords[2*a]);
   if(cross<0)[a,b]=[b,a];if(Math.abs(cross)>1e-12)faces.push(a,b,c);
  }
+ // Use measured body depth only for compatible unobstructed views.
+ const span=Math.max(...z.map((d,i)=>d+shift[i]))-Math.min(...z.map((d,i)=>-.87*d+shift[i]));
+ const fit=p.depthRatio?T.MathUtils.clamp(Math.min(w,h)*p.depthRatio/span,.44,1.42):1;
  for(const front of [true,false]){
   const geo=new T.BufferGeometry(),pos=[];
-  for(let i=0;i<z.length;i++)pos.push(coords[2*i],coords[2*i+1],z[i]*(front?1:-.87)+shift[i]);
+  for(let i=0;i<z.length;i++)pos.push(coords[2*i],coords[2*i+1],fit*(z[i]*(front?1:-.87)+shift[i]));
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setIndex(front?faces:faces.slice().reverse());geo.computeVertexNormals();
   const n=geo.getAttribute('normal');
   for(let i=0;i<n.count;i++){
    const v=new T.Vector3().fromBufferAttribute(n,i);
-   if(i<rim)v.z=0;
+   if(i<rim){
+    // Derive the seam normal from the closed boundary. A zero-area cap at
+    // the edge otherwise makes some normals point into the fabric.
+    const prev=(i+rim-1)%rim,next=(i+1)%rim;
+    const a=coords[2*next]-coords[2*prev],b=coords[2*next+1]-coords[2*prev+1];
+    v.set(b,-a,0);
+    if(v.lengthSq()>1e-10)v.normalize();
+    v.z=front?.29:-.29
+   }
    if(v.lengthSq()<1e-7)v.set(0,0,front?1:-1);
    v.normalize();n.setXYZ(i,v.x,v.y,v.z);
   }
-  if(!front)geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  const m=mat(0xffffff,0,.95);m.vertexColors=!front;
-  insert(group,geo,m,front?'plush • front panel':'plush • reverse panel',0,0,0,front);
+  if(!front&&!p.rearPaint)geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  const m=mat(0xffffff,0,p.sewn===false?.57:.95);m.vertexColors=!front&&!p.rearPaint;
+  insert(group,geo,m,front?'plush • front panel':'plush • reverse panel',0,0,0,front?true:p.rearPaint?3:false);
  }
- if(seam.length>6){
+ if(p.sewn!==false&&seam.length>6){
   const path=new T.CatmullRomCurve3(seam,true,'centripetal');
   insert(group,new T.TubeGeometry(path,Math.min(480,seam.length*2),.0036,6,true),mat(new T.Color(p.second).multiplyScalar(.77),0,.98),'stitched side piping');
  }
@@ -97,7 +115,8 @@ function fabric(group,p,w,h){
 function plate(group,p,w,h,badge){
  const poly=edgePoints(p).map(([x,y])=>new T.Vector2((x-.5)*w,(.5-y)*h));
  const outline=new T.Shape(poly);
- const t=badge?.115:/ラバー|PVC|ゴム/.test(p.jp)?.135:.082;
+ fanHoles(T,p,outline,w,h);
+ const t=p.thickness??(badge?.115:/ラバー|PVC|ゴム/.test(p.jp)?.135:.082);
  const acrylic=/アクリル|アクキー|アクスタ/.test(p.jp);
  const thick=new T.ExtrudeGeometry(outline,{depth:t,steps:1,bevelSegments:4,bevelSize:acrylic?.019:.009,bevelThickness:.008});
  const wood=/ウッド|木製/.test(p.jp),metal=/メタル|金属|ピンバ/.test(p.jp);
@@ -115,25 +134,42 @@ function plate(group,p,w,h,badge){
  }else insert(group,thick,shell,wood?'maple base':badge?'die-cut plate':'bevelled charm',0,0,-t*.5);
  const face=new T.ShapeGeometry(outline);const uv=face.attributes.uv;
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/w+.5,uv.getY(i)/h+.5);
- const ink=mat(0xffffff,0,wood?.63:.33);
- if(acrylic)ink.side=T.DoubleSide;
+ const ink=mat(0xffffff,0,wood?.63:.51);
+ if(acrylic&&!p.rearPaint)ink.side=T.DoubleSide;
  insert(group,face,ink,'print',0,0,acrylic?-.013:t*.5+.009,true);
+ if(p.rearPaint){
+  const reverse=mat(0xffffff,0,.39);reverse.side=T.BackSide;
+  const part=insert(group,face,reverse,'reverse print',0,0,acrylic?-.017:-t*.5-.009);
+  part.userData.paint=3;
+ }
+ fanAccents(T,p,group,w,h);
 }
 function hang(group,p,w,h,soft){
  const x=(p.spot[0]-.5)*w,y=(.5-p.spot[1])*h;
+ const custom=specialHardware(T,p);
+ if(custom){
+  custom.position.set(x,y,0);custom.scale.setScalar(h*custom.userData.scale);
+  group.add(custom);return
+ }
  const heart=p.n>=2064&&p.n<=2071;
  const star=p.n>=4014&&p.n<=4021;
- const factor=heart?w*.5:star?.663:soft?Math.min(.78,Math.max(.45,w*.414)):Math.min(.84,Math.max(.36,Math.min(w,h)*.393)),dy=.08*factor;
+ const style=p.gear?.type,unit=style==='ring'?1.86:style==='hook'?1.72:1.42;
+ const factor=heart?w*.5:star?.663:p.gear?.scale?p.gear.scale*h/unit:style==='strap'?.99:style==='drop'?.51:soft?Math.min(.78,Math.max(.45,w*.414)):Math.min(.84,Math.max(.36,Math.min(w,h)*.393)),dy=heart?0:.08*factor;
  const attachment=new T.Group();attachment.name='attachment';attachment.position.set(x,y+dy,0);attachment.scale.setScalar(factor);
  group.add(attachment);
- const useChain=soft||/ボールチェーン/.test(p.jp);
- const silver=mat(useChain?'#f1cb88':'#e3e8ed',.79,.2);
+ const useChain=style?style==='ball':soft||/ボールチェーン/.test(p.jp);
+ const silver=mat(p.gear?.tint??(useChain?'#f1cb88':'#e3e8ed'),useChain?.55:.79,.225);
+ if(!heart){
  insert(attachment,new T.TorusGeometry(.095,.033,10,40),soft?mat(p.second,0,.88):silver,'eyelet');
  const base=new T.CylinderGeometry(.066,.113,.104,24);
  insert(attachment,base,soft?mat(p.second,0,.88):silver,'tab',0,-.14,0);
+ }
+ pendant(attachment,p);
+ if(p.n>=10561&&p.n<=10564)attachment.rotation.z=.766;
+ if(molded(attachment,p,silver))return;
  if(useChain){
   if(star){
-   const enamel=['#35bc76','#755349','#59bb3b','#279850','#a68adc','#f5b343','#21bca0','#f08889'][p.n-4014];
+   const enamel=['#79babe','#bb3546','#efa939','#279850','#a68adc','#f5b343','#21bca0','#f08889'][p.n-4014];
    silver.color.set(enamel);silver.metalness=.48;
    const starPlate=new T.Shape(),pts=[];
    for(let i=0;i<10;i++){
@@ -175,10 +211,11 @@ function hang(group,p,w,h,soft){
 }
 function shape(p){
  if(p.n===6166)return seated();
+ const custom=rescue(T,p,makeBadge)??triple(T,p)??customShape(T,p)??makeAddon(T,p);if(custom)return custom;
  const group=new T.Group();
  const w=2*Math.min(1,p.aspect),h=w/p.aspect;
  const badge=p.kind==='badge',hasRing=p.kind==='keyring'||p.kind==='mascot';
- if(badge&&!p.soft&&/缶バッジ|缶バッチ/.test(p.jp)&&p.aspect>.86&&p.aspect<1.17){
+ if(badge&&!p.soft&&p.n!==5645&&p.n!==6888&&/缶バッジ|缶バッチ/.test(p.jp)&&p.aspect>.86&&p.aspect<1.17){
   const b=makeBadge(T,p,1);b.getObjectByName('print').userData.paint=true;group.add(b);
  }else{
   if(p.soft)fabric(group,p,w,h);else plate(group,p,w,h,badge);
@@ -189,9 +226,10 @@ function shape(p){
    frame.position.z=p.soft?-.45*Math.min(w,h)*p.bulge:-.067+.048*frame.scale.z;
    group.add(frame);
   }
-  if(hasRing)hang(group,p,w,h,p.soft);
+  if(p.soft)garment(group,p,w,h);
+  if(p.fitting||(hasRing&&p.gear?.type!=='none'))hang(group,p,w,h,p.soft);
  }
- return group;
+ details(T,group,p,w,h);return group;
 }
 function sculpt(p){
  if(p.n>=74&&p.n<=81){

@@ -51,7 +51,7 @@ export function seated(){
   for(const dy of [0,.037])stitch('brow',brown,[[side*.246,.37+dy],[side*.295,.358+dy],[side*.335,.34+dy]],.0115);
   const blush=ball(plush,'plush cheek','#ff9d9e',side*.495,-.05,front(side*.495,-.05)-.005,.158,.101,.019,-side*.24);
   blush.rotation.y=side*.52;blush.rotation.x=.21;
-  for(const d of [-.047,0,.047])cord(plush,'cheek thread','#794446',[-.077,-.048,-.019].map(y=>{const x=side*.494+d+(y+.048)*.52;return [x,y,front(x,y)+.023]}),.0077,7);
+  for(const d of [-.064,-.021,.021,.064])cord(plush,'cheek thread','#794446',[-.077,-.048,-.019].map(y=>{const x=side*.494+d+(y+.048)*.52;return [x,y,front(x,y)+.023]}),.0077,7);
   stitch('smile',brown,[[0,-.054],[side*.023,-.091],[side*.065,-.097],[side*.087,-.081],[side*.09,-.065]],.014);
  }
  stitch('chin',brown,[[-.039,-.194],[0,-.186],[.039,-.194]],.011);
@@ -81,8 +81,8 @@ export function seated(){
    const steps=30;
    for(let j=0;j<=steps;j++){
     const u=j/steps,t=u*2*Math.PI;
-    const axis=tail?[s*(.037+.385*u),-.402*u,.023-.044*u+.077*Math.sin(u*pi)]:[s*(.046+.228*(1-Math.cos(t))),.012+.068*(1-Math.cos(t)),.078*Math.sin(t)-.029*(1-Math.cos(t))];
-    const width=tail?.052:.035+.024*(1-Math.cos(t));
+    const axis=tail?[s*(.032+.394*u),-.53*u,.023-.044*u+.077*Math.sin(u*pi)]:[s*(.046+.228*(1-Math.cos(t))),.012+.068*(1-Math.cos(t)),.078*Math.sin(t)-.029*(1-Math.cos(t))];
+    const width=tail?.073:.047+.032*(1-Math.cos(t));
     for(const i of [-1,0,1]){
      path.push(axis[0]+(tail?i*width*.72:-i*width*.27)*s,axis[1]+(tail?.69:.973)*i*width,axis[2]+(i===0?.009:0));
      uv.push(u,(i+1)/2);
@@ -117,16 +117,16 @@ export function surfaceFinish(group,p){
   const m=o.material;
   if(done.has(m)){o.material=done.get(m);return}
   if(m.metalness>.4||m.isMeshPhysicalMaterial)return;
-  const velvet=(p.soft||p.kind==='plush'||p.kind==='mascot')&&m.roughness>.76;
+  const velvet=p.sewn!==false&&(p.soft||p.kind==='plush'||p.kind==='mascot')&&m.roughness>.76;
   const lacquer=o.name==='print'&&!velvet;
   if(!(velvet||lacquer))return;
   const finish=new T.MeshPhysicalMaterial();
   T.MeshStandardMaterial.prototype.copy.call(finish,m);finish.defines={STANDARD:'',PHYSICAL:''};
   if(velvet){
-   finish.roughness=.948;finish.sheen=.78;finish.sheenColor.set('#ccae96');finish.sheenRoughness=.74;
+   finish.roughness=.948;finish.sheen=o.userData.paint?.38:.65;finish.sheenColor.set(o.userData.paint?'#a09291':'#ccae96');finish.sheenRoughness=.8;
    if(o.geometry.attributes.uv){finish.bumpMap=pile();finish.bumpScale=.0056}
   }else{
-   finish.clearcoat=.61;finish.clearcoatRoughness=.19;
+   finish.clearcoat=.255;finish.clearcoatRoughness=.27;
    if(/ホログラム|ホロ缶|プリズム/.test(p.jp)){finish.iridescence=.96;finish.iridescenceIOR=1.52;finish.iridescenceThicknessMinimum=150;finish.iridescenceThicknessMaximum=545;finish.iridescenceThicknessMap=pile();finish.metalness=.21;finish.roughness=.246;finish.clearcoat=.79}
   }
   done.set(m,finish);o.material=finish;m.dispose()

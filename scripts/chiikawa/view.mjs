@@ -90,13 +90,20 @@ async function build(){
  object=make(p,style);surfaceFinish(object,p);fibres(object,p);scene.add(object);
  if(document.activeElement?.closest('#angles'))document.activeElement.blur();
  if(render&&!object.userData.sculpt&&p.n!==6166){
-  const tex=new T.TextureLoader().load(b64(p),()=>draw());tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(render.capabilities.getMaxAnisotropy(),8);
-  object.traverse(o=>{if(o.userData.paint)o.material.map=tex});
+  const loader=new T.TextureLoader(),maps=[];
+  for(const [slot,raw,mime] of [[1,p.paint,'jpeg'],[2,p.extraPaint,'png'],[3,p.rearPaint,'jpeg']]){
+   if(!raw)continue;
+   const tex=loader.load('data:image/'+mime+';base64,'+raw,()=>{if(id===requested)draw()});
+   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(render.capabilities.getMaxAnisotropy(),8);maps[slot]=tex
+  }
+  object.traverse(o=>{if(o.userData.paint)o.material.map=maps[Number(o.userData.paint)]});
  }
  $('model').disabled=!!p.fallback;
  $('model').setAttribute('aria-pressed',String(!object.userData.sculpt));$('figure').setAttribute('aria-pressed',String(object.userData.sculpt));
  $('no').textContent=serial(p)+'  ·  '+p.zone+'존  ·  '+nameOf[p.kind];
  $('type').textContent=(p.fallback?'단순화 모델':style?'스타일 조형':'상품 형태 추정')+(/全\d+種|セット|BOX|全[０-９]+種/.test(p.jp)||p.parts>1?'  ·  대표 1점':'')+'  ·  '+p.price;
+ if(!style&&p.mm)$('type').textContent+='  ·  공식 규격 '+p.mm.filter(Boolean).join(' × ')+' mm (가로·세로'+(p.mm[2]?'·깊이':'')+')';
+ if(!style&&p.rearPaint)$('type').textContent+='  ·  뒷면 사진 참고';
  $('name').textContent=p.name;$('jp').textContent=p.jp;
  $('official').href='https://chiikawamarket.jp/ko/products/'+encodeURIComponent(p.id);
  home();

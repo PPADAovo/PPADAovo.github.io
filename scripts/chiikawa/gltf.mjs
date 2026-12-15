@@ -8,7 +8,7 @@ const littleEndian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
 export function pack(group, p = {}) {
   const name = p.name || p.jp || group.name || String(p.id ?? p.n ?? 'Model');
-  const scene = { name, extras: { name, id:p.id, n:p.n }, nodes:[0] };
+  const scene = { name, extras: { name, id:p.id, n:p.n, nominalBodyMm:p.mm, rearReference:!!p.rearPaint }, nodes:[0] };
   const doc = { asset:{version:'2.0'}, scene:0, scenes:[scene], nodes:[], meshes:[],
     materials:[], accessors:[], bufferViews:[], buffers:[] };
   const chunks = [], geometries = new Map(), materials = new Map();
@@ -27,21 +27,15 @@ export function pack(group, p = {}) {
     return index;
   }
 
+  const slots=new Map();
   function texture(slot) {
-    if (!doc.images) {
-      const raw = atob(p.paint);
-      const jpeg = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; ++i) jpeg[i] = raw.charCodeAt(i);
-      doc.images = [{ bufferView:view(jpeg), mimeType:'image/jpeg' }];
-      doc.samplers = [{ wrapS:33071, wrapT:33071 }];
-      doc.textures = [{ source:0, sampler:0 }];
+    if(!slots.has(slot)){
+      const bytes=Uint8Array.from(atob(slot===3?p.rearPaint:slot===2?p.extraPaint:p.paint),c=>c.charCodeAt(0));
+      doc.images??=[];doc.textures??=[];doc.samplers??=[{wrapS:33071,wrapT:33071}];
+      const source=doc.images.push({bufferView:view(bytes),mimeType:slot===2?'image/png':'image/jpeg'})-1;
+      slots.set(slot,doc.textures.push({source,sampler:0})-1)
     }
-    if(slot===2&&!doc.images[1]){
-      const pixels=Uint8Array.from(atob(p.extraPaint),a=>a.charCodeAt(0));
-      doc.images.push({bufferView:view(pixels),mimeType:'image/png'});
-      doc.textures.push({source:1,sampler:0});
-    }
-    return {index:slot===2?1:0};
+    return {index:slots.get(slot)};
   }
 
   function material(m, painted) {
@@ -118,7 +112,7 @@ export function pack(group, p = {}) {
 
   function mesh(obj) {
     const g=obj.geometry, m=obj.material, a=g.attributes;
-    const painted=(obj.userData?.paint && p.paint && a.uv)?(obj.userData.paint===2?2:1):0;
+    const painted=(obj.userData?.paint && p.paint && a.uv)?Number(obj.userData.paint):0;
     const colored=!!(m.vertexColors && a.color), back=m.side===1;
     const mat=material(m,painted);
     // A painted and a plain mesh may use the same buffer geometry.
