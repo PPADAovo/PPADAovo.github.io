@@ -1,10 +1,10 @@
-import { buildCase } from './watch-case.mjs?v=5';
-import { buildBracelet } from './watch-bracelet.mjs?v=4';
+import { buildCase } from './watch-case.mjs?v=6';
+import { buildBracelet } from './watch-bracelet.mjs?v=5';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
-import { engravePlate } from './watch-cut-marks.mjs?v=2';
+import { engravePlate } from './watch-cut-marks.mjs?v=3';
 import { arcTextGeometry } from './watch-engraving.mjs?v=2';
-import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=6';
+import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=7';
 import { TRACED } from './watch-traced-layers.mjs?v=1';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
@@ -38,7 +38,7 @@ export function createWatch(
     });
   const mat = {
     polish: metal(0xe4e7eb, 0.095),
-    screwHead: metal(0xe8ebee, 0.3),
+    screwHead: metal(0xe8ebee, 0.225),
     chaton: metal(0xd8c392,.105),
     satin: metal(0xd5d8db, 0.29, brushMap),
     whiteGold: metal(0xe9e6de, 0.18),
@@ -48,7 +48,7 @@ export function createWatch(
     // Gilded balance (rim, arms, adjusting nuts) as on the reference calibre.
     balanceGold: metal(0xdcb860, 0.2),
     // Gold-filled engraving on the rotor band.
-    engraveGold: metal(0xb88628, 0.38),
+    engraveGold: metal(0xd4a24b, 0.315),
     dark: metal(0x21252a, 0.45),
     steelWheel: metal(0xcfd3d8, 0.36, brushMap),
     blue: metal(0x224aac, 0.28),
@@ -371,7 +371,7 @@ export function createWatch(
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),scale=(baseDistance+z)/(baseDistance+height/2);const rho=Math.hypot(x,y);if(rho>boreRadius+.02){const normalFactor=Math.hypot(1,r/(baseDistance+height/2)),rr=r+(rho-r)*normalFactor;p.setXYZ(i,x*scale*rr/rho,y*scale*rr/rho,z);}}
     geometry.computeVertexNormals();return geometry;
   }
-  buildCase({T,part,mat,extrude,rounded,emblemHeight});
+  const caseReflection=buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide});
   const stem = part(
     "stem",
     "와인딩 스템",
@@ -383,7 +383,7 @@ export function createWatch(
     0.65,
   );
   stem.rotation.y = PI / 2;
-  buildBracelet({T,part,mat,disk,rounded,fixMirroredWinding});
+  buildBracelet({T,part,mat,disk,fixMirroredWinding,caseReflection});
   // Black lacquer on a pierced dial blank. The applied indices sit on the
   // lacquer, with a rectangular pocket and a separate luminous insert.
   const dm = new T.MeshPhysicalMaterial({
@@ -483,7 +483,7 @@ export function createWatch(
     eye.absarc(0,0,hole,0,TAU,true);
     s.holes.push(eye);
     if (!fine) {
-      const w = width-.255, h = len-2.15, y = len/2+.77;
+      const w = width-.226, h = len-2.15, y = len/2+.77;
       const window = rounded(w+.075,h+.075,.0625).getPoints(5);
       for (const p of window) p.y += y;
       s.holes.push(new T.Path(window));
@@ -649,8 +649,26 @@ export function createWatch(
   balanceRecess.name='balance-recess';balanceRecess.position.z=-2.24;
   mainplateMesh.add(balanceRecess);
   const retainer=new T.Shape();
-  retainer.absarc(0,0,15,.085,TAU-.085,false);retainer.lineTo(14.3*Math.cos(.085),-14.3*Math.sin(.085));retainer.absarc(0,0,14.3,-.085,.085,true);retainer.closePath();
-  part('movement-ring','용두 축 통로가 있는 고정 링','plate',extrude(retainer,.55,.025),mat.satin,0,0,.1,true);
+  // The perimeter has shallow scallops and a lowered shoulder next to
+  // the balance. Trace their projected angles in the rotor-off view.
+  // Preserve the bore and the open sector carrying the winding stem.
+  const stations=[[22.5,5.2,.34],[45,2.55,.29],[76,21,.26],[195,6,.355],[315,3.6,.213]];
+  for(let i=0;i<=480;i++){
+    const a=.085+(TAU-.17)*i/480;
+    let radius=15;
+    for(const [at,width,drop] of stations){
+      const t=Math.min(1,Math.abs(a*180/PI-at)/width);
+      radius-=drop*(.5+.5*Math.cos(PI*t));
+    }
+    if(i===0)retainer.moveTo(radius*Math.cos(a),radius*Math.sin(a));
+    else retainer.lineTo(radius*Math.cos(a),radius*Math.sin(a));
+  }
+  retainer.lineTo(14.3*Math.cos(.085),-14.3*Math.sin(.085));
+  retainer.absarc(0,0,14.3,-.085,.085,true);retainer.closePath();
+  const ringBlank=extrude(retainer,.55,.025);
+  const ringUV=ringBlank.attributes.uv;
+  for(let i=0;i<ringUV.count;i++)ringUV.setXY(i,ringUV.getX(i)*.95,ringUV.getY(i)*.95);
+  part('movement-ring','용두 축 통로가 있는 고정 링','plate',ringBlank,mat.rhodium,0,0,.1,true);
   for (let i = 0; i < pivots.length; i++) {
     const [x, y] = pivots[i];
     for (const [side, z] of [
@@ -1079,31 +1097,77 @@ export function createWatch(
   };
   const windingArc=TRACED.ringPieces['outer-bridge-a'].map(([x,y])=>{
     const a=Math.atan2(y,x),r=Math.hypot(x,y);
-    if(r>13.45)return [x,y];
+    if(r>13.45){
+      // A rounded clearance in the outside rail, not another screw head.
+      const t=Math.abs(a*180/PI-159.5)/4.1;
+      const rim=r-(t<1?.42*(1-t**4)**2:0);
+      return [x*rim/r,y*rim/r];
+    }
     // Scalloped winding pocket. A narrow tongue follows the space between
     // the two gold wheels, with radial clearance for the reduction wheel.
     const angle=a*180/PI;
     const arch=(at,width)=>Math.exp(-(((angle-at)/width)**2));
     const tangent=(u,v)=>.5*(u+v+Math.hypot(u-v,.34));
-    const land=9.47+.94*arch(33,12)+.86*arch(138,22)+1.14*arch(118,4);
+    const land=9.28+1.13*arch(33,12)+.99*arch(138,20)+.78*arch(118,5);
     const transferCut=wheelCut(a,transferAxis,transferAxis.radius+.244);
     const radial=tangent(tangent(land,transferCut),wheelCut(a,reductionAxis,3.30));
     return [x*radial/r,y*radial/r];
   });
+  // The train and winding sectors share a continuous turned face. Keep the
+  // two serviceable parts and their engravings, but dress the mating ends
+  // square rather than cutting a second bevel and step across the track.
+  const joint=165*PI/180,cs=Math.cos(joint),sn=Math.sin(joint);
+  const dressJoint=(geo,side)=>{
+    const p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),d=cs*y-sn*x;
+      if(Math.abs(d)>.119||x>0)continue;
+      const r=cs*x+sn*y;
+      // Leave the two blank ends distinct at machining precision.
+      p.setXY(i,cs*r-sn*side*.00008,sn*r+cs*side*.00008);
+    }
+    geo.computeVertexNormals();
+  };
   for(const id of ['barrel-bridge','train-bridge','outer-bridge-a','outer-bridge-b','outer-bridge-c']){
-    const high=id==='outer-bridge-a',loop=high?windingArc:TRACED.ringPieces[id];
+    const winding=id==='outer-bridge-a',high=winding||id==='train-bridge';
+    const loop=(winding?windingArc:TRACED.ringPieces[id]).map(([x,y])=>{
+      const delta=Math.atan2(y,x)-joint,radius=Math.hypot(x,y);
+      if(!high||Math.abs(delta)>.008){
+        // Continue the inside curve under the first train screw without a
+        // re-entrant corner at the joint between the blanks.
+        if(id!=='train-bridge'||radius>12||delta>.11||delta<=0)return [x,y];
+        const t=delta/.11,scale=(9.47-.52*t)/radius;
+        return [x*scale,y*scale];
+      }
+      const r=radius>12?13.9:9.47;
+      return [r*cs,r*sn];
+    });
     const sh=new T.Shape(loop.map(([x,y])=>new T.Vector2(x,y)));
     const underWinding=id==='barrel-bridge';
     if(underWinding) {
       bore(sh,crownAxis.x,crownAxis.y,.46);
       bore(sh,ROCKER.pivot.x,ROCKER.pivot.y,.255);
     }
+    if(winding)bore(sh,-12.0,4.48,.35);
     for(const p of SUPPORTS)bore(sh,p.x,p.y,.565);
     // The crown and rocker wheels run over this lower terrace. The other
     // bridges can retain the taller ledge below the oscillator bridge.
     const z=underWinding?-2.31:high?-3.27:-2.67;
-    bridgePart(id,id==='barrel-bridge'?'배럴 브리지':id==='train-bridge'?'기어열 브리지':'바깥 브리지 조각',
-      'bridges',bridgeCut(sh,.10,high?.045:.028,.105,-.077),mat.rhodium,0,0,z,true);
+    const blank=bridgeCut(sh,.10,high?.045:.028,.105,-.077);
+    if(high)dressJoint(blank,winding?-1:1);
+    const plate=bridgePart(id,id==='barrel-bridge'?'배럴 브리지':id==='train-bridge'?'기어열 브리지':'바깥 브리지 조각',
+      'bridges',blank,mat.rhodium,0,0,z,true);
+    if(winding){
+      // A blind recess below the scalloped rim, with its drilled shoulder
+      // and solid floor retained below the polished edge of the plate.
+      const cut=[[0,.038],[.24,.038],[.322,0],[.322,.1],[0,.1]];
+      const bottom=new T.LatheGeometry(cut.map(([r,h])=>new T.Vector2(r,h)),72);
+      bottom.rotateX(PI/2);
+      const pocket=new T.Mesh(bottom,mat.rotorRace);
+      pocket.name='bridge-pocket-floor';
+      pocket.position.set(-12,4.48,0);
+      plate.add(pocket);
+    }
   }
   {
     const x=balanceCenter.x,y=balanceCenter.y;
@@ -1115,18 +1179,18 @@ export function createWatch(
     sh.moveTo(...p(-8.86,.26));
     blend(-8.61,.97,-7.23,1.51,-6.15,1.79);
     blend(-5.67,1.91,-5.22,1.78,-4.92,1.37);
-    blend(-4.28,.97,-2.24,.89,-1.65,.88);
+    blend(-4.28,1.105,-2.24,.996,-1.65,.961);
     blend(-1.06,.77,-.96,1.51,0,1.51);
     blend(.94,1.51,1.07,.95,1.63,.83);
-    blend(2.46,.86,4.04,1.04,4.85,1.37);
+    blend(2.46,1.02,4.04,1.154,4.85,1.37);
     blend(5.74,1.91,7.37,1.68,8.72,1.22);
     blend(9.37,.99,9.82,.83,9.62,.34);
     blend(9.11,-.71,7.17,-2.05,5.58,-2.49);
     blend(5.22,-2.59,5.12,-2.39,5.08,-2.12);
-    blend(4.92,-1.06,3.01,-.83,1.59,-.84);
+    blend(4.92,-1.16,3.01,-.973,1.59,-.928);
     blend(.98,-.89,.95,-1.51,0,-1.51);
     blend(-.93,-1.51,-1.04,-.91,-1.61,-.82);
-    blend(-2.8,-.84,-4.66,-1.18,-4.91,-2.13);
+    blend(-2.8,-.969,-4.66,-1.27,-4.91,-2.13);
     blend(-4.98,-2.43,-5.14,-2.64,-5.54,-2.51);
     blend(-6.83,-2.10,-8.39,-1.09,-8.86,-.33);
     blend(-8.98,-.14,-8.93,.08,-8.86,.26);
@@ -1145,7 +1209,7 @@ export function createWatch(
     bore(palletBridge,...alongU(forkCenter,0,1.9),.245);
     part('pallet-bridge','앵커 브리지','bridges',extrude(palletBridge,.24,.025),mat.rhodium,0,0,-2.68,true);
   }
-  // The four supports pass through three different terrace heights.
+  // The four supports pass through two different terrace heights.
   // Derive the seat from the actual bevel, keeping the driver slot open.
   const supportDepth=SUPPORTS.map(({x,y})=>{
     const plate=y>0?'outer-bridge-a':x>0?'barrel-bridge':'train-bridge';
@@ -1180,12 +1244,15 @@ export function createWatch(
   }
   TRACED.ringScrews.forEach(([x,y,r],i)=>{
     // Two points on the winding pocket were highlights on the steel lip.
-    if(i===13||i===15)return;
+    if(i===13||i===14||i===15)return;
+    // Place this screw above the joint instead of bridging both plates.
+    if(i===6){x=-8.287;y=-6.132;}
     if(Math.hypot(x-crownAxis.x,y-crownAxis.y)<2.32 ||
        balanceFeet.some(([fx,fy])=>Math.hypot(x-fx,y-fy)<1.2) ||
        SUPPORTS.some(p=>Math.hypot(x-p.x,y-p.y)<1.48))return;
     const low=x>8&&y<6.5;
-    const high=y>0&&Math.atan2(y,x)>PI*32/180&&Math.atan2(y,x)<PI*164/180;
+    const angle=(Math.atan2(y,x)+TAU)%TAU;
+    const high=angle>PI*32/180&&angle<PI*222/180;
     screw('ring-screw-'+i,'bridges',x,y,low?-2.32:high?-3.29:-2.68,Math.max(.3,Math.min(.6,r/1.44)),.43);
   });
   const outward=(geometry,side)=>{if(side<0)geometry.rotateX(PI);return geometry;};
@@ -1278,11 +1345,14 @@ export function createWatch(
     const inner=tracedPath(TRACED.disc.inner,T.Shape);
     // A crescent milled around the hub, with rounded corners and a continuous
     // circular bearing land. The reverser is visible only beyond that land.
-    const aperture=new T.Path();
-    aperture.absarc(0,0,3.227,.986,2.296,false);
-    aperture.bezierCurveTo(-2.48,2.175,-1.775,1.39,-1.278,1.811);
-    aperture.absarc(0,0,2.216,2.185,1.043,true);
-    aperture.bezierCurveTo(1.59,1.637,2.131,2.296,1.781,2.691);
+    const aperture=new T.Path(),start=.875,end=2.185,land=2.226,reach=3.31;
+    const polar=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+    // Blend the two radii at both ends, then interrupt the concentric
+    // turning cuts over precisely the same sector as the opening.
+    aperture.absarc(0,0,reach,start,end,false);
+    aperture.bezierCurveTo(...polar(reach,end+.159),...polar(land,end+.156),...polar(land,end-.052));
+    aperture.absarc(0,0,land,end-.052,start+.052,true);
+    aperture.bezierCurveTo(...polar(land,start-.156),...polar(reach,start-.159),...polar(reach,start));
     aperture.closePath();
     inner.holes.push(aperture);
     bore(inner,0,0,1.516);
@@ -1303,7 +1373,7 @@ export function createWatch(
       [2.31,2.38,mat.rotorRace,false],[2.43,2.97,mat.screwHead,false],[2.985,3.07,mat.polish,false]]){
       const e=Math.min(.044,(ro-ri)*.34);
       const turn=new T.LatheGeometry([[ri,-.021],[ri+e,-.056],[ro-e,-.056],[ro,-.021],[ri,-.021]]
-        .map(([r,z])=>new T.Vector2(r,z)),120,full?0:PI/2+2.43,full?TAU:TAU-1.55);
+        .map(([r,z])=>new T.Vector2(r,z)),120,full?0:PI/2+end+.19,full?TAU:TAU-(end-start+.38));
       turn.rotateX(PI/2);const lip=new T.Mesh(turn,m);
       lip.name='turned-rotor-seat';innerDisc.add(lip);
     }
@@ -1370,7 +1440,7 @@ export function createWatch(
   }
   const reliefWall=mat.rotorRace.clone();
   Object.assign(reliefWall,{roughness:.105,metalness:1,anisotropy:0,envMapIntensity:1.52});
-  reliefWall.color.set(0xc9b897);
+  reliefWall.color.set(0xe1d5bd);
   const inscribe=(id,lines)=>engravePlate(T,parts.find(p=>p.id===id).node,lines,mat.engraveGold,reliefWall);
   inscribe('barrel-bridge',[{text:'3230',r:11.15,angle:-24,h:.847,frame:true}]);
   inscribe('outer-bridge-a',[
@@ -1475,7 +1545,7 @@ export function createWatch(
   const rotorPivot = new T.Group();
   // Clearance for the dished underside over the raised jewel lips and screws.
   rotorPivot.position.z = -5.57;
-  const rotorRestAngle=PI*1.28-PI/6+10*PI/180;rotorPivot.rotation.z=rotorRestAngle;
+  const rotorRestAngle=PI*1.28-PI/6+21*PI/180;rotorPivot.rotation.z=rotorRestAngle;
   layers.get("rotor").node.add(rotorPivot);
   // Rotor from the 3230 reference photo (angles clockwise from 12 o'clock as seen through the caseback,
   // rotor axis 17.4 deg, rotor radius 14): 184 deg heavy rim 0.75-1.0 R, plate edges as below.
@@ -1675,7 +1745,7 @@ export function createWatch(
   const bendZ = (x, y) => { const r = Math.hypot(x, y), u = Math.max(0, r - R0), across = x * -axY + y * axX;
     const sm = Math.min(1, Math.max(0, (r - 8.5) / 3)), bow = sm * sm * (3 - 2 * sm);
     return K_R * u * u + K_B * (u / (14 - R0)) ** 4 + K_X * across * across * bow; };
-  const subdivide = (geo, L) => { const g = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(g.attributes), src = names.map(n => g.attributes[n]), out = names.map(() => []);
+  function subdivide(geo,L) { const g = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(g.attributes), src = names.map(n => g.attributes[n]), out = names.map(() => []);
     const vert = (i) => src.map(a => Array.from({ length: a.itemSize }, (_, k) => a.array[i * a.itemSize + k]));
     const mid = (a, b) => a.map((arr, j) => arr.map((v, k) => (v + b[j][k]) / 2));
     const d2 = (a, b) => (a[0][0] - b[0][0]) ** 2 + (a[0][1] - b[0][1]) ** 2;
@@ -1694,7 +1764,7 @@ export function createWatch(
       for(let i=group.start;i<group.start+group.count;i+=3)emit(vert(i),vert(i+1),vert(i+2),0);
       r.addGroup(start,vertexCount()-start,group.materialIndex);
     }
-    names.forEach((nm, j) => r.setAttribute(nm, new T.Float32BufferAttribute(out[j], src[j].itemSize))); return r; };
+    names.forEach((nm, j) => r.setAttribute(nm, new T.Float32BufferAttribute(out[j], src[j].itemSize))); return r; }
   rotorPivot.updateMatrix();
   const bendMeshes = []; rotorPivot.traverse(o => { if (o.isMesh) bendMeshes.push(o); });
   // The plate is ~0.45 mm thick like the real weight: its top face is lifted 0.14 mm outside the hub.
@@ -1876,6 +1946,8 @@ export function createWatch(
     // and spring to their rest poses during a camera move.
     inspect(seeThrough && t>.04);
   }
+  const surfaceDetails=new Set(['machined-edge','milled-level','recessed-inscription',
+    'bridge-pocket-floor','turned-rotor-seat','rotor-engraving']);
   let inspected=null;
   function inspect(on){
     if(inspected===!!on)return;
@@ -1892,7 +1964,7 @@ export function createWatch(
       m.opacity=inspected?.2:1;
       m.needsUpdate=true;
       p.node.traverse(o=>{
-        if(o.isMesh && (o.name==='machined-edge'||o.name==='milled-level'||o.name==='recessed-inscription'))o.visible=!inspected;
+        if(o.isMesh && surfaceDetails.has(o.name))o.visible=!inspected;
       });
     }
   }

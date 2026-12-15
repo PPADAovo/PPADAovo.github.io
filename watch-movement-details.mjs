@@ -2,7 +2,7 @@
 // Each half of the screw crown terminates at the wall of the driver slot.
 // The slot floor is part of the screw, so the recess remains visible at grazing angles.
 export function screwHeadGeometry(T, r) {
-  const w = .104 * r, base = .058, count = 48;
+  const w = .105 * r, base = .058, count = 48;
   const profile = [[r,base],[r,.113],[.94*r,.155],[.88*r,.183],[.83*r,.198],[.77*r,.205],[.48*r,.212],[w,.216]];
   const pos=[], idx=[], slot=[];
   const vertex=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1;};
@@ -23,9 +23,16 @@ export function screwHeadGeometry(T, r) {
     const wall=rows.slice(1).map(row=>row[0]).concat(rows.slice(1,-1).reverse().map(row=>row[count]));
     let prev;
     for(const id of wall){
-      const x=pos[3*id], lo=vertex(x,sign*w,base), hi=vertex(x,sign*w,pos[3*id+2]);
-      if(prev) slot.push(lo,prev[0],hi,prev[0],prev[1],hi);
-      prev=[lo,hi];
+      const x=pos[3*id],z=pos[3*id+2],land=.029*r;
+      const lo=vertex(x,sign*(w-land),base);
+      const lip=vertex(x,sign*(w-land),z-land);
+      const hi=vertex(x,sign*w,z);
+      const rim=vertex(x,sign*(w-land),z-land);
+      if(prev){
+        slot.push(lo,prev[0],lip,prev[0],prev[1],lip);
+        idx.push(rim,prev[2],hi,prev[2],prev[3],hi);
+      }
+      prev=[lo,lip,rim,hi];
     }
   }
   // Turned underside with a short cylindrical land. Only the slot exposes its flat top.
@@ -98,11 +105,13 @@ export function rotorCapGeometry(T,r) {
   }
   for(let wing=0;wing<3;wing++){
     const rows=[],steps=38;
-    for(const [f,h] of [[.272,.057],[.312,.17],[.36,.20],[.77,.208],[.87,.186],[.899,.069]]){
+    for(const [f,h] of [[.272,.057],[.312,.17],[.36,.20],[.44,.206],[.52,.211],[.60,.214],[.68,.213],[.77,.208],[.87,.186],[.899,.069]]){
       const row=[];
       for(let i=0;i<=steps;i++){
-        const t=i/steps, a=period*(wing+t)+f*.44+(.5-t)*.065/f;
-        row.push(vertex(f*r,a,h+(h>.10?.045*(.5-t):0)));
+        // Sweep each channel from the hub out to the polished rim.
+        const sweep=.44*f+1.22*(f-.6)**2;
+        const t=i/steps, a=period*(wing+t)+sweep+(.5-t)*.065/f;
+        row.push(vertex(f*r,a,h+(h>.10 ? .068*(.5-t)+.012*Math.sin(t*Math.PI) : 0)));
       }
       const last=rows.at(-1);
       if(last)for(let i=0;i<steps;i++)

@@ -1,3 +1,4 @@
+import { raisedEmblem } from './watch-crown-relief.mjs?v=1';
 // All dimensions in mm. See docs/watch-reference.md for measured dimensions and estimates.
 export const BODY = Object.freeze({ radius:20, lugHalfWidth:10.5, lugReach:23.25,
   springY:21.65, springZ:-2, crownRadius:3.5, glassTop:5.45, backFace:-6.15 });
@@ -11,7 +12,7 @@ function middleCase(T) {
   const xy=[], uv=[], indices=[], positions=[], groups=[];
   const v=(x,y,z)=>{
     positions.push(x,y,z);
-    uv.push(.5+x/30, .5+y/19);
+    uv.push(.5+x/18, .5+y/19);
     return positions.length/3-1;
   };
   const quad=(a,b,c,d)=>indices.push(a,b,d,b,c,d);
@@ -27,7 +28,7 @@ function middleCase(T) {
       put(x+r*c,y+r*s,c,s);
     }
   };
-  const a=.388, r=.55, cx=R*Math.cos(a),cy=R*Math.sin(a);
+  const a=.377, r=.585, cx=R*Math.cos(a),cy=R*Math.sin(a);
   arc(0,0,R,0,a,28,0);
   const x0=cx-Math.tan(a)*(Y-r-cy)-r/Math.cos(a);
   const x1=x0+r*Math.cos(a), y1=Y-r+r*Math.sin(a);
@@ -42,7 +43,7 @@ function middleCase(T) {
   put(L+r,Y,0,1);
   arc(L+r,Y-r,r,Math.PI/2,Math.PI,16);
   const inner=Math.sqrt(R*R-L*L);
-  for(const y of [22.68,22.62,22.5,22.3,21,20.6,20.2,19.8,19.4,19,18.6,18.2,17.8,17.4,inner])put(L,y,-1,0);
+  for(const y of [22.62,22.5,22.3,21,20.6,20.2,19.8,19.4,19,18.6,18.2,17.8,17.4,inner])put(L,y,-1,0);
   const join=Math.acos(L/R);
   // Intersection of the two offset walls.
   Object.assign(q.at(-1),{nx:-1,ny:(R+L)/inner});
@@ -54,22 +55,28 @@ function middleCase(T) {
   const ease=u=>{const t=Math.min(1,Math.max(0,u));return t*t*(3-2*t);};
   // The seal has a flat seat. Outside it the underside rises towards the
   // flanks, then falls away more slowly than the top of each horn.
+  const cheekBase=-2.92, deck=2.55, span=deck-cheekBase;
   const H=(x,y,top)=>{
     const radius=Math.hypot(x,y), d=Math.max(0,Math.abs(y)-12.25);
     const fall=ease((radius-19.32)/1.65);
-    if(!top)return -3.55+.68*ease((radius-16.43)/2.78)-.0106*d*d*fall;
+    if(!top)return -3.55+(cheekBase+3.55)*ease((radius-16.43)/2.78)-.0109*d*d*fall;
     // A slight crown across the shoulder blends the wing of the first
     // link into the brushed face while the outer flank slopes away.
     const u=Math.abs(y), a=Math.abs(x), blend=ease((a-8)/2.6)*ease((14.65-a)/3.68);
-    const lip=Math.max(0,(u-22.56)/.69);
-    const seat=.054*Math.max(0,u-15.75)**2+.98*ease((u-20.1)/2.83)+1.63*lip*lip;
-    const outside=(.022+.00014*d*d)*d*d+1.28*Math.max(0,(u-21.8)/1.45)**2;
-    return 2.55-fall*(outside+(seat-outside)*blend);
+    const lip=Math.max(0,(u-22.39)/.86);
+    const seat=.054*Math.max(0,u-15.75)**2+.98*ease((u-20.1)/2.83)+1.86*lip*lip;
+    const outside=(.022+.00014*d*d)*d*d+1.39*Math.max(0,(u-21.72)/1.53)**2;
+    return deck-fall*(outside+(seat-outside)*blend);
   };
   // Convex case band. Extra roll on the polished outer cheeks fades
   // to zero at the inner faces to retain the full 21 mm end-link opening.
   const roll=({x,nx,y})=>ease((x*nx-4)/7)*(1-.82*ease((Math.abs(y)-13)/9.5));
   const curve=t=>t<.4 ? .43*((t-.4)/.4)**2 : .64*((t-.4)/.6)**2;
+  const flankNormal=i=>{
+    const x=positions[3*i],y=positions[3*i+1],t=(positions[3*i+2]-cheekBase)/span;
+    const slope=(curve(t+.0001)-curve(t-.0001))/(span*.0002);
+    return new T.Vector3(x,y,Math.hypot(x,y)*slope).normalize();
+  };
   const edge=(p,top)=>.135+curve(top?1:0)*roll(p);
   const profile=[[.135,0],[.086,.002],[.045,.008],[.018,.016],[.005,.026],[0,.043],
     [0,.88],[.005,.924],[.012,.954],[.024,.975],[.044,.989],[.081,.997],[.135,1]];
@@ -171,7 +178,7 @@ function middleCase(T) {
     if(outer)edge.push(...rolls[count-n].slice().reverse());
     const hole=Array.from({length:64},(_,i)=>new T.Vector2(.934*Math.cos(TAU*i/64),.934*Math.sin(TAU*i/64)));
     const ring=hole.map(p=>{
-      const r=outer?radius-curve((p.y+2.87)/5.42):radius;
+      const r=outer?radius-curve((p.y-cheekBase)/span):radius;
       return v(Math.sqrt(r*r-p.x*p.x),p.x,p.y);
     });
     const all=edge.concat(ring),face=edge.map(i=>new T.Vector2(positions[3*i+1],positions[3*i+2]));
@@ -179,12 +186,7 @@ function middleCase(T) {
       indices.push(all[a],all[outer?b:c],all[outer?c:b]);
     // Keep the specular band uninterrupted around the flat bore wall.
     // The tube and the polished cheek meet at a sharp machined edge.
-    if(outer)for(const i of all){
-      const x=positions[i*3], y=positions[i*3+1], t=(positions[i*3+2]+2.87)/5.42;
-      const slope=(curve(t+.0001)-curve(t-.0001))/(5.42*.0002);
-      const n=new T.Vector3(x,y,Math.hypot(x,y)*slope).normalize();
-      faceNormals.push([i,n]);
-    }
+    if(outer)for(const i of ring)faceNormals.push([i,flankNormal(i)]);
     return ring.map(i=>v(positions[3*i],positions[3*i+1],positions[3*i+2]));
   };
   const first=cutStem(rows[5],rows[6],5,R,true);
@@ -206,9 +208,7 @@ function middleCase(T) {
     if(Math.abs(xy[i].y)>cy||Math.abs(xy[i].x)<cx)continue;
     const normals=g.attributes.normal;
     for(const j of [rows[5][i],...rolls[i],rows[6][i]]){
-      const x=positions[3*j],y=positions[3*j+1],t=(positions[3*j+2]+2.87)/5.42;
-      const slope=(curve(t+.0001)-curve(t-.0001))/(5.42*.0002);
-      const n=new T.Vector3(x,y,Math.hypot(x,y)*slope).normalize();
+      const n=flankNormal(j);
       normals.setXYZ(j,n.x,n.y,n.z);
     }
   }
@@ -218,40 +218,76 @@ function middleCase(T) {
   return g;
 }
 
+// Long softboxes and a dark flag for the curved case. The small accent
+// panels used for the dial would reflect as sharp bends at the crown.
+// This is an environment texture, so highlights travel as the watch turns.
+function caseStudio(T) {
+  const w=384, h=192, data=new Uint16Array(w*h*4);
+  const half=T.DataUtils.toHalfFloat;
+  for(let j=0;j<h;j++){
+    const phi=(j+.5)*Math.PI/h, y=Math.cos(phi);
+    for(let i=0;i<w;i++){
+      const a=((i+.5)/w-.5)*TAU, x=Math.cos(a)*Math.sin(phi), z=Math.sin(a)*Math.sin(phi);
+      const d=Math.abs(x+.094);
+      const t=Math.min(1,Math.max(0,(d-.17)/.062));
+      const panel=.31+.18*(1-.64*Math.abs(y))+.74*Math.abs(x);
+      const top=.009+t*t*(3-2*t)*panel+.69*Math.exp(-((d-.46)**2)/.017);
+      // Accent panels on the side walls carry the reflection around the
+      // bevel when the viewing angle moves away from the crown.
+      const side=.028+1.6*Math.exp(-((z+.23*y-.31)**2)/.031)
+                     +1.45*Math.exp(-((z+.23*y+.37)**2)/.047);
+      const u=Math.min(1,Math.max(0,(.64-z)/.31));
+      const luminance=top+(side-top)*u*u*(3-2*u);
+      const k=4*(j*w+i);
+      data[k]=half(luminance); data[k+1]=half(luminance*1.012);
+      data[k+2]=half(luminance*1.027); data[k+3]=half(1);
+    }
+  }
+  const map=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType);
+  map.mapping=T.EquirectangularReflectionMapping;
+  map.needsUpdate=true;
+  return map;
+}
+
 // Short straight lands between tangent arcs avoid Catmull-Rom overshoot at
 // gasket seats, the back face, and the contact plane of the crystal.
-export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
+export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
   const turn=(points,n=240)=>{
     const g=new T.LatheGeometry(points.map(([r,z])=>new T.Vector2(r,z)),n);
     g.rotateX(Math.PI/2);return g;
   };
   const steel=mat.polish.clone();
   Object.assign(steel,{roughness:.082,anisotropy:0,envMapIntensity:1.025});
+  const envMap=caseStudio(T), cheek=steel.clone();
+  Object.assign(cheek,{envMap,roughness:.085,envMapIntensity:1.06});
   const satin=mat.satin.clone();
   satin.color.set(0xdfe1e3);
-  Object.assign(satin,{roughness:.53,anisotropy:.53,envMapIntensity:.915,bumpScale:.0016});
-  part('middle-case','일체형 미들 케이스와 러그','case',middleCase(T),[satin,steel]);
+  Object.assign(satin,{roughness:.525,anisotropy:.49,envMapIntensity:.915,bumpScale:.00073});
+  part('middle-case','일체형 미들 케이스와 러그','case',middleCase(T),[satin,cheek]);
   // The domed face follows one continuous curve from the vertical outer
   // lip to the flat at the crystal. Keep the skirt hidden below its equator.
   const dome=new T.CubicBezierCurve(new T.Vector2(19.32,2.706),new T.Vector2(19.32,3.31),
     new T.Vector2(17.96,4.71),new T.Vector2(16.399,4.71));
+  const rim=steel.clone();
+  Object.assign(rim,{envMap,roughness:.114,envMapIntensity:1.11});
   part('bezel','돔형 폴리시 베젤','bezel',turn([
     [16.28,2.56],[19.11,2.56],[19.19,2.566],[19.25,2.586],[19.292,2.617],[19.312,2.659],
     ...dome.getPoints(36).map(p=>[p.x,p.y]),
     [16.36,4.707],[16.325,4.696],[16.3,4.68],[16.284,4.657],[16.28,4.62],[16.28,2.56]
-  ],320),steel);
+  ],320),rim);
   part('bezel-seat','베젤 안착 턱','bezel',turn([[16.16,2.551],[19.03,2.551],[19.03,2.559],[16.16,2.559],[16.16,2.551]]),mat.dark);
   const flange=mat.satin.clone();
-  Object.assign(flange,{anisotropy:.24,roughness:.39,bumpScale:.0006});
-  part('rehaut','경사형 리하우트','bezel',turn([[15.62,3.29],[16.14,3.29],[16.14,4.49],[15.98,4.49],
-    [15.93,4.45],[15.62,3.39],[15.62,3.29]]),flange);
+  // The rehaut carries a softer, deeper reflection under the crystal.
+  Object.assign(flange,{envMap,anisotropy:.18,roughness:.335,envMapIntensity:1.09,bumpScale:.00036});
+  part('rehaut','경사형 리하우트','bezel',turn([[15.42,3.29],[16.14,3.29],[16.14,4.49],[16.015,4.49],
+    [15.966,4.45],[15.474,3.435],[15.42,3.39],[15.42,3.29]]),flange);
   part('sapphire','사파이어 크리스털','crystal',turn([[0,4.52],[15.93,4.52],[16.05,4.57],
     [16.09,4.64],[16.09,5.01],[16.075,5.11],[16.01,5.24],[15.91,5.34],[15.74,5.40],[15.42,5.43],[14.68,BODY.glassTop],[0,BODY.glassTop]],320),mat.glass);
   part('crystal-gasket','크리스털 가스켓','crystal',turn([[16.15,3.3],[16.27,3.3],[16.27,4.69],[16.10,4.69],
     [16.10,4.52],[15.99,4.52],[15.99,4.5],[16.15,4.5],[16.15,3.3]]),mat.gasket);
   // The inner, screw-in rim is separate from the external tool engagement
   // flutes. The latter must be an open ring, never a gear through the rotor.
-  const back=turn([[0,BODY.backFace],[12.85,BODY.backFace],[13.14,-6.14],[13.26,-6.10],[13.34,-6.04],
+  const back=turn([[0,BODY.backFace],[11.72,BODY.backFace],[12.17,-6.145],[12.64,-6.126],[13.06,-6.085],[13.23,-6.042],[13.34,-5.986],
     [13.49,-5.9],[14.08,-5.68],[14.31,-5.52],[14.46,-5.31],[14.98,-4.26],[15.33,-4.241],
     [15.47,-4.193],[15.71,-4.097],[15.953,-3.99],[16.14,-3.89],[16.245,-3.804],
     [16.292,-3.73],[16.306,-3.67],[16.31,-3.57],[16.16,-3.57],
@@ -259,14 +295,15 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
     [15.64,-3.62],[15.53,-3.62],...[0,1,2,3].flatMap(k=>[[15.52,-3.6+k*.24],[15.72,-3.51+k*.24],[15.72,-3.46+k*.24]]),
     [15.52,-2.64],[14.92,-2.64],[14.92,-4.08],[14.53,-4.73],[14.16,-5.23],[13.93,-5.4],[0,-5.4]],256);
   const backFinish=satin.clone();
-  Object.assign(backFinish,{roughness:.436,anisotropy:.2,bumpScale:.00095,envMapIntensity:1.175,
+  Object.assign(backFinish,{roughness:.448,anisotropy:.2,bumpScale:.00068,envMap,envMapIntensity:.745,
     roughnessMap:mat.rotorSteel.roughnessMap,bumpMap:mat.rotorSteel.bumpMap});
   // Radiating hairlines on the flat back. The polished chamfer is a separate cut.
   const p=back.attributes.position;
   for(let i=0;i<p.count;i++)back.attributes.uv.setXY(i,p.getX(i)/32.6+.5,p.getY(i)/32.6+.5);
   part('caseback','솔리드 스크루다운 케이스백','back',back,backFinish);
-  part('caseback-step','케이스백 경면 테두리','back',turn([[13.28,-6.11],[13.38,-6.065],[13.58,-5.97],
-    [14.17,-5.77],[14.37,-5.60],[14.33,-5.56],[14.11,-5.70],[13.51,-5.935],[13.28,-6.11]]),steel);
+  const step=cheek.clone();step.envMapIntensity=.77;
+  part('caseback-step','케이스백 경면 테두리','back',turn([[13.19,-6.073],[13.38,-6.016],[13.58,-5.945],
+    [14.17,-5.77],[14.37,-5.60],[14.33,-5.56],[14.11,-5.70],[13.51,-5.916],[13.19,-6.073]]),step);
   // A shallow fluted cone, with each cut fading out as it approaches
   // the chamfer and seating rim. Leave the bore circular throughout.
   const fluteProfile=[
@@ -276,16 +313,20 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
     [15.008,-4.278,0],[14.50,-5.303,0],
   ];
   const grip=turn(fluteProfile,126*8);
-  const gp=grip.attributes.position;
+  const gp=grip.attributes.position, fluteShade=[];
   for(let i=0;i<gp.count;i++){
     const row=i%fluteProfile.length, k=Math.floor(i/fluteProfile.length);
     const [radius,,depth]=fluteProfile[row];
-    const factor=1+depth*(.5-.5*Math.cos(k*TAU/8))/radius;
+    const wave=.5-.5*Math.cos(k*TAU/8);
+    const factor=1+depth*wave/radius;
+    const exposure=1-3.85*depth*(1-wave);
+    fluteShade.push(exposure,exposure,exposure);
     gp.setXY(i,gp.getX(i)*factor,gp.getY(i)*factor);
   }
+  grip.setAttribute('color',new T.Float32BufferAttribute(fluteShade,3));
   grip.computeVertexNormals();
   const cutSteel=steel.clone();
-  Object.assign(cutSteel,{roughness:.323,envMapIntensity:1.17});
+  Object.assign(cutSteel,{roughness:.292,envMap,vertexColors:true,envMapIntensity:.68});
   part('caseback-grip','케이스백 공구 결합 홈','back',grip,cutSteel);
   part('back-gasket','케이스백 O링','back',new T.TorusGeometry(16.045,.095,12,240),mat.gasket,0,0,-3.65);
   // Concentric sleeve supports the calibre inside the much wider case.
@@ -332,47 +373,47 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight}) {
     const n=normals.get(key(i)).normalize();
     kn.setXYZ(i,n.x,n.y,n.z);
   }
-  axial('crown','톱니형 스크루다운 용두',knurl,steel,20.22);
+  const gripFinish=steel.clone();
+  Object.assign(gripFinish,{roughness:.167,envMapIntensity:.986});
+  axial('crown','톱니형 스크루다운 용두',knurl,gripFinish,20.22);
   axial('crown-collar','용두 안쪽 칼라',turn([[1.5,0],[2.7,0],[2.89,.05],[2.98,.09],[2.98,.114],[1.5,.114],[1.5,0]],96),steel,20.01);
-  const die=steel.clone();
-  Object.assign(die,{roughness:.206,envMapIntensity:1.025,
-    roughnessMap:satin.roughnessMap,bumpMap:satin.bumpMap,bumpScale:.00032});
-  const cap=axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.95,0],[3.006,.015],[3.024,.045],
-    [3.022,.085],[3.004,.164],[2.961,.237],[2.898,.307],[2.826,.359],[2.737,.408],
-    [2.64,.446],[2.53,.483],[2.408,.503],[2.30,.51],[0,.51]],160),die,21.935);
-  const {position:dp,uv:du}=cap.geometry.attributes;
-  for(let i=0;i<dp.count;i++)du.setXY(i,dp.getX(i)/8+.5,dp.getY(i)/8+.5);
+  // Turn the crown end as a shallow dome. Conform the underside of
+  // the raised marks to this same radius so the feet follow the metal.
+  const die=steel.clone(),curvature=.026;
+  Object.assign(die,{envMap,roughness:.087,envMapIntensity:1.15});
+  const top=Array.from({length:41},(_,i)=>{
+    const r=2.33*(1-i/40);
+    return [r,.51-curvature*r*r];
+  });
+  axial('crown-cap','볼록한 용두 끝면',turn([[0,-.49],[1.59,-.49],[1.59,0],[2.95,0],[3.006,.015],[3.024,.045],
+    [3.022,.076],[3.003,.131],[2.963,.179],[2.891,.233],[2.80,.281],
+    [2.67,.313],[2.55,.337],[2.43,.355],...top],160),die,21.935);
+  const fitMark=(mesh,offset)=>{
+    mesh.rotateZ(Math.PI/2);
+    mesh.position.z=offset;
+    // Keep the chord error below the clearance at the foot of a stroke.
+    // In particular the straight lower bar crosses most of the dome.
+    const flat=mesh.geometry;
+    mesh.geometry=subdivide(flat,.211);
+    flat.dispose();
+    const {position:p,normal:n}=mesh.geometry.attributes;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i)+offset,nz=n.getZ(i);
+      p.setZ(i,p.getZ(i)-curvature*(x*x+y*y));
+      const normal=new T.Vector3(n.getX(i)+2*curvature*x*nz,n.getY(i)+2*curvature*y*nz,nz).normalize();
+      n.setXYZ(i,normal.x,normal.y,normal.z);
+    }
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  };
   const dash=extrude(rounded(1.83,.14,.065),.068,.035);
   const notch=axial('crown-dash','용두 밀폐 표시',dash,steel,22.484);
-  notch.rotateZ(Math.PI/2);
-  notch.position.z=-1.69;
+  fitMark(notch,-1.69);
   if(emblemHeight){
-    // Original PPADA relief on the crown die, with no added brand emblem.
-    const relief=new T.MeshPhysicalMaterial({color:0xe3e5e8,metalness:1,roughness:.154,
-      alphaMap:emblemHeight,alphaTest:.01,transparent:true,
-      displacementMap:emblemHeight,displacementScale:.11});
-    // Preserve subpixel strokes in the small die. The top of the relief
-    // remains opaque, with a soft transition across the foot of each ridge.
-    relief.onBeforeCompile=shader=>{
-      // Sample the crest independently of the satin background. Use
-      // screen-pixel derivatives on the die, even between mesh vertices.
-      const basis='varying vec3 punchX; varying vec3 punchY;\n';
-      shader.vertexShader=basis+shader.vertexShader.replace('#include <defaultnormal_vertex>',`
-        #include <defaultnormal_vertex>
-        punchX=normalize(normalMatrix[0]);
-        punchY=normalize(normalMatrix[1]);`);
-      shader.fragmentShader=basis+shader.fragmentShader
-        .replace('#include <alphamap_fragment>',`
-          #include <alphamap_fragment>
-          diffuseColor.a=smoothstep(.015,.245,diffuseColor.a);`)
-        .replace('#include <normal_fragment_maps>',`
-          vec2 off=vec2(.0021,0.);
-          float u=texture2D(alphaMap,vAlphaMapUv+off,1.05).g-texture2D(alphaMap,vAlphaMapUv-off,1.05).g;
-          float v=texture2D(alphaMap,vAlphaMapUv+off.yx,1.05).g-texture2D(alphaMap,vAlphaMapUv-off.yx,1.05).g;
-          normal=normalize(normal-1.08*(punchX*u+punchY*v));`);
-    };
-    const stamp=axial('crown-relief','PPADA 용두 부조',new T.PlaneGeometry(3.66,3.66,248,248),relief,22.45);
-    stamp.rotateZ(Math.PI/2);
-    stamp.position.z=.38;
+    const relief=steel.clone();
+    Object.assign(relief,{roughness:.071,envMapIntensity:1.42});
+    const stamp=axial('crown-relief','PPADA 용두 부조',raisedEmblem(T),relief,22.446);
+    fitMark(stamp,.38);
   }
+  return envMap;
 }

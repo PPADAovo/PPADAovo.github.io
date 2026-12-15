@@ -108,12 +108,34 @@ test('the back flutes are shallow and the original crown emblem rises above the 
   assert.ok(high-low>.08 && high-low<.15);
   assert.ok(grip.material.roughness>part('caseback-step').material.roughness+.2);
   const stamp=part('crown-relief');
-  assert.equal(stamp.material.displacementMap,emblemHeight);
-  assert.equal(stamp.material.alphaMap,emblemHeight);
-  assert.ok(stamp.material.displacementScale>.1);
-  const seat=box('crown-cap').max.x;
+  // A closed relief must survive edge-on views without a transparent
+  // rectangle, a cutout texture or a displacement shader.
+  assert.equal(stamp.material.displacementMap,null);
+  assert.equal(stamp.material.alphaMap,null);
+  assert.equal(stamp.material.transparent,false);
+  assert.ok(stamp.material.roughness<part('crown-cap').material.roughness);
+  const crest=stamp.geometry.attributes.position;
+  assert.ok(crest.count<180000);
+  const cap=part('crown-cap');
+  watch.root.updateMatrixWorld(true);
+  const ray=new T.Raycaster(),v=new T.Vector3(),out=new T.Vector3(1,0,0);
   for(const id of ['crown-relief','crown-dash']){
-    const clearance=box(id).min.x-seat;
-    assert.ok(clearance>0 && clearance<.01,id+' seated on die');
+    const mark=part(id),pos=mark.geometry.attributes.position;
+    let high=0,low=Infinity,wide=0,inner=0;
+    // Probe the curved die itself at each sampled point. A flat datum
+    // would count the dome curvature as relief height or penetration.
+    for(let i=0;i<pos.count;i+=Math.max(1,Math.floor(pos.count/83))){
+      v.fromBufferAttribute(pos,i).applyMatrix4(mark.matrixWorld);
+      ray.set(v.clone().add(out),out.clone().negate());
+      const hit=ray.intersectObject(cap,false)[0];
+      assert.ok(hit,id+' overhang');
+      const h=v.x-hit.point.x;
+      low=Math.min(low,h);high=Math.max(high,h);
+      if(h>.04 && h<.05)inner++;
+      if(h>.10)wide++;
+    }
+    assert.ok(low>0&&low<.01,id+' seated on die');
+    assert.ok(high>.10&&high<.15,id+' raised crest');
+    if(id==='crown-relief')assert.ok(inner>0&&wide>0);
   }
 });

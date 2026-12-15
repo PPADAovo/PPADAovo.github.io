@@ -3,7 +3,7 @@
 // closed clasp are reconstructed from photographs, all in millimetres.
 // https://www.rolex.com/watches/oyster-perpetual/m134300-0004
 // https://www.youtube.com/watch?v=_-OVQHBk5no
-const rows = 8, seam = .068, half = 1.63, startY = 23.25, startZ = -2.65;
+const rows = 8, seam = .057, half = 1.63, startY = 23.25, startZ = -2.65;
 const tau = 2 * Math.PI;
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
@@ -11,7 +11,7 @@ const lerp = (a,b,t) => a + (b-a)*t;
 
 // The clasp, its transverse bores, folding blades and last two links are
 // concentric. Keep the bracelet tangent to this arc at the last shoulder.
-const railHalf=8.66, coverHalf=8.7;
+const railHalf=8.66, coverHalf=8.66;
 const radius=40.5, shoulderAngle=Math.asin(16/radius), reach=radius*shoulderAngle;
 const centreZ=-48+radius*Math.cos(shoulderAngle);
 const curved=(s,h=0)=>{
@@ -49,14 +49,22 @@ function wrist(T) {
 // rolled ends, a narrow specular edge break and bored polished cheeks.
 // The bores are triangulated into the two end faces and joined by sleeves.
 function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
-  const pos=[], uv=[], brushed=[], bright=[], bore=[], faceNormals=[];
+  const pos=[], uv=[], contact=[], brushed=[], bright=[], bore=[], faceNormals=[];
   const put = (x,y,z,s) => {
     pos.push(x,y,z);
     uv.push(x/18+.5,(cover ? y : s)/18);
+    // The gap between two knuckles blocks the studio light only near
+    // their mating edges. The fixed pin is at the centre of this roll.
+    const ds=Math.max(0,Math.min(s-s0,s1-s));
+    const dx=Math.max(0,Math.min(x-x0(s),x1(s)-x));
+    const occ=(cover || rail ? .23 : .472)*Math.exp(-ds/(cover ? .122 : .252));
+    const side=cover||rail?0:.18*Math.exp(-dx/.15);
+    const level=(1-occ)*(1-side);
+    contact.push(level,level,level);
     return pos.length/3-1;
   };
   const quad = (list,a,b,c,d) => list.push(a,b,c,a,c,d);
-  const bevel = cover ? .37 : rail ? .27 : .132;
+  const bevel = cover ? .43 : rail ? .262 : .12;
   const samples = terminal ? 24 : 12;
   const steps=cover||rail ? 9 : 5;
   const stages = Array.from({length:steps+1},(_,i)=>{
@@ -97,23 +105,30 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
       const x=lerp(walls[0](p.y,p.z),walls[1](p.y,p.z),u)+dx;
       points.push({x,y:p.y,z:p.z,s,satin,normal:p.normal});
     };
-    // Rounded inner edges roll further away from the wrist than the top.
+    // On the assembled Oysterclasp the undersides of the cover and the
+    // rails seat almost flush. Only the exposed edges get the full roll.
+    const low=rail ? inset*.16 : inset;
+    const high=cover ? inset*.15 : inset;
+    // Carry the satin finish over the convex ends of the links. A mirror
+    // finish all the way round the bend would reflect a dark stripe in
+    // every joint. Only the side cheeks and a thin edge break are bright.
     const arc = (s,h,r,from) => {
-      for(let i=0;i<=9;i++){
-        const a=(from+i/9)*Math.PI/2;
-        const endRadius=cover ? .17-inset*.25 : r-inset;
-        push(s+endRadius*Math.cos(a),h+(r-inset)*Math.sin(a),
-          !terminal && Math.abs(Math.sin(a))>.92);
+      const stop=h>0 ? high : low;
+      const endRadius=cover ? .152-stop*.27 : r-stop;
+      for(let i=0;i<=12;i++){
+        const a=(from+i/12)*Math.PI/2;
+        push(s+endRadius*Math.cos(a),h+(r-stop)*Math.sin(a),
+          !cover && !rail && Math.abs(Math.sin(a))>.39);
       }
     };
-    const rt=cover ? .5 : rail ? .66 : terminal ? .48 : 1.19;
-    const rb=cover ? .5 : terminal ? .7 : 1.30;
-    const end=cover ? .17 : rb, start=cover ? .17 : rt;
+    const rt=cover ? .32 : rail ? .66 : terminal ? .48 : 1.08;
+    const rb=cover ? .5 : terminal ? .7 : 1.23;
+    const end=cover ? .152 : rb, start=cover ? .152 : rt;
     arc(s0+end,-half+rb,rb,2);
-    for(let k=1;k<samples;k++) push(lerp(s0+end,s1-end,k/samples),-half+inset,true);
+    for(let k=1;k<samples;k++) push(lerp(s0+end,s1-end,k/samples),-half+low,true);
     arc(s1-end,-half+rb,rb,3);
     arc(s1-start,half-rt,rt,0);
-    for(let k=1;k<samples;k++) push(lerp(s1-start,s0+start,k/samples),half-inset,true);
+    for(let k=1;k<samples;k++) push(lerp(s1-start,s0+start,k/samples),half-high,true);
     arc(s0+start,half-rt,rt,1);
     return points;
   };
@@ -145,7 +160,7 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
       return {x:walls[side](cy,cz)+(blind?(side?-.15:.15):0),y:cy,z:cz,s};
     }));
     const counterbore=(_,i)=>outer===side&&holes[i].open&&!isBlind(holes[i]);
-    const lipRadius=.052;
+    const lipRadius=.022;
     const mouths=apertures.map((h,j)=>!counterbore(h,j) ? h : h.map((p,k)=>{
       const a=-tau*k/h.length;
       return {...p,y:p.y+lipRadius*Math.cos(a),z:p.z+lipRadius*Math.sin(a)};
@@ -162,6 +177,21 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
         const slope=.127*(h+.41);
         faceNormals.push([ids[j],new T.Vector3(side?1:-1,-y*slope/radius,slope).normalize()]);
       });
+    }
+    // A slight roll across each polished outer cheek breaks up the
+    // rectangular reflection. Retain the machined pin seating plane.
+    if(!rail && !cover && side===outer){
+      const middle=surface((s0+s1)/2,0,0);
+      const plane=new T.Vector3(side ? 1 : -1,0,0);
+      const w=walls[side],x=w(middle.y,middle.z);
+      plane.y=-plane.x*(w(middle.y+1,middle.z)-x);
+      plane.z=-plane.x*(w(middle.y,middle.z+1)-x);
+      for(const [j,p] of [...boundary,...through.flat()].entries()){
+        const n=plane.clone();
+        n.y+=.024*(p.y-middle.y);
+        n.z+=.024*(p.z-middle.z);
+        faceNormals.push([ids[j],n.normalize()]);
+      }
     }
     boreSides.push(apertures.map((h,j)=>{
       const bevel=counterbore(h,j);
@@ -206,6 +236,7 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setAttribute('color',new T.Float32BufferAttribute(contact,3));
   g.setIndex([...brushed,...bright,...bore]);
   g.addGroup(0,brushed.length,0);
   g.addGroup(brushed.length,bright.length+bore.length,1);
@@ -214,21 +245,21 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
   return g;
 }
 
-export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
+export function buildBracelet({T,part,mat,disk,fixMirroredWinding,caseReflection}) {
   const {at,width,pitch,length} = wrist(T);
   const satin = mat.satin.clone(), polished=mat.polish.clone();
   satin.color.set(0xe8e9eb);
   // Fine hairlines run down the band. A narrow roughness range keeps
   // individual brush marks from turning into deeply striped reflections.
   {
-    const width=512, height=128, data=new Uint8Array(width*height*4);
+    const width=1024, height=128, data=new Uint8Array(width*height*4);
     let seed=134300;
     const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     for(let i=0;i<width;i++){
-      const base=(rand()-.5)*19, phase=tau*rand(), freq=1+Math.floor(3*rand());
+      const base=(rand()-.5)*20, phase=tau*rand(), freq=1+Math.floor(3*rand());
       for(let j=0;j<height;j++){
-        const wave=.66+.34*Math.sin(phase+tau*j*freq/height);
-        const level=214+base*wave+rand()*2.7;
+        const wave=.59+.41*Math.sin(phase+tau*j*freq/height);
+        const level=215+base*wave+rand()*2;
         data.set([level,level,level,255],4*(i+j*width));
       }
     }
@@ -241,12 +272,12 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
     grain.needsUpdate=true;
     satin.map=satin.roughnessMap=satin.bumpMap=grain;
   }
-  Object.assign(satin,{roughness:.54,anisotropy:.44,bumpScale:.0011,envMapIntensity:1.01});
+  Object.assign(satin,{roughness:.515,anisotropy:.48,bumpScale:.00079,envMapIntensity:1.04,vertexColors:true});
   polished.color.set(0xe1e6ed);
-  Object.assign(polished,{roughness:.097,anisotropy:0,metalness:1,envMapIntensity:1.12});
+  Object.assign(polished,{envMap:caseReflection,roughness:.123,anisotropy:0,metalness:1,envMapIntensity:.945});
   const steel=[satin,polished];
   const fastener=polished.clone();
-  Object.assign(fastener,{roughness:.20,envMapIntensity:1.02});
+  Object.assign(fastener,{roughness:.17,envMapIntensity:1.05});
   const slotSteel=mat.dark.clone();
   slotSteel.color.set(0x75797c);
   Object.assign(slotSteel,{metalness:.84,roughness:.51,envMapIntensity:.8});
@@ -287,7 +318,7 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
   const pinAt = k => {
     const s = (.25+k*.5)*pitch, open = k===2*rows || (k%2===1 && k>=11);
     const entry = open ? (k===2*rows ? 0 : 1) : null;
-    return {...at(s,-.17),s,open,entry,r:open ? .785 : .51};
+    return {...at(s,-.17),s,open,entry,r:open ? .768 : .51};
   };
   const pins=Array.from({length:2*rows+1},(_,k)=>pinAt(k));
   const span = col => {
@@ -366,19 +397,20 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   }
   // The shorter lifting tab occupies roughly one fifth of the visible
   // cover. Its seam must pass through the side rails on the same radius.
-  const edge=reach-pitch/2-.088, split=7.96, bodyEnd=split-.04, tabStart=split+.04;
+  const edge=reach-pitch/2-.056, split=7.96, bodyEnd=split-.032, tabStart=split+.032;
   const plate = (id,name,x0,x1,a,b,lo,hi,m=steel,scallop=0,holes=[])=>{
     const rail=id.startsWith('clasp-rail-');
     const g=linkSolid(T,{s0:a,s1:b,x0:()=>x0,x1:()=>x1,terminal:true,holes,cover:!!scallop,
       rail,outer:rail ? (x0<0?0:1) : undefined,
       surface:(s,h,x)=>{
         const u=(s-a)/(b-a);
-        // The thumbnail recess is deeper on the short lifting tab.
+        // The long leaf nests into the recess in the short lifting
+        // tab, preserving a shallow, curved reveal across the join.
         // Both outer corners roll away from the hinge, without
         // incising long decorative lines in the continuous brushed face.
-        const lip=scallop ? 1-ease((Math.abs(x)-.26)/3.85) : 0;
-        const cut=scallop>0?ease(2*u-1):ease(1-2*u);
-        const corner=1.19;
+        const lip=scallop ? Math.cos(clamp(Math.abs(x)/4.25)*Math.PI/2)**2 : 0;
+        const cut=id==='clasp-cover'?ease(2*u-1):ease(1-2*u);
+        const corner=.98;
         const fraction=clamp(1-(coverHalf-Math.abs(x))/corner);
         const rounding=scallop ? corner*(1-Math.sqrt(1-fraction*fraction)) : 0;
         const y=s-lip*cut*scallop+rounding*(1-2*ease(u));
@@ -397,8 +429,8 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   };
   // Uniformly curved cover, unbroken satin grain and scalloped fingernail
   // relief at the opening blade. No projecting safety flip-lock on this model.
-  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,bodyEnd,-2.31,-1.29,steel,.15);
-  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-2.424,-1.29,steel,-.7);
+  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,bodyEnd,-2.31,-1.29,steel,-.365);
+  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,tabStart,edge,-2.403,-1.29,steel,-.558);
   const pivots = [-10.48,10.48].map(s=>({...curved(s,.04),r:.565,s}));
   const mounts = [-1,1].map(k=>({...pins.at(-1),y:k*pins.at(-1).y,s:k*(reach-pitch/4)}));
   for(const side of [-1,1]){
@@ -415,6 +447,8 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   // The shorter 5 mm comfort extension folds under the lift.
   plate('clasp-easylink','5 mm 길이 조절 링크',-5.7,5.7,7.15,12.15,-1.08,1.04,steel,0,[pivots[1]]);
   plate('clasp-fold','안쪽 접이식 힌지',-5.7,5.7,-12.15,-8.85,-1.08,1.04,polished,0,[pivots[0]]);
-  plate('clasp-blade','접이식 버클 블레이드',-5.71,5.71,-12.2,12.2,1.085,2.05,polished);
+  const bladeFinish=polished.clone();
+  bladeFinish.roughness=.29;
+  plate('clasp-blade','접이식 버클 블레이드',-5.71,5.71,-12.2,12.2,1.085,2.05,[bladeFinish,polished]);
   plate('clasp-spring','버클 래치 스프링',-4.6,4.6,-8.73,7,-.62,.12,polished);
 }

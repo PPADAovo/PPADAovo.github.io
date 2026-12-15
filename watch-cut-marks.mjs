@@ -141,7 +141,7 @@ export function engravePlate(T,node,lines,gold,wall) {
   g.computeBoundingBox();
   const z=g.boundingBox.min.z, {keep,loops}=boundaries(T,g,z);
   const [perimeter,...holes]=loops;
-  const face=[],floors=[],bevels=[];
+  const face=[],floors=[],bevels=[],shoulders=[];
   const fill=(target,rim,openings,depth)=>{
     const pts=[rim,...openings].flat();
     const indices=T.ShapeUtils.triangulateShape(rim.slice(),openings.map(o=>o.slice()));
@@ -161,15 +161,22 @@ export function engravePlate(T,node,lines,gold,wall) {
       const shape=new T.Shape(oriented(outside,true));
       for(const island of islands)shape.holes.push(new T.Path(oriented(island,false)));
       // Offset the floor inwards to give the cut a small light-catching lip.
-      const size=Math.min(line.h*.04,depth*.46);
+      const size=frame ? .021 : Math.min(line.h*.036,depth*.414);
       const cavity=new T.ExtrudeGeometry(shape,{depth:.001,bevelSize:size,
-        bevelThickness:depth,bevelOffset:-size,bevelSegments:1});
+        bevelThickness:depth,bevelOffset:-size,bevelSegments:2});
       const pos=cavity.attributes.position;
       for(let j=0;j<pos.count;j+=3){
         const heights=[pos.getZ(j),pos.getZ(j+1),pos.getZ(j+2)];
         if(Math.max(...heights)>.00001||Math.min(...heights)>-.00001)continue;
-        const out=Math.max(...heights)<-.00001?floors:bevels;
-        for(let k=j;k<j+3;k++)out.push(pos.getX(k),pos.getY(k),z-pos.getZ(k));
+        // Leave a narrow reflective lip at the shoulder of the cut. A
+        // deeper satin wall joins the lip to the recessed gilded floor.
+        const out=Math.max(...heights)<-.95*depth?floors:
+          Math.min(...heights)>-.95*depth?shoulders:bevels;
+        for(let k=j;k<j+3;k++){
+          const t=-pos.getZ(k)/depth;
+          const offset=t>.1&&t<.95 ? .18 : t;
+          out.push(pos.getX(k),pos.getY(k),z+depth*offset);
+        }
       }
       cavity.dispose();
     }
@@ -190,7 +197,7 @@ export function engravePlate(T,node,lines,gold,wall) {
   geo.computeBoundingBox();geo.computeBoundingSphere();
   node.geometry=geo;
   const inlay=new T.BufferGeometry();
-  inlay.setAttribute('position',new T.Float32BufferAttribute(floors.concat(bevels),3));
+  inlay.setAttribute('position',new T.Float32BufferAttribute(floors.concat(bevels,shoulders),3));
   const uv=[];
   for(let i=0;i<inlay.attributes.position.count;i++)uv.push(inlay.attributes.position.getX(i),inlay.attributes.position.getY(i));
   inlay.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -212,6 +219,11 @@ export function engravePlate(T,node,lines,gold,wall) {
   }
   inlay.addGroup(0,floors.length/3,0);
   inlay.addGroup(floors.length/3,bevels.length/3,1);
-  const plug=new T.Mesh(inlay,[gold,wall]);
+  inlay.addGroup((floors.length+bevels.length)/3,shoulders.length/3,2);
+  const flank=wall.clone();
+  flank.color.set(0x634024);
+  flank.roughness=.395;
+  flank.envMapIntensity=.77;
+  const plug=new T.Mesh(inlay,[gold,flank,wall]);
   plug.name='recessed-inscription';plug.userData.lines=lines;node.add(plug);
 }

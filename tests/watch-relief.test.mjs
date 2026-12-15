@@ -36,15 +36,32 @@ test('engraving floors and sidewalls remain distinct on the dished weight and hi
     const o=mark(id);
     assert.equal(o.material[0],watch.materials.engraveGold);
     assert.notEqual(o.material[0],o.material[1]);
-    const [base,wall]=o.geometry.groups;
+    const [base,wall,lip]=o.geometry.groups;
     assert.ok(base.count>0 && wall.count>0 && wall.start===base.count);
-    assert.equal(base.count+wall.count,o.geometry.attributes.position.count);
+    assert.ok(lip.count>0 && lip.start===base.count+wall.count);
+    assert.ok(o.material[2].roughness<o.material[1].roughness);
+    assert.equal(base.count+wall.count+lip.count,o.geometry.attributes.position.count);
     assert.ok(o.visible);
   }
   watch.pose(1,true);
   assert.ok(letters.every(id=>!mark(id).visible));
   watch.pose(0,false);
   assert.ok(letters.every(id=>mark(id).visible));
+});
+
+test('plate recesses and concentric seats leave the train clear in inspection mode',()=>{
+  const pockets=[],rings=[];
+  watch.root.traverse(o=>{
+    if(o.name==='bridge-pocket-floor')pockets.push(o);
+    if(o.name==='turned-rotor-seat')rings.push(o);
+  });
+  assert.equal(pockets.length,1);
+  assert.equal(rings.length,8);
+  for(const inspect of [false,true,false]){
+    watch.pose(inspect?1:0,inspect);
+    for(const o of [...pockets,...rings,node('rotor-web').getObjectByName('rotor-engraving')])
+      assert.equal(o.visible,!inspect,o.name);
+  }
 });
 
 test('polished case flanks and link cheeks are separate from brushed lands',()=>{
