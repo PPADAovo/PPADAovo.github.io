@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>치이카와 · 3D 전시관</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#262b43;background:#f9f8f4;letter-spacing:-.025em;font:15px/1.55 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all}button,input,a{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;background:none;border:0}button,a{cursor:pointer;font-weight:700}button:hover,a:hover{color:#5344bf;background:#f4f0ff}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9d9bea}
+header,.title,.count,.line,.buttons,.tabs,.nav,.head,.left,.view,.pill,#photo .cap{display:flex;align-items:center}header,.line,.head,.nav{justify-content:space-between}
+header{height:82px;padding:0 3vw;border-bottom:1px solid #e5e4e1;background:#fff}.title{gap:14px;font-weight:850;font-size:23px;letter-spacing:-.06em}.logo{width:39px;height:39px;background:#ffe09b;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 -3px 0 #f3c873;color:#5344a0}.count{font-size:13px;gap:10px;color:#6b6980}.count strong{font-variant-numeric:tabular-nums;font-size:15px;color:#483e9c}
+main{max-width:1840px;margin:auto;display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 82px);min-height:660px}
+aside{background:white;border-right:1px solid #e6e5e1;padding:23px 18px 12px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.head{margin:0 2px 12px;font-weight:800;font-size:17px}.head span{font-size:12px;color:#757186}
+#query{border:1px solid #e7e5ef;border-radius:13px;padding:12px 14px;background:#faf9fc;width:100%;font-size:14px}
+.tabs{gap:4px;flex-wrap:wrap;padding:12px 0}.tabs button{border-radius:10px;padding:7px 10px;font-size:13px}
+button[aria-pressed=true]{color:white;background:#5548a9}
+#list{overflow-y:auto;scrollbar-width:thin;min-height:160px;flex:1;overscroll-behavior:contain}
+.row{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;padding:10px 8px;border-radius:13px;width:100%;text-align:left;font-weight:650;font-size:13px;margin-bottom:4px;border:1px solid transparent}
+.row.on{border-color:#b5aceb;background:#f0edff;color:#443395}.row img,.stub{width:62px;height:62px;border-radius:9px;object-fit:contain;background:#fff;display:grid;place-items:center}.row b{font-size:11px;letter-spacing:.04em;color:#756d93;display:block;margin-bottom:4px}.row i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal}
+.nav{padding:11px 3px 0;border-top:1px solid #efecf0;font-size:13px}.nav button,.square{width:39px;height:38px;border-radius:12px;border:1px solid #e2dfed;background:white;font-size:18px}
+section{display:flex;flex-direction:column;min-width:0;gap:18px;padding:24px 2.5vw 18px}
+#stage{flex:1;min-height:340px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 45% 48%,#fdfdff,#ebeaf9 97%);border:1px solid #e2dfef;border-radius:26px;isolation:isolate}
+#stage canvas{position:absolute;inset:0;cursor:grab;touch-action:none;outline:none;z-index:1}#stage canvas:active{cursor:grabbing}
+#shadow{position:absolute;width:42%;height:8%;bottom:7.6%;left:29%;border-radius:50%;background:radial-gradient(ellipse,#25234a2c,transparent 68%);filter:blur(6px)}
+.pill,.view,.buttons{gap:6px;flex-wrap:wrap}
+#stage .line{position:absolute;left:20px;right:20px;z-index:2;pointer-events:none;gap:9px;flex-wrap:wrap}
+#stage .line>*{pointer-events:auto}.tools{top:18px}.bottom{bottom:16px}.pill,.view{background:#ffffffdf;border:1px solid #ddddeb;border-radius:16px;box-shadow:0 3px 14px #4b41600a;padding:5px}
+.pill{font-size:13px;padding:8px 13px;font-weight:800;color:#5548a9}.view button{padding:7px 10px;font-size:13px;border-radius:11px}
+#help{color:#6c6985;font-size:12px}.bottom .buttons button{border-color:#dcd8ec}.product{display:grid;grid-template-columns:1fr auto;gap:10px 24px;align-items:center}
+#type{color:#6554b3;font-size:13px;font-weight:800}h1{font-size:clamp(18px,1.6vw,26px);line-height:1.35;margin:5px 0 7px;letter-spacing:-.055em}#jp{font-size:12px;color:#787288;word-break:normal}
+.product .buttons{justify-content:flex-end}.action{display:inline-block;padding:12px 15px;border:1px solid #e1deec;border-radius:14px;background:white;font-size:14px}.dark{border-color:#4f439e;background:#50439e;color:white}.dark:hover{background:#43358d;color:white}
+.note{font-size:12px;color:#726f80;line-height:1.65;border-top:1px solid #e4e1e2;padding-top:12px;margin:0}#err{margin:120px 20px 0;text-align:center}
+dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(600px,90vw)}dialog::backdrop{background:#201f39a8}#photo img{display:block;max-width:100%;max-height:68vh;margin:auto}#photo .cap{justify-content:space-between;padding:8px 0}
+@media(max-width:1100px){main{grid-template-columns:305px 1fr}.product{grid-template-columns:1fr}.product .buttons{justify-content:flex-start}.tabs button{padding:7px}.title{font-size:20px}.count{font-size:12px}section{gap:14px}#help{font-size:11px}}
+@media(max-width:830px){header{height:62px}.title{gap:8px;font-size:18px}.count span{display:none}.logo{width:32px;height:32px}.count strong{font-size:13px}main{display:flex;height:auto;flex-direction:column-reverse;min-height:0}section{padding:12px 12px 15px;gap:12px}#stage{height:clamp(360px,53dvh,560px);flex:none;border-radius:17px}#stage .line{left:10px;right:10px}.view{gap:1px;padding:3px;border-radius:13px}.view button,.pill{font-size:12px;padding:6px 8px}.tools{top:11px}.bottom{bottom:11px}#help{display:none}.product{padding:0 3px;gap:8px}.action{padding:9px 11px;font-size:13px}.note{font-size:11px;padding:8px 3px 0}aside{border-top:1px solid #e2e1ea;padding:15px;max-height:670px}#jp{display:none}#list{min-height:300px;max-height:58dvh}#shadow{bottom:11%}.tabs button{flex:auto}.nav{height:56px}}
+</style></head><body>
+<header><div class="title"><div class="logo"><svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 4 31 11 31 25 18 32 5 25 5 11Z M5 11 18 18 31 11 M18 18 18 32 M12 7 25 14"/></svg></div>치이카와 3D 전시관</div><div class="count"><span>치이카와 마켓 · 개인 소장용</span><strong id="grand"></strong></div></header>
+<main><aside><div class="head">상품 찾기<span id="count"></span></div>
+<input id="query" type="search" placeholder="도감 번호, 상품명, 캐릭터 검색" aria-label="검색">
+<div class="tabs" id="tabs"></div>
+<div id="list"></div><div class="nav"><button id="back" aria-label="이전 목록">‹</button><span id="page"></span><button id="next" aria-label="다음 목록">›</button></div></aside>
+<section>
+<div id="stage"><div id="shadow"></div><p id="err" hidden></p>
+<div class="line tools"><span class="pill" id="no"></span><div class="view"><button id="model">상품 형태</button><button id="figure">스타일 조형</button></div></div>
+<div class="line bottom"><div class="view" id="angles"><button data-a="0">정면</button><button data-a="1.5707963">옆면</button><button data-a="3.1415926">뒷면</button></div><span id="help">드래그로 회전 · 휠로 확대</span><div class="buttons"><button class="square" id="minus" aria-label="축소">−</button><button class="square" id="plus" aria-label="확대">＋</button><button class="square" id="home" aria-label="시점 복원">↺</button></div></div>
+</div>
+<div class="product"><div><div id="type"></div><h1 id="name"></h1><div id="jp" lang="ja"></div></div><div class="buttons"><button class="square" id="prevItem" aria-label="이전 상품">‹</button><button class="square" id="nextItem" aria-label="다음 상품">›</button><a class="action" id="official" target="_blank" rel="noopener">공식몰 ↗</a><button class="action dark" id="save">GLB 저장 ↓</button></div></div>
+<p class="note">공식몰 상품을 참고한 비공식 3D 모델입니다. 도감 번호당 대표 한 점이며 크기·두께·뒷면과 부자재는 추정했습니다. ‘스타일 조형’은 캐릭터와 테마를 단순화한 별도 모형입니다. 공식 상품 사진과 실제 사양은 공식몰에서 확인하세요.</p>
+</section></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>__CODE__</script></body></html>

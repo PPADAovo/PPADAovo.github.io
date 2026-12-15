@@ -1,0 +1,232 @@
+import * as T from 'three';
+import Delaunator from 'delaunator';
+import {makeFigure,emblem} from './figures.mjs';
+import {makeBadge,makeHardware} from './metal.mjs';
+import {seated} from './plush.mjs';
+const bytes=s=>Uint8Array.from(atob(s),a=>a.charCodeAt(0));
+const mat=(color,metalness=.1,roughness=.5)=>new T.MeshStandardMaterial({color,metalness,roughness});
+function insert(group,g,m,name,x=0,y=0,z=0,paint=false){
+ const a=new T.Mesh(g,m);a.name=name;a.position.set(x,y,z);
+ if(paint)a.userData.paint=true;
+ group.add(a);return a;
+}
+function scaled(object,size){
+ const box=new T.Box3().setFromObject(object,true),span=box.getSize(new T.Vector3());
+ if(!(span.x>0&&span.y>0&&span.z>0))throw new Error('Invalid bounds');
+ const s=size/Math.max(span.x,span.y,span.z);
+ const offset=box.getCenter(new T.Vector3());
+ const root=new T.Group();root.add(object);
+ object.position.sub(offset);root.scale.setScalar(s);root.updateMatrixWorld(true);return root;
+}
+function edgePoints(p){
+ const t=p.outline,arr=[];
+ for(let i=0;i<t.length;i+=2)arr.push([t[i]/4095,t[i+1]/4095]);
+ return arr;
+}
+function fabric(group,p,w,h){
+ const field=bytes(p.field),back=bytes(p.back),g=84;
+ const coords=[],z=[],uv=[],rgb=[],sample=[],shift=[];
+ const sitting=/お座り|おすわり|座る|ちょこん/.test(p.jp);
+ const wrapped=p.n>=4014&&p.n<=4021;
+ const person=!wrapped&&p.kind!=='badge'&&p.aspect<1.03&&!/フェイス|おかお|顔型|寝そべり|おひるね|まんまる|寝ころび|もちころ/.test(p.jp);
+ const widths=Array.from({length:g},(_,r)=>field.subarray(r*g,(r+1)*g).reduce((s,v)=>s+Number(v>30),0));
+ let neck=.607,score=-1;
+ for(let r=41;r<61;r++){const val=(widths[r-7]+widths[r+6])*.5-widths[r]-Math.abs(r-51)*.31;if(val>score){score=val;neck=r/g}}
+ const bump=(x,c,r)=>Math.exp(-(((x-c)/r)**2));
+ function vertex(x,y,d){
+  coords.push((x-.5)*w,(.5-y)*h);
+  const legs=bump(y,.875,.099)*bump(Math.abs(x-.5),.238,.154);
+  const waist=person?bump(y,neck,.051)*(.145+.09*Math.min(1,score/9)):0;
+  const crinkle=1+.003*Math.sin(33*x+6*y)*Math.cos(27*y-3*x);
+  z.push(d*crinkle*(1-waist+(person?.075*bump(y,neck-.185,.21)+.085*bump(y,.795,.14):0)));
+  shift.push(person?(d*(sitting?.55:.24)*legs+d*.065*bump(y,.78,.155)):wrapped?d*.045*bump(y,.57,.23):0);
+  uv.push(.008+.984*x,.008+.984*(1-y));
+  const sx=x*13,sy=y*13,ix=Math.floor(sx),iy=Math.floor(sy);
+  const channel=k=>{
+   const at=(u,v)=>back[3*(Math.min(13,iy+v)*14+Math.min(13,ix+u))+k];
+   const a=sx-ix,b=sy-iy;
+   return ((1-b)*((1-a)*at(0,0)+a*at(1,0))+b*((1-a)*at(0,1)+a*at(1,1)))/255;
+  };
+  const a=new T.Color().setRGB(channel(0),channel(1),channel(2),T.SRGBColorSpace);
+  const color=new T.Color(p.second).lerp(a,.51);
+  rgb.push(color.r,color.g,color.b);sample.push([x,y]);
+ }
+ let ring=edgePoints(p),seam=[];
+ for(let i=0;i<ring.length;i++){
+  let [x,y]=ring[i],[a,b]=ring[(i+1)%ring.length],segments=Math.ceil(Math.hypot(x-a,y-b)*54);
+  for(let j=0;j<segments;j++){
+   const u=x+(a-x)*j/segments,v=y+(b-y)*j/segments;
+   vertex(u,v,0);seam.push(new T.Vector3((u-.5)*w,(.5-v)*h,0));
+  }
+ }
+ const rim=z.length;
+ for(let y=0;y<g;y++)for(let x=0;x<g;x++){
+  const d=field[y*g+x];if(d<31)continue;
+  vertex((x+.5)/g,(y+.5)/g,d/244*Math.min(w,h)*p.bulge*.5);
+ }
+ const dt=Delaunator.from(sample),tri=dt.triangles,faces=[];
+ const allowed=(x,y)=>field[Math.min(83,Math.floor(84*y))*84+Math.min(83,Math.floor(84*x))]>0;
+ for(let i=0;i<tri.length;i+=3){
+  let a=tri[i],b=tri[i+1],c=tri[i+2];
+  let x=(sample[a][0]+sample[b][0]+sample[c][0])/3,y=(sample[a][1]+sample[b][1]+sample[c][1])/3;
+  if(a<rim&&b<rim&&c<rim&&!allowed(x,y))continue;
+  const cross=(coords[2*b]-coords[2*a])*(coords[2*c+1]-coords[2*a+1])-(coords[2*b+1]-coords[2*a+1])*(coords[2*c]-coords[2*a]);
+  if(cross<0)[a,b]=[b,a];if(Math.abs(cross)>1e-12)faces.push(a,b,c);
+ }
+ for(const front of [true,false]){
+  const geo=new T.BufferGeometry(),pos=[];
+  for(let i=0;i<z.length;i++)pos.push(coords[2*i],coords[2*i+1],z[i]*(front?1:-.87)+shift[i]);
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(front?faces:faces.slice().reverse());geo.computeVertexNormals();
+  const n=geo.getAttribute('normal');
+  for(let i=0;i<n.count;i++){
+   const v=new T.Vector3().fromBufferAttribute(n,i);
+   if(i<rim)v.z=0;
+   if(v.lengthSq()<1e-7)v.set(0,0,front?1:-1);
+   v.normalize();n.setXYZ(i,v.x,v.y,v.z);
+  }
+  if(!front)geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  const m=mat(0xffffff,0,.95);m.vertexColors=!front;
+  insert(group,geo,m,front?'plush • front panel':'plush • reverse panel',0,0,0,front);
+ }
+ if(seam.length>6){
+  const path=new T.CatmullRomCurve3(seam,true,'centripetal');
+  insert(group,new T.TubeGeometry(path,Math.min(480,seam.length*2),.0036,6,true),mat(new T.Color(p.second).multiplyScalar(.77),0,.98),'stitched side piping');
+ }
+}
+function plate(group,p,w,h,badge){
+ const poly=edgePoints(p).map(([x,y])=>new T.Vector2((x-.5)*w,(.5-y)*h));
+ const outline=new T.Shape(poly);
+ const t=badge?.115:/ラバー|PVC|ゴム/.test(p.jp)?.135:.082;
+ const acrylic=/アクリル|アクキー|アクスタ/.test(p.jp);
+ const thick=new T.ExtrudeGeometry(outline,{depth:t,steps:1,bevelSegments:4,bevelSize:acrylic?.019:.009,bevelThickness:.008});
+ const wood=/ウッド|木製/.test(p.jp),metal=/メタル|金属|ピンバ/.test(p.jp);
+ const rim=mat(wood?'#c49a6d':metal?'#cfaa63':badge?'#c7c5c2':/アクリル/.test(p.jp)?'#d4edfc':p.second,metal?.68:.12,wood?.82:.28);
+ const shell=acrylic?new T.MeshPhysicalMaterial({color:'#ecfaff',transmission:.94,ior:1.49,thickness:.075,roughness:.065,clearcoat:.92,clearcoatRoughness:.08,attenuationDistance:1.3,attenuationColor:'#a3e2fc'}):rim;
+ if(acrylic){
+  // Separate the optical flats from the polished cut edge. Do not refract
+  // the print through a lower-resolution copy of the entire framebuffer.
+  const surface=new T.MeshPhysicalMaterial({color:'#fcfdff',roughness:.16,clearcoat:1,clearcoatRoughness:.12,opacity:.081,transparent:true,depthWrite:false});
+  for(const {start,count,materialIndex} of thick.groups){
+   const g=new T.BufferGeometry();
+   for(const [name,a] of Object.entries(thick.attributes))g.setAttribute(name,new T.BufferAttribute(a.array.slice(start*a.itemSize,(start+count)*a.itemSize),a.itemSize));
+   insert(group,g,materialIndex===0?surface:shell,materialIndex===0?'acrylic • optical faces':'acrylic • diamond-cut edge',0,0,-t*.5);
+  }
+ }else insert(group,thick,shell,wood?'maple base':badge?'die-cut plate':'bevelled charm',0,0,-t*.5);
+ const face=new T.ShapeGeometry(outline);const uv=face.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/w+.5,uv.getY(i)/h+.5);
+ const ink=mat(0xffffff,0,wood?.63:.33);
+ if(acrylic)ink.side=T.DoubleSide;
+ insert(group,face,ink,'print',0,0,acrylic?-.013:t*.5+.009,true);
+}
+function hang(group,p,w,h,soft){
+ const x=(p.spot[0]-.5)*w,y=(.5-p.spot[1])*h;
+ const heart=p.n>=2064&&p.n<=2071;
+ const star=p.n>=4014&&p.n<=4021;
+ const factor=heart?w*.5:star?.663:soft?Math.min(.78,Math.max(.45,w*.414)):Math.min(.84,Math.max(.36,Math.min(w,h)*.393)),dy=.08*factor;
+ const attachment=new T.Group();attachment.name='attachment';attachment.position.set(x,y+dy,0);attachment.scale.setScalar(factor);
+ group.add(attachment);
+ const useChain=soft||/ボールチェーン/.test(p.jp);
+ const silver=mat(useChain?'#f1cb88':'#e3e8ed',.79,.2);
+ insert(attachment,new T.TorusGeometry(.095,.033,10,40),soft?mat(p.second,0,.88):silver,'eyelet');
+ const base=new T.CylinderGeometry(.066,.113,.104,24);
+ insert(attachment,base,soft?mat(p.second,0,.88):silver,'tab',0,-.14,0);
+ if(useChain){
+  if(star){
+   const enamel=['#35bc76','#755349','#59bb3b','#279850','#a68adc','#f5b343','#21bca0','#f08889'][p.n-4014];
+   silver.color.set(enamel);silver.metalness=.48;
+   const starPlate=new T.Shape(),pts=[];
+   for(let i=0;i<10;i++){
+    const t=i*Math.PI/5+.14,r=i%2?.112:.20;
+    pts.push(new T.Vector2(Math.sin(t)*r,Math.cos(t)*r))
+   }
+   const mid=(i)=>pts[i%10].clone().lerp(pts[(i+1)%10],.5);
+   starPlate.moveTo(mid(9).x,mid(9).y);
+   for(let i=0;i<10;i++)starPlate.quadraticCurveTo(pts[i].x,pts[i].y,mid(i).x,mid(i).y);
+   const starlet=new T.Group();starlet.name='pendant star';starlet.position.set(.348,.49,.065);
+   insert(starlet,new T.ExtrudeGeometry(starPlate,{depth:.036,bevelThickness:.015,bevelSize:.015,bevelSegments:3}),mat('#ffdf5c',.13,.4),'cast star');
+   for(const a of [-1,1]){
+    insert(starlet,new T.SphereGeometry(.012,10,8),mat('#5f3628',0,.54),'dot eye',a*.061,.018,.052);
+    insert(starlet,new T.SphereGeometry(.014,10,8),mat('#e99570',0,.75),'blush',a*.079,-.012,.05);
+   }
+   const smile=new T.CatmullRomCurve3([[-.025,-.013,.054],[0,-.028,.054],[.025,-.013,.054]].map(v=>new T.Vector3(...v)));
+   insert(starlet,new T.TubeGeometry(smile,11,.005,6,false),mat('#6b452f',0,.6),'smile');
+   insert(starlet,new T.TorusGeometry(.071,.011,8,28),mat('#f2cb84',.65,.3),'jump link',-.185,.03,-.063);
+   attachment.add(starlet);
+   if(p.n===4017){
+    for(const sign of [-1,1]){
+     const foot=insert(group,new T.SphereGeometry(1,22,15),mat('#f6d6a2',0,.95),'stuffed foot',sign*.098,-.913,.048);
+     foot.scale.set(.069,.104,.094);foot.rotation.z=sign*.13;
+    }
+   }
+  }
+  const beads=new T.Group();beads.name='ball chain';
+  const ring=new T.CatmullRomCurve3([new T.Vector3(0,0,0),new T.Vector3(.045,.18,-.075),new T.Vector3(.165,.79,-.044),new T.Vector3(.188,1.18,0),new T.Vector3(0,1.317,0),new T.Vector3(-.188,1.18,.03),new T.Vector3(-.148,.74,.058),new T.Vector3(-.036,.15,.078)],true);
+  insert(beads,new T.TubeGeometry(ring,100,.008,6,true),silver,'cord');
+  const b=new T.SphereGeometry(star?.023:.0295,10,7);
+  const count=Math.round(ring.getLength()/(star?.060:.077));
+  for(let i=0;i<count;i++){let v=ring.getPointAt(i/count);insert(beads,b,silver,'ball',v.x,v.y,v.z)}
+  attachment.add(beads);
+ }else{
+  const metal=makeHardware(T,p);
+  if(heart){silver.color.set(metal.userData.finish);silver.metalness=.23;silver.roughness=.35}
+  attachment.add(metal)
+ }
+}
+function shape(p){
+ if(p.n===6166)return seated();
+ const group=new T.Group();
+ const w=2*Math.min(1,p.aspect),h=w/p.aspect;
+ const badge=p.kind==='badge',hasRing=p.kind==='keyring'||p.kind==='mascot';
+ if(badge&&!p.soft&&/缶バッジ|缶バッチ/.test(p.jp)&&p.aspect>.86&&p.aspect<1.17){
+  const b=makeBadge(T,p,1);b.getObjectByName('print').userData.paint=true;group.add(b);
+ }else{
+  if(p.soft)fabric(group,p,w,h);else plate(group,p,w,h,badge);
+  if(badge){
+   const frame=makeBadge(T,p,1);
+   for(let i=0;i<4;i++)frame.remove(frame.children[0]);
+   frame.scale.setScalar(.76*Math.min(w,h)*.5);
+   frame.position.z=p.soft?-.45*Math.min(w,h)*p.bulge:-.067+.048*frame.scale.z;
+   group.add(frame);
+  }
+  if(hasRing)hang(group,p,w,h,p.soft);
+ }
+ return group;
+}
+function sculpt(p){
+ if(p.n>=74&&p.n<=81){
+  const g=new T.Group(),color=['#71afe1','#e9b745','#b78977','#9ab954','#b896d4','#f4cd5a','#67b0dd','#ff9baa'][p.n-74];
+  const soft=mat(color,0,.63),silver=mat('#ebeff7',.85,.24);
+  const path=new T.CatmullRomCurve3([[-.32,-.25,0],[-.64,-1.18,.024],[-.55,-1.73,0],[0,-2.01,-.03],[.55,-1.73,0],[.64,-1.18,.024],[.32,-.25,0]].map(t=>new T.Vector3(...t)));
+  insert(g,new T.TubeGeometry(path,110,.075,12,false),soft,'silicone strap');
+  for(let i=0;i<26;i++){
+   const pt=path.getPointAt(i/25);
+   insert(g,new T.TorusGeometry(.082,.014,7,15),i%3?soft:silver,'strap knot',pt.x,pt.y,pt.z).quaternion.setFromUnitVectors(new T.Vector3(0,0,1),path.getTangentAt(i/25));
+   if(i%5===2){
+    let bead=insert(g,new T.CylinderGeometry(.16,.16,.088,24),mat(i%2?'#fff8cd':'#f9e3ee',0,.48),'mini charm',pt.x,pt.y,.084);
+    bead.rotation.x=Math.PI/2;
+    insert(g,new T.TorusGeometry(.14,.019,8,30),soft,'rim',pt.x,pt.y,.119);
+    insert(g,new T.SphereGeometry(.062,14,9),soft,'dot',pt.x,pt.y,.132);
+   }
+  }
+  const face=scaled(emblem(T,p),1.19);g.add(face);
+  const link=makeHardware(T,{...p,jp:'カラビナ',name:''});link.position.y=.48;link.scale.setScalar(.83);
+  insert(g,new T.TorusGeometry(.108,.036,10,30),soft,'loop',0,.48,0);
+  g.add(link);return g;
+ }
+ if(p.kind==='plush'||p.kind==='mascot'||(p.soft&&p.kind==='keyring'))return makeFigure(T,{...p,kind:p.kind==='keyring'?'mascot':p.kind});
+ const group=new T.Group(),badge=p.kind==='badge';
+ if(badge){
+  let b=makeBadge(T,p,1);b.getObjectByName('print').material.color.set(p.accent);group.add(b);
+ }else{
+  const g=new T.CylinderGeometry(1,1,.1,80);g.rotateX(Math.PI/2);
+  insert(group,g,mat(p.accent,0,.36),'charm base');
+  hang(group,{...p,spot:[.5,0]},2,2,false);
+ }
+ const face=scaled(emblem(T,p),1.36);face.position.z=.23;group.add(face);return group;
+}
+export function make(p,style=false){
+ const useSculpt=style||p.fallback;const raw=useSculpt?sculpt(p):shape(p);
+ const group=scaled(raw,2.6);group.name='No. '+p.n+' · '+p.name;
+ group.userData.sculpt=!!useSculpt;return group;
+}

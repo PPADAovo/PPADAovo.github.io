@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="../../ppada-logo.svg"><meta name="description" content="인형, 마스코트, 키링, 배지 1,476개를 캐릭터별 11개 구역에 진열한 3D 팬 전시관입니다."><title>치이카와 · 3D 전시관</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#262b43;background:#f9f8f4;letter-spacing:-.025em;font:15px/1.55 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all}button,input,a{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;background:none;border:0}button,a{cursor:pointer;font-weight:700}button:hover,a:hover{color:#5344bf;background:#f4f0ff}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9d9bea}
+header,.title,.count,.line,.buttons,.tabs,.nav,.head,.left,.view,.pill,#photo .cap{display:flex;align-items:center}header,.line,.head,.nav{justify-content:space-between}
+header{height:82px;padding:0 3vw;border-bottom:1px solid #e5e4e1;background:#fff}.title{gap:14px;font-weight:850;font-size:23px;letter-spacing:-.06em}.logo{width:39px;height:39px;background:#ffe09b;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 -3px 0 #f3c873;color:#5344a0}.count{font-size:13px;gap:10px;color:#6b6980}.count strong{font-variant-numeric:tabular-nums;font-size:15px;color:#483e9c}
+main{max-width:1840px;margin:auto;display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 82px);min-height:660px}
+aside{background:white;border-right:1px solid #e6e5e1;padding:23px 18px 12px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.head{margin:0 2px 12px;font-weight:800;font-size:17px}.head span{font-size:12px;color:#757186}
+#query{border:1px solid #e7e5ef;border-radius:13px;padding:12px 14px;background:#faf9fc;width:100%;font-size:14px}
+.tabs{gap:4px;flex-wrap:wrap;padding:12px 0}.tabs button{border-radius:10px;padding:7px 10px;font-size:13px}
+button[aria-pressed=true]{color:white;background:#5548a9}
+#list{overflow-y:auto;scrollbar-width:thin;min-height:160px;flex:1;overscroll-behavior:contain}
+.row{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;padding:10px 8px;border-radius:13px;width:100%;text-align:left;font-weight:650;font-size:13px;margin-bottom:4px;border:1px solid transparent}
+.row.on{border-color:#b5aceb;background:#f0edff;color:#443395}.row img,.stub{width:62px;height:62px;border-radius:9px;object-fit:contain;background:#fff;display:grid;place-items:center}.row b{font-size:11px;letter-spacing:.04em;color:#756d93;display:block;margin-bottom:4px}.row i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal}
+.nav{padding:11px 3px 0;border-top:1px solid #efecf0;font-size:13px}.nav button,.square{width:39px;height:38px;border-radius:12px;border:1px solid #e2dfed;background:white;font-size:18px}
+section{display:flex;flex-direction:column;min-width:0;gap:18px;padding:24px 2.5vw 18px}
+#stage{flex:1;min-height:340px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 45% 48%,#fdfdff,#ebeaf9 97%);border:1px solid #e2dfef;border-radius:26px;isolation:isolate}
+#stage canvas{position:absolute;inset:0;cursor:grab;touch-action:none;outline:none;z-index:1}#stage canvas:active{cursor:grabbing}
+#shadow{position:absolute;width:42%;height:8%;bottom:7.6%;left:29%;border-radius:50%;background:radial-gradient(ellipse,#25234a2c,transparent 68%);filter:blur(6px)}
+.pill,.view,.buttons{gap:6px;flex-wrap:wrap}
+#stage .line{position:absolute;left:20px;right:20px;z-index:2;pointer-events:none;gap:9px;flex-wrap:wrap}
+#stage .line>*{pointer-events:auto}.tools{top:18px}.bottom{bottom:16px}.pill,.view{background:#ffffffdf;border:1px solid #ddddeb;border-radius:16px;box-shadow:0 3px 14px #4b41600a;padding:5px}
+.pill{font-size:13px;padding:8px 13px;font-weight:800;color:#5548a9}.view button{padding:7px 10px;font-size:13px;border-radius:11px}
+#help{color:#6c6985;font-size:12px}.bottom .buttons button{border-color:#dcd8ec}.product{display:grid;grid-template-columns:1fr auto;gap:10px 24px;align-items:center}
+#type{color:#6554b3;font-size:13px;font-weight:800}h1{font-size:clamp(18px,1.6vw,26px);line-height:1.35;margin:5px 0 7px;letter-spacing:-.055em}#jp{font-size:12px;color:#787288;word-break:normal}
+.product .buttons{justify-content:flex-end}.action{display:inline-block;padding:12px 15px;border:1px solid #e1deec;border-radius:14px;background:white;font-size:14px}.dark{border-color:#4f439e;background:#50439e;color:white}.dark:hover{background:#43358d;color:white}
+.note{font-size:12px;color:#726f80;line-height:1.65;border-top:1px solid #e4e1e2;padding-top:12px;margin:0}#err{margin:120px 20px 0;text-align:center}
+dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(600px,90vw)}dialog::backdrop{background:#201f39a8}#photo img{display:block;max-width:100%;max-height:68vh;margin:auto}#photo .cap{justify-content:space-between;padding:8px 0}
+@media(max-width:1100px){main{grid-template-columns:305px 1fr}.product{grid-template-columns:1fr}.product .buttons{justify-content:flex-start}.tabs button{padding:7px}.title{font-size:20px}.count{font-size:12px}section{gap:14px}#help{font-size:11px}}
+@media(max-width:830px){header{height:62px}.title{gap:8px;font-size:18px}.count span{display:none}.logo{width:32px;height:32px}.count strong{font-size:13px}main{display:flex;height:auto;flex-direction:column-reverse;min-height:0}section{padding:12px 12px 15px;gap:12px}#stage{height:clamp(360px,53dvh,560px);flex:none;border-radius:17px}#stage .line{left:10px;right:10px}.view{gap:1px;padding:3px;border-radius:13px}.view button,.pill{font-size:12px;padding:6px 8px}.tools{top:11px}.bottom{bottom:11px}#help{display:none}.product{padding:0 3px;gap:8px}.action{padding:9px 11px;font-size:13px}.note{font-size:11px;padding:8px 3px 0}aside{border-top:1px solid #e2e1ea;padding:15px;max-height:670px}#jp{display:none}#list{min-height:300px;max-height:58dvh}#shadow{bottom:11%}.tabs button{flex:auto}.nav{height:56px}}
+[hidden]{display:none!important}#hall{height:calc(100dvh - 82px);display:flex;flex-direction:column;max-width:2400px;margin:auto}
+#rack{position:relative;min-height:180px;flex:1;overflow:hidden;background:radial-gradient(ellipse at 44% 18%,#faf7ee,#f0eae2 58%,#ddd4ca);isolation:isolate;touch-action:none;overscroll-behavior:contain}
+#rack canvas{display:block;max-width:100%;user-select:none;-webkit-touch-callout:none}
+#shelfNumbers{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none}
+#shelfNumbers b{position:absolute;display:block;transform:translate(-50%,-50%);padding:0 .42em;border-radius:3px;line-height:1.07;font-variant-numeric:tabular-nums;letter-spacing:.025em;color:#503b31;background:#fff4dd;box-shadow:0 0 0 1px #6e472d55,0 1px 2px #56351d26}
+#shelfNumbers b[data-on]{background:#ffec99;color:#533825}
+#rack canvas{touch-action:none;cursor:grab;position:absolute;inset:0}#rack canvas:active{cursor:grabbing}
+.zbar,#zones,#hallfoot{display:flex;align-items:center;gap:7px}#zones{padding:5px 0 6px;overflow-x:auto;scrollbar-width:thin}
+.zbar{padding:6px 2vw;justify-content:space-between;background:#fff;border-bottom:1px solid #dedcd9}
+#zones button{white-space:nowrap;font-size:13px;display:flex;gap:5px;align-items:center;border:1px solid #ece9e4;padding:8px 12px;border-radius:30px}
+#zones button i{display:block;width:10px;height:10px;border-radius:50%;background:var(--h);border:1px solid #25204022}
+#zones button b{font-weight:550;opacity:.76;font-size:11px;font-variant-numeric:tabular-nums}
+#locate{display:flex;background:#f7f6fc;border:1px solid #e2dfed;border-radius:12px;padding:1px;flex-shrink:0}
+#find{width:97px;padding:8px 6px 8px 11px;font-size:13px}#locate button{font-size:13px;color:#5745a3;padding:0 11px}
+#hallfoot{padding:10px 2vw;justify-content:space-between;background:#fff;border-top:1px solid #e8e2de}
+#hallfoot span{font-size:13px;color:#727185}#state{font-weight:750;font-size:14px}#hallfoot .action{font-size:13px;padding:9px 12px}
+#tip{position:absolute;z-index:3;background:#251e38ed;color:white;border-radius:10px;padding:8px 12px;pointer-events:none;max-width:min(340px,87vw);font-size:13px;box-shadow:0 3px 14px #161d3322;max-height:75%;overflow:hidden;overflow-wrap:anywhere}
+#loading{position:absolute;top:45%;left:0;width:100%;text-align:center;font-size:15px;pointer-events:none;z-index:2}
+#returnHall{border:1px solid #e6e1f4;border-radius:13px;padding:8px 13px;font-size:13px;color:#5949a9}
+@media(min-width:1250px) and (max-width:1520px){#hall .zbar #zones button{font-size:12px;padding:7px 6px;gap:3px}}
+@media(min-width:831px){#zones{flex-wrap:wrap;gap:4px}#zones button{padding:7px 9px}.zbar{padding:4px 1.3vw}}
+@media(max-width:1180px){#hallfoot span{display:none}}
+@media(max-width:830px){#hallfoot{flex-direction:column;gap:6px}#hallfoot .buttons{justify-content:center}#hallfoot #state{font-size:12px}#hallfoot .square{width:31px;height:34px}#hallfoot button.action{padding:7px 6px}#caseGLB{font-size:11px}}
+@media(max-width:1000px){#hallfoot span{display:none}.zbar{gap:8px}#zones button{padding:7px 9px}.count span{display:none}}
+#hall button,#returnHall{touch-action:manipulation}
+#angle[aria-pressed=true]{background:#5548a9;color:white}
+#rackInfo{display:flex;align-items:center;justify-content:space-between;gap:6px}
+@media(max-width:830px){
+ #hall{height:calc(100dvh - 62px)}.zbar{flex-wrap:wrap;padding:6px 2vw}
+ #zones{width:100%;justify-content:center;flex-wrap:wrap;gap:4px;padding:0}
+ #zones button{font-size:12px;padding:6px 8px;min-height:33px}
+ #zones button b{font-size:10px}
+ #rackInfo{width:100%;max-width:475px}
+ #locate{display:flex;height:33px}
+ #locate button{padding:0 9px}
+ #find{font-size:16px;width:94px;padding:2px 0 2px 8px}
+ #find::placeholder{font-size:12px}
+ #hallfoot{padding:6px 2vw max(7px,env(safe-area-inset-bottom))}
+ #hallfoot #state{font-size:13px;line-height:1.2}
+ #hallfoot .buttons{gap:4px;width:100%}
+ #hallfoot .action{padding:7px;font-size:12px}
+ #hallfoot .square{height:36px;width:33px}
+ .count:has(#returnHall:not([hidden])) strong{display:none}#returnHall{font-size:12px;padding:6px 9px}
+}
+@media(max-width:509px){
+ #zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #zones button{gap:4px;justify-content:center;padding:5px 1px}
+}
+@media(max-width:369px){
+ #hallfoot .buttons{gap:3px}
+ #hallfoot .action{padding:7px 4px;font-size:11px}
+ #hallfoot .square{width:30px}
+ #zones button{font-size:11px;gap:2px}
+ #zones button b{font-size:9px}
+ #zones button i{width:7px;height:7px}
+}
+@media(max-height:640px) and (max-width:1000px){
+ #zones{display:flex;flex-flow:row nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}
+ #zones button{flex:none;padding:4px 7px}
+ #hallfoot{padding-block:4px}
+}
+</style></head><body data-version="a6502cc900">
+<header><div class="title"><div class="logo"><svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 4 31 11 31 25 18 32 5 25 5 11Z M5 11 18 18 31 11 M18 18 18 32 M12 7 25 14"/></svg></div>치이카와 3D 전시관</div><div class="count"><span><a href="../">위시 진열장 ↗</a> · 비공식 팬 전시</span><button id="returnHall" hidden>← 진열장</button><strong id="grand"></strong></div></header>
+<div id="hall">
+ <div class="zbar">
+  <div id="zones" aria-label="캐릭터 구역 선택"></div>
+  <form id="locate"><input id="find" type="search" inputmode="numeric" placeholder="도감 번호" aria-label="도감 번호 입력" autocomplete="off" enterkeyhint="search"><button>찾기</button></form>
+ </div>
+ <div id="rack">
+  <div id="shelfNumbers" aria-hidden="true"></div>
+  <div id="tip" hidden></div><div id="loading" role="status">진열장을 준비하고 있어요.</div>
+ </div>
+ <div id="hallfoot">
+  <div id="rackInfo"><div id="state" role="status">전체 진열장</div></div>
+  <span>구역을 눌러 확대 · 드래그로 이동 · 상품을 눌러 자세히 보기</span>
+  <div class="buttons"><button id="zoomout" class="square" aria-label="진열장 축소">−</button><button id="zoomin" class="square" aria-label="진열장 확대">＋</button><button class="action" id="angle">사선</button><button id="fit" class="action">전체 보기</button><button id="caseGLB" class="action">진열장 GLB ↓</button><button id="directory" class="action dark">상품 목록</button></div>
+ </div>
+</div>
+<main hidden><aside><div class="head">상품 찾기<span id="count"></span></div>
+<input id="query" type="search" placeholder="도감 번호, 상품명, 캐릭터 검색" aria-label="검색">
+<div class="tabs" id="tabs"></div>
+<div id="list"></div><div class="nav"><button id="back" aria-label="이전 목록">‹</button><span id="page"></span><button id="next" aria-label="다음 목록">›</button></div></aside>
+<section>
+<div id="stage"><div id="shadow"></div><p id="err" hidden></p>
+<div class="line tools"><span class="pill" id="no"></span><div class="view"><button id="model">상품 형태</button><button id="figure">스타일 조형</button></div></div>
+<div class="line bottom"><div class="view" id="angles"><button data-a="0">정면</button><button data-a="1.5707963">옆면</button><button data-a="3.1415926">뒷면</button></div><span id="help">드래그로 회전 · 휠로 확대</span><div class="buttons"><button class="square" id="minus" aria-label="축소">−</button><button class="square" id="plus" aria-label="확대">＋</button><button class="square" id="home" aria-label="시점 복원">↺</button></div></div>
+</div>
+<div class="product"><div><div id="type"></div><h1 id="name"></h1><div id="jp" lang="ja"></div></div><div class="buttons"><button class="square" id="prevItem" aria-label="이전 상품">‹</button><button class="square" id="nextItem" aria-label="다음 상품">›</button><a class="action" id="official" target="_blank" rel="noopener">공식몰 ↗</a><button class="action dark" id="save">GLB 저장 ↓</button></div></div>
+<p class="note">공식몰 상품을 참고한 비공식 3D 모델입니다. 도감 번호당 대표 한 점이며 크기·두께·뒷면과 부자재는 추정했습니다. ‘스타일 조형’은 캐릭터와 테마를 단순화한 별도 모형입니다. <a href="https://chiikawamarket.jp/ko/collections/all" target="_blank" rel="noopener noreferrer">상품 출처 · 치이카와 마켓</a> · ©nagano / chiikawa committee · ©Gray Parka Service</p>
+</section></main>
+<script src="exhibit.js?v=a6502cc900"></script></body></html>

@@ -48,26 +48,28 @@ test('hovering a project in the list shows it without a click, except while a li
  assert.equal(d.querySelector('.dv-info h3').textContent,'CJU Laundry','passing over the list does not close a service in use');
  assert.equal(d.querySelectorAll('iframe.live').length,2);
  click(dom,d.querySelector('[data-pick="5"]'));
- assert.equal(d.querySelector('.dv-info h3').textContent,'키링 전시관','a click still switches');
+ assert.equal(d.querySelector('.dv-info h3').textContent,'치이카와 3D 전시관','a click still switches');
  }finally{dom.window.close()}
 });
-test('project 06 previews the keyring collection on both devices and opens the same filtered showcase',()=>{
+test('project 06 previews the Chiikawa exhibition on both devices and keeps the original cabinet in details',()=>{
  const dom=setup(),d=dom.window.document;
  try{
  const tab=d.querySelectorAll('[data-pick]')[5];
  assert.equal(tab.querySelector('i').textContent,'06');
  click(dom,tab);
- assert.equal(d.querySelector('.dv-info h3').textContent,'키링 전시관');
+ assert.equal(d.querySelector('.dv-info h3').textContent,'치이카와 3D 전시관');
  assert.equal(d.querySelectorAll('iframe.live').length,0);
- for(const src of ['images/keyring.webp','images/keyring-mobile.webp']){
-   assert.ok(d.querySelector(`.dv-rig img[src="${src}"]`));
+ for(const [screen,src] of [['.mon-screen','images/chiikawa-showcase.webp'],['.ph-glass','images/chiikawa-showcase-mobile.webp']]){
+   assert.ok(d.querySelector(`.dv-rig ${screen} img[src="${src}"]`));
    assert.ok(fs.existsSync(path.join(root,src)));
  }
- const url=new URL('/wish-showcase/?animal=키링',d.baseURI).href;
+ const cabinet=new URL('/wish-showcase/',d.baseURI).href;
+ const url=new URL('chiikawa/',cabinet).href;
  assert.deepEqual([...d.querySelectorAll('.dv-act a')].map(a=>a.href),[url]);
  d.querySelector('#detail').showModal=()=>{};
  click(dom,d.querySelector('.dv-act [data-detail]'));
- assert.equal(d.querySelector('#detailBody a').href,url);
+ assert.deepEqual([...d.querySelectorAll('#detailBody a')].map(a=>a.href),[url,cabinet]);
+ assert.match(d.querySelector('#detailBody .detail-status').textContent,/비공식/);
  click(dom,d.querySelector('[data-live]'));
  assert.deepEqual([...d.querySelectorAll('iframe.live')].map(f=>f.src),[url,url]);
  click(dom,d.querySelector('[data-pick="6"]'));

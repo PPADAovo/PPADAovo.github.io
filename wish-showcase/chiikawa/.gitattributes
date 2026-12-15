@@ -1,0 +1,3 @@
+# Preserve generated Three.js shader strings and compressed assets across platforms.
+exhibit.js -text -whitespace linguist-generated=true
+*.bin binary
