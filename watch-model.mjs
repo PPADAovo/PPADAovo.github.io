@@ -1,9 +1,10 @@
-import { buildCase } from './watch-case.mjs?v=1';
-import { buildBracelet } from './watch-bracelet.mjs?v=1';
+import { buildCase } from './watch-case.mjs?v=2';
+import { buildBracelet } from './watch-bracelet.mjs?v=2';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
+import { engravePlate } from './watch-cut-marks.mjs?v=1';
 import { arcTextGeometry } from './watch-engraving.mjs?v=2';
-import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=3';
+import { rotorCapGeometry, screwHeadGeometry, jewelMount, finishRadial, countersink, balanceRetainer } from './watch-movement-details.mjs?v=4';
 import { TRACED } from './watch-traced-layers.mjs?v=1';
 import {capJewelGeometry,holeJewelGeometry,movableJewelSettingGeometry,shockHousingGeometry,fixedJewelSettingGeometry} from './watch-jewel-geometry.mjs?v=2';
 import {toothProfile} from './watch-tooth-profile.mjs?v=1';
@@ -38,6 +39,7 @@ export function createWatch(
   const mat = {
     polish: metal(0xe4e7eb, 0.095),
     screwHead: metal(0xe8ebee, 0.3),
+    chaton: metal(0xd8c392,.105),
     satin: metal(0xd5d8db, 0.29, brushMap),
     whiteGold: metal(0xe9e6de, 0.18),
     rhodium: metal(0xc4c8cd, 0.32, brushMap),
@@ -63,6 +65,7 @@ export function createWatch(
       metalness: 0.1,
       clearcoat: 1,
     }),
+    rose: metal(0xdab093, .26),
     red: metal(0x6d1c2b, 0.43),
     lume: new T.MeshStandardMaterial({
       color: 0xe3e8df,
@@ -233,14 +236,14 @@ export function createWatch(
       rotorCap ? "로터 중심 고정 캡" : "홈붙이 고정 나사",
       c,
       dome,
-      [mat.screwHead,mat.dark],
+      [mat.screwHead,rotorCap?mat.dark:mat.rotorRace],
       x,
       y,
       z,
     );
     if(/^(?:ring-screw|automatic-cover-screw|bridge-screw|rotor-screw)/.test(id)){
       const seat=new T.Mesh(countersink(T,r,id.startsWith('automatic-cover')?.081:.026),
-        [mat.dark,mat.polish]);
+        [mat.rotorRace,mat.polish]);
       seat.name='turned-countersink';head.add(seat);
     }
     const stem = new T.Mesh(disk(r * 0.48, reach), mat.polish);
@@ -385,7 +388,7 @@ export function createWatch(
   // lacquer, with a rectangular pocket and a separate luminous insert.
   const dm = new T.MeshPhysicalMaterial({
     color:dialMap ? 0xffffff : 0x141517, metalness:0, roughness:.32,
-    specularIntensity:.19, clearcoat:.19, clearcoatRoughness:.18,
+    specularIntensity:.12, clearcoat:.14, clearcoatRoughness:.12,
     envMapIntensity:.32, map:dialMap,
   });
   const blank=annulus(15.69,.65,.35);
@@ -400,19 +403,29 @@ export function createWatch(
   const markerCache=new Map();
   for(let i=1;i<12;i++){
     const a=i*TAU/12, pair=i%3===0;
-    const w=pair?1.07:1.11, len=pair?4.3:4.02;
+    const w=pair?1.035:1.075, len=pair?4.3:4.02;
     if(!markerCache.has(len)){
       const rim=rounded(w,len,.055);
-      rim.holes.push(rounded(w-.195,len-.225,.035));
+      rim.holes.push(rounded(w-.172,len-.218,.035));
       const geometry=(shape,depth,bevel)=>new T.ExtrudeGeometry(shape,{
         depth,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:5
       });
-      markerCache.set(len,[geometry(rim,.245,.043),geometry(rounded(w-.302,len-.329,.02),.194,.006)]);
+      // Faceted sides of the bars catch the light beside the recessed lume.
+      const frame=geometry(rim,.245,.043);
+      const {position:pt,normal:normal}=frame.attributes;
+      for(let j=0;j<pt.count;j++){
+        if(normal.getZ(j)<.98)continue;
+        const dx=w/2-Math.abs(pt.getX(j)),dy=len/2-Math.abs(pt.getY(j));
+        const edge=new T.Vector3(dx<dy?.24*Math.sign(pt.getX(j)):0,
+          dx>=dy?.24*Math.sign(pt.getY(j)):0,1).normalize();
+        normal.setXYZ(j,edge.x,edge.y,edge.z);
+      }
+      markerCache.set(len,[frame,geometry(rounded(w-.279,len-.322,.02),.194,.006)]);
     }
     const [frame,insert]=markerCache.get(len);
     for(const side of pair?[-1,1]:[0]){
       const id=i+(side===1?'-b':''), r=13.82-len/2;
-      const x=Math.sin(a)*r+Math.cos(a)*side*.646, y=Math.cos(a)*r-Math.sin(a)*side*.646;
+      const x=Math.sin(a)*r+Math.cos(a)*side*.606, y=Math.cos(a)*r-Math.sin(a)*side*.606;
       const m=part('index-'+id,(i||12)+'시 경면 바 인덱스','dial',frame,mat.whiteGold,x,y,3.32);
       const f=part('index-inlay-'+id,(i||12)+'시 야광 인레이','dial',insert,mat.lume,x,y,3.332);
       m.rotation.z=f.rotation.z=-a;
@@ -972,7 +985,7 @@ export function createWatch(
   const clampR=(x,y,R)=>{const r=Math.hypot(x,y);return r>R?[x*R/r,y*R/r]:[x,y];};
   const balanceFeet=TRACED.balanceScrews.map(([x,y])=>clampR(balanceCenter.x+x,balanceCenter.y+y,13.0));
   for(const [i,[fx,fy]] of balanceFeet.entries()){
-    ring('balance-height-collar-'+(i?4.3:-4.3),'밸런스 브리지 높이 조절 칼라','bridges',.78,.50,.18,mat.satin,fx,fy,-2.97);
+    ring('balance-height-collar-'+(i?4.3:-4.3),'밸런스 브리지 높이 조절 칼라','bridges',.78,.38,.052,mat.satin,fx,fy,-2.787);
   }
   // 팔레트 포크. 로컬 +x 가 밸런스 축 방향. 닻의 두 팔 끝에 루비가 박혀 이스케이프 휠 이끝 원에 닿고, 반대쪽 갈래가 충격 보석을 문다
   const palletPivot = new T.Group();
@@ -1024,49 +1037,106 @@ export function createWatch(
   });
   // Photographic contours govern the footprints. Machine the through-bores
   // after locating the shafts, so a traced shadow never replaces a bearing.
+  // A broad, nearly flat 45-degree facet catches the studio strips at a
+  // different angle from the brushed planar faces. Cut the extra width into
+  // the plate instead of expanding its envelope into adjacent steel.
+  const bridgeCut=(sh,depth,axial,width,offset)=>new T.ExtrudeGeometry(sh,{
+    depth,steps:1,bevelEnabled:true,bevelThickness:axial,bevelSize:width,
+    bevelOffset:offset,bevelSegments:1,curveSegments:36
+  });
+  const bridgePolish=mat.polish.clone();
+  Object.assign(bridgePolish,{roughness:.076,envMapIntensity:1.49,polygonOffset:true,
+    polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  bridgePolish.color.set(0xe2dfe0);
+  const bridgePart=(...args)=>{
+    const node=part(...args);
+    const facet=node.getObjectByName('machined-edge');
+    if(facet)facet.material=bridgePolish;
+    return node;
+  };
+  const reductionAxis=WINDING.find(g=>g.id==='reduction-wheel');
+  const transferAxis=WINDING.find(g=>g.id==='automatic-intermediate');
+  // Outer intersection of a radial cutter path with a circular wheel pocket.
+  const wheelCut=(a,g,r)=>{
+    const along=g.x*Math.cos(a)+g.y*Math.sin(a);
+    const cross=g.x*Math.sin(a)-g.y*Math.cos(a);
+    return along+Math.sqrt(Math.max(0,r*r-cross*cross));
+  };
+  const windingArc=TRACED.ringPieces['outer-bridge-a'].map(([x,y])=>{
+    const a=Math.atan2(y,x),r=Math.hypot(x,y);
+    if(r>13.45)return [x,y];
+    // Scalloped winding pocket. A narrow tongue follows the space between
+    // the two gold wheels, with radial clearance for the reduction wheel.
+    const angle=a*180/PI;
+    const arch=(at,width)=>Math.exp(-(((angle-at)/width)**2));
+    const tangent=(u,v)=>.5*(u+v+Math.hypot(u-v,.34));
+    const land=9.47+.94*arch(33,12)+.86*arch(138,22)+1.14*arch(118,4);
+    const transferCut=wheelCut(a,transferAxis,transferAxis.radius+.244);
+    const radial=tangent(tangent(land,transferCut),wheelCut(a,reductionAxis,3.30));
+    return [x*radial/r,y*radial/r];
+  });
   for(const id of ['barrel-bridge','train-bridge','outer-bridge-a','outer-bridge-b','outer-bridge-c']){
-    const sh=new T.Shape(TRACED.ringPieces[id].map(([x,y])=>new T.Vector2(x,y)));
+    const high=id==='outer-bridge-a',loop=high?windingArc:TRACED.ringPieces[id];
+    const sh=new T.Shape(loop.map(([x,y])=>new T.Vector2(x,y)));
     const underWinding=id==='barrel-bridge';
     if(underWinding) {
-      bore(sh,crownAxis.x,crownAxis.y,.40);
-      bore(sh,ROCKER.pivot.x,ROCKER.pivot.y,.20);
+      bore(sh,crownAxis.x,crownAxis.y,.46);
+      bore(sh,ROCKER.pivot.x,ROCKER.pivot.y,.255);
     }
-    for(const p of SUPPORTS)bore(sh,p.x,p.y,.49);
+    for(const p of SUPPORTS)bore(sh,p.x,p.y,.565);
     // The crown and rocker wheels run over this lower terrace. The other
     // bridges can retain the taller ledge below the oscillator bridge.
-    const z=underWinding?-2.31:-2.67;
-    part(id,id==='barrel-bridge'?'배럴 브리지':id==='train-bridge'?'기어열 브리지':'바깥 브리지 조각',
-      'bridges',extrude(sh,.10,.028),mat.rhodium,0,0,z,true);
+    const z=underWinding?-2.31:high?-3.27:-2.67;
+    bridgePart(id,id==='barrel-bridge'?'배럴 브리지':id==='train-bridge'?'기어열 브리지':'바깥 브리지 조각',
+      'bridges',bridgeCut(sh,.10,high?.045:.028,.105,-.077),mat.rhodium,0,0,z,true);
   }
   {
     const x=balanceCenter.x,y=balanceCenter.y;
-    const sh=new T.Shape(TRACED.balanceBridge.map(([u,v])=>new T.Vector2(...clampR(x+u,y+v,13.9))));
-    bore(sh,x,y,.963);
-    for(const [fx,fy] of balanceFeet)bore(sh,fx,fy,.30);
+    // The photo's outer feet follow the case radius. Construct each arc
+    // directly: projecting overhanging points onto a circle folds the outline
+    // over itself, which can fill the open space above the blue overcoil.
+    const sh=new T.Shape(),p=(u,v)=>[x+u,y+v];
+    const blend=(a,b,c,d,e,f)=>sh.bezierCurveTo(...p(a,b),...p(c,d),...p(e,f));
+    sh.moveTo(...p(-8.86,.26));
+    blend(-8.61,.97,-7.23,1.51,-6.15,1.79);
+    blend(-5.67,1.91,-5.22,1.78,-4.92,1.37);
+    blend(-4.28,.89,-2.24,.75,-1.65,.754);
+    blend(-1.06,.77,-.96,1.43,0,1.43);
+    blend(.94,1.43,1.07,.80,1.63,.70);
+    blend(2.46,.75,4.04,.99,4.85,1.37);
+    blend(5.74,1.91,7.37,1.68,8.72,1.22);
+    blend(9.37,.99,9.82,.83,9.62,.34);
+    blend(9.11,-.71,7.17,-2.05,5.58,-2.49);
+    blend(5.22,-2.59,5.12,-2.39,5.08,-2.12);
+    blend(4.92,-1.06,3.01,-.74,1.59,-.73);
+    blend(.98,-.74,.95,-1.43,0,-1.43);
+    blend(-.93,-1.43,-1.04,-.80,-1.61,-.70);
+    blend(-2.8,-.72,-4.66,-1.13,-4.91,-2.13);
+    blend(-4.98,-2.43,-5.14,-2.64,-5.54,-2.51);
+    blend(-6.83,-2.10,-8.39,-1.09,-8.86,-.33);
+    blend(-8.98,-.14,-8.93,.08,-8.86,.26);
+    sh.closePath();
+    bore(sh,x,y,1.197);
+    bore(sh,...TRACED.regulator[0].slice(0,2),.35);
+    for(const [fx,fy] of balanceFeet)bore(sh,fx,fy,.392);
     // Both feet rest on the adjustable collars, clear of the milled plates.
-    part('balance-bridge','밸런스 브리지','bridges',extrude(sh,.22,.035),mat.rhodium,0,0,-3.07,true);
+    const transverse=bridgeCut(sh,.17,.06,.157,-.122);
+    const {position:bp,uv:bu}=transverse.attributes;
+    for(let i=0;i<bp.count;i++)bu.setXY(i,(bp.getX(i)+10)/20,(bp.getY(i)-y+4)/8);
+    bridgePart('balance-bridge','밸런스 브리지','bridges',transverse,mat.satin,0,0,-3.045,true);
     const palletBridge=smoothShape([alongU(forkCenter,.75,-.6),alongU(forkCenter,-.75,-.6),
       alongU(forkCenter,-.75,2.4),alongU(forkCenter,.75,2.4)]);
     bore(palletBridge,forkCenter.x,forkCenter.y,.4);
     bore(palletBridge,...alongU(forkCenter,0,1.9),.245);
     part('pallet-bridge','앵커 브리지','bridges',extrude(palletBridge,.24,.025),mat.rhodium,0,0,-2.68,true);
   }
-  // Gold-filled PPADA lettering, read from the caseback side.
-  {
-    // On the barrel bridge's lower outer arc, the part left uncovered by the rotor at rest
-    // (where the reference carries its calibre lettering).
-    const tb = parts.find(p => p.id === 'barrel-bridge').node, at = -24 * PI / 180;
-    for (const [text, r, dA] of [['3230', 11.52, 0], ['31 JEWELS', 10.43, 0]]) {
-      const m = new T.Mesh(arcTextGeometry(T, text, { radius: r, at: at + dA, height: text==='3230'?.8:.49, stroke: .068, depth: .02, gap: 1.55, mirror: true }), mat.engraveGold);
-      m.name = 'bridge-engraving'; m.position.z = -.045; tb.add(m);
-    }
-  }
   // 브리지 나사: 각 브리지의 발 위에만 박는다(허공에 뜬 나사가 없게)
   [
     ...SUPPORTS.map(p=>[p.x,p.y]),
     ...balanceFeet,
     alongU(forkCenter, 0, 1.9),
-  ].forEach(([x, y], i) => screw("bridge-screw-" + i, "bridges", x, y, i<SUPPORTS.length?-3.01:i<SUPPORTS.length+2?-3.092:-2.7, 0.45));
+  ].forEach(([x, y], i) => screw("bridge-screw-" + i, "bridges", x, y,
+    i<SUPPORTS.length?(y>0?-3.29:-3.01):i<SUPPORTS.length+2?-3.11:-2.7, 0.45));
   // Several bright spots in the trace are the same screws as the two
   // adjustable feet and support posts. No second screw through the crown gear.
   {
@@ -1074,20 +1144,25 @@ export function createWatch(
     const [x,y]=TRACED.regulator[0];
     const dial=screw('balance-bridge-adjuster','bridges',x,y,-3.109,.415,.22);
     dial.material=[mat.balanceGold,mat.dark];
+    const adjusterSeat=new T.Mesh(countersink(T,.415,-.002),[mat.rotorRace,mat.polish]);
+    adjusterSeat.name='adjuster-counterbore';
+    dial.add(adjusterSeat);
     for(let i=0;i<7;i++){
       const a=PI*(1.15+i*.105);
-      const graduation=new T.Mesh(disk(i===3?.076:.053,.019),mat.engraveGold);
-      graduation.position.set(.71*Math.cos(a),.71*Math.sin(a),-.006).applyQuaternion(dial.quaternion.clone().invert());
+      const graduation=new T.Mesh(disk(i===3?.09:.069,.027),mat.engraveGold);
+      graduation.position.set(.735*Math.cos(a),.735*Math.sin(a),-.011).applyQuaternion(dial.quaternion.clone().invert());
       graduation.name='height-graduation';
       dial.add(graduation);
     }
   }
   TRACED.ringScrews.forEach(([x,y,r],i)=>{
+    if(i===13){x=-3.81;y=10.84;}
     if(Math.hypot(x-crownAxis.x,y-crownAxis.y)<2.32 ||
        balanceFeet.some(([fx,fy])=>Math.hypot(x-fx,y-fy)<1.2) ||
        SUPPORTS.some(p=>Math.hypot(x-p.x,y-p.y)<1.48))return;
     const low=x>8&&y<6.5;
-    screw('ring-screw-'+i,'bridges',x,y,low?-2.32:-2.68,Math.max(.3,Math.min(.6,r/1.44)),.43);
+    const high=y>0&&Math.atan2(y,x)>PI*32/180&&Math.atan2(y,x)<PI*164/180;
+    screw('ring-screw-'+i,'bridges',x,y,low?-2.32:high?-3.29:-2.68,Math.max(.3,Math.min(.6,r/1.44)),.43);
   });
   const outward=(geometry,side)=>{if(side<0)geometry.rotateX(PI);return geometry;};
   const replaceBearingPart=(id,geometry,z,name)=>{
@@ -1167,26 +1242,40 @@ export function createWatch(
   ]);
   {
     const tracedPath=(pts,Kind=T.Path)=>new Kind(pts.map(([x,y])=>new T.Vector2(x,y)));
-    const cover=tracedPath(TRACED.disc.outer,T.Shape);
+    const cover=tracedPath(TRACED.disc.outer.map(([x,y])=>{
+      const a=Math.atan2(y,x)*180/PI,r=Math.hypot(x,y);
+      const lobe=Math.exp(-(((a-63)/21)**2));
+      const dr=.61*lobe+.32*Math.exp(-(((a-131)/17)**2))
+        +.56*Math.exp(-(((a+78)/18)**2));
+      return [x*(r+dr)/r,y*(r+dr)/r];
+    }),T.Shape);
     cover.holes.push(tracedPath(TRACED.disc.inner));
     // Allow for the thickness of the opposing chamfers along the entire seam.
     const inner=tracedPath(TRACED.disc.inner,T.Shape);
-    for(const w of TRACED.disc.windows)inner.holes.push(tracedPath(w));
-    bore(inner,0,0,1.46);
+    // A crescent milled around the hub, with rounded corners and a continuous
+    // circular bearing land. The reverser is visible only beyond that land.
+    const aperture=new T.Path();
+    aperture.absarc(0,0,3.227,.986,2.296,false);
+    aperture.bezierCurveTo(-2.48,2.175,-1.775,1.39,-1.278,1.811);
+    aperture.absarc(0,0,2.216,2.185,1.043,true);
+    aperture.bezierCurveTo(1.59,1.637,2.131,2.296,1.781,2.691);
+    aperture.closePath();
+    inner.holes.push(aperture);
+    bore(inner,0,0,1.516);
     for(const [id,{r,z}] of mounts) {
       const {x,y}=WINDING.find(g=>g.id===id);
       // Compensate for the inset edge on the radial-finished inner plate.
-      bore(z===-4.58?inner:cover,x,y,id==='reduction-wheel'?.58:r+(z===-4.58?.195:.15));
+      bore(z===-4.58?inner:cover,x,y,id==='reduction-wheel'?.589:r+(z===-4.58?.278:.158));
     }
-    for(const [x,y] of TRACED.discScrews)bore(cover,x,y,.315);
-    part('automatic-cover-bridge','자동감기 원형 덮개 브리지','automatic',extrude(cover,.10,.02),mat.rhodium,0,0,-4.52,true);
-    const innerDisc=part('automatic-inner-plate','자동감기 안쪽 받침판','automatic',
-      finishRadial(new T.ExtrudeGeometry(inner,{depth:.15,bevelSegments:3,bevelOffset:-.065,
-        bevelThickness:.02,bevelSize:.02,curveSegments:28}),12),mat.rotorSteel,0,0,-4.56,true);
+    for(const [x,y] of TRACED.discScrews)bore(cover,x,y,.365);
+    bridgePart('automatic-cover-bridge','자동감기 원형 덮개 브리지','automatic',
+      bridgeCut(cover,.10,.02,.042,0),mat.rhodium,0,0,-4.52,true);
+    const innerDisc=bridgePart('automatic-inner-plate','자동감기 안쪽 받침판','automatic',
+      finishRadial(bridgeCut(inner,.15,.02,.072,-.148),12),mat.rotorSteel,0,0,-4.56,true);
     // The lathe cut runs around the boss except at the open reversing-wheel
     // window. Leave the drive sleeve and the four stone settings clear.
-    for(const [ri,ro,m,full] of [[1.438,1.56,mat.dark,true],[1.565,1.71,mat.polish,false],
-      [1.71,2.075,mat.rotorRace,false],[2.085,2.27,mat.polish,false],
+    for(const [ri,ro,m,full] of [[1.438,1.56,mat.dark,true],[1.565,1.71,mat.polish,true],
+      [1.71,1.98,mat.rotorRace,true],[1.99,2.054,mat.polish,true],[2.085,2.27,mat.polish,false],
       [2.31,2.38,mat.rotorRace,false],[2.43,2.97,mat.screwHead,false],[2.985,3.07,mat.polish,false]]){
       const e=Math.min(.044,(ro-ri)*.34);
       const turn=new T.LatheGeometry([[ri,-.021],[ri+e,-.056],[ro-e,-.056],[ro,-.021],[ri,-.021]]
@@ -1201,14 +1290,24 @@ export function createWatch(
   for(const g of WINDING){
     const gold=g.id==='automatic-intermediate'||g.id==='reduction-wheel';
     // Reversing wheels are metal outer gears; only their retaining discs are red.
-    const m=gold?mat.brass:mat.steelWheel;
+    const m=gold?mat.brass:/^reverser-[ab]$/.test(g.id)?mat.rose:mat.steelWheel;
     const spokes=g.id==='automatic-intermediate'?0:g.id==='reduction-wheel'?5:g.radius>1.9&&!g.id.includes('reverser')?4:0;
     // Free-running wheels carry a bore for the arbor or stud they turn on.
     const boreR=g.id==='rotor-pinion'?.47:g.id==='ratchet-wheel'?.505:.16;
     const wheel=g.id==='manual-crown-wheel'?bevelGear(g.radius,g.teeth,.585):gearGeometry(g.radius,g.teeth,spokes,.18,boreR);
     // Turned, radial grain shares the wheel's centre and rotates with the mesh.
     const finish=gold?mat.windingGold:m;
-    part(g.id,g.id,'automatic',gold?finishRadial(wheel,2.1*g.radius):wheel,finish,g.x,g.y,g.z);
+    const gear=part(g.id,g.id,'automatic',gold?finishRadial(wheel,2.1*g.radius):wheel,finish,g.x,g.y,g.z);
+    if(g.id==='automatic-intermediate'){
+      // A narrow turned land on the face of the solid brass wheel. Stay
+      // inside the cycloidal roots and clear of the next winding plane.
+      const section=[[2.73,-.004],[2.80,-.035],[2.86,-.038],[2.89,-.018],
+        [2.95,-.018],[3.00,-.045],[3.19,-.045],[3.24,-.004],[2.73,-.004]];
+      const rim=new T.LatheGeometry(section.map(([r,z])=>new T.Vector2(r,z)),144);
+      rim.rotateX(PI/2);
+      const land=new T.Mesh(rim,mat.balanceGold);
+      land.name='turned-winding-rim';gear.add(land);
+    }
     const key=g.x.toFixed(5)+','+g.y.toFixed(5);
     const axis=windingAxes.get(key);
     if(axis){axis.min=Math.min(axis.min,g.z);axis.max=Math.max(axis.max,g.z+.18);}
@@ -1228,7 +1327,7 @@ export function createWatch(
       part(a.id+'-winding-shaft','감기 기어 연결축','automatic',staff,mat.polish,a.x,a.y,center);
       part(a.id+'-winding-seat','감기 축받이','automatic',mount.seat,mat.polish,a.x,a.y,face);
       part(a.id+'-bearing','자동감기 상부 루비','automatic',mount.jewel,mat.ruby,a.x,a.y,face);
-      part(a.id+'-chaton','자동감기 금색 보석 테','automatic',mount.lip,mat.balanceGold,a.x,a.y,face);
+      part(a.id+'-chaton','자동감기 금색 보석 테','automatic',mount.lip,mat.chaton,a.x,a.y,face);
     } else {
       // Crown axis: two concentric rotating arbors (below). Intermediate: a
       // shouldered stud pressed into the barrel-bridge tongue; its head retains
@@ -1244,6 +1343,18 @@ export function createWatch(
       jewel(a.id+'-bearing','automatic',a.x,a.y,a.min-.16,.26);
     }
   }
+  const reliefWall=mat.rotorRace.clone();
+  Object.assign(reliefWall,{roughness:.28,metalness:1,anisotropy:0});
+  reliefWall.color.set(0x695130);
+  const inscribe=(id,lines)=>engravePlate(T,parts.find(p=>p.id===id).node,lines,mat.engraveGold,reliefWall);
+  inscribe('barrel-bridge',[{text:'3230',r:11.15,angle:-24,h:.765,frame:true}]);
+  inscribe('outer-bridge-a',[
+    {text:'THIRTY-ONE',r:12.61,angle:72,h:.555},
+    {text:'31 JEWELS',r:12.66,angle:114,h:.575},
+    {text:'ADJ.',r:12.51,angle:145,h:.49}
+  ]);
+  inscribe('train-bridge',[{text:'5 POS. & TEMP.',r:13.165,angle:188.5,h:.432}]);
+  inscribe('automatic-cover-bridge',[{text:'GENEVA SWISS',r:7.12,angle:-18,h:.551}]);
   const springDrive=createSpringDrive();
   // Two-lobed keeper spanning the manual crown wheel and its intermediate.
   // Place the centring screws on the measured arbor axes, above the rotating
@@ -1467,6 +1578,10 @@ export function createWatch(
   floor.holes.push(new T.Path().absarc(0, 0, 2.97, 0, TAU, true));
   const rotorFloor = part("rotor-web-floor", "로터 채널 바닥면", "rotor", extrude(floor, .06, .012), mat.rotorPocket);
   rotorFloor.position.z = .22; rotorPivot.add(rotorFloor);
+  inscribe('rotor-web',[
+    {text:'PERPETUAL',r:9.48,angle:-48,h:.704},
+    {text:'CHRONOMETER',r:9.48,angle:-132,h:.70}
+  ]);
   // Gold-filled PPADA on the stepped ring above the spoke, read from the caseback side.
   {
     const mark = new T.Mesh(arcTextGeometry(T, 'PPADA', { radius: 9.05, at: axis + (17.2 - 19.5) * PI / 180, height: .9, stroke: .14, depth: .02, gap: 1.05, mirror: true }), mat.engraveGold);
@@ -1533,8 +1648,17 @@ export function createWatch(
       if (m === e[0]) { const p = mid(a, b); emit(a, p, c, depth + 1); emit(p, b, c, depth + 1); }
       else if (m === e[1]) { const p = mid(b, c); emit(a, b, p, depth + 1); emit(a, p, c, depth + 1); }
       else { const p = mid(c, a); emit(a, b, p, depth + 1); emit(p, b, c, depth + 1); } };
-    const n = g.attributes.position.count; for (let i = 0; i < n; i += 3) emit(vert(i), vert(i + 1), vert(i + 2), 0);
-    const r = new T.BufferGeometry(); names.forEach((nm, j) => r.setAttribute(nm, new T.Float32BufferAttribute(out[j], src[j].itemSize))); return r; };
+    // Each curved, milled letter has two materials. Preserve the boundary
+    // between the gold floor and the bevel when a triangle is split.
+    const n = g.attributes.position.count, r = new T.BufferGeometry();
+    const groups=g.groups.length?g.groups:[{start:0,count:n,materialIndex:0}];
+    const vertexCount=()=>out[0].length/src[0].itemSize;
+    for(const group of groups){
+      const start=vertexCount();
+      for(let i=group.start;i<group.start+group.count;i+=3)emit(vert(i),vert(i+1),vert(i+2),0);
+      r.addGroup(start,vertexCount()-start,group.materialIndex);
+    }
+    names.forEach((nm, j) => r.setAttribute(nm, new T.Float32BufferAttribute(out[j], src[j].itemSize))); return r; };
   rotorPivot.updateMatrix();
   const bendMeshes = []; rotorPivot.traverse(o => { if (o.isMesh) bendMeshes.push(o); });
   // The plate is ~0.45 mm thick like the real weight: its top face is lifted 0.14 mm outside the hub.
@@ -1621,7 +1745,7 @@ export function createWatch(
   for (const id of ['reverser-a','reverser-b']) {
     const parent=parts.find(p=>p.id===id).node,output=parts.find(p=>p.id===id+'-output').node,k=id.slice(-1);
     const discShape=new T.Shape();discShape.absarc(0,0,2.2,0,TAU,false);bore(discShape,0,0,.45);
-    const disc=part(`${id}-cage`,'리버서 붉은 고정 디스크','automatic',new T.ExtrudeGeometry(discShape,{depth:.025,bevelEnabled:false,curveSegments:96}),mat.red,0,0,-.035);
+    const disc=part(`${id}-cage`,'리버서 붉은 고정 디스크','automatic',new T.ExtrudeGeometry(discShape,{depth:.017,bevelThickness:.004,bevelSize:.023,bevelOffset:-.023,bevelSegments:2,curveSegments:96}).translate(0,0,.004),mat.red,0,0,-.035);
     parent.add(disc);
     const ratchet=part(`${id}-inner-ratchet`,'리버서 내부 톱니 래칫','automatic',sawtoothRatchetGeometry(T,{...RATCHET,bore:.16,height:.085}),mat.polish,0,0,parent.position.z+.195-output.position.z);
     ratchet.rotation.z=clutch.lock[k];output.add(ratchet);
@@ -1727,7 +1851,7 @@ export function createWatch(
       m.opacity=inspected?.2:1;
       m.needsUpdate=true;
       p.node.traverse(o=>{
-        if(o.isMesh && (o.name==='machined-edge'||o.name==='milled-level'))o.visible=!inspected;
+        if(o.isMesh && (o.name==='machined-edge'||o.name==='milled-level'||o.name==='recessed-inscription'))o.visible=!inspected;
       });
     }
   }

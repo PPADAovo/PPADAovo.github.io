@@ -2,7 +2,7 @@
 // Each half of the screw crown terminates at the wall of the driver slot.
 // The slot floor is part of the screw, so the recess remains visible at grazing angles.
 export function screwHeadGeometry(T, r) {
-  const w = (r>1?.064:.087) * r, base = .066, count = 36;
+  const w = (r>1?.064:.067) * r, base = .066, count = 36;
   const profile = [[r,base],[r,.11],[.90*r,.158],[.75*r,.202],[.55*r,.238],[.32*r,.265],[w,.275]];
   const pos=[], idx=[], slot=[];
   const vertex=(x,y,z)=>{pos.push(x,y,z);return pos.length/3-1;};
@@ -152,13 +152,26 @@ export function countersink(T,r,depth=0) {
 // Slender opposing arms spring over the cap, leaving a round opening.
 export function balanceRetainer(T) {
   const s=new T.Shape();
-  s.moveTo(.78,-.109);s.lineTo(.78,.109);s.lineTo(.50,.109);
-  s.bezierCurveTo(.31,.55,-.31,.55,-.50,.109);
-  s.lineTo(-.78,.109);s.lineTo(-.78,-.109);s.lineTo(-.50,-.109);
-  s.bezierCurveTo(-.31,-.55,.31,-.55,.50,-.109);s.closePath();
-  const h=new T.Path();h.absarc(0,0,.334,0,2*Math.PI,true);s.holes.push(h);
-  return new T.ExtrudeGeometry(s,{depth:.035,bevelEnabled:true,
-    bevelSize:.007,bevelThickness:.007,bevelSegments:2,curveSegments:24});
+  // Opposing flared spring ends with slotted pads. The shoulder follows the
+  // endstone's edge, leaving a clear opening over the centre of the jewel.
+  s.moveTo(.795,-.164);s.lineTo(.795,.164);s.lineTo(.703,.164);
+  s.quadraticCurveTo(.572,.063,.433,.131);
+  s.bezierCurveTo(.252,.51,-.252,.51,-.433,.131);
+  s.quadraticCurveTo(-.572,.063,-.703,.164);
+  s.lineTo(-.795,.164);s.lineTo(-.795,-.164);s.lineTo(-.703,-.164);
+  s.quadraticCurveTo(-.572,-.063,-.433,-.131);
+  s.bezierCurveTo(-.252,-.51,.252,-.51,.433,-.131);
+  s.quadraticCurveTo(.572,-.063,.703,-.164);s.closePath();
+  const h=new T.Path();h.absarc(0,0,.303,0,2*Math.PI,true);s.holes.push(h);
+  for(const sign of [-1,1]){
+    const slot=new T.Path();
+    slot.absellipse(sign*.63,0,.112,.044,0,2*Math.PI,true);
+    s.holes.push(slot);
+  }
+  const g=new T.ExtrudeGeometry(s,{depth:.035,bevelEnabled:true,
+    bevelSize:.014,bevelThickness:.007,bevelSegments:2,curveSegments:24});
+  g.rotateZ(.19);
+  return g;
 }
 
 // Convex ruby around an oil sink, polished seat and thin raised gold lip.
@@ -174,8 +187,9 @@ export function jewelMount(T, radius) {
       [r,.078],[r-.016,.093],[.11,.093],[.078,.065],[.078,.012]]),
     seat:turned([[r+.005,-.012],[r+.07,-.012],[r+.116,.02],[r+.116,.097],
       [r+.005,.097],[r+.005,-.012]]),
-    lip:turned([[r+.006,-.016],[r+.045,-.059],[r+.11,-.059],[r+.208,-.023],
-      [r+.23,-.001],[r+.121,-.001],[r+.075,-.016],[r+.006,-.016]]),
+    lip:turned([[r+.006,-.016],[r+.062,-.074],[r+.078,-.078],[r+.097,-.078],
+      [r+.131,-.056],[r+.172,-.016],[r+.201,-.008],[r+.205,-.001],
+      [r+.121,-.001],[r+.075,-.016],[r+.006,-.016]]),
   };
 }
 

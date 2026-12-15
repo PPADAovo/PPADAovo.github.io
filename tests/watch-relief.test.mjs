@@ -1,0 +1,72 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from '../vendor/three.module.js';
+import {createWatch} from '../watch-model.mjs';
+import {plateHeights} from '../watch-occlusion.mjs';
+
+const watch=createWatch(T);
+const node=id=>watch.parts.find(p=>p.id===id).node;
+const letters=['barrel-bridge','outer-bridge-a','train-bridge','automatic-cover-bridge','rotor-web'];
+const mark=id=>node(id).getObjectByName('recessed-inscription');
+
+test('real cuts sit below the steel surface and no original cap spans the gilded floors',()=>{
+  for(const id of letters.slice(0,-1)){
+    const base=node(id).geometry,cut=mark(id).geometry;
+    base.computeBoundingBox();
+    const solid=new T.Mesh(base,new T.MeshBasicMaterial({side:T.DoubleSide}));
+    const floor=cut.groups[0],p=cut.attributes.position;
+    for(let i=0;i<floor.count;i+=3){
+      const a=new T.Vector3().fromBufferAttribute(p,i);
+      const b=new T.Vector3().fromBufferAttribute(p,i+1);
+      const c=new T.Vector3().fromBufferAttribute(p,i+2);
+      if(new T.Triangle(a,b,c).getArea()<1e-7)continue;
+      const at=a.add(b).add(c).multiplyScalar(1/3);
+      const depth=at.z-base.boundingBox.min.z;
+      assert.ok(depth>.018&&depth<.06,id+' floor '+depth);
+      const ray=new T.Raycaster(new T.Vector3(at.x,at.y,-1),new T.Vector3(0,0,1));
+      const hit=ray.intersectObject(solid,false)[0];
+      assert.ok(hit&&hit.point.z>at.z+.01,id+' blocked or floating cut at '+at.toArray());
+    }
+  }
+});
+
+test('engraving floors and sidewalls remain distinct on the dished weight and hide in the cutaway',()=>{
+  watch.pose(0,false);
+  for(const id of letters){
+    const o=mark(id);
+    assert.equal(o.material[0],watch.materials.engraveGold);
+    assert.notEqual(o.material[0],o.material[1]);
+    const [base,wall]=o.geometry.groups;
+    assert.ok(base.count>0 && wall.count>0 && wall.start===base.count);
+    assert.equal(base.count+wall.count,o.geometry.attributes.position.count);
+    assert.ok(o.visible);
+  }
+  watch.pose(1,true);
+  assert.ok(letters.every(id=>!mark(id).visible));
+  watch.pose(0,false);
+  assert.ok(letters.every(id=>mark(id).visible));
+});
+
+test('polished case flanks and link cheeks are separate from brushed lands',()=>{
+  for(const id of ['middle-case','link-1-0-0','clasp-cover']){
+    const n=node(id),[satin,polished]=n.material;
+    assert.equal(satin.metalness,1);
+    assert.equal(polished.metalness,1);
+    assert.ok(satin.roughness>=.4 && polished.roughness<.15);
+    assert.ok(satin.anisotropy>.2 && polished.anisotropy===0);
+    assert.equal(new Set(n.geometry.groups.map(g=>g.materialIndex)).size,2);
+  }
+});
+
+test('the plate occlusion map follows the fixed seating geometry, independent of the view and rotor angle',()=>{
+  const initial=plateHeights(T,watch);
+  assert.ok(initial.some(v=>v>180));
+  assert.equal(initial[0],0);
+  watch.root.rotation.set(.23,-.9,.4);
+  watch.springDrive.rotateRotor(1.2);
+  watch.animate(.5);
+  const next=plateHeights(T,watch);
+  let changed=0;
+  for(let i=0;i<next.length;i++)if(Math.abs(initial[i]-next[i])>1)changed++;
+  assert.ok(changed<initial.length*.0001,changed+' view-dependent samples');
+});

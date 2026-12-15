@@ -6,7 +6,10 @@ The current black-dial model takes its silhouette and bracelet from the
 [Oyster Perpetual 41, ref. 134300-0008](https://www.rolex.com/ko/watches/oyster-perpetual/m134300-0008).
 The [manufacturer's brochure](https://assets.rolex.com/api/brochure/en/oyster-perpetual/m134300-0008.pdf)
 shows the dial, crown-side profile, folding clasp and rotor. The PPADA
-emblem and watch lettering are original to this site.
+emblem and dial branding are original to this site. Engravings on the
+movement reproduce the pictured calibre for visual comparison. Geographic
+and chronometer inscriptions are decorative details of the digital model.
+They do not indicate the origin or certification of any PPADA product.
 
 | Feature | Scene measurement | Basis |
 | --- | --- | --- |
@@ -29,6 +32,27 @@ exterior and rotor, then lowers the opacity of the plates to expose the train.
 Run `npm test` after installing dependencies with `npm ci`. The casing,
 bracelet, hands and movement have separate fit and motion tests. Sampled
 intersection checks cannot establish continuous or real-world clearance.
+
+### Metal and relief
+
+The lug tops and brushed faces of the three-piece links use lengthwise
+satin grain. Their cheeks, the turned bezel and the case sides have a separate
+polished finish. Each visible adjustment screw has a recessed head, cut slot
+and darker floor. The dial and crown keep the original PPADA height source.
+
+The bridges carry concentric graining and polished bevels. The winding rotor
+and recessed inner disc use radial brushing. The bridge over the balance is
+brushed along its long axis. In `watch-cut-marks.mjs`, planar faces are cut
+around the letter outlines. A bevel connects the original metal to a gold
+floor below the surface. The same construction follows the rotor dish.
+`watch-occlusion.mjs` derives a local depth field from the stationary
+bridges, jewels and seats. Rotating parts cast their own light shadows.
+
+Verify the depth of the gold floors, material groups after bending, wrist
+clearance, open bores, bridge profile and case attachment with `npm test`.
+Use the assembled view for steel finishes and the exploded view for
+engravings. In gear view the inscriptions are hidden along with the
+opaque plate edges so they do not float above transparent plates.
 
 ## Historical references
 

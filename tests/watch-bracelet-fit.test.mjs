@@ -66,3 +66,40 @@ test('closed bracelet, drilled lugs, screws, pins and folding clasp have no surf
   }
   assert.deepEqual(hits,[]);
 });
+
+test('the clasp follows the wrist arc and its brushed skin is continuous across the full span',()=>{
+  const depth=(x,y)=>{
+    const ray=new T.Ray(new T.Vector3(x,y,-70),new T.Vector3(0,0,1));
+    return get('clasp-cover').geometry.boundsTree.raycastFirst(ray,T.FrontSide).point.z;
+  };
+  assert.ok(depth(0,-11)-depth(0,0)>1.2,'clasp has a gentle but measurable wrist curve');
+  for(const x of [-8,-4.5,4.5,8])assert.ok(Math.abs(depth(x,0)-depth(0,0))<.005);
+  assert.ok(gap('clasp-cover','clasp-lift')<.1);
+  for(const id of ['clasp-cover','link-1-2-0','end-link--1']){
+    const node=watch.parts.find(p=>p.id===id).node;
+    const [satin,polish]=node.material;
+    assert.ok(satin.roughness-polish.roughness>.3);
+    assert.ok(satin.roughnessMap && !polish.roughnessMap);
+    const {position,uv}=get(id).geometry.attributes;
+    for(let i=0;i<position.count;i+=13){
+      assert.ok(Math.abs(uv.getX(i)-(.5+position.getX(i)/18))<1e-5,'grain runs along the link');
+    }
+  }
+});
+
+test('adjustment screws have a real driver recess, inset head and clear machined seat',()=>{
+  const slots=[...pieces.values()].filter(p=>p.id.startsWith('link-head-') && p.id.endsWith('-slot'));
+  assert.equal(slots.length,8);
+  for(const slot of slots){
+    const head=get(slot.id.slice(0,-5)), b=head.bounds;
+    const centre=b.getCenter(new T.Vector3());
+    const side=Math.sign(centre.x);
+    const ray=new T.Ray(new T.Vector3(12*side,centre.y,centre.z),new T.Vector3(-side,0,0));
+    assert.equal(head.geometry.boundsTree.raycastFirst(ray,T.DoubleSide),null,'land blocks the slot');
+    const floor=slot.geometry.boundsTree.raycastFirst(ray,T.DoubleSide);
+    assert.ok(floor && Math.max(Math.abs(b.min.x),Math.abs(b.max.x))-Math.abs(floor.point.x)>.16);
+    const outer=Math.abs(centre.x)>8.5?get('clasp-rail-1').bounds.max.x:8;
+    const recess=outer-Math.max(Math.abs(b.min.x),Math.abs(b.max.x));
+    assert.ok(recess>.025 && recess<.06);
+  }
+});

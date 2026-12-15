@@ -4,7 +4,8 @@ import * as T from '../vendor/three.module.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {createWatch} from '../watch-model.mjs';
 
-const watch=createWatch(T);
+const emblemHeight=new T.Texture();
+const watch=createWatch(T,{emblemHeight});
 const part=id=>watch.parts.find(p=>p.id===id).node;
 const box=id=>new T.Box3().setFromObject(part(id),true);
 const close=(a,b,tolerance=.001)=>assert.ok(Math.abs(a-b)<tolerance,a+' vs '+b);
@@ -60,4 +61,59 @@ test('solid exploded covers clear the case before lateral travel, X-ray only fad
   for(const id of ['crown','caseback','rotor-weight','fourth','reverser-a'])assert.equal(part(id).material.opacity,1,id);
   watch.pose(0);
   assert.equal(part('rotor-web').material.opacity,1);
+});
+
+test('the rolled lug tops meet the first link and the polished flanks turn in under the watch',()=>{
+  watch.pose(0);
+  watch.root.updateMatrixWorld(true);
+  const body=part('middle-case');
+  const ray=new T.Raycaster();
+  function sample(object,x,y,fromTop=true){
+    ray.set(new T.Vector3(x,y,fromTop?8:-8),new T.Vector3(0,0,fromTop?-1:1));
+    const hit=ray.intersectObject(object)[0];
+    assert.ok(hit,object.name+' surface at '+x+', '+y);
+    return hit;
+  }
+  for(const sx of [-1,1])for(const sy of [-1,1]){
+    const wing=part('end-link-'+sy+'-wing-'+sx);
+    let last=Infinity;
+    for(let y=17.75;y<=22.25;y+=.5){
+      const top=sample(body,10.7*sx,y*sy);
+      const link=sample(wing,10.2*sx,y*sy);
+      assert.equal(top.face.materialIndex,0);
+      assert.ok(Math.abs(top.point.z-link.point.z)<.225,'lug and wing at '+y);
+      assert.ok(top.point.z<last);
+      last=top.point.z;
+    }
+    const high=sample(body,11.5*sx,23*sy),low=sample(body,11.5*sx,23*sy,false);
+    assert.ok(high.point.z-low.point.z<2.6,'slim rolled tip');
+  }
+  const seat=sample(body,-16.2,0,false), cheek=sample(body,-19.2,0,false);
+  assert.ok(cheek.point.z-seat.point.z>.6);
+  ray.set(new T.Vector3(-28,0,0),new T.Vector3(1,0,0));
+  assert.equal(ray.intersectObject(body)[0].face.materialIndex,1);
+  const [satin,polish]=body.material;
+  assert.ok(satin.roughness-polish.roughness>.35);
+  assert.ok(satin.anisotropy>.4 && polish.anisotropy===0);
+});
+
+test('the back flutes are shallow and the original crown emblem rises above the die',()=>{
+  const grip=part('caseback-grip'), p=grip.geometry.attributes.position;
+  let low=Infinity,high=0;
+  for(let i=0;i<p.count;i++){
+    if(Math.abs(p.getZ(i)+5.092)>.001) continue;
+    const r=Math.hypot(p.getX(i),p.getY(i));
+    low=Math.min(low,r);high=Math.max(high,r);
+  }
+  assert.ok(high-low>.08 && high-low<.15);
+  assert.ok(grip.material.roughness>part('caseback-step').material.roughness+.2);
+  const stamp=part('crown-relief');
+  assert.equal(stamp.material.displacementMap,emblemHeight);
+  assert.equal(stamp.material.alphaMap,emblemHeight);
+  assert.ok(stamp.material.displacementScale>.1);
+  const seat=box('crown-cap').max.x;
+  for(const id of ['crown-relief','crown-dash']){
+    const clearance=box(id).min.x-seat;
+    assert.ok(clearance>0 && clearance<.01,id+' seated on die');
+  }
 });

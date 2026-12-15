@@ -3,25 +3,35 @@
 // closed clasp are reconstructed from photographs, all in millimetres.
 // https://www.rolex.com/watches/oyster-perpetual/m134300-0004
 // https://www.youtube.com/watch?v=_-OVQHBk5no
-const rows = 8, seam = .105, half = 1.63, startY = 23.25, startZ = -2.65;
+const rows = 8, seam = .068, half = 1.63, startY = 23.25, startZ = -2.65;
 const tau = 2 * Math.PI;
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const lerp = (a,b,t) => a + (b-a)*t;
 
+// The clasp, its transverse bores, folding blades and last two links are
+// concentric. Keep the bracelet tangent to this arc at the last shoulder.
+const railHalf=8.66, coverHalf=8.7;
+const radius=40.5, shoulderAngle=Math.asin(16/radius), reach=radius*shoulderAngle;
+const centreZ=-48+radius*Math.cos(shoulderAngle);
+const curved=(s,h=0)=>{
+  const a=s/radius;
+  return {y:(radius-h)*Math.sin(a),z:centreZ-(radius-h)*Math.cos(a)};
+};
+
 // Use a common neutral axis. The top and underside of consecutive links end
 // on the same normal plane, even at the tightest bend around the wrist.
 function wrist(T) {
   const v = (y,z) => new T.Vector2(y,z);
-  const path = new T.CubicBezierCurve(v(startY,startZ), v(42,-13.9), v(41,-42), v(16,-48));
+  const path = new T.CubicBezierCurve(v(startY,startZ), v(38.8,-13),
+    v(38.5,-48+22.5*Math.tan(shoulderAngle)), v(16,-48));
   path.arcLengthDivisions = 512;
   const length = path.getLength(), pitch = length/rows;
   const at = (s, h = 0) => {
     let y,z,a;
     if (s > length) {
-      y = 16 - (s-length) * .979;
-      z = -49.92 + .0075*y*y;
-      a = -Math.PI + Math.atan(.015*y);
+      const arc=reach-(s-length);
+      return {...curved(arc,-h),a:-Math.PI+arc/radius};
     } else {
       const t = path.getUtoTmapping(clamp(s/length));
       const p = path.getPoint(t), d = path.getTangent(t);
@@ -31,35 +41,40 @@ function wrist(T) {
   };
   // Clearance inside each lug is 0.08. The taper ends before the screws,
   // giving the removable links parallel polished cheeks.
-  const width = s => 20.84 - 4.84 * ease(s/(4.7*pitch));
+  const width = s => 20.84 - 4.84 * ease(s/(3.4*pitch));
   return {at,pitch,length,width};
 }
 
 // A loft through rounded sections. Each link has separate satin faces,
 // rolled ends, a narrow specular edge break and bored polished cheeks.
 // The bores are triangulated into the two end faces and joined by sleeves.
-function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,channels,rail}) {
+function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,cover,rail}) {
   const pos=[], uv=[], brushed=[], bright=[], bore=[], faceNormals=[];
   const put = (x,y,z,s) => {
     pos.push(x,y,z);
-    uv.push(x/19+.5,(channels ? y : s)/19);
+    uv.push(x/18+.5,(cover ? y : s)/18);
     return pos.length/3-1;
   };
   const quad = (list,a,b,c,d) => list.push(a,b,c,a,c,d);
-  const bevel = channels ? .23 : rail ? .2 : .145;
-  const samples = terminal ? 18 : 12;
+  const bevel = cover ? .34 : rail ? .235 : .132;
+  const samples = terminal ? 24 : 12;
   const stages = Array.from({length:6},(_,i)=>{
     const a=i*Math.PI/10;
     return [bevel*(1-Math.cos(a)),bevel*(1-Math.sin(a))];
   });
-  const innerSamples=Array.from({length:terminal?13:3},(_,k)=>(k+1)/(terminal?14:4));
-  if(channels)for(const sign of [-1,1]){
-    for(const x of [4.26,4.32,4.38,4.45,4.54,4.66])innerSamples.push(.5+sign*x/17.96);
-    for(const x of [.42,.84,1.68,2.1,2.94,3.36,4.1])innerSamples.push(.5+sign*x/17.96);
-  }
+  const divisions=cover?54:terminal?14:6;
+  // Leave the two fillet widths free. On the narrow side rail even the
+  // second interior sample would otherwise fold into the edge radius.
+  const edgeFraction=bevel/Math.min(x1(s0)-x0(s0),x1(s1)-x0(s1));
+  const innerSamples=Array.from({length:divisions-1},(_,k)=>{
+    const t=(k+1)/divisions;
+    return lerp(edgeFraction,1-edgeFraction,cover ? .5-.5*Math.cos(Math.PI*t) : t);
+  });
+  if(cover)for(let i=1;i<14;i++)innerSamples.push(.5+i*.014,.5-i*.014);
+  innerSamples.sort((a,b)=>a-b);
   const sections = [
     ...stages.map(([d,b])=>[0,d,b]),
-    ...innerSamples.sort((a,b)=>a-b).map(t=>[t,0,0]),
+    ...innerSamples.map(t=>[t,0,0]),
     ...stages.slice().reverse().map(([d,b])=>[1,-d,b]),
   ];
   // Machine each tapered side as a plane, so the broad polished flank
@@ -74,25 +89,31 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,channels,rail}) {
   const section = (u,dx,inset) => {
     const points=[];
     const push = (s,h,satin) => {
-      const p=surface(s,h,lerp(x0(s),x1(s),u)+dx);
+      // Very shallow crown on the upper link surfaces catches a continuous
+      // highlight across the grain. Flat lands are retained at the bores.
+      const lift=terminal?0:.046*(4*u*(1-u))*ease(h/half);
+      const p=surface(s,h+lift,lerp(x0(s),x1(s),u)+dx);
       const x=lerp(walls[0](p.y,p.z),walls[1](p.y,p.z),u)+dx;
       points.push({x,y:p.y,z:p.z,s,satin,normal:p.normal});
     };
     // Rounded inner edges roll further away from the wrist than the top.
     const arc = (s,h,r,from) => {
-      for(let i=0;i<=6;i++){
-        const a=(from+i/6)*Math.PI/2;
-        push(s+(r-inset)*Math.cos(a),h+(r-inset)*Math.sin(a),false);
+      for(let i=0;i<=9;i++){
+        const a=(from+i/9)*Math.PI/2;
+        const endRadius=cover ? .14-inset*.25 : r-inset;
+        push(s+endRadius*Math.cos(a),h+(r-inset)*Math.sin(a),
+          !terminal && Math.abs(Math.sin(a))>.92);
       }
     };
-    const rt=channels ? .32 : terminal ? .48 : 1.15;
-    const rb=channels ? .29 : terminal ? .7 : 1.27;
-    arc(s0+rb,-half+rb,rb,2);
-    for(let k=1;k<samples;k++) push(lerp(s0+rb,s1-rb,k/samples),-half+inset,true);
-    arc(s1-rb,-half+rb,rb,3);
-    arc(s1-rt,half-rt,rt,0);
-    for(let k=1;k<samples;k++) push(lerp(s1-rt,s0+rt,k/samples),half-inset,true);
-    arc(s0+rt,half-rt,rt,1);
+    const rt=cover ? .42 : terminal ? .48 : 1.19;
+    const rb=cover ? .42 : terminal ? .7 : 1.30;
+    const end=cover ? .14 : rb, start=cover ? .14 : rt;
+    arc(s0+end,-half+rb,rb,2);
+    for(let k=1;k<samples;k++) push(lerp(s0+end,s1-end,k/samples),-half+inset,true);
+    arc(s1-end,-half+rb,rb,3);
+    arc(s1-start,half-rt,rt,0);
+    for(let k=1;k<samples;k++) push(lerp(s1-start,s0+start,k/samples),half-inset,true);
+    arc(s0+start,half-rt,rt,1);
     return points;
   };
   let previous, ends=[];
@@ -115,28 +136,42 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,channels,rail}) {
     // A screw enters from one side only. The threaded end seats in a
     // blind pocket, leaving the opposing polished flank intact.
     const isBlind = hole => outer===side && hole.entry!==side;
-    const apertures=holes.map(hole=>Array.from({length:24},(_,k)=>{
+    const apertures=holes.map(hole=>Array.from({length:48},(_,k)=>{
       const {y,z,r,s}=hole;
-      const a=-tau*k/24;
+      const a=-tau*k/48;
       const cy=y+r*Math.cos(a),cz=z+r*Math.sin(a);
       const blind=isBlind(hole);
       return {x:walls[side](cy,cz)+(blind?(side?-.15:.15):0),y:cy,z:cz,s};
     }));
-    const through=apertures.filter((_,j)=>!isBlind(holes[j]));
+    const counterbore=(h,i)=>outer===side&&holes[i].open&&!isBlind(holes[i]);
+    const mouths=apertures.map((h,j)=>!counterbore(h,j) ? h : h.map((p,k)=>{
+      const a=-tau*k/h.length;
+      return {...p,y:p.y+.065*Math.cos(a),z:p.z+.065*Math.sin(a)};
+    }));
+    const through=mouths.filter((_,j)=>!isBlind(holes[j]));
     const triangles=T.ShapeUtils.triangulateShape(boundary.map(loop),through.map(h=>h.map(loop)));
     const ids=[...boundary,...through.flat()].map(p=>put(p.x,p.y,p.z,p.s));
     for(const [a,b,c] of triangles)bright.push(ids[a],ids[side?b:c],ids[side?c:b]);
     // The flanks of the cover roll into the closed side rails. A continuous
     // normal field keeps that radius independent of the triangulated bores.
-    if(channels || (rail && outer===side)){
+    if(cover || (rail && outer===side)){
       [...boundary,...through.flat()].forEach(({y,z},j)=>{
-        const h=(z+49.92-.0075*y*y)/Math.hypot(1,.015*y);
+        const h=radius-Math.hypot(y,z-centreZ);
         const slope=.108*(h+.41);
-        faceNormals.push([ids[j],new T.Vector3(side?1:-1,-.015*y*slope,slope).normalize()]);
+        faceNormals.push([ids[j],new T.Vector3(side?1:-1,-y*slope/radius,slope).normalize()]);
       });
     }
     boreSides.push(apertures.map((h,j)=>{
-      const rim=h.map(p=>put(p.x,p.y,p.z,p.s));
+      const bevel=counterbore(h,j);
+      const rim=h.map(p=>put(p.x+(bevel?(side?-.055:.055):0),p.y,p.z,p.s));
+      if(bevel){
+        const mouth=mouths[j].map(p=>put(p.x,p.y,p.z,p.s));
+        for(let k=0;k<h.length;k++){
+          const n=(k+1)%h.length;
+          if(side)quad(bright,rim[k],rim[n],mouth[n],mouth[k]);
+          else quad(bright,mouth[k],mouth[n],rim[n],rim[k]);
+        }
+      }
       // Blind seats for the fixed pins. Only the adjustment screws show
       // through the outer side of the final, removable links.
       if(isBlind(holes[j])) {
@@ -169,29 +204,37 @@ function linkSolid(T,{s0,s1,x0,x1,surface,holes,terminal,outer,channels,rail}) {
 export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
   const {at,width,pitch,length} = wrist(T);
   const satin = mat.satin.clone(), polished=mat.polish.clone();
-  satin.color.set(0xdde1e5);
+  satin.color.set(0xe8e9eb);
   // Fine hairlines run down the band. A narrow roughness range keeps
   // individual brush marks from turning into deeply striped reflections.
-  if(satin.roughnessMap){
-    const data=new Uint8Array(1024*4);
+  {
+    const width=512, height=128, data=new Uint8Array(width*height*4);
     let seed=134300;
-    for(let i=0;i<1024;i++){
-      seed=seed*16807%2147483647;
-      const level=194+Math.floor(23*seed/2147483647);
-      data.set([level,level,level,255],4*i);
+    const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+    for(let i=0;i<width;i++){
+      const base=(rand()-.5)*19, phase=tau*rand(), freq=1+Math.floor(3*rand());
+      for(let j=0;j<height;j++){
+        const wave=.66+.34*Math.sin(phase+tau*j*freq/height);
+        const level=214+base*wave+rand()*2.7;
+        data.set([level,level,level,255],4*(i+j*width));
+      }
     }
-    const grain=new T.DataTexture(data,1024,1);
+    const grain=new T.DataTexture(data,width,height);
+    grain.anisotropy=4;
     grain.wrapS=grain.wrapT=T.RepeatWrapping;
     grain.minFilter=T.LinearMipmapLinearFilter;
     grain.magFilter=T.LinearFilter;
     grain.generateMipmaps=true;
     grain.needsUpdate=true;
-    satin.roughnessMap=grain;
+    satin.map=satin.roughnessMap=satin.bumpMap=grain;
   }
-  Object.assign(satin,{roughness:.45,anisotropy:.67,bumpScale:.00055,envMapIntensity:1.07});
+  Object.assign(satin,{roughness:.54,anisotropy:.44,bumpScale:.0011,envMapIntensity:1.01});
   polished.color.set(0xe1e6ed);
   Object.assign(polished,{roughness:.097,anisotropy:0,metalness:1,envMapIntensity:1.12});
   const steel=[satin,polished];
+  const slotSteel=mat.dark.clone();
+  slotSteel.color.set(0x75797c);
+  Object.assign(slotSteel,{metalness:.84,roughness:.51,envMapIntensity:.8});
   const add=(id,label,g,m=steel,x=0,y=0,z=0)=>part(id,label,'bracelet',g,m,x,y,z);
   const axle=(id,label,g,m,x,y,z)=>{
     const n=add(id,label,g,m,x,y,z);
@@ -201,18 +244,18 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
   const collar=(id,y,z,r,x,side)=>{
       // Two bevelled lands and a recessed driver seat, cut all the way
       // across. This groove remains readable at grazing angles.
-      const a=Math.asin(.116/(r-.025));
+      const a=Math.asin(.12/(r-.03));
       const lands=[0,Math.PI].map(b=>{
         const s=new T.Shape();
-        s.absarc(0,0,r-.025,b+a,b+Math.PI-a,false);
+        s.absarc(0,0,r-.03,b+a,b+Math.PI-a,false);
         s.closePath();
         return s;
       });
-      const g=new T.ExtrudeGeometry(lands,{depth:.071,bevelThickness:.022,bevelSize:.022,
-        bevelSegments:3,curveSegments:16});
-      g.translate(0,0,-.043);
+      const g=new T.ExtrudeGeometry(lands,{depth:.132,bevelThickness:.023,bevelSize:.023,
+        bevelSegments:4,curveSegments:24});
+      g.translate(0,0,-.141);
       g.rotateZ(Math.sin(y)*1.28);
-      axle(id+'-slot','일자 드라이버 홈 바닥',disk(r,.012),mat.dark,(x-.073)*side,y,z);
+      axle(id+'-slot','일자 드라이버 홈 바닥',disk(r,.012),slotSteel,(x-.172)*side,y,z);
       const head=axle(id,'브레이슬릿 체결 나사 머리',g,polished,x*side,y,z);
       head.rotation.y*=side;
   };
@@ -285,11 +328,11 @@ export function buildBracelet({T,part,mat,disk,fixMirroredWinding}) {
   for(const sign of [-1,1]){
     axle('springbar-'+sign,'엔드 링크 스프링 바',tube,polished,0,sign*21.65,-2);
     pins.forEach(({s,y,z,open,entry},k)=>{
-      const x=k===2*rows ? 8.94 : width(s)/2;
-      const side=entry ? 1 : -1, pinLength=2*x-(open ? .331 : .52);
+      const x=k===2*rows ? railHalf : width(s)/2;
+      const side=entry ? 1 : -1, pinLength=2*x-(open ? .43 : k===0 ? .68 : .52);
       const id=(k%2?'link-pin-':'hinge-pin-')+sign+'-'+Math.floor(k/2);
       const shaft=disk(open ? .73 : .466,pinLength);
-      if(open)shaft.translate(0,0,.0345*side);
+      if(open)shaft.translate(0,0,-.015*side);
       axle(id,'브레이슬릿 관통 핀',shaft,polished,0,sign*y,z);
       if(open)collar('link-head-'+sign+'-'+Math.floor(k/2)+'-'+side,sign*y,z,.751,x-.05,side);
     });
@@ -301,32 +344,33 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
   // The fold is presented closed. The two shoulders on each end interleave
   // with the last projecting centre link, on that link's own cross pin.
   for(const side of [-1,1]){
-    const ear=linkSolid(T,{s0:length+seam/2,s1:length+pitch/2-seam/2,
+    const ear=linkSolid(T,{s0:length+seam/2,s1:length+pitch/2-seam/2,terminal:true,
       x0:()=>side<0?-8:4.32+seam/2,x1:()=>side<0?-4.32-seam/2:8,
       holes:[pins.at(-1)],surface:at});
     makePair(sign=>'clasp-ear-'+sign+'-'+side,()=>'버클 연결 힌지',ear,{y:14,z:-48.5});
   }
-  const curved = (y,h) => {
-    const offset=h/Math.hypot(1,.015*y);
-    return {y:y-.015*y*offset,z:-49.92+.0075*y*y+offset};
-  };
+  const edge=reach-pitch/2-.088;
   const plate = (id,name,x0,x1,a,b,lo,hi,m=steel,scallop=0,holes=[])=>{
     const rail=id.startsWith('clasp-rail-');
-    const g=linkSolid(T,{s0:a,s1:b,x0:()=>x0,x1:()=>x1,terminal:true,holes,channels:!!scallop,
+    const g=linkSolid(T,{s0:a,s1:b,x0:()=>x0,x1:()=>x1,terminal:true,holes,cover:!!scallop,
       rail,outer:rail ? (x0<0?0:1) : undefined,
       surface:(s,h,x)=>{
         const u=(s-a)/(b-a);
-        const lip=scallop ? 1-ease(Math.abs(x)/4.6) : 0;
+        // The thumbnail recess is deeper on the short lifting tab.
+        // Both outer corners roll away from the hinge, without
+        // incising long decorative lines in the continuous brushed face.
+        const lip=scallop ? 1-ease((Math.abs(x)-.26)/3.85) : 0;
         const cut=scallop>0?ease(2*u-1):ease(1-2*u);
-        const t=clamp((Math.abs(x)-4.26)/.19), depth=scallop ? .014*(.5-.5*h/half) : 0;
-        const y=s-lip*cut*Math.abs(scallop);
-        const p=curved(y,lerp(lo,hi,.5+.5*h/half)+depth*ease(t));
+        const corner=1.10;
+        const fraction=clamp(1-(coverHalf-Math.abs(x))/corner);
+        const rounding=scallop ? corner*(1-Math.sqrt(1-fraction*fraction)) : 0;
+        const y=s-lip*cut*scallop+rounding*(1-2*ease(u));
+        const p=curved(y,lerp(lo,hi,.5+.5*h/half));
         // Follow the cylindrical face right up to the curved finger recess.
         // Face-area averaging here can otherwise leave triangular reflections
         // between the irregularly spaced samples around the recess.
         if(Math.abs(h)===half){
-          const slope=depth*6*t*(1-t)/.19*Math.sign(x);
-          p.normal=new T.Vector3(-slope,-.015*y,1).normalize().multiplyScalar(Math.sign(h));
+          p.normal=new T.Vector3(0,-Math.sin(y/radius),Math.cos(y/radius)).multiplyScalar(Math.sign(h));
         }
         return p;
       }});
@@ -334,22 +378,22 @@ function buildClasp({T,add,axle,polished,steel,at,length,pitch,pins,makePair}){
     g.translate(-x,-y,-z);
     return add(id,name,g,m,x,y,z);
   };
-  // Uniformly curved cover, recessed edge channels and scalloped fingernail
+  // Uniformly curved cover, unbroken satin grain and scalloped fingernail
   // relief at the opening blade. No projecting safety flip-lock on this model.
-  plate('clasp-cover','아치형 폴딩 버클 덮개',-8.98,8.98,-12.5,6.44,-2.31,-1.29,steel,.43);
-  plate('clasp-lift','버클 개방 탭',-8.98,8.98,6.56,12.5,-2.31,-1.29,steel,-.33);
+  plate('clasp-cover','아치형 폴딩 버클 덮개',-coverHalf,coverHalf,-edge,6.46,-2.31,-1.29,steel,.15);
+  plate('clasp-lift','버클 개방 탭',-coverHalf,coverHalf,6.54,edge,-2.31,-1.29,steel,-.645);
   const pivots = [-10.48,10.48].map(s=>({...curved(s,.04),r:.565,s}));
-  const mounts = [-1,1].map(k=>({...pins.at(-1),y:k*pins.at(-1).y,s:k*14.16}));
+  const mounts = [-1,1].map(k=>({...pins.at(-1),y:k*pins.at(-1).y,s:k*(reach-pitch/4)}));
   for(const side of [-1,1]){
     const bounds=(a,b)=>side<0?[-b,-a]:[a,b];
     const p=pivots[side<0?0:1];
-    plate('clasp-rail-'+side,'버클 측면 레일',...bounds(8.055,8.94),-15.29,6.44,-1.27,1.55,
+    plate('clasp-rail-'+side,'버클 측면 레일',...bounds(8.055,railHalf),-reach+.48,6.46,-1.27,1.55,
       polished,0,[pivots[0],mounts[0]]);
-    plate('clasp-rail-lift-'+side,'개방 탭 측면 레일',...bounds(8.055,8.94),6.56,15.29,-1.27,1.55,
+    plate('clasp-rail-lift-'+side,'개방 탭 측면 레일',...bounds(8.055,railHalf),6.54,reach-.48,-1.27,1.55,
       polished,0,[pivots[1],mounts[1]]);
     plate('clasp-fold-'+side,'접이식 안쪽 버클 날개',...bounds(5.8,7.95),-12.2,12.2,-.99,1.32,
       polished,0,pivots);
-    axle('clasp-hinge-'+side,'접이식 버클 축',new T.CylinderGeometry(.515,.515,17.48,36).rotateX(Math.PI/2),polished,0,p.y,p.z);
+    axle('clasp-hinge-'+side,'접이식 버클 축',new T.CylinderGeometry(.515,.515,2*(railHalf-.2),36).rotateX(Math.PI/2),polished,0,p.y,p.z);
   }
   // The shorter 5 mm comfort extension folds under the lift.
   plate('clasp-easylink','5 mm 길이 조절 링크',-5.7,5.7,7.15,12.15,-1.08,1.04,steel,0,[pivots[1]]);
