@@ -1,6 +1,6 @@
-import { reflectedOcclusion } from './watch-occlusion.mjs?v=1';
+import { reflectedOcclusion } from './watch-occlusion.mjs?v=2';
 import { illuminate, brushed } from './watch-finishes.mjs?v=1';
-import { createWatch } from "./watch-model.mjs?v=op41-6";
+import { createWatch } from "./watch-model.mjs?v=op41-7";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
 const section = document.querySelector("#graphics");
 if (section) {
@@ -38,7 +38,7 @@ if (section) {
     renderer.setClearColor(0, 0);
     renderer.transmissionResolutionScale = 1;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = .81;
+    renderer.toneMappingExposure = .765;
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(28, 1, 0.1, 1000),
       rig = new T.Group();
@@ -47,7 +47,7 @@ if (section) {
     scene.add(new T.HemisphereLight(0xf0f2fa,0x25272f,.56));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    const key = new T.DirectionalLight(0xfffdf8, .57);
+    const key = new T.DirectionalLight(0xfffdf8, .69);
     key.position.set(-55, 85, 120);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -121,6 +121,26 @@ if (section) {
     rotorBrush.colorSpace=T.NoColorSpace;
     const watch = createWatch(T, { dialMap: dial, brushMap: brush, rotorMap:rotorBrush, emblemMap, emblemHeight });
     rig.add(watch.root);
+    // Inner link faces see the opposite wall of the closed bracelet in
+    // place of the studio ceiling. Bake this view-independent attenuation
+    // in the existing linear vertex colours, before rotating the watch.
+    const contactPosition=new T.Vector3(),contactNormal=new T.Vector3();
+    for(const {category,node} of watch.parts){
+      if(category!=='bracelet')continue;
+      const {color,position,normal}=node.geometry.attributes;
+      if(!color)continue;
+      node.updateMatrix();
+      for(let i=0;i<position.count;i++){
+        const p=contactPosition.fromBufferAttribute(position,i).applyMatrix4(node.matrix);
+        const n=contactNormal.fromBufferAttribute(normal,i).transformDirection(node.matrix);
+        const y=p.y*.79,z=p.z+25;
+        const inward=-(y*n.y+z*n.z)/Math.max(1,Math.hypot(y,z));
+        const blocked=T.MathUtils.smoothstep(inward,.11,.87);
+        const coverage=.59-.29*T.MathUtils.smoothstep(Math.abs(p.x),3,10);
+        const shade=color.getX(i)*(1-coverage*blocked);
+        color.setXYZ(i,shade,shade,shade);
+      }
+    }
     // 실제 경과 시간에 맞춰 톱니열과 진동자를 계산한다.
     const sim = createTrainSim();
     watch.setTime(new Date());
@@ -134,7 +154,7 @@ if (section) {
       m.satin.color.set(0xe2e5ea);
       m.steelWheel.color.set(0xbec3c8);
       Object.assign(m.steelWheel,{anisotropy:.4,roughness:.258,envMapIntensity:1.21});
-      Object.assign(m.whiteGold, { roughness: 0.094, anisotropy:0, envMapIntensity:1.65 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
+      Object.assign(m.whiteGold, { roughness: 0.092, anisotropy:0, envMapIntensity:1.6 }); // 인덱스·로고·바늘: 어느 각도에서도 빛을 받도록 살짝 무광
       // Colours after the reference calibre: gilded train wheels, rhodium plates with straight
       // brushing, bright rotor steel, gold balance and gold-filled engraving.
       Object.assign(m.brass, { roughness: 0.27, anisotropy: 0, envMapIntensity: 1.35 });
@@ -165,12 +185,14 @@ if (section) {
             vec3 viewDir=normalize(vViewPosition);
             vec3 strip=reflect(-viewDir,normal);
             float reflection=smoothstep(.135,.625,abs(dot(strip,normalize(vec3(.63,.75,.2)))));
-            float edge=smoothstep(.005,.20,crystalSide);
-            diffuseColor.a+=.085*edge;
-            outgoingLight+=vec3(.18,.21,.25)*edge;
-            diffuseColor.a+=.23*crystalSide+.14*grazing+.029*reflection;
-            outgoingLight+=vec3(.13,.145,.16)*reflection;
-            outgoingLight=mix(outgoingLight,vec3(.24,.31,.36),.52*crystalSide);
+            float edge=smoothstep(.003,.128,crystalSide);
+            diffuseColor.a+=.385*edge;
+            // The bright cut and the darker vertical edge describe the
+            // thickness of the crystal while its centre stays clear.
+            outgoingLight+=vec3(.65,.72,.825)*edge;
+            diffuseColor.a+=.28*crystalSide+.23*grazing+.05*reflection;
+            outgoingLight+=vec3(.155,.18,.205)*reflection;
+            outgoingLight=mix(outgoingLight,vec3(.052,.072,.095),.935*crystalSide);
             #include <opaque_fragment>`);
       };
       m.blue.emissive=new T.Color(0x041847);
@@ -181,8 +203,8 @@ if (section) {
       m.rotorBall.roughness=.076;
       m.rotorBall.envMapIntensity=2.08;
       m.rotorRace.color.set(0x555960);
-      m.rotorPocket.color.set(0xb8baba);
-      Object.assign(m.rotorPocket,{roughness:.21,anisotropy:.51,envMapIntensity:1.37});
+      m.rotorPocket.color.set(0x96999b);
+      Object.assign(m.rotorPocket,{roughness:.325,anisotropy:.51,envMapIntensity:1.21});
       // Sapphire: no transmission blur; Fresnel reflection at grazing angles only.
       // Anti-reflective sapphire: faint Fresnel reflections, no grey veil over the dial.
       Object.assign(m.glass, { transmission: 0, opacity: .058, roughness: .018, ior: 1.77, specularIntensity: .42, envMapIntensity: .32, clearcoat: 0 });
@@ -329,13 +351,13 @@ if (section) {
           finishes.add(finish);
           // Let the key's occlusion attenuate a fraction of the studio
           // reflections as well, especially inside knuckles and gear teeth.
-          // Keep material-specific alpha and edge logic on the crown die.
+          // Keep material-specific shader logic before the shared shadow code.
           const prior=finish.onBeforeCompile, previousKey=finish.customProgramCacheKey();
           finish.onBeforeCompile=(shader,activeRenderer)=>{
             prior.call(finish,shader,activeRenderer);
             shader.fragmentShader=shader.fragmentShader
               .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
-              .replace('#include <opaque_fragment>', 'outgoingLight *= mix(0.46, 1.0, getShadowMask());\n#include <opaque_fragment>');
+              .replace('#include <opaque_fragment>', 'float stdVisibility=mix(0.46,1.0,getShadowMask()); outgoingLight *= stdVisibility;\n#include <opaque_fragment>');
             shadePlate(shader);
           };
           finish.customProgramCacheKey=()=>previousKey+'-studio-reflected-shadow-2';
@@ -348,7 +370,7 @@ if (section) {
       targetZoom = 1,
       width = 1,
       height = 1;
-    let rotation = { x: -.26, y: -.62 },
+    let rotation = { x: -.225, y: -.787 },
       target = { ...rotation },
       drag = null,
       visible = true,
@@ -383,13 +405,14 @@ if (section) {
       const gears=mode==='movement';
       for(const layer of watch.layers){
         // Do not submit the sealed calibre to the GPU through a solid case.
+        layer.node.updateMatrix();
         layer.node.visible=gears ? !shells.has(layer.id) && layer.id!=='rotor'
           : shells.has(layer.id) || explode>.001;
       }
       fitBounds.makeEmpty();
       for(const {layer,p} of points){
         if(gears?layer.id!=='plate':layer.id==='plate')continue;
-        fitBounds.expandByPoint(scratch.copy(p).add(layer.node.position).applyMatrix4(rig.matrix));
+        fitBounds.expandByPoint(scratch.copy(p).applyMatrix4(layer.node.matrix).applyMatrix4(rig.matrix));
       }
       fitBounds.getCenter(fitCenter);
       const tangent=Math.tan(camera.fov*Math.PI/360);
@@ -398,7 +421,7 @@ if (section) {
       let distance=35;
       for(const {layer,p} of points){
         if(gears?layer.id!=='plate':layer.id==='plate')continue;
-        scratch.copy(p).add(layer.node.position).applyMatrix4(rig.matrix).sub(fitCenter);
+        scratch.copy(p).applyMatrix4(layer.node.matrix).applyMatrix4(rig.matrix).sub(fitCenter);
         distance=Math.max(distance,scratch.z+Math.max(Math.abs(scratch.x)/xLimit,Math.abs(scratch.y)/yLimit));
       }
       fitCenter.multiplyScalar(Math.max(0,Math.min(1,(2.25-zoom)/1.25)));
@@ -413,9 +436,10 @@ if (section) {
       mode = next;
       stage.dataset.mode = mode;
       const views={
-        assembled:{x:-.26,y:-.62},exploded:{x:-.17,y:-2.605},movement:{x:-.27,y:-2.84}
+        assembled:{x:-.225,y:-.787},exploded:{x:-.196,y:-2.552},movement:{x:-.33,y:-2.71}
       };
       target={...views[mode]};
+      key.shadow.normalBias=mode==='movement' ? .024 : mode==='exploded' ? .058 : .041;
       const span=mode==='movement'?24:mode==='assembled'?60:87;
       Object.assign(key.shadow.camera,{left:-span,right:span,bottom:-span,top:span});
       key.shadow.camera.updateProjectionMatrix();

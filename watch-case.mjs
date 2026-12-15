@@ -9,9 +9,17 @@ const TAU = Math.PI * 2;
 // drilled into the inner wall only, leaving the outside of the lug unbroken.
 function middleCase(T) {
   const {radius:R, lugHalfWidth:L, lugReach:Y, springY, springZ}=BODY;
-  const xy=[], uv=[], indices=[], positions=[], groups=[];
+  const xy=[], uv=[], indices=[], positions=[], groups=[], sky=[];
   const v=(x,y,z)=>{
     positions.push(x,y,z);
+    // Diminished sky exposure in the flange seat, behind the winding
+    // crown and on the underside of the horns. The underside has a
+    // broad falloff, the two press fits have a narrow contact shadow.
+    const under=.55+.45*ease((z+3.18)/3.4);
+    const seal=.795*Math.exp(-Math.abs(z-2.55)/.31)*ease((19.77-Math.hypot(x,y))/.55);
+    const boss=.655*ease((x-17.6)/1.72)*ease((4.72-Math.hypot(y,z)) / 1.85);
+    const visibility=under*(1-seal)*(1-boss);
+    sky.push(visibility,visibility,visibility);
     uv.push(.5+x/18, .5+y/19);
     return positions.length/3-1;
   };
@@ -197,6 +205,7 @@ function middleCase(T) {
   }
   group(1);
   const g=new T.BufferGeometry();
+  g.setAttribute('color',new T.Float32BufferAttribute(sky,3));
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);
   groups.forEach(group=>g.addGroup(...group));
@@ -234,8 +243,9 @@ function caseStudio(T) {
       const top=.009+t*t*(3-2*t)*panel+.69*Math.exp(-((d-.46)**2)/.017);
       // Accent panels on the side walls carry the reflection around the
       // bevel when the viewing angle moves away from the crown.
-      const side=.028+1.6*Math.exp(-((z+.23*y-.31)**2)/.031)
-                     +1.45*Math.exp(-((z+.23*y+.37)**2)/.047);
+      const side=.047+1.54*Math.exp(-((z+.15*y-.425)**2)/.034)
+                     +1.10*Math.exp(-((z+.15*y+.56)**2)/.035)
+                     +.405*Math.exp(-((z-.26*y-.07)**2)/.012);
       const u=Math.min(1,Math.max(0,(.64-z)/.31));
       const luminance=top+(side-top)*u*u*(3-2*u);
       const k=4*(j*w+i);
@@ -259,22 +269,33 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
   const steel=mat.polish.clone();
   Object.assign(steel,{roughness:.082,anisotropy:0,envMapIntensity:1.025});
   const envMap=caseStudio(T), cheek=steel.clone();
-  Object.assign(cheek,{envMap,roughness:.085,envMapIntensity:1.06});
+  Object.assign(cheek,{envMap,roughness:.081,envMapIntensity:.825,vertexColors:true});
   const satin=mat.satin.clone();
   satin.color.set(0xdfe1e3);
-  Object.assign(satin,{roughness:.525,anisotropy:.49,envMapIntensity:.915,bumpScale:.00073});
+  Object.assign(satin,{roughness:.493,anisotropy:.49,vertexColors:true,envMapIntensity:.838,bumpScale:.00073});
   part('middle-case','일체형 미들 케이스와 러그','case',middleCase(T),[satin,cheek]);
   // The domed face follows one continuous curve from the vertical outer
   // lip to the flat at the crystal. Keep the skirt hidden below its equator.
-  const dome=new T.CubicBezierCurve(new T.Vector2(19.32,2.706),new T.Vector2(19.32,3.31),
+  const dome=new T.CubicBezierCurve(new T.Vector2(19.32,2.895),new T.Vector2(19.32,3.51),
     new T.Vector2(17.96,4.71),new T.Vector2(16.399,4.71));
   const rim=steel.clone();
   Object.assign(rim,{envMap,roughness:.114,envMapIntensity:1.11});
-  part('bezel','돔형 폴리시 베젤','bezel',turn([
-    [16.28,2.56],[19.11,2.56],[19.19,2.566],[19.25,2.586],[19.292,2.617],[19.312,2.659],
+  // A recessed seating land and turned step below the domed bezel
+  // leave a narrow shadow visible from a three-quarter viewing angle.
+  const bezel=turn([
+    [16.28,2.56],[19.05,2.56],[19.085,2.59],[19.085,2.705],
+    [19.105,2.737],[19.208,2.752],[19.272,2.768],[19.306,2.81],[19.32,2.856],
     ...dome.getPoints(36).map(p=>[p.x,p.y]),
     [16.36,4.707],[16.325,4.696],[16.3,4.68],[16.284,4.657],[16.28,4.62],[16.28,2.56]
-  ],320),rim);
+  ],320);
+  const land=bezel.attributes.position,ambient=[];
+  for(let i=0;i<land.count;i++){
+    const light=.056+.944*T.MathUtils.smoothstep(land.getZ(i),2.73,2.89);
+    ambient.push(light,light,light);
+  }
+  bezel.setAttribute('color',new T.Float32BufferAttribute(ambient,3));
+  rim.vertexColors=true;
+  part('bezel','돔형 폴리시 베젤','bezel',bezel,rim);
   part('bezel-seat','베젤 안착 턱','bezel',turn([[16.16,2.551],[19.03,2.551],[19.03,2.559],[16.16,2.559],[16.16,2.551]]),mat.dark);
   const flange=mat.satin.clone();
   // The rehaut carries a softer, deeper reflection under the crystal.
@@ -282,7 +303,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
   part('rehaut','경사형 리하우트','bezel',turn([[15.42,3.29],[16.14,3.29],[16.14,4.49],[16.015,4.49],
     [15.966,4.45],[15.474,3.435],[15.42,3.39],[15.42,3.29]]),flange);
   part('sapphire','사파이어 크리스털','crystal',turn([[0,4.52],[15.93,4.52],[16.05,4.57],
-    [16.09,4.64],[16.09,5.01],[16.075,5.11],[16.01,5.24],[15.91,5.34],[15.74,5.40],[15.42,5.43],[14.68,BODY.glassTop],[0,BODY.glassTop]],320),mat.glass);
+    [16.09,4.64],[16.09,5.16],[16.09,5.202],[16.078,5.258],[16.031,5.309],[15.899,5.412],[15.854,5.438],[15.801,BODY.glassTop],[15.421,BODY.glassTop],[0,BODY.glassTop]],320),mat.glass);
   part('crystal-gasket','크리스털 가스켓','crystal',turn([[16.15,3.3],[16.27,3.3],[16.27,4.69],[16.10,4.69],
     [16.10,4.52],[15.99,4.52],[15.99,4.5],[16.15,4.5],[16.15,3.3]]),mat.gasket);
   // The inner, screw-in rim is separate from the external tool engagement
@@ -295,13 +316,13 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
     [15.64,-3.62],[15.53,-3.62],...[0,1,2,3].flatMap(k=>[[15.52,-3.6+k*.24],[15.72,-3.51+k*.24],[15.72,-3.46+k*.24]]),
     [15.52,-2.64],[14.92,-2.64],[14.92,-4.08],[14.53,-4.73],[14.16,-5.23],[13.93,-5.4],[0,-5.4]],256);
   const backFinish=satin.clone();
-  Object.assign(backFinish,{roughness:.448,anisotropy:.2,bumpScale:.00068,envMap,envMapIntensity:.745,
+  Object.assign(backFinish,{vertexColors:false,roughness:.448,anisotropy:.2,bumpScale:.00068,envMap,envMapIntensity:.745,
     roughnessMap:mat.rotorSteel.roughnessMap,bumpMap:mat.rotorSteel.bumpMap});
   // Radiating hairlines on the flat back. The polished chamfer is a separate cut.
   const p=back.attributes.position;
   for(let i=0;i<p.count;i++)back.attributes.uv.setXY(i,p.getX(i)/32.6+.5,p.getY(i)/32.6+.5);
   part('caseback','솔리드 스크루다운 케이스백','back',back,backFinish);
-  const step=cheek.clone();step.envMapIntensity=.77;
+  const step=cheek.clone();step.vertexColors=false;step.envMapIntensity=.77;
   part('caseback-step','케이스백 경면 테두리','back',turn([[13.19,-6.073],[13.38,-6.016],[13.58,-5.945],
     [14.17,-5.77],[14.37,-5.60],[14.33,-5.56],[14.11,-5.70],[13.51,-5.916],[13.19,-6.073]]),step);
   // A shallow fluted cone, with each cut fading out as it approaches
@@ -340,7 +361,7 @@ export function buildCase({T,part,mat,extrude,rounded,emblemHeight,subdivide}) {
 
   const axial=(id,name,g,m,x)=>{const o=part(id,name,'case',g,m,x);o.rotation.y=Math.PI/2;return o;};
   axial('crown-tube','나사식 용두 튜브',turn([[.36,0],[.89,0],[.89,4.445],[1.43,4.445],[1.43,4.70],
-    [.36,4.70],[.36,4.405],[.67,4.405],[.67,4.095],[.36,4.095],[.36,3.11],[.57,3.11],[.57,2.8],[.36,2.8],[.36,0]],80),satin,15.58);
+    [.36,4.70],[.36,4.405],[.67,4.405],[.67,4.095],[.36,4.095],[.36,3.11],[.57,3.11],[.57,2.8],[.36,2.8],[.36,0]],80),mat.satin,15.58);
   for(const [id,x,r,section] of [['stem-seal',18.53,.415,.115],['tube-seal',19.83,.485,.13],['crown-seal',20.42,1.35,.127]]){
     axial(id,'용두 방수 패킹',new T.TorusGeometry(r,section,12,80),mat.gasket,x);
   }

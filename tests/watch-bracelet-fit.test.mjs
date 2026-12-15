@@ -103,3 +103,28 @@ test('adjustment screws have a real driver recess, inset head and clear machined
     assert.ok(recess>.025 && recess<.06);
   }
 });
+
+test('the folded cover retains a solid wall and each side tapers to its hinge',()=>{
+  const thickness=(id,ray)=>{
+    const tree=get(id).geometry.boundsTree;
+    const hits=tree.raycast(ray,T.DoubleSide).map(h=>h.distance);
+    assert.ok(hits.length>=2,id);
+    return Math.max(...hits)-Math.min(...hits);
+  };
+  for(const [id,y] of [['clasp-cover',0],['clasp-lift',11]]){
+    const wall=thickness(id,new T.Ray(new T.Vector3(.17,y,-70),new T.Vector3(0,0,1)));
+    assert.ok(wall>1.62&&wall<2.04,id+' wall '+wall);
+  }
+  for(const sign of [-1,1])for(const col of [-1,0,1]){
+    const section=row=>{
+      const id='link-'+sign+'-'+row+'-'+col;
+      const obj=watch.parts.find(p=>p.id===id).node;
+      const point=obj.geometry.boundingBox?.getCenter(new T.Vector3()) ??
+        new T.Box3().setFromBufferAttribute(obj.geometry.attributes.position).getCenter(new T.Vector3());
+      point.z=10;
+      return thickness(id,new T.Ray(point,new T.Vector3(0,0,-1)).applyMatrix4(obj.matrixWorld));
+    };
+    const first=section(0),last=section(7);
+    assert.ok(first>3.55&&first<3.72&&first-last>.16&&last>3.25);
+  }
+});

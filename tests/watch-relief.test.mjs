@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.js';
 import {createWatch} from '../watch-model.mjs';
-import {plateHeights} from '../watch-occlusion.mjs';
+import {plateHeights,reflectedOcclusion} from '../watch-occlusion.mjs';
 
 const watch=createWatch(T);
 const node=id=>watch.parts.find(p=>p.id===id).node;
@@ -135,4 +135,37 @@ test('both levels of the rotor window have a polished bevel that fades in the cu
       assert.equal(rim.material.transparent,false);
     }
   }
+});
+
+test('rotating shadow stays registered to the rotor and drops out with the metal',()=>{
+  const scene=new T.Scene();
+  const shader={vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>',uniforms:{}};
+  reflectedOcclusion(T,watch,scene)(shader);
+  const {plateStrength,rotorStrength,rotorMap,plateLocal,rotorFromPlate}=shader.uniforms;
+  const web=node('rotor-web'),pivot=web.parent;
+  const sync=()=>{watch.root.updateMatrixWorld(true);scene.onBeforeRender();};
+  assert.ok(rotorMap.value.image.data.some(v=>v>32));
+  watch.pose(1,false);
+  for(const angle of [0,.61,1.88]){
+    watch.root.rotation.y=angle;
+    watch.springDrive.rotateRotor(.78);
+    watch.animate(1+angle);
+    sync();
+    assert.equal(plateStrength.value,1);
+    assert.equal(rotorStrength.value,1);
+    const q=new T.Vector3(8,2,.19);
+    const projected=q.clone().applyMatrix4(pivot.matrixWorld)
+      .applyMatrix4(plateLocal.value).applyMatrix4(rotorFromPlate.value);
+    assert.ok(q.distanceTo(projected)<1e-6);
+  }
+  pivot.parent.visible=false;
+  sync();
+  assert.equal(plateStrength.value,1);
+  assert.equal(rotorStrength.value,0);
+  pivot.parent.visible=true;
+  watch.pose(1,true);
+  sync();
+  assert.equal(plateStrength.value,0);
+  assert.equal(rotorStrength.value,0);
+  watch.root.rotation.set(0,0,0);watch.pose(0,false);
 });

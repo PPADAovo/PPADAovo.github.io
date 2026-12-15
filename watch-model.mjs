@@ -1,5 +1,5 @@
-import { buildCase } from './watch-case.mjs?v=6';
-import { buildBracelet } from './watch-bracelet.mjs?v=5';
+import { buildCase } from './watch-case.mjs?v=7';
+import { buildBracelet } from './watch-bracelet.mjs?v=6';
 import {overcoilGeometry,updateOvercoilGeometry,steppedStaffGeometry,trainStaffGeometry,flatBridleGeometry,sawtoothRatchetGeometry,ratchetProfileRadius,faceClutchGeometry,fixMirroredWinding} from './watch-detail-geometry.mjs?v=9';
 import { milledLevels, nestLoops } from './watch-milled-plate.mjs';
 import { engravePlate } from './watch-cut-marks.mjs?v=3';
@@ -1063,7 +1063,7 @@ export function createWatch(
     bevelOffset:offset,bevelSegments:1,curveSegments:36
   });
   const bridgePolish=mat.polish.clone();
-  Object.assign(bridgePolish,{roughness:.076,envMapIntensity:1.49,polygonOffset:true,
+  Object.assign(bridgePolish,{vertexColors:true,roughness:.066,envMapIntensity:1.83,polygonOffset:true,
     polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   bridgePolish.color.set(0xe2dfe0);
   // Smooth the highlight along circular cutter paths without rounding
@@ -1075,11 +1075,17 @@ export function createWatch(
       if(!seen.has(key))seen.set(key,[]);
       seen.get(key).push([i,new T.Vector3().fromBufferAttribute(n,i)]);
     }
+    // The vertical inner walls see much less of the sky than the bright
+    // cut at the top. Preserve the centre and clearance of each bore.
+    const sky=new T.BufferAttribute(new Float32Array(3*p.count),3);
     for(const group of seen.values())for(const [i,v] of group){
       const avg=new T.Vector3();
       for(const [,other] of group)if(v.dot(other)>.923)avg.add(other);
       avg.normalize();n.setXYZ(i,avg.x,avg.y,avg.z);
+      const exposure=.275+.725*T.MathUtils.smoothstep(Math.abs(avg.z),.035,.47);
+      sky.setXYZ(i,exposure,exposure,exposure);
     }
+    edge.setAttribute('color',sky);
   };
   const bridgePart=(...args)=>{
     const node=part(...args);
@@ -1153,7 +1159,7 @@ export function createWatch(
     // The crown and rocker wheels run over this lower terrace. The other
     // bridges can retain the taller ledge below the oscillator bridge.
     const z=underWinding?-2.31:high?-3.27:-2.67;
-    const blank=bridgeCut(sh,.10,high?.045:.028,.105,-.077);
+    const blank=bridgeCut(sh,.10,high?.045:.028,.133,-.105);
     if(high)dressJoint(blank,winding?-1:1);
     const plate=bridgePart(id,id==='barrel-bridge'?'배럴 브리지':id==='train-bridge'?'기어열 브리지':'바깥 브리지 조각',
       'bridges',blank,mat.rhodium,0,0,z,true);
@@ -1363,9 +1369,9 @@ export function createWatch(
     }
     for(const [x,y] of TRACED.discScrews)bore(cover,x,y,.365);
     bridgePart('automatic-cover-bridge','자동감기 원형 덮개 브리지','automatic',
-      bridgeCut(cover,.10,.02,.042,0),mat.rhodium,0,0,-4.52,true);
+      bridgeCut(cover,.10,.02,.064,-.022),mat.rhodium,0,0,-4.52,true);
     const innerDisc=bridgePart('automatic-inner-plate','자동감기 안쪽 받침판','automatic',
-      finishRadial(bridgeCut(inner,.15,.02,.072,-.148),12),mat.rotorSteel,0,0,-4.56,true);
+      finishRadial(bridgeCut(inner,.15,.02,.094,-.17),12),mat.rotorSteel,0,0,-4.56,true);
     // The lathe cut runs around the boss except at the open reversing-wheel
     // window. Leave the drive sleeve and the four stone settings clear.
     for(const [ri,ro,m,full] of [[1.438,1.56,mat.dark,true],[1.565,1.71,mat.polish,true],
@@ -1663,7 +1669,7 @@ export function createWatch(
     "rotor-web",
     "로터 중앙 슬롯 플레이트",
     "rotor",
-    bridgeCut(web,.46,.07,.135,-.065),
+    bridgeCut(web,.46,.07,.193,-.123),
     mat.rotorSteel,
     0,0,0,true,
   );
@@ -1673,7 +1679,7 @@ export function createWatch(
   floor.holes.push(new T.Path().absarc(0, 0, 2.97, 0, TAU, true));
   // The top land, milled step and open window have separate reflections.
   // Keep this floor thin, with a bright bevel cut into the aperture.
-  const recess=bridgeCut(floor,.06,.012,.064,-.052);
+  const recess=bridgeCut(floor,.064,.018,.086,-.074);
   const rotorFloor=part("rotor-web-floor","로터 채널 바닥면","rotor",recess,mat.rotorPocket);
   const side=recess.groups.find(g=>g.materialIndex===1);
   const pocketEdge=recess.clone();
@@ -1683,7 +1689,7 @@ export function createWatch(
   const gleam=new T.Mesh(pocketEdge,bridgePolish);
   gleam.name='machined-edge';
   rotorFloor.add(gleam);
-  rotorFloor.position.z = .22; rotorPivot.add(rotorFloor);
+  rotorFloor.position.z = .299; rotorPivot.add(rotorFloor);
   inscribe('rotor-web',[
     {text:'PERPETUAL',r:9.48,angle:-48,h:.704},
     {text:'CHRONOMETER',r:9.48,angle:-132,h:.70}
@@ -1938,9 +1944,18 @@ export function createWatch(
   function pose(explode=0, seeThrough=true) {
     const t=Math.max(0,Math.min(1,explode));
     const lift=Math.min(1,t/.36), slide=Math.max(0,(t-.36)/.64);
+    // Turn each detached stack as a rigid unit only when its entire
+    // rim has cleared the case. Keep the seating feet clear of the
+    // hands and the back threads away from the swept rotor envelope.
+    const u=T.MathUtils.smoothstep(slide,.66,1);
     for(const layer of categories){
-      if(front.has(layer.id)) layer.node.position.set(-69*slide,0,4.5*lift);
-      else if(layer.id==='back') layer.node.position.set(48*slide,0,-8*lift);
+      if(front.has(layer.id)){
+        layer.node.rotation.y=.33*u;
+        layer.node.position.set(-79*slide-7*u,0,4.5*lift+3.5*u);
+      }else if(layer.id==='back'){
+        layer.node.rotation.y=.337*u;
+        layer.node.position.set(55*slide,0,-8*lift-3.6*u);
+      }
     }
     // The entire train, stem and rotor stay together. Never reset the rocker
     // and spring to their rest poses during a camera move.

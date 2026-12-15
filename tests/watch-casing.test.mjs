@@ -139,3 +139,19 @@ test('the back flutes are shallow and the original crown emblem rises above the 
     if(id==='crown-relief')assert.ok(inner>0&&wide>0);
   }
 });
+
+test('the detached dial stack and hands turn together after clearing the case',()=>{
+  const layer=id=>watch.layers.find(l=>l.id===id).node;
+  for(const t of [0,.36,.72,.85,1,.85,.72,.36,0]){
+    watch.pose(t,false);watch.root.updateMatrixWorld(true);
+    for(const id of ['hands','bezel','crystal'])
+      assert.ok(layer('dial').matrixWorld.equals(layer(id).matrixWorld),id);
+    for(const id of ['back','dial']){
+      const angle=layer(id).rotation.y;
+      if(t<=.72)assert.equal(angle,0);
+      if(t===1)assert.ok(angle>.26);
+      if(angle>0)assert.ok(Math.abs(layer(id).position.x)>36);
+    }
+    assert.equal(layer('bracelet').rotation.y,0);
+  }
+});

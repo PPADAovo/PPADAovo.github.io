@@ -66,8 +66,15 @@ test("exploded train stays meshed while dial and back clear the movement", () =>
   assert.deepEqual(dial.position.toArray().map(v=>v||0),[0,0,4.5]);
   assert.deepEqual(back.position.toArray(),[0,0,-8]);
   w.pose(1);
-  assert.ok(dial.position.z === 4.5 && dial.position.x === -69);
-  assert.ok(back.position.z === -8 && back.position.x === 48);
+  // The final travel tilts both covers to reveal their cross sections.
+  // The tilted rims must still clear the assembled case on either side.
+  assert.deepEqual(dial.position.toArray(),[-86,0,8]);
+  assert.deepEqual(back.position.toArray(),[55,0,-11.6]);
+  w.root.updateMatrixWorld(true);
+  const box=node=>new T.Box3().setFromObject(node,true);
+  const body=box(w.layers.find(l=>l.id==='case').node);
+  assert.ok(box(back).min.x>body.max.x);
+  assert.ok(box(dial).max.x<body.min.x);
   for (const id of ["crystal", "bezel", "hands"]) {
     const front = w.layers.find(l => l.id === id).node;
     assert.deepEqual(front.position.toArray(), dial.position.toArray());
