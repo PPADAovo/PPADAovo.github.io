@@ -17,7 +17,7 @@ app.js: 프로젝트 목록, 상세창
  gallery.js, orbit.css, gallery-3d.mjs, file-models.mjs, vendor/: 이전 첫 화면(고정 화면 + 3D 파일). 지금은 불러오지 않는다.
    되돌리려면 index.html에서 ring.css → orbit.css, ring.js → gallery.js 두 줄만 바꾸면 된다.
  default-cover.svg: 대표 이미지가 없을 때 표시하는 기본 이미지
- images/: 프로젝트 카드 대표 이미지. calendar·gemma는 실제 앱 캡처, laundry·weeding은 실제 사이트 캡처(2026-11-27), 나머지는 기능을 표현한 그림
+ images/: 디자인 캘린더는 Windows 스토어와 모바일 웹 체험판 화면, CJU Laundry는 실제 서비스 구성을 참고한 예시 데이터 화면입니다. Gemma는 웹 체험판, 제초 5급은 공개 사이트를 캡처했습니다. 모니터와 휴대폰에 다른 화면을 넣을 때는 screens.mobile을 지정합니다.
  records.js: 수상·자격증·이수증 목록, 배지 상세 보기(항목을 누른 뒤 스와이프하거나 화살표 버튼 또는 방향키로 이동), 메뉴 강조, 스크롤 등장 효과
 
 수정

@@ -77,3 +77,62 @@ test('project 06 previews the Chiikawa exhibition on both devices and keeps the 
  assert.equal(d.querySelector('.dv-info h3').textContent,'제초 5급');
  }finally{dom.window.close()}
 });
+test('rapid selection and late image loads keep the last project on both devices', async () => {
+ const dom=setup(),d=dom.window.document;
+ try {
+   const old=[];
+   for(const i of [1,2,0]){
+     old.push(...d.querySelectorAll('.dv-rig .scr'));
+     click(dom,d.querySelector('[data-pick="'+i+'"]'));
+   }
+   const load=img=>img.dispatchEvent(new dom.window.Event('load'));
+   d.querySelectorAll('.dv-rig .scr').forEach(load);
+   old.reverse().forEach(load);
+   await new Promise(resolve=>dom.window.setTimeout(resolve,360));
+   assert.equal(d.querySelector('.dv-info h3').textContent,'디자인 캘린더');
+   assert.deepEqual([...d.querySelectorAll('.dv-rig .scr.in')].map(img=>img.getAttribute('src')),
+     ['images/calendar.jpg','images/calendar-mobile.jpg']);
+ } finally {dom.window.close()}
+});
+
+test('each dual-device project uses distinct preview files and restores both mockups after a phone-only app',()=>{
+ const dom=setup(),d=dom.window.document;
+ try {
+   for(const [i,project] of [[0,'calendar'],[1,'laundry'],[5,'chiikawa-showcase'],[6,'weeding']]){
+     click(dom,d.querySelector('[data-pick="8"]'));
+     assert.ok(d.querySelector('.mon-screen.off'));
+     click(dom,d.querySelector('[data-pick="'+i+'"]'));
+     for(const [selector,suffix] of [['.mon-screen',''],['.ph-glass','-mobile']]){
+       const box=d.querySelector(selector);
+       assert.equal(box.classList.contains('off'),false);
+       assert.equal(box.querySelectorAll('.scr').length,1);
+       const src=box.querySelector('img').getAttribute('src');
+       assert.ok(src.startsWith('images/'+project+suffix+'.'),src);
+       assert.ok(fs.existsSync(path.join(root,src)));
+     }
+   }
+ } finally {dom.window.close()}
+});
+
+test('the detail links reach both calendar stores, the current laundry site, Gemma and the published exam',()=>{
+ const dom=setup(),d=dom.window.document;
+ try {
+   d.querySelector('#detail').showModal=()=>{};
+   for(const [i,expected] of [
+     [0,['https://apps.microsoft.com/detail/9P2NJN5DRHL9','https://play.google.com/store/apps/details?id=com.ppada.campuscalendar']],
+     [1,['https://cju-laundry.vercel.app/']],
+     [2,['https://github.com/PPADAovo/local-gemma-agent']],
+     [6,['https://ppadaovo.github.io/weeding-exam/']]
+   ]){
+     click(dom,d.querySelector('[data-pick="'+i+'"]'));
+     click(dom,d.querySelector('.dv-act [data-detail]'));
+     const links=[...d.querySelectorAll('#detailBody a')].map(a=>a.href);
+     for(const url of expected) assert.ok(links.some(link=>link.startsWith(url)),url);
+     if(i===1)assert.match(d.querySelector('#detailBody .detail-status').textContent,/이메일 인증/);
+     if(i===6){
+       click(dom,d.querySelector('[data-live]'));
+       assert.deepEqual([...d.querySelectorAll('iframe.live')].map(f=>f.src),[expected[0],expected[0]]);
+     }
+   }
+ } finally {dom.window.close()}
+});
