@@ -55,3 +55,43 @@ test('empty lists, additional awards and missing badges keep the content readabl
   assert.equal(groups[1].querySelector('img'), null);
   assert.match(groups[1].textContent, /Adobe Premiere Pro/);
 });
+
+test('the viewer preserves official titles and distinguishes expiration from completion', t => {
+  const section = setup(t);
+  const {defaultView:win} = section.ownerDocument;
+  const viewer = win.document.querySelector('.credential-viewer');
+  viewer.showModal = () => { viewer.open = true };
+  viewer.close = () => { viewer.open = false };
+  assert.equal(section.querySelector('.credential-total').textContent,'총 8건');
+  const openers = section.querySelectorAll('[aria-haspopup="dialog"]');
+  assert.equal(openers.length,8);
+  openers[1].click();
+  assert.equal(viewer.open,true);
+  assert.equal(viewer.querySelector('h2').textContent,'Adobe Certified Professional in Digital Video Using Adobe Premiere Pro');
+  assert.equal(viewer.querySelector('dt:last-of-type').textContent,'만료일');
+  assert.equal(viewer.querySelector('dd:last-of-type').textContent,'2028-10-29');
+  const next = viewer.querySelector('[aria-label="다음 항목"]');
+  next.click();
+  assert.equal(viewer.querySelector('h2').textContent,'IBM SkillsBuild Artificial Intelligence Certificate');
+  assert.equal(viewer.querySelector('dt:last-of-type').textContent,'이수일');
+  for (let i = 0; i < 6; i++) next.click();
+  assert.match(viewer.querySelector('h2').textContent,/찾아보기UP/);
+  viewer.dispatchEvent(new win.KeyboardEvent('keydown',{key:'ArrowLeft'}));
+  assert.match(viewer.querySelector('h2').textContent,/Human-AI/);
+  assert.equal(viewer.querySelector('.credential-pager span').textContent,'8 / 8');
+  viewer.querySelector('.credential-close').click();
+  assert.equal(viewer.open,false);
+  assert.equal(section.querySelector('details').open,false);
+});
+
+test('folding from the last item restores focus to the summary', t => {
+  const section = setup(t);
+  const toggle = section.querySelector('summary');
+  let scrolled = false;
+  toggle.scrollIntoView = () => { scrolled = true };
+  toggle.click();
+  section.querySelector('.credential-fold').click();
+  assert.equal(section.querySelector('details').open,false);
+  assert.equal(section.ownerDocument.activeElement,toggle);
+  assert.equal(scrolled,true);
+});

@@ -12,7 +12,7 @@ const certs = [{
   org: 'Adobe', date: '2028-10-29 만료', img: 'images/badges/adobe-premiere.png'
 }];
 const courses = [
-  {img:'images/badges/ibm-ai-certificate.png',title:'IBM SkillsBuild Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
+  {img:'images/badges/ibm-ai-certificate.png',title:'IBM SkillsBuild Artificial Intelligence Certificate',headline:'Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
   {img:'images/badges/ai-fundamentals.png',title:'AI Fundamentals: Foundations for Understanding AI',org:'IBM SkillsBuild',date:'2026-11-29'},
   {img:'images/badges/responsible-ai.png',title:'Responsible AI and Risk Management',org:'IBM SkillsBuild',date:'2026-11-29'},
   {img:'images/badges/ai-efficiencies.png',title:'AI Efficiencies and Governance',org:'IBM SkillsBuild',date:'2026-11-30'},
@@ -23,53 +23,160 @@ const courses = [
 (function () {
   const root = document.getElementById('credentials');
   if (!root) return;
+  const groups = [
+    {name:'수상', items:awards},
+    {name:'자격증', items:certs},
+    {name:'이수증', items:courses}
+  ];
+  const all = groups.flatMap(({name, items}) => items.map(item => ({name, item})));
 
-  function el(tag, text) {
+  function el(tag, text, className) {
     const node = document.createElement(tag);
+    if (className) node.className = className;
     if (text) node.textContent = text;
     return node;
   }
 
-  function entry(item) {
-    const row = el('article');
-    row.className = 'credential';
-    if (item.img) {
-      const badge = el('img');
-      badge.alt = '';
-      badge.width = badge.height = 46;
-      badge.addEventListener('error', () => badge.remove(), {once:true});
-      badge.src = item.img;
-      row.append(badge);
+  function icon(key) {
+    const paths = {
+      expand:'M14 5h5v5M19 5l-6 6M10 19H5v-5m0 5 6-6',
+      prev:'m14 6-6 6 6 6', next:'m10 6 6 6-6 6',
+      close:'M6 6l12 12M6 18 18 6', up:'m6 15 6-6 6 6', down:'m6 9 6 6 6-6'
+    };
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox','0 0 24 24');
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d',paths[key]);
+    svg.append(path);
+    return svg;
+  }
+
+  function control(label, symbol, action) {
+    const button = el('button');
+    button.type = 'button';
+    button.setAttribute('aria-label',label);
+    button.append(icon(symbol));
+    button.addEventListener('click',action);
+    return button;
+  }
+
+  function badge(item) {
+    const image = el('img');
+    image.alt = '';
+    image.width = image.height = 56;
+    image.addEventListener('error', () => image.remove(), {once:true});
+    image.src = item.img;
+    return image;
+  }
+
+  // 펼치기 전에도 전체 항목을 앞뒤로 살펴볼 수 있다.
+  const viewer = el('dialog', '', 'credential-viewer');
+  viewer.setAttribute('aria-labelledby','credential-title');
+  const close = control('상세 닫기','close',() => viewer.close());
+  close.className = 'credential-close';
+  const panel = el('div', '', 'credential-panel');
+  panel.setAttribute('aria-live','polite');
+  panel.setAttribute('aria-atomic','true');
+  const count = el('span');
+  const pager = el('div', '', 'credential-pager');
+  let current = 0;
+  function show(index) {
+    current = (index + all.length) % all.length;
+    const {item,name} = all[current];
+    const title = el('h2', item.title);
+    title.id = 'credential-title';
+    panel.replaceChildren(el('span', name, 'credential-type'));
+    if (item.img) panel.append(badge(item));
+    panel.append(title);
+    const meta = el('dl');
+    const expires = item.date?.endsWith(' 만료');
+    const dateLabel = expires ? '만료일' : name === '수상' ? '수상일' : name === '이수증' ? '이수일' : '날짜';
+    const orgLabel = name === '수상' ? '주최' : '발급기관';
+    if (item.org) meta.append(el('dt',orgLabel),el('dd',item.org));
+    if (item.date) meta.append(el('dt',dateLabel),el('dd',expires ? item.date.slice(0,-3) : item.date));
+    if (meta.childElementCount) panel.append(meta);
+    count.textContent = (current + 1) + ' / ' + all.length;
+    panel.scrollTop = 0;
+  }
+  pager.append(control('이전 항목','prev',() => show(current-1)), count,
+    control('다음 항목','next',() => show(current+1)));
+  viewer.append(close,panel);
+  if (all.length > 1) viewer.append(pager);
+  // 가로로 충분히 민 경우에만 넘겨 세로 스크롤과 두 손가락 확대를 유지한다.
+  let start = null;
+  panel.addEventListener('pointerdown', e => {
+    start = e.isPrimary && e.pointerType === 'touch' ? {id:e.pointerId, x:e.clientX, y:e.clientY} : null;
+  });
+  panel.addEventListener('pointercancel', () => { start = null });
+  panel.addEventListener('pointerup', e => {
+    if (!start || start.id !== e.pointerId) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) show(current - Math.sign(dx));
+  });
+  viewer.addEventListener('keydown', e => {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      show(current + (e.key === 'ArrowRight' ? 1 : -1));
     }
+  });
+  viewer.addEventListener('click', e => {
+    if (e.target !== viewer) return;
+    const box = viewer.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) viewer.close();
+  });
+  document.body.append(viewer);
+
+  function entry(item) {
+    const row = el('article', '', 'credential');
+    if (item.img) row.append(badge(item));
+    const copy = el('div', '', 'credential-copy');
     const heading = el('h4', item.headline || item.title);
     if (item.headline) heading.title = item.title;
-    row.append(heading);
-    if (item.description) row.append(el('p', item.description));
+    copy.append(heading);
+    if (item.description) copy.append(el('p',item.description));
+    row.append(copy);
     const meta = el('small');
-    if (item.org) meta.append(el('span', item.org));
-    if (item.date) meta.append(el('span', item.date));
+    if (item.org) meta.append(el('span',item.org));
+    if (item.date) meta.append(el('span',item.date));
     if (meta.childElementCount) row.append(meta);
+    const index = all.findIndex(record => record.item === item);
+    const open = control((item.headline || item.title) + ' 상세 보기','expand', () => {
+      show(index);
+      viewer.showModal();
+    });
+    open.setAttribute('aria-haspopup','dialog');
+    row.append(open);
     return row;
   }
 
-  function group(name, items) {
-    const section = el('div');
-    section.className = 'credential-group';
+  function group({name,items}) {
+    const section = el('div', '', 'credential-group');
     const body = el('div');
-    body.append(entry(items[0] || {title:'등록 예정'}));
+    body.append(items.length ? entry(items[0]) : el('p','등록 예정'));
     if (items.length > 1) {
       const more = el('details');
       const toggle = el('summary');
-      toggle.append(el('span', name + ' ' + (items.length - 1) + '건 더 보기'), el('span', name + ' 접기'));
-      more.append(toggle, ...items.slice(1).map(entry));
+      toggle.append(el('span', name + ' ' + (items.length - 1) + '건 더 보기'), el('span', name + ' 접기'), icon('down'));
+      const fold = el('button',name + ' 접기','credential-fold');
+      fold.append(icon('up'));
+      fold.type = 'button';
+      fold.addEventListener('click', () => {
+        more.open = false;
+        toggle.focus({preventScroll:true});
+        toggle.scrollIntoView({block:'center',behavior:'instant'});
+      });
+      more.append(toggle, ...items.slice(1).map(entry), fold);
       body.append(more);
     }
     section.append(el('h3',name),body);
     root.append(section);
   }
-  group('수상', awards);
-  group('자격증', certs);
-  group('이수증', courses);
+  root.closest('.records').querySelector('.section-head').append(el('span','총 ' + all.length + '건','credential-total'));
+  groups.forEach(group);
 })();
 
 // 메뉴: 지금 보고 있는 구역의 메뉴를 강조한다.
