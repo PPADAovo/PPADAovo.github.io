@@ -427,6 +427,39 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 }
 @media(prefers-reduced-motion:reduce){.mon,.ph,.scr,.dv-list button{transition:none}}
 
+/* ── 수상 · 자격증 · 이수증: 뉴스 속보 자막처럼 왼쪽으로 흐르는 띠 ──
+   .tk-track 안에 같은 묶음이 두 번 들어 있고, 절반만큼 왼쪽으로 옮기기를 되풀이한다(records.js 가 길이와 속도를 맞춘다) */
+.tickers{display:grid;gap:10px}
+.ticker{display:flex;align-items:stretch;height:54px;border-radius:12px;background:#0b0e14;color:#fff;overflow:hidden}
+.tk-label{flex:none;display:flex;align-items:center;justify-content:center;min-width:92px;padding:0 18px;background:#8ddfe6;color:#06222a;font-size:15px;font-weight:800;letter-spacing:.04em;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.ticker:nth-child(2) .tk-label{background:#f2c36b;color:#2a1c02}
+.ticker:nth-child(3) .tk-label{background:#b9a7ff;color:#150c3a}
+.tk-view{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 40px),transparent)}
+.tk-track{display:flex;width:max-content;height:100%;animation:tk var(--tk,40s) linear infinite}
+.ticker:hover .tk-track,.ticker:focus-within .tk-track{animation-play-state:paused}
+.tk-item{display:flex;align-items:center;gap:12px;padding:0 28px;white-space:nowrap;font-size:16px}
+.tk-item::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45;margin-right:6px}
+.tk-item b{font-weight:600;letter-spacing:-.2px}
+.tk-item i{font-style:normal;font-size:14px;color:#a9b3c2}
+.tk-item time{font-size:13px;font-variant-numeric:tabular-nums;color:#7f8a9a}
+@keyframes tk{to{transform:translateX(-50%)}}
+@media(max-width:540px){.ticker{height:48px}.tk-label{min-width:70px;padding:0 12px;font-size:14px}.tk-item{font-size:15px;padding:0 20px}}
+@media(prefers-reduced-motion:reduce){.tk-track{animation:none}.tk-view{overflow-x:auto}}
+.ticker.has-badge{height:80px}
+.tk-item img{flex:none;width:58px;height:58px;object-fit:contain;border-radius:4px}
+.ticker.has-badge .tk-item::before{display:none}
+.ticker.has-badge .tk-item{padding:0 30px;gap:14px}
+@media(max-width:540px){.ticker.has-badge{height:68px}.tk-item img{width:48px;height:48px}}
+.ticker.still .tk-track{animation:none}
+.ticker.still .tk-view{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.ticker.still .tk-view::-webkit-scrollbar{display:none}
+.ticker.still .tk-item{padding-left:18px}
+.ticker.still .tk-item::before{display:none}
+.ticker{height:66px}
+.tk-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tk-text b{line-height:1.3}
+.tk-text i{font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;color:#93a0b2}
+@media(max-width:540px){.ticker{height:62px}}
 /* 모형을 단색으로: 그라데이션과 반사광을 걷어 내고, 얇은 테두리 · 납작한 기둥 · 판 모양 받침으로 */
 .dv-stage{background:#eef1f5}
 .mon-body{padding:calc(var(--W)*.009);border-radius:calc(var(--W)*.008);background:#17181c;box-shadow:0 calc(var(--W)*.02) calc(var(--W)*.05) rgba(12,20,40,.16)}
@@ -459,6 +492,18 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(max-width:800px){.foot{padding:36px 0 22px}.foot-social{margin-top:0}}
 
 .story{word-break:keep-all}
+/* 수상·자격증·이수증은 보조 정보: 작품보다 눈에 띄지 않게 제목과 줄 높이를 줄인다 */
+.records .section-head{padding-top:48px;margin-bottom:16px}
+.records .section-head h2{font-size:20px;letter-spacing:-.4px}
+.tickers{gap:8px}
+.ticker,.ticker.has-badge{height:52px;border-radius:10px}
+.tk-label{min-width:76px;padding:0 14px;font-size:13px}
+.tk-item{font-size:14px}
+.tk-text{gap:1px}
+.tk-text i{font-size:12px}
+.tk-item img{width:36px;height:36px}
+@media(max-width:540px){.ticker,.ticker.has-badge{height:50px}.tk-item img{width:32px;height:32px}.tk-item{font-size:13.5px}}
+.records{scroll-margin-top:52px}
 /* 프로젝트 정보 줄(모형 아래): 왼쪽은 기기·상태 표시와 이름·설명, 오른쪽은 같은 높이의 알약 단추들. '직접 써 보기'만 채운 단추로 두어 먼저 눈에 들어오게 한다 */
 .dv-info{align-items:center;gap:14px 28px;padding-top:6px}
 .dv-kind{gap:6px;font-size:11px;letter-spacing:.06em}
@@ -548,223 +593,35 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 }
 @media(prefers-reduced-motion:reduce){.gx-canvas,.gx-toggle{transition:none}}
 
-/* 수상 · 자격증 · 이수증 */
-.records{scroll-margin-top:81px;padding-top:72px}
-.records .section-head{
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  flex-direction:row;
-  margin-bottom:26px;
-  padding:0;
-  gap:10px;
-}
-.records h2{font-size:32px;letter-spacing:-.045em;line-height:1.25}
-.records .eyebrow{font-size:13px;line-height:1.25;letter-spacing:.16em;margin-bottom:11px}
-.records + .about{margin-top:0}
-.credential-total{color:var(--muted);font-size:15px;font-weight:500;white-space:nowrap;margin-bottom:3px}
-.credentials{--badge:56px;--gap:24px;--space:28px;border-top:2px solid var(--ink)}
-.credential-group{
-  display:grid;
-  grid-template-columns:12% minmax(0,1fr);
-  position:relative;
-  border-bottom:1px solid var(--line);
-}
-.credential-group:last-child{border-bottom:0}
-.credential-group h3{
-  margin:0;
-  font-size:16px;
-  line-height:1.4;
-  font-weight:600;
-  padding-top:calc(var(--space) + 17px);
-}
-.credential{
-  position:relative;
-  display:grid;
-  align-items:center;
-  grid-template-columns:var(--badge) minmax(0,1fr) minmax(190px,24%) 44px;
-  column-gap:var(--gap);
-  padding:var(--space) 0;
-  word-break:keep-all;
-  overflow-wrap:anywhere;
-}
-.credential img{
-  grid-column:1;
-  grid-row:1;
-  width:var(--badge);
-  height:var(--badge);
-  object-fit:contain;
-  border-radius:6px;
-}
-.credential-copy{grid-column:2}
-.credential h4{margin:0;font-size:22px;line-height:1.32;letter-spacing:-.03em;text-wrap:balance}
-.credential p{margin:5px 0 0;color:var(--muted);font-size:16px;line-height:1.45;letter-spacing:-.01em;text-wrap:pretty}
-.credential small{
-  grid-column:3;
-  display:grid;
-  gap:4px;
-  font-size:15px;
-  line-height:1.45;
-  font-weight:500;
-  font-variant-numeric:tabular-nums;
-}
-.credential small span + span{color:var(--muted);font-size:14px;font-weight:400}
-.credentials svg,.credential-viewer svg{
-  width:20px;height:20px;stroke:currentColor;fill:none;
-  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;
-}
-.credential button,.credential-viewer button{
-  width:44px;height:44px;
-  border:1px solid var(--line);
-  background:white;
-  color:#434c58;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  padding:0;
-}
-.credential button{grid-column:4}
-.credential button::after{content:"";position:absolute;inset:0}
-.credential button:focus-visible,.credentials summary:focus-visible,
-.credentials .credential-fold:focus-visible,.credential-viewer button:focus-visible{
-  outline:2px solid var(--blue);
-  outline-offset:3px;
-}
-.credential:focus-within h4{color:var(--blue)}
-.credentials summary,.credential-fold{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-height:48px;
-  gap:6px;
-  width:100%;
-  border:0;
-  background:var(--surface);
-  border-radius:10px;
-  padding:0 16px;
-  margin:0 0 24px;
-  color:var(--blue);
-  font-size:15px;
-  font-weight:600;
-  list-style:none;
-  cursor:pointer;
-  touch-action:manipulation;
-  scroll-margin-top:100px;
-}
-.credentials summary::-webkit-details-marker{display:none}
-.credentials details[open] summary svg{transform:rotate(180deg)}
-.credentials details[open] summary span:first-child,
-.credentials details:not([open]) summary span:last-of-type{display:none}
-.credentials details[open] summary{margin-bottom:0}
-.credentials details .credential{padding:20px 0}
-.credentials details .credential + .credential{border-top:1px solid var(--line)}
-.credentials details h4{font-size:18px}
-.credentials details .credential img{width:46px;height:46px;justify-self:center}
-@media(max-width:980px){
-  .records{padding-top:52px}
-  .records h2{font-size:27px}
-  .credentials{--gap:18px;--badge:48px;--space:24px}
-  .credential-group{grid-template-columns:10% minmax(0,1fr)}
-  .credential-group h3{font-size:15px}
-  .credential h4{font-size:20px}
-  .credential p{font-size:15px}
-}
-@media(max-width:800px){
-  .records .section-head{margin-bottom:20px}
-  .credentials{--gap:14px;--space:24px}
-  .credential-group{display:block}
-  .credential-group h3{
-    position:absolute;top:var(--space);left:calc(var(--badge) + var(--gap));
-    font-size:13px;line-height:18px;color:var(--blue);padding:0;pointer-events:none;
-  }
-  .credential{
-    grid-template-columns:var(--badge) minmax(0,1fr) 40px;
-    row-gap:8px;
-  }
-  .credential-copy{display:contents}
-  .credential img{align-self:start}
-  .credential h4{grid-area:1/2;padding-top:22px;font-size:20px}
-  .credential button{grid-area:1/3;align-self:start;width:40px;height:40px;margin-top:4px}
-  .credential-group > div > .credential h4{grid-column:2/-1}
-  .credential-group > div > .credential button{
-    width:28px;height:28px;margin-top:-5px;justify-self:end;
-    background:transparent;border:0;color:var(--muted);
-  }
-  .credential-group > div > .credential button svg{width:18px;height:18px}
-  .credential p,.credential small{grid-column:1/-1}
-  .credential p{margin:5px 0 0;line-height:1.45}
-  .credential small{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:space-between;font-size:14px;font-weight:500}
-  .credentials details{margin-top:-4px}
-  .credentials details .credential{padding:19px 0}
-  .credentials details h4{padding-top:0;align-self:center}
-  .credentials details .credential img{width:42px;height:42px}
-  .credentials summary,.credential-fold{font-size:14px;margin-bottom:20px}
-}
-@media(max-width:540px){
-  .records{scroll-margin-top:65px;padding-top:42px}
-  .records h2{font-size:24px}
-  .records .eyebrow{font-size:12px}
-  .credential-total{font-size:14px}
-  .credential h4{font-size:19px}
-  .credential small,.credential small span + span{font-size:13px}
-  .credentials details h4{font-size:17px}
-}
-@media(max-width:380px){
-  .credentials{--gap:10px;--badge:42px}
-  .records h2{font-size:22px}
-  .credential button{width:36px;height:36px}
-  .credential{grid-template-columns:var(--badge) minmax(0,1fr) 36px}
-  .credential h4{font-size:18px}
-}
-
-/* 선택한 항목의 배지와 정식 명칭 */
-html:has(.credential-viewer[open]){overflow:hidden}
-.credential-viewer{
-  max-width:min(440px,calc(100vw - 32px));
-  width:calc(100% - 32px);
-  max-height:90dvh;
-  border:0;
-  border-radius:22px;
-  padding:0;
-  box-shadow:0 24px 100px #050b2229;
-  overscroll-behavior:contain;
-}
-.credential-viewer[open]{display:flex;flex-direction:column}
-.credential-viewer::backdrop{background:rgba(10,16,28,.56);backdrop-filter:blur(5px)}
-.credential-viewer .credential-close{position:absolute;z-index:1;top:14px;right:14px;border:0;background:var(--surface)}
-.credential-panel{padding:28px 28px 22px;touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain}
-.credential-type{font-size:15px;line-height:1.25;font-weight:650;color:var(--blue)}
-.credential-panel img{display:block;width:100px;height:100px;object-fit:contain;border-radius:8px;margin:24px auto}
-.credential-panel h2{display:grid;align-content:center;min-height:3.96em;padding:0;margin:16px 0;font-size:23px;letter-spacing:-.03em;text-align:center;line-height:1.32;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
-.credential-panel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:15px;line-height:1.45;margin:0;padding-top:20px;border-top:1px solid var(--line)}
-.credential-panel dt{color:var(--muted)}
-.credential-panel dd{margin:0;text-align:right;font-weight:550;word-break:keep-all;overflow-wrap:anywhere}
-.credential-pager{display:flex;flex:none;align-items:center;justify-content:space-between;padding:0 22px 20px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.credential-viewer button,.credentials button,.credentials summary{-webkit-tap-highlight-color:transparent}
-.credential-viewer button:active,.credentials summary:active,.credentials button:active{background:#eaf0ff;color:var(--blue)}
-@media(max-width:420px){
-  .credential-panel{padding:26px 22px 20px}
-  .credential-panel h2{font-size:20px}
-  .credential-panel dl{font-size:14px}
-}
-@media(max-width:360px){
-  .credential-panel h2{font-size:18px;min-height:5.28em}
-  .credential-panel dl{font-size:13px;gap:8px}
-}
-@media(max-height:530px){
-  .credential-panel{padding:16px 22px 12px}
-  .credential-panel h2{font-size:17px;min-height:2.64em;margin:8px 0}
-  .credential-panel img{width:56px;height:56px;margin:4px auto}
-  .credential-panel dl{padding-top:10px;font-size:13px;gap:4px 10px}
-  .credential-pager{padding-bottom:10px}
-}
-@media(hover:hover){
-  .credential:hover h4{color:var(--blue)}
-  .credential:hover button,.credential-viewer button:hover{background:var(--blue);color:white;border-color:var(--blue)}
-  .credentials summary:hover,.credential-fold:hover{background:#eaf0ff}
-}
-@media(prefers-reduced-motion:no-preference){
-  .credential h4,.credential button,.credentials summary,.credential-fold,.credential-viewer button{transition:color .18s,background .18s,border-color .18s}
-  .credential-viewer[open]{animation:credential-in .2s ease-out}
-  @keyframes credential-in{from{opacity:0;transform:translateY(8px)}}
-}
+/* ── 수상 · 자격증 · 이수증: 층별 전시대 ──
+   판(.st-plate)이 가로 일직선으로 줄지어 선다. 왼쪽(앞)부터 이수증 · 자격증 · 수상. 줄은 기울이지 않고, 판 면만 사선으로 눕혀 그린다(사투영).
+   --s: 무대 폭에 맞춘 전체 배율, --x: 판이 선 자리, --w/--h: 판 크기, --tw: 줄 전체 폭 (records.js 가 정한다) */
+.strata{--s:1;--c-award:#8ddfe6;--c-cert:#f2c36b;--c-course:#b9a7ff;position:relative}
+.st-stage{position:relative;height:calc(530px*var(--s));overflow:visible}
+.st-scene{position:absolute;left:calc(50% - var(--tw)*var(--s)/2);bottom:calc(130px*var(--s));width:var(--tw);height:0;transform-origin:0 100%;transform:scale(var(--s))}
+.st-plate{position:absolute;left:var(--x);bottom:0;width:var(--w)}
+.st-plate{--c:var(--c-course);--lift:0px;height:var(--h);padding:0;border:0;background:none;color:#fff;text-align:left;transform-origin:0 100%;transform:translateY(var(--lift)) matrix(.62,.3,0,1,0,0);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.st-plate.st-cert{--c:var(--c-cert)}.st-plate.st-award{--c:var(--c-award)}
+.st-plate.on{--lift:calc(var(--h)*-.6)}
+.st-plate:focus-visible{outline:0}.st-plate:focus-visible .st-face{box-shadow:inset 0 0 0 3px #2356de}
+.st-face{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px 18px 16px;border-radius:3px;background:#0b0e14;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);overflow:hidden;transition:background .3s}
+.st-face::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c)}
+.st-plate:not(.on) .st-face{background:#161a22}
+/* 판 두께: 오른쪽 끝에 붙는 옆면. 판의 사선 변형을 되돌려 화면에서 곧은 띠로 보이게 한다 */
+.st-top{display:none}
+.st-side{position:absolute;left:100%;top:0;bottom:0;width:7px;background:#2b313c;transform-origin:0 0;transform:matrix(1.6129,-.48387,0,1,0,0)}
+.st-head{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;letter-spacing:.08em}
+.st-head b{font-weight:800;color:var(--c)}
+.st-head i{font-style:normal;color:#7f8a9a;font-variant-numeric:tabular-nums}
+.st-badge{position:absolute;right:12px;top:16px;width:50px;height:50px;object-fit:contain;border-radius:4px}
+.st-title{margin-top:12px;padding-right:62px;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:-.3px;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.st-sub{margin-top:8px;font-size:12px;color:#93a0b2;font-variant-numeric:tabular-nums}
+.st-award .st-title{font-size:19px}
+/* 고른 판의 내용 */
+.st-cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:52px;padding:14px 18px;border-radius:10px;background:#0b0e14;color:#fff}
+.st-chip{flex:none;padding:3px 10px;border-radius:6px;background:var(--c-course);color:#150c3a;font-size:13px;font-weight:800;letter-spacing:.04em}
+.st-chip.st-cert{background:var(--c-cert);color:#2a1c02}.st-chip.st-award{background:var(--c-award);color:#06222a}
+.st-cap b{font-size:15px;font-weight:600;letter-spacing:-.2px;word-break:keep-all}
+.st-cap i{font-style:normal;font-size:13px;color:#93a0b2;font-variant-numeric:tabular-nums}
+@media(max-width:540px){.st-cap{padding:12px 14px}.st-cap b{font-size:14px;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.st-plate,.st-face{transition:none}}
