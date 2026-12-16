@@ -161,6 +161,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   .intro-cell{grid-row:auto}
   .profile-cell{grid-column:1/-1}
 }
+@media(min-width:541px) and (max-width:640px){
+  .navlinks{gap:18px}
+}
 @media(max-width:540px){
   .wrap{padding:0 24px}
   nav{height:64px}
@@ -424,39 +427,6 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 }
 @media(prefers-reduced-motion:reduce){.mon,.ph,.scr,.dv-list button{transition:none}}
 
-/* ── 수상 · 자격증 · 이수증: 뉴스 속보 자막처럼 왼쪽으로 흐르는 띠 ──
-   .tk-track 안에 같은 묶음이 두 번 들어 있고, 절반만큼 왼쪽으로 옮기기를 되풀이한다(records.js 가 길이와 속도를 맞춘다) */
-.tickers{display:grid;gap:10px}
-.ticker{display:flex;align-items:stretch;height:54px;border-radius:12px;background:#0b0e14;color:#fff;overflow:hidden}
-.tk-label{flex:none;display:flex;align-items:center;justify-content:center;min-width:92px;padding:0 18px;background:#8ddfe6;color:#06222a;font-size:15px;font-weight:800;letter-spacing:.04em;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
-.ticker:nth-child(2) .tk-label{background:#f2c36b;color:#2a1c02}
-.ticker:nth-child(3) .tk-label{background:#b9a7ff;color:#150c3a}
-.tk-view{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 40px),transparent)}
-.tk-track{display:flex;width:max-content;height:100%;animation:tk var(--tk,40s) linear infinite}
-.ticker:hover .tk-track,.ticker:focus-within .tk-track{animation-play-state:paused}
-.tk-item{display:flex;align-items:center;gap:12px;padding:0 28px;white-space:nowrap;font-size:16px}
-.tk-item::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45;margin-right:6px}
-.tk-item b{font-weight:600;letter-spacing:-.2px}
-.tk-item i{font-style:normal;font-size:14px;color:#a9b3c2}
-.tk-item time{font-size:13px;font-variant-numeric:tabular-nums;color:#7f8a9a}
-@keyframes tk{to{transform:translateX(-50%)}}
-@media(max-width:540px){.ticker{height:48px}.tk-label{min-width:70px;padding:0 12px;font-size:14px}.tk-item{font-size:15px;padding:0 20px}}
-@media(prefers-reduced-motion:reduce){.tk-track{animation:none}.tk-view{overflow-x:auto}}
-.ticker.has-badge{height:80px}
-.tk-item img{flex:none;width:58px;height:58px;object-fit:contain;border-radius:4px}
-.ticker.has-badge .tk-item::before{display:none}
-.ticker.has-badge .tk-item{padding:0 30px;gap:14px}
-@media(max-width:540px){.ticker.has-badge{height:68px}.tk-item img{width:48px;height:48px}}
-.ticker.still .tk-track{animation:none}
-.ticker.still .tk-view{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.ticker.still .tk-view::-webkit-scrollbar{display:none}
-.ticker.still .tk-item{padding-left:18px}
-.ticker.still .tk-item::before{display:none}
-.ticker{height:66px}
-.tk-text{display:flex;flex-direction:column;gap:3px;min-width:0}
-.tk-text b{line-height:1.3}
-.tk-text i{font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums;color:#93a0b2}
-@media(max-width:540px){.ticker{height:62px}}
 /* 모형을 단색으로: 그라데이션과 반사광을 걷어 내고, 얇은 테두리 · 납작한 기둥 · 판 모양 받침으로 */
 .dv-stage{background:#eef1f5}
 .mon-body{padding:calc(var(--W)*.009);border-radius:calc(var(--W)*.008);background:#17181c;box-shadow:0 calc(var(--W)*.02) calc(var(--W)*.05) rgba(12,20,40,.16)}
@@ -489,18 +459,6 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(max-width:800px){.foot{padding:36px 0 22px}.foot-social{margin-top:0}}
 
 .story{word-break:keep-all}
-/* 수상·자격증·이수증은 보조 정보: 작품보다 눈에 띄지 않게 제목과 줄 높이를 줄인다 */
-.records .section-head{padding-top:48px;margin-bottom:16px}
-.records .section-head h2{font-size:20px;letter-spacing:-.4px}
-.tickers{gap:8px}
-.ticker,.ticker.has-badge{height:52px;border-radius:10px}
-.tk-label{min-width:76px;padding:0 14px;font-size:13px}
-.tk-item{font-size:14px}
-.tk-text{gap:1px}
-.tk-text i{font-size:12px}
-.tk-item img{width:36px;height:36px}
-@media(max-width:540px){.ticker,.ticker.has-badge{height:50px}.tk-item img{width:32px;height:32px}.tk-item{font-size:13.5px}}
-.records{scroll-margin-top:52px}
 /* 프로젝트 정보 줄(모형 아래): 왼쪽은 기기·상태 표시와 이름·설명, 오른쪽은 같은 높이의 알약 단추들. '직접 써 보기'만 채운 단추로 두어 먼저 눈에 들어오게 한다 */
 .dv-info{align-items:center;gap:14px 28px;padding-top:6px}
 .dv-kind{gap:6px;font-size:11px;letter-spacing:.06em}
@@ -590,35 +548,114 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 }
 @media(prefers-reduced-motion:reduce){.gx-canvas,.gx-toggle{transition:none}}
 
-/* ── 수상 · 자격증 · 이수증: 층별 전시대 ──
-   판(.st-plate)이 가로 일직선으로 줄지어 선다. 왼쪽(앞)부터 이수증 · 자격증 · 수상. 줄은 기울이지 않고, 판 면만 사선으로 눕혀 그린다(사투영).
-   --s: 무대 폭에 맞춘 전체 배율, --x: 판이 선 자리, --w/--h: 판 크기, --tw: 줄 전체 폭 (records.js 가 정한다) */
-.strata{--s:1;--c-award:#8ddfe6;--c-cert:#f2c36b;--c-course:#b9a7ff;position:relative}
-.st-stage{position:relative;height:calc(530px*var(--s));overflow:visible}
-.st-scene{position:absolute;left:calc(50% - var(--tw)*var(--s)/2);bottom:calc(130px*var(--s));width:var(--tw);height:0;transform-origin:0 100%;transform:scale(var(--s))}
-.st-plate{position:absolute;left:var(--x);bottom:0;width:var(--w)}
-.st-plate{--c:var(--c-course);--lift:0px;height:var(--h);padding:0;border:0;background:none;color:#fff;text-align:left;transform-origin:0 100%;transform:translateY(var(--lift)) matrix(.62,.3,0,1,0,0);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.st-plate.st-cert{--c:var(--c-cert)}.st-plate.st-award{--c:var(--c-award)}
-.st-plate.on{--lift:calc(var(--h)*-.6)}
-.st-plate:focus-visible{outline:0}.st-plate:focus-visible .st-face{box-shadow:inset 0 0 0 3px #2356de}
-.st-face{position:absolute;inset:0;display:flex;flex-direction:column;padding:16px 18px 16px;border-radius:3px;background:#0b0e14;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);overflow:hidden;transition:background .3s}
-.st-face::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--c)}
-.st-plate:not(.on) .st-face{background:#161a22}
-/* 판 두께: 오른쪽 끝에 붙는 옆면. 판의 사선 변형을 되돌려 화면에서 곧은 띠로 보이게 한다 */
-.st-top{display:none}
-.st-side{position:absolute;left:100%;top:0;bottom:0;width:7px;background:#2b313c;transform-origin:0 0;transform:matrix(1.6129,-.48387,0,1,0,0)}
-.st-head{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;letter-spacing:.08em}
-.st-head b{font-weight:800;color:var(--c)}
-.st-head i{font-style:normal;color:#7f8a9a;font-variant-numeric:tabular-nums}
-.st-badge{position:absolute;right:12px;top:16px;width:50px;height:50px;object-fit:contain;border-radius:4px}
-.st-title{margin-top:12px;padding-right:62px;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:-.3px;word-break:keep-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.st-sub{margin-top:8px;font-size:12px;color:#93a0b2;font-variant-numeric:tabular-nums}
-.st-award .st-title{font-size:19px}
-/* 고른 판의 내용 */
-.st-cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:52px;padding:14px 18px;border-radius:10px;background:#0b0e14;color:#fff}
-.st-chip{flex:none;padding:3px 10px;border-radius:6px;background:var(--c-course);color:#150c3a;font-size:13px;font-weight:800;letter-spacing:.04em}
-.st-chip.st-cert{background:var(--c-cert);color:#2a1c02}.st-chip.st-award{background:var(--c-award);color:#06222a}
-.st-cap b{font-size:15px;font-weight:600;letter-spacing:-.2px;word-break:keep-all}
-.st-cap i{font-style:normal;font-size:13px;color:#93a0b2;font-variant-numeric:tabular-nums}
-@media(max-width:540px){.st-cap{padding:12px 14px}.st-cap b{font-size:14px;flex-basis:100%}}
-@media(prefers-reduced-motion:reduce){.st-plate,.st-face{transition:none}}
+/* 수상 · 자격증 · 이수증 */
+.records{
+  display:grid;
+  grid-template-columns:32% minmax(0,1fr);
+  align-items:start;
+  gap:40px;
+  padding-top:80px;
+  scroll-margin-top:81px;
+}
+.records .section-head{padding:0;margin:0}
+.records h2{font-size:28px;letter-spacing:-.045em;line-height:1.25}
+.records .eyebrow{font-size:13px;line-height:1.25;letter-spacing:.16em;margin-bottom:13px}
+.records + .about{margin-top:80px}
+.credentials{
+  --badge:46px;
+  --indent:68px;
+  border-top:2px solid var(--ink);
+}
+.credential-group{
+  display:grid;
+  grid-template-columns:74px minmax(0,1fr);
+  align-items:start;
+  border-bottom:1px solid var(--line);
+  padding:28px 0;
+}
+.credential-group:last-child{border:0;padding-bottom:0}
+.credential-group h3{font-size:14px;font-weight:600;margin:0;padding:1px 0;color:var(--muted)}
+.credential{
+  position:relative;
+  padding-left:var(--indent);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.credential img{
+  position:absolute;
+  left:0;
+  top:2px;
+  height:var(--badge);
+  width:var(--badge);
+  object-fit:contain;
+  border-radius:4px;
+}
+.credential h4{margin:0;font-size:21px;line-height:1.3;letter-spacing:-.025em;text-wrap:pretty}
+.credential p{margin:4px 0 0;color:#3e424a;font-size:16px;line-height:1.5;letter-spacing:-.01em}
+.credential small{
+  display:flex;
+  flex-wrap:wrap;
+  column-gap:14px;
+  margin-top:11px;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.credential small span{position:relative}
+.credential small span + span::before{content:"·";position:absolute;left:-9px}
+.credentials summary{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:44px;
+  width:fit-content;
+  margin-left:var(--indent);
+  padding-right:6px;
+  color:var(--blue);
+  font-size:15px;
+  font-weight:600;
+  list-style:none;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.credentials summary::-webkit-details-marker{display:none}
+.credentials summary::after{
+  content:"";
+  width:7px;
+  height:7px;
+  margin-bottom:4px;
+  border:solid currentColor;
+  border-width:0 1.6px 1.6px 0;
+  transform:rotate(45deg);
+}
+.credentials details[open] summary::after{transform:rotate(225deg);margin:4px 0 0}
+.credentials details[open] summary span:first-child,
+.credentials details:not([open]) summary span:last-child{display:none}
+.credentials summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.credentials summary:hover{text-decoration:underline;text-underline-offset:4px}
+.credentials details .credential{margin-top:24px}
+.credentials details .credential:first-of-type{margin-top:14px}
+.credentials details h4{font-size:18px}
+@media(min-width:981px){
+  .records .section-head{position:sticky;top:128px}
+}
+@media(max-width:980px){
+  .records{display:block;padding-top:52px}
+  .records h2{font-size:24px}
+  .records .section-head{margin-bottom:24px}
+  .records + .about{margin-top:44px}
+  .credential-group{grid-template-columns:56px minmax(0,1fr)}
+}
+@media(max-width:540px){
+  .records{scroll-margin-top:65px}
+  .credentials{--badge:40px;--indent:56px}
+  .credential-group{display:block;padding:20px 0 22px}
+  .credential-group h3{margin:0 0 4px var(--indent);padding:0;font-size:13px;line-height:1.35}
+  .credential-group > div > .credential img{top:-21px}
+  .credential h4{font-size:19px}
+  .credential p{font-size:15px;margin-top:6px;line-height:1.42;text-wrap:pretty}
+  .credential small{font-size:13px;margin-top:8px}
+  .credentials summary{font-size:14px}
+  .credentials details h4{font-size:17px}
+}
