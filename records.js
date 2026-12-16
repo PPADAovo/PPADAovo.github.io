@@ -1,23 +1,23 @@
-// 항목마다 title, org, date를 적고, 필요하면 배지(img), 짧은 제목(headline), 부연 설명(description)을 추가합니다.
+// 항목마다 title, org, date를 적고, 필요하면 목록 아이콘(icon), 상세 배지(img), 짧은 제목(headline), 부연 설명(description)을 추가합니다.
 const awards = [{
   title: "지역기업 발굴 및 가치창출 프로그램 명칭 공모전 최우수상 · 수상작 '찾아보기UP'",
   headline: '최우수상 · 찾아보기UP',
   description: '지역기업 발굴 및 가치창출 프로그램 명칭 공모전',
-  org: '청주대학교 대학혁신사업단', date: '2023-04-24', img: 'images/badges/award.svg'
+  org: '청주대학교 대학혁신사업단', date: '2023-04-24', icon: 'trophy'
 }];
 const certs = [{
   title: 'Adobe Certified Professional in Digital Video Using Adobe Premiere Pro',
   headline: 'Adobe Certified Professional',
   description: 'in Digital Video Using Adobe Premiere Pro',
-  org: 'Adobe', date: '2028-10-29 만료', img: 'images/badges/adobe-premiere.png'
+  org: 'Adobe', date: '2028-10-29 만료', icon: 'video', img: 'images/badges/adobe-premiere.png'
 }];
 const courses = [
-  {img:'images/badges/ibm-ai-certificate.png',title:'IBM SkillsBuild Artificial Intelligence Certificate',headline:'Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
-  {img:'images/badges/ai-fundamentals.png',title:'AI Fundamentals: Foundations for Understanding AI',org:'IBM SkillsBuild',date:'2026-11-29'},
-  {img:'images/badges/responsible-ai.png',title:'Responsible AI and Risk Management',org:'IBM SkillsBuild',date:'2026-11-29'},
-  {img:'images/badges/ai-efficiencies.png',title:'AI Efficiencies and Governance',org:'IBM SkillsBuild',date:'2026-11-30'},
-  {img:'images/badges/enterprise-ai.png',title:'Enterprise AI Business Solutions',org:'IBM SkillsBuild',date:'2026-11-30'},
-  {img:'images/badges/human-ai.png',title:'Human-AI Collaborative Planning',org:'IBM SkillsBuild',date:'2026-11-30'}
+  {icon:'chip',img:'images/badges/ibm-ai-certificate.png',title:'IBM SkillsBuild Artificial Intelligence Certificate',headline:'Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
+  {icon:'layers',img:'images/badges/ai-fundamentals.png',title:'AI Fundamentals: Foundations for Understanding AI',org:'IBM SkillsBuild',date:'2026-11-29'},
+  {icon:'shield',img:'images/badges/responsible-ai.png',title:'Responsible AI and Risk Management',org:'IBM SkillsBuild',date:'2026-11-29'},
+  {icon:'efficiency',img:'images/badges/ai-efficiencies.png',title:'AI Efficiencies and Governance',org:'IBM SkillsBuild',date:'2026-11-30'},
+  {icon:'enterprise',img:'images/badges/enterprise-ai.png',title:'Enterprise AI Business Solutions',org:'IBM SkillsBuild',date:'2026-11-30'},
+  {icon:'collaboration',img:'images/badges/human-ai.png',title:'Human-AI Collaborative Planning',org:'IBM SkillsBuild',date:'2026-11-30'}
 ];
 
 (function () {
@@ -39,9 +39,9 @@ const courses = [
 
   function icon(key) {
     const paths = {
-      expand:'M14 5h5v5M19 5l-6 6M10 19H5v-5m0 5 6-6',
-      prev:'m14 6-6 6 6 6', next:'m10 6 6 6-6 6',
-      close:'M6 6l12 12M6 18 18 6', up:'m6 15 6-6 6 6', down:'m6 9 6 6 6-6'
+      expand:'m9 5 7 7-7 7',
+      prev:'M20 12H4m7-7-7 7 7 7', next:'M4 12h16m-7-7 7 7-7 7',
+      close:'M5 5l14 14M5 19 19 5', up:'m5 15 7-7 7 7', down:'m5 9 7 7 7-7'
     };
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns,'svg');
@@ -62,12 +62,19 @@ const courses = [
     return button;
   }
 
-  function badge(item) {
+  function badge(item, detail = false) {
+    const illustration = item.icon && 'images/credentials/' + item.icon + '.svg';
+    const src = detail ? item.img || illustration : illustration || item.img;
     const image = el('img');
     image.alt = '';
     image.width = image.height = 56;
-    image.addEventListener('error', () => image.remove(), {once:true});
-    image.src = item.img;
+    image.addEventListener('error', () => {
+      const fallback = src === item.img ? illustration : item.img;
+      if (!fallback || fallback === src) return image.remove();
+      image.addEventListener('error', () => image.remove(), {once:true});
+      image.src = fallback;
+    }, {once:true});
+    image.src = src;
     return image;
   }
 
@@ -88,7 +95,7 @@ const courses = [
     const title = el('h2', item.title);
     title.id = 'credential-title';
     panel.replaceChildren(el('span', name, 'credential-type'));
-    if (item.img) panel.append(badge(item));
+    if (item.img || item.icon) panel.append(badge(item, true));
     panel.append(title);
     const meta = el('dl');
     const expires = item.date?.endsWith(' 만료');
@@ -132,7 +139,7 @@ const courses = [
 
   function entry(item) {
     const row = el('article', '', 'credential');
-    if (item.img) row.append(badge(item));
+    if (item.img || item.icon) row.append(badge(item));
     const copy = el('div', '', 'credential-copy');
     const heading = el('h4', item.headline || item.title);
     if (item.headline) heading.title = item.title;

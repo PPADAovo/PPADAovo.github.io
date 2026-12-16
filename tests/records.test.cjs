@@ -26,6 +26,8 @@ test('the navigation destination keeps all eight credentials and their badges', 
   assert.match(groups[2].textContent, /Artificial Intelligence Certificate/);
   const badges = [...section.querySelectorAll('img')];
   assert.equal(badges.length, 8);
+  assert.equal(new Set(badges.map(img => img.getAttribute('src'))).size, 8);
+  assert.ok(badges.every(img => /^images\/credentials\/[a-z]+\.svg$/.test(img.getAttribute('src'))));
   for (const img of badges) assert.ok(fs.existsSync(path.join(root,img.getAttribute('src'))));
 });
 
@@ -52,8 +54,30 @@ test('empty lists, additional awards and missing badges keep the content readabl
   assert.equal(groups[2].querySelector('details'), null);
   const badge = groups[1].querySelector('img');
   badge.dispatchEvent(new section.ownerDocument.defaultView.Event('error'));
+  assert.equal(badge.getAttribute('src'), 'images/badges/adobe-premiere.png');
+  badge.dispatchEvent(new section.ownerDocument.defaultView.Event('error'));
   assert.equal(groups[1].querySelector('img'), null);
   assert.match(groups[1].textContent, /Adobe Premiere Pro/);
+});
+
+test('opening an illustration shows the original issuer badge when available', t => {
+  const section = setup(t);
+  const viewer = section.ownerDocument.querySelector('.credential-viewer');
+  viewer.showModal = () => { viewer.open = true };
+  const originals = ['images/credentials/trophy.svg', ...[
+    'adobe-premiere', 'ibm-ai-certificate', 'ai-fundamentals', 'responsible-ai',
+    'ai-efficiencies', 'enterprise-ai', 'human-ai'
+  ].map(file => 'images/badges/' + file + '.png')];
+  section.querySelectorAll('[aria-haspopup="dialog"]').forEach((open, index) => {
+    open.click();
+    const image = viewer.querySelector('img');
+    assert.equal(image.getAttribute('src'), originals[index]);
+    assert.ok(fs.existsSync(path.join(root, originals[index])));
+    if (index > 0) {
+      image.dispatchEvent(new section.ownerDocument.defaultView.Event('error'));
+      assert.equal(image.getAttribute('src'), open.closest('article').querySelector('img').getAttribute('src'));
+    }
+  });
 });
 
 test('the viewer preserves official titles and distinguishes expiration from completion', t => {
