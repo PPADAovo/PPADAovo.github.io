@@ -345,11 +345,11 @@ new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if
 
 // 첫 화면과 프로젝트 목록 사이는 평소처럼 스크롤한다(휠 한 번에 한 장씩 저절로 넘기던 움직임은 없앴다).
 // 제목 가운데 낱말(기획·설계·디자인·배포)에 마우스를 올리면 첫 화면 바탕에 그 낱말에 맞는 화면 사진이 옅게 깔린다. img 에 사진 경로를 적는다
-const WORD_BG={plan:{img:'images/weeding.jpg'},arch:{img:'images/gemma.jpg'},design:{img:'images/calendar.jpg'},ship:{img:'images/laundry.jpg'}};
+const WORD_BG={plan:{img:'images/planning-flow.svg'},arch:{img:'images/gemma.jpg'},design:{img:'images/calendar.jpg'},ship:{img:'images/laundry.jpg'}};
 const wordBg=document.createElement('div');wordBg.className='word-bg';wordBg.setAttribute('aria-hidden','true');wordBg.innerHTML='<img alt="">';stage.prepend(wordBg);
 function wordShow(k){const w=WORD_BG[k];if(!w||!w.img){wordBg.classList.remove('on');return}const im=wordBg.querySelector('img');if(im.getAttribute('src')!==w.img)im.src=w.img;wordBg.classList.add('on')}
 const heroTitle=stage.querySelector('.hero h1');
-if(heroTitle){heroTitle.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-k]');if(b)wordShow(b.dataset.k)});heroTitle.addEventListener('pointerleave',()=>wordShow(null))}
+if(heroTitle){heroTitle.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-k]');wordShow(b?.dataset.k)});heroTitle.addEventListener('pointerleave',()=>wordShow(null))}
 layout();sync();frame(performance.now());prepareRing();unfoldFit();addEventListener('resize',unfoldFit);document.fonts?.addEventListener('loadingdone',unfoldFit);
 
 // 마우스를 따라다니는 빛: 무대 위에서 마우스를 움직이면 넓고 옅은 빛이 조금 늦게 따라오며 바탕을 살짝 밝힌다. 터치에서는 켜지 않는다

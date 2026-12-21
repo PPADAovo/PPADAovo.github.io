@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 682" width="470" height="682" lang="ko">
+  <title>AI 회의실 기획 흐름도</title>
+  <desc>먼저 담당 AI가 작업하고 검증한다. 기준을 충족하면 제출하고, 미충족 시 다른 AI가 독립적으로 원인을 분석한다. 개선되면 재검증하고 악화되면 기존 결과를 유지한다.</desc>
+  <defs>
+    <marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5" viewBox="0 0 7 7">
+      <path d="M1 1 6 3.5 1 6" stroke="#c6d5df" fill="none"/>
+    </marker>
+    <style>
+      text{font:600 13px 'Malgun Gothic',sans-serif;text-anchor:middle;fill:#dfeef5}
+      rect{fill:#a5c2d7;fill-opacity:.16;stroke:#c6d5df;stroke-opacity:.62;rx:13px}
+      .decision rect{stroke-dasharray:3 3;fill-opacity:.06}
+      .lines{fill:none;stroke:#c6d5df;stroke-width:1.25;marker-end:url(#arrow)}
+      .tag rect{fill:#121c29;fill-opacity:1;rx:11px}
+      .tag text{font-size:11px}
+    </style>
+  </defs>
+  <g class="lines">
+    <path d="M337 64V106"/>
+    <path d="M337 152V182"/>
+    <path d="M310 228V258"/>
+    <path d="M289 304v12q0 6-6 6h-94q-6 0-6 6v56"/>
+    <path d="M337 304V384"/>
+    <path d="M158 430V460"/>
+    <path d="M158 506V536"/>
+    <path d="M158 582V612"/>
+    <path d="M100 612v-10q0-6-6-6H20q-6 0-6-6V88q0-6 6-6h132q6 0 6-6V64"/>
+    <path d="M158 64v26q0 6-6 6h-39q-6 0-6 6v156"/>
+    <path d="M107 304V384"/>
+    <path d="M228 64v99q0 6 6 6h44q6 0 6 6v7"/>
+  </g>
+  <g>
+    <rect x="281" y="18" width="112" height="46"/><text x="337" y="46">사용자 요청</text>
+    <rect x="255" y="106" width="164" height="46"/><text x="337" y="134">담당 AI가 먼저 작업</text>
+    <rect x="217" y="182" width="188" height="46"/><text x="311" y="210">실제 테스트 및 결과 검증</text>
+    <rect x="24" y="258" width="184" height="46"/><text x="116" y="286">이전 결과 유지 및 다른 접근</text>
+    <rect x="282" y="384" width="110" height="46"/><text x="337" y="412">결과 제출</text>
+    <rect x="57" y="384" width="202" height="46"/><text x="158" y="412">다른 AI가 실패 원인 독립 분석</text>
+    <rect x="84" y="460" width="148" height="46"/><text x="158" y="488">반례 및 대안 제출</text>
+    <rect x="90" y="536" width="136" height="46"/><text x="158" y="564">담당 AI가 수정</text>
+    <rect x="60" y="612" width="196" height="46"/><text x="158" y="640">기존 결과와 새 결과 비교</text>
+  </g>
+  <g class="decision">
+    <rect x="80" y="18" width="164" height="46"/><text x="162" y="46">실제로 개선됐는가?</text>
+    <rect x="239" y="258" width="142" height="46"/><text x="310" y="286">완료 기준 충족?</text>
+  </g>
+  <g class="tag">
+    <rect x="87" y="118" width="40" height="22"/><text x="107" y="133">악화</text>
+    <rect x="208" y="118" width="40" height="22"/><text x="228" y="133">개선</text>
+    <rect x="158" y="342" width="50" height="22"/><text x="183" y="357">미충족</text>
+    <rect x="317" y="342" width="40" height="22"/><text x="337" y="357">충족</text>
+  </g>
+</svg>
