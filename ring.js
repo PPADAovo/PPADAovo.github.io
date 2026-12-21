@@ -3,7 +3,7 @@
 const stage=document.querySelector('.stage');
 if(!stage)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const AZ=-7,AX=-36;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
+const AZ=-7,AX=-30;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
 const PULL=.95,HOLD=4.2;                                     // 카드가 나오는 시간(초), 자동으로 연 상세 화면을 띄워 두는 시간(초)
 const TOUR=false;                                            // 카드가 차례로 저절로 열리는 둘러보기. 꺼 둔다: 카드는 누르거나 방향키로 골랐을 때만 열린다(true 로 바꾸면 다시 켜진다)
 const n=projects.length,pad=i=>String(i+1).padStart(2,'0');
@@ -42,7 +42,7 @@ const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1]
 const DIR=-aSign,AUTO=reduce?0:DIR*5;
 
 let W=0,H=0,SW=0,RS=1,U=0,C=[0,0,0],S=1,R=0,P=[0,0,0],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
-let spin=211,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,Q=1,slow=0;
+let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,Q=1,slow=0;
 
 const cards=projects.map((_,k)=>({k,th:-DIR*360*k/n,pull:0,goal:0}));
 // HTML에서 먼저 요청한 작은 화면만 고리에 쓴다. 원본은 상세 화면에서 연다.
@@ -70,8 +70,9 @@ scene.ringState=()=>cards.map(c=>({project:c.k,x:c.A?c.A[4]:0,y:c.A?c.A[5]:0,z:c
 
 // 크기는 모두 확대(zoom) 전의 CSS px 로 잰다. 큰 화면에서는 페이지 전체가 확대되므로, 화면 좌표와 섞으면 어긋난다
 function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
-  W=scene.clientWidth;H=scene.clientHeight;const m=W<=760;scene.style.setProperty('--sh',H+'px');
-  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.23));C=[SW/2-U*.085,-H*.075,0];S=U*.265/240;R=U*.406;CAM=Math.max(1000,U*2.3);
+  W=scene.clientWidth;H=scene.clientHeight;const m=W<700;scene.style.setProperty('--sh',H+'px');
+  // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점(카메라)도 고리 중심 정면에 둔다
+  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);
   // 캔버스는 무대 폭 전체를 덮고, 화면의 실제 픽셀 수(페이지 확대 × 기기 배율)만큼의 해상도로 그린다. 그래서 어떤 화면에서도 선이 또렷하다
   const zoom=parseFloat(document.documentElement.style.zoom)||1;RS=zoom*(window.devicePixelRatio||1)*Q;if(SW*H*RS*RS>12e6)RS=Math.sqrt(12e6/(SW*H));
   cv.style.cssText=`left:${(W-SW)/2}px;width:${SW}px;height:${H}px`;
@@ -138,10 +139,8 @@ function frame(now){
   if(!drag){if(target!==null){spin+=(target-spin)*(1-Math.exp(-dt*3.4));target+=dt*AUTO*.15}else{spin+=vel*dt;vel+=(AUTO-vel)*(1-Math.exp(-dt*1.4))}}
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
-    const angle=spin+c.th,v=qRot(qMul(qB,qAx(0,1,0,angle)),[R,0,0]);
-    // 앞뒤의 카드를 조금씩 안쪽으로 돌려, 옆면만 보이거나 글자가 뒤집히지 않게 한다.
-    const depth=v[2]/zmax;
-    let p=[C[0]+v[0],C[1]+v[1],v[2]],q=qMul(qB,qAx(0,1,0,depth*32)),sx=S,sy=S,fog=(1-depth)*.19+dim*.35,o=1;
+    const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);
+    let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=(1-v[2]/zmax)*.19+dim*.35,o=1;
     // 마우스를 올린 카드는 살짝 떠오른다: 위로 조금 올라오고, 아주 조금 커지고, 안개가 걷힌다(lift 0~1)
     c.lift=reduce?(c===hoverCard?1:0):clamp((c.lift||0)+(c===hoverCard&&sel<0&&!drag?dt:-dt)/.2,0,1);
     if(c.lift>0&&c.pull===0){const l=ease(c.lift);p[1]-=22*S*l;sx=sy=S*(1+.045*l);fog*=1-.7*l}
@@ -153,6 +152,7 @@ function frame(now){
       if(c.pull===1){if(!c.rest){c.rest=true;ps.willChange='auto';ps.transform=`translate(${Math.round(W/2+P[0]-c.pw/2)-W/2}px,${Math.round(H/2+P[1]-c.ph/2)-H/2}px)`;ps.opacity=1;ps.pointerEvents='auto'}}
       else{if(c.rest){c.rest=false;ps.willChange=''}ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}}
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
+    const nz=qRot(q,[0,0,1]);c.back=nz[0]*(p[0]-C[0])+nz[1]*(p[1]-C[1])+nz[2]*(p[2]-CAM)>0;
     c.z=p[2];c.fog=fog;c.o=o;c.A=affine(q,p,sx,sy)}
   draw();
   if(visible&&!reduce&&!scene.hasAttribute('inert'))requestAnimationFrame(frame)}
@@ -169,6 +169,8 @@ let shade;
 function drawCard(c){
   const p=projects[c.k],im=pics[c.k],photo=im?.complete&&im.naturalWidth;
   ctx.save();
+  // 뒷면에서도 사진과 이름이 바르게 보이도록 좌우를 뒤집는다.
+  if(c.back)ctx.scale(-1,1);
   ctx.globalAlpha=c.o;
   rr(-120,-78,240,156,10);
   ctx.clip();
