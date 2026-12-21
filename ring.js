@@ -31,8 +31,6 @@ const slerp=(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=1;if(d<0){
 // 브라우저가 낮은 해상도로 그린 그림을 늘려 붙여 글자와 사진이 깨져 보인다
 const mat=(q,p,s,sy)=>{const[x,y,z,w]=q,m=[(1-2*(y*y+z*z))*s,2*(x*y+w*z)*s,2*(x*z-w*y)*s,0,2*(x*y-w*z)*sy,(1-2*(x*x+z*z))*sy,2*(y*z+w*x)*sy,0,2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0,p[0],p[1],p[2],1];const kx=C[0]/CAM,ky=C[1]/CAM;for(let k=0;k<16;k+=4){m[k]-=kx*m[k+2];m[k+1]-=ky*m[k+2];m[k+3]-=m[k+2]/CAM}return'matrix3d('+m.map(v=>+v.toFixed(7)).join(',')+')'};
 const qB=qMul(qAx(0,0,1,AZ),qAx(1,0,0,AX));
-// 카드의 중심은 기존 고리를 그대로 돌고, 앞면만 좌우 36도 안에서 부드럽게 돌아간다.
-const faceTilt=qMul(qAx(0,0,1,AZ),qAx(1,0,0,-24));
 const wrap=d=>((d+180)%360+360)%360-180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 // 끌어서 돌리기는 고리 중심을 기준으로 한 포인터의 각도를 따른다. 기울어진 고리를 펴서 각도를 재므로
@@ -74,7 +72,7 @@ scene.ringState=()=>cards.map(c=>({project:c.k,x:c.A?c.A[4]:0,y:c.A?c.A[5]:0,z:c
 function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
   W=scene.clientWidth;H=scene.clientHeight;const m=W<700;scene.style.setProperty('--sh',H+'px');
   // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점(카메라)도 고리 중심 정면에 둔다
-  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.244/240;R=U*.42;CAM=Math.max(1000,U*2.3);
+  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);
   // 캔버스는 무대 폭 전체를 덮고, 화면의 실제 픽셀 수(페이지 확대 × 기기 배율)만큼의 해상도로 그린다. 그래서 어떤 화면에서도 선이 또렷하다
   const zoom=parseFloat(document.documentElement.style.zoom)||1;RS=zoom*(window.devicePixelRatio||1)*Q;if(SW*H*RS*RS>12e6)RS=Math.sqrt(12e6/(SW*H));
   cv.style.cssText=`left:${(W-SW)/2}px;width:${SW}px;height:${H}px`;
@@ -142,8 +140,7 @@ function frame(now){
   dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
     const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);
-    const depth=v[2]/zmax;
-    let p=[C[0]+v[0],C[1]+v[1],v[2]],q=qMul(faceTilt,qAx(0,1,0,36*depth)),sx=S,sy=S,fog=(1-depth)*.19+dim*.35,o=1;
+    let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=(1-v[2]/zmax)*.19+dim*.35,o=1;
     // 마우스를 올린 카드는 살짝 떠오른다: 위로 조금 올라오고, 아주 조금 커지고, 안개가 걷힌다(lift 0~1)
     c.lift=reduce?(c===hoverCard?1:0):clamp((c.lift||0)+(c===hoverCard&&sel<0&&!drag?dt:-dt)/.2,0,1);
     if(c.lift>0&&c.pull===0){const l=ease(c.lift);p[1]-=22*S*l;sx=sy=S*(1+.045*l);fog*=1-.7*l}
@@ -155,7 +152,7 @@ function frame(now){
       if(c.pull===1){if(!c.rest){c.rest=true;ps.willChange='auto';ps.transform=`translate(${Math.round(W/2+P[0]-c.pw/2)-W/2}px,${Math.round(H/2+P[1]-c.ph/2)-H/2}px)`;ps.opacity=1;ps.pointerEvents='auto'}}
       else{if(c.rest){c.rest=false;ps.willChange=''}ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}}
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
-    c.depth=depth;
+    const nz=qRot(q,[0,0,1]);c.back=nz[0]*(p[0]-C[0])+nz[1]*(p[1]-C[1])+nz[2]*(p[2]-CAM)>0;
     c.z=p[2];c.fog=fog;c.o=o;c.A=affine(q,p,sx,sy)}
   draw();
   if(visible&&!reduce&&!scene.hasAttribute('inert'))requestAnimationFrame(frame)}
@@ -172,9 +169,11 @@ let shade;
 function drawCard(c){
   const p=projects[c.k],im=pics[c.k],photo=im?.complete&&im.naturalWidth;
   ctx.save();
+  // 뒷면에서도 사진과 이름이 바르게 보이도록 좌우를 뒤집는다.
+  if(c.back)ctx.scale(-1,1);
   ctx.globalAlpha=c.o;
   // 빛을 덜 받는 옆면과 아랫면에만 두께를 준다.
-  rr(-120-4*c.depth,-74,240,156,10);
+  rr(-120-4*c.z/zmax,-74,240,156,10);
   ctx.fillStyle='#202b39';
   ctx.fill();
   rr(-120,-78,240,156,10);
