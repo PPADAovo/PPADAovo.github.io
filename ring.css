@@ -1,6 +1,5 @@
-/* 첫 화면 무대: 어두운 배경 위에 유리 카드가 세로로 서서 고리를 이루고 돈다. 고른 카드는 앞으로 나와 그대로 상세 화면이 된다.
-   무대 색: 검푸른 바탕 / 뿌연 유리 / 청록 빛. 본문(흰 바탕)과는 별개의 한 장면으로 둔다 */
-.has-stage header{background:#080a10;border-bottom-color:rgba(255,255,255,.08);color:#f2f6f8}
+/* 첫 화면의 프로젝트 고리와 상세 화면 */
+.has-stage header{background:#080a10;border-bottom:none;color:#f2f6f8}
 .has-stage header .brand,.has-stage header .brand-sub{color:#f2f6f8}
 .has-stage header .brand span{color:#8ddfe6}
 .has-stage header a:focus-visible{outline-color:#8ddfe6}
@@ -26,14 +25,8 @@
 /* 고리는 이 캔버스 한 장에 벡터로 그린다(ring.js). 위치와 크기는 스크립트가 무대 폭 전체에 맞춘다 */
 .ring-canvas{position:absolute;top:0;display:block}
 
-/* 프로젝트 그림: cover 사진을 쓰고, 없을 때만 색 타일. --h 로 프로젝트마다 색을 달리한다 */
-.art{overflow:hidden;container-type:size;background:linear-gradient(140deg,hsl(var(--h) 82% 66%),hsl(calc(var(--h) + 46) 70% 38%))}
-.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none}
-.art .t{position:absolute;left:50%;top:50%;width:38cqw;height:52cqh;border-radius:6cqh;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.5);transform:translate(-50%,-50%) rotate(-14deg) skewX(14deg)}
-.art .t1{margin:-9cqh 0 0 -16cqw;opacity:.55}
-.art .t2{margin:-4cqh 0 0 -8cqw;opacity:.8}
-.art .t3{background:rgba(255,255,255,.92);display:grid;place-items:center;color:hsl(calc(var(--h) + 20) 62% 38%);font-weight:800;font-size:26cqh;line-height:1;box-shadow:0 2cqh 5cqh rgba(10,12,40,.3)}
-.art .orb{position:absolute;right:9cqw;top:14cqh;width:16cqh;height:16cqh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,hsl(calc(var(--h) - 60) 90% 72%))}
+.p-art{overflow:hidden;background:#141d29}
+.p-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none}
 
 /* 왼쪽 글: 기본 소개와 고른 프로젝트 이름이 같은 자리에서 바뀐다 */
 .stage-copy{position:absolute;left:40px;top:50%;transform:translateY(-50%);width:min(350px,36%);z-index:3;display:grid;pointer-events:none}
@@ -45,8 +38,8 @@
 .stage .eyebrow{color:var(--st-accent)}
 .stage .intro{margin:16px 0 0;font-size:16px;color:var(--st-muted)}
 .stage a:focus-visible,.stage button:focus-visible{outline:2px solid #b7eef2;outline-offset:3px}
-/* 무대에 키보드 초점이 왔을 때: 무대 둘레에 선을 긋지 않고(고리 위로 직선이 지나가 보인다) 카드를 꿰는 원을 더 밝게 그린다(ring.js) */
 .scene:focus-visible{outline:none}
+.scene:focus-visible .ring-canvas{filter:drop-shadow(0 0 8px #8ddfe6)}
 .sel-copy{opacity:0;visibility:hidden;transform:translateX(-16px)}
 .sel-no{font-size:14px;font-weight:700;letter-spacing:2px;color:var(--st-accent)}
 .sel-name{margin:8px 0 12px;font-size:clamp(30px,3.4vw,46px);font-weight:700;line-height:1.2;letter-spacing:-1.5px;word-break:keep-all}

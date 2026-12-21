@@ -18,15 +18,13 @@ function setup(){
 }
 const key=(dom,k)=>dom.window.document.querySelector('.scene').dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:k,bubbles:true}));
 const ring=dom=>dom.window.document.querySelector('.scene').ringState();
-test('the ring is one canvas with exactly one card per project, empty glass plates between them, and no on-screen controls',()=>{
+test('the ring is one canvas with exactly one card per project, no filler plates, and no on-screen controls',()=>{
  const dom=setup(),d=dom.window.document;
  try{
  assert.equal(d.querySelectorAll('.scene canvas').length,1,'the ring is drawn on a canvas, not built from elements');
- const cards=ring(dom),own=cards.filter(c=>c.project>=0);
- assert.equal(own.length,9,'no duplicated project cards');
- assert.equal(own.map(c=>c.project).join(),'0,1,2,3,4,5,6,7,8');
- assert.ok(cards.length-own.length>=9,'glass plates fill the gaps');
- assert.ok(cards.every((c,i)=>(c.project>=0)===(i%2===0)),'projects and plates alternate');
+ const cards=ring(dom);
+ assert.equal(cards.length,9,'only projects take up space on the ring');
+ assert.deepEqual(Array.from(cards,c=>c.project),[0,1,2,3,4,5,6,7,8]);
  assert.equal(d.querySelector('.hero-cta'),null);
  assert.equal(d.querySelector('.stage button'),null,'no buttons until a project is open');
  assert.ok(d.querySelector('.stage .hero h1'),'intro copy moved into the stage');
@@ -113,5 +111,21 @@ test('an open project only changes on a long, clearly sideways finger swipe, nev
  assert.equal(name(),'CJU Laundry','a long sideways swipe goes to the next project');
  swipe('touch',200,-10);
  assert.equal(name(),'디자인 캘린더','and back');
+ }finally{dom.window.close()}
+});
+
+test('illustrated placeholders and failed screenshots stay out of the opening stage',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+  key(dom,'ArrowRight');
+  const img=d.querySelector('.panel img');
+  img.dispatchEvent(new dom.window.Event('error'));
+  assert.equal(d.querySelector('.panel .p-art'),null);
+  for(let k=1;k<9;k++){
+   key(dom,'ArrowRight');
+   const placeholder=k===3||k===7;
+   assert.equal(!!d.querySelector('.panel .p-art img'),!placeholder);
+   assert.ok(d.querySelector('.panel .p-title').textContent);
+  }
  }finally{dom.window.close()}
 });
