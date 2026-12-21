@@ -125,7 +125,6 @@
 .word-bg{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .4s}
 .word-bg.on{opacity:1}
 .word-bg img{position:absolute;left:0;top:0;width:64%;height:100%;object-fit:cover;object-position:0 0;opacity:.2;-webkit-mask-image:linear-gradient(90deg,#000 25%,transparent 96%),linear-gradient(180deg,#000 55%,transparent 96%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 25%,transparent 96%),linear-gradient(180deg,#000 55%,transparent 96%);mask-composite:intersect}
-.word-bg img[src$="/planning-flow.svg"]{left:max(246px,27%,50% - 265px);top:5%;width:min(29%,410px,56% - 246px);height:86%;object-fit:contain;object-position:center;opacity:.8;-webkit-mask-image:none;mask-image:none}
 @media(max-width:800px),(hover:none){.word-bg{display:none}}
 @media(prefers-reduced-motion:reduce){.word-bg{transition:none}}
 

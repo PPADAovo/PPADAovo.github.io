@@ -85,14 +85,30 @@
         if(j===word.length-1)edges.push((bounds.right-box.left)*scale);
       }
       for(let i=0;i<word.length;i++)place(latin.cells[first+i],edges[i],edges[i+1]);
-      // Black Han Sans jamo advances, followed by four equally spaced syllables.
-      const widths=first===0?[802,802,456,800,456]:[1,1,1,1];
-      const unit=(edges.at(-1)-edges[0])/widths.reduce((a,b)=>a+b,0);
-      let x=edges[0];
-      widths.forEach((n,i)=>{
-        place(korean.cells[first+i],x,x+n*unit);
-        x+=n*unit;
-      });
+      if(first===0){
+        // Keep the split between ㅂㅂㅏ and ㄷㅏ on the leading edge of D.
+        // Size both groups together using the font's natural jamo advances (em).
+        const groups=[
+          {first:0,left:edges[0],right:edges[3],widths:[.802,.802,.456]},
+          {first:3,left:edges[3],right:edges[5],widths:[.800,.456]}
+        ];
+        const advances=groups.map(g=>g.widths.reduce((a,b)=>a+b,0));
+        const size=Math.min(em,...groups.map((g,i)=>(g.right-g.left)/advances[i]));
+        groups.forEach((g,j)=>{
+          let x=(g.left+g.right-size*advances[j])/2;
+          g.widths.forEach((width,i)=>{
+            const cell=korean.cells[g.first+i];
+            place(cell,x,x+width*size);
+            for(const el of [cell.fixed,cell.flap])el.style.fontSize=size+'px';
+            x+=width*size;
+          });
+          // The fold mask must start at the Latin boundary, including side bearings.
+          korean.cells[g.first].x=g.left;
+        });
+      }else{
+        const step=(edges.at(-1)-edges[0])/4;
+        for(let i=0;i<4;i++)place(korean.cells[first+i],edges[0]+i*step,edges[0]+(i+1)*step);
+      }
     }
     return true;
   }

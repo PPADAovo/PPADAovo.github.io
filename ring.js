@@ -345,7 +345,7 @@ new IntersectionObserver(([en])=>{const was=visible;visible=en.isIntersecting;if
 
 // 첫 화면과 프로젝트 목록 사이는 평소처럼 스크롤한다(휠 한 번에 한 장씩 저절로 넘기던 움직임은 없앴다).
 // 제목 가운데 낱말(기획·설계·디자인·배포)에 마우스를 올리면 첫 화면 바탕에 그 낱말에 맞는 화면 사진이 옅게 깔린다. img 에 사진 경로를 적는다
-const WORD_BG={plan:{img:'images/planning-flow.svg'},arch:{img:'images/gemma.jpg'},design:{img:'images/calendar.jpg'},ship:{img:'images/laundry.jpg'}};
+const WORD_BG={plan:{img:'images/planning.png'},arch:{img:'images/gemma.jpg'},design:{img:'images/calendar.jpg'},ship:{img:'images/laundry.jpg'}};
 const wordBg=document.createElement('div');wordBg.className='word-bg';wordBg.setAttribute('aria-hidden','true');wordBg.innerHTML='<img alt="">';stage.prepend(wordBg);
 function wordShow(k){const w=WORD_BG[k];if(!w||!w.img){wordBg.classList.remove('on');return}const im=wordBg.querySelector('img');if(im.getAttribute('src')!==w.img)im.src=w.img;wordBg.classList.add('on')}
 const heroTitle=stage.querySelector('.hero h1');
