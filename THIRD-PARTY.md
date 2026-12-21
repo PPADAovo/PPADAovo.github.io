@@ -12,3 +12,7 @@ For development checks: `npm ci`, then `npm test`. Serve with an HTTP server (fo
 
 - YouTube · Instagram · Gmail: Simple Icons 16.39.0 (CC0 1.0) — https://simpleicons.org
 - LinkedIn: Font Awesome Free 7.3.1 (CC BY 4.0) — https://fontawesome.com
+
+# Black Han Sans
+
+The header uses a WOFF2 subset of [Black Han Sans](https://github.com/google/fonts/tree/main/ofl/blackhansans) for the Korean lettering. Copyright 2015 The Black Han Sans Project Authors. Distributed under the [SIL Open Font License 1.1](vendor/BLACK-HAN-SANS-OFL.txt).

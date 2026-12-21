@@ -9,6 +9,8 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const css = document.createElement('style');
   css.textContent = `
+    @font-face{font-family:"Black Han Sans";font-style:normal;font-weight:400;
+      src:url("vendor/black-han-sans-brand.woff2") format("woff2");font-display:swap}
     header nav .brand.pp-translated,header nav .brand.pp-translated .brand-sub{color:transparent}
     .pp-flip{position:absolute;top:0;height:100%;pointer-events:none;
       display:block;line-height:inherit;font-style:normal}
@@ -17,17 +19,15 @@
       font:inherit;letter-spacing:inherit;color:#f2f6f8}
     .pp-flip .pp-leaf::before{position:absolute;inset:0;display:flex;align-items:center;
       content:attr(data-letter);white-space:pre;transform-origin:center calc(50% - .05em)}
-    .pp-flip .pp-leaf.hangul::before{justify-content:center;letter-spacing:0}
-    /* Pretendard's standalone consonants have a much shorter ink height than vowels. */
-    .pp-leaf[data-letter="ㅂ"]::before,.pp-leaf[data-letter="ㄷ"]::before{transform:translateX(var(--bearing,0)) scale(.92,1.4)}
-    .pp-leaf[data-letter="ㅏ"]::before{transform:scale(1.14,.8)}
-    .pp-leaf[data-letter="튜"]::before,.pp-leaf[data-letter="디"]::before{transform:scaleY(.84)}
-    .pp-leaf[data-letter="스"]::before,.pp-leaf[data-letter="오"]::before{transform:scaleY(.96)}
+    .pp-flip .pp-leaf.hangul::before{font-family:"Black Han Sans",Pretendard,sans-serif;
+      font-weight:400;font-synthesis:none;top:.07em;bottom:-.07em;letter-spacing:0;justify-content:center;
+      left:var(--hangul-offset,0px);right:calc(0px - var(--hangul-offset,0px))}
   `;
   document.head.append(css);
+  document.fonts?.load('400 1em "Black Han Sans"','ㅂㅏㄷ스튜디오').catch(()=>{});
   if (getComputedStyle(link).position==='static') link.style.position='relative';
-  const topCut='inset(0 -4px calc(50% + .05em) -4px)';
-  const bottomCut='inset(calc(50% - .05em) -4px 0 -4px)';
+  const topCut='inset(0 -1em calc(50% + .05em) -1em)';
+  const bottomCut='inset(calc(50% - .05em) -1em 0 -1em)';
   const cells=[];
   function addCell(from,to,start,reverseStart,duration=225){
     const board=document.createElement('i');
@@ -45,14 +45,12 @@
     moving.style.transformOrigin='50% calc(50% - .05em)';
     cells.push({board,lower,upper,moving,
       forward:{from,to,start,duration},
-      back:{from:to,to:from,start:reverseStart,duration:205}});
+      back:{from:to,to:from,start:reverseStart,duration:from&&to?duration:205}});
   }
 
   // Flip PPADA directly into five separate compatibility jamo in the same slots.
   const jamo='ㅂㅂㅏㄷㅏ';
-  for(let i=0;i<5;i++)addCell('PPADA'[i],jamo[i],i*85,i*78);
-  // Compensate for the P-A kerning so the two ㅂ strokes stay separate at 1×.
-  cells[1].board.style.setProperty('--bearing','.065em');
+  for(let i=0;i<5;i++)addCell('PPADA'[i],jamo[i],i*85,i*78,312);
   // The suffix has six Latin letters and four Korean syllables.
   for(let i=0;i<6;i++)addCell('STUDIO'[i],'',425+i*78,650+i*75);
   for(let i=0;i<4;i++)addCell('','스튜디오'[i],655+i*135,390+i*105,210);
@@ -76,7 +74,18 @@
         if(j===word.length-1)edges.push((bounds.right-box.left)*scale);
       }
       for(let i=0;i<word.length;i++)place(cells[first+i],edges[i],edges[i+1]);
-      if(node===right){
+      if(node===left){
+        // Use Black Han Sans advance widths (in thousandths of an em).
+        // The five jamo share the original word width without stretching any glyphs.
+        const advance=[802,802,456,800,456];
+        const unit=(edges.at(-1)-edges[0])/advance.reduce((sum,n)=>sum+n,0);
+        let x=edges[0];
+        advance.forEach((n,i)=>{
+          const offset=x+n*unit/2-(edges[i]+edges[i+1])/2;
+          cells[i].board.style.setProperty('--hangul-offset',offset+'px');
+          x+=n*unit;
+        });
+      }else{
         const width=(edges.at(-1)-edges[0])/4;
         for(let i=0;i<4;i++)place(cells[11+i],edges[0]+width*i,edges[0]+width*(i+1));
       }
@@ -103,21 +112,28 @@
       }
       return;
     }
-    const a=p<.94?180*Math.pow(p/.94,1.27):180-2.3*Math.sin((p-.94)*Math.PI/.06);
-    const front=a<90, shade=Math.sin(a*Math.PI/180);
-    // Reveal only the ink beyond the folding edge. No opaque backing or hinge.
-    const cover=(.48*Math.abs(Math.cos(a*Math.PI/180)))+'em';
+    // A wider incoming jamo must clear the neighbouring Latin letter first.
+    // Start the incoming half 120 ms into a 312 ms flip.
+    const separate=from && to;
+    const angle=q=>q<.94?180*Math.pow(q/.94,1.27):180-2.3*Math.sin((q-.94)*Math.PI/.06);
+    const clamp=v=>Math.max(0,Math.min(1,v));
+    const exit=angle(separate?clamp((t-start)/192):p);
+    const enter=angle(separate?clamp((t-start-120)/192):p);
+    const front=exit<90;
+    const a=front?exit:enter;
+    const shade=Math.sin(a*Math.PI/180);
+    const cover=deg=>(.48*Math.abs(Math.cos(deg*Math.PI/180)))+'em';
     c.board.hidden=false;
-    c.upper.style.clipPath=front?'inset(0 -4px calc(50% + .05em + '+cover+') -4px)':topCut;
-    c.lower.style.clipPath=front?bottomCut:'inset(calc(50% - .05em + '+cover+') -4px 0 -4px)';
+    c.upper.style.clipPath=enter<90?'inset(0 -1em calc(50% + .05em + '+cover(enter)+') -1em)':topCut;
+    c.lower.style.clipPath=exit<90?bottomCut:'inset(calc(50% - .05em + '+cover(exit)+') -1em 0 -1em)';
     c.lower.style.display='block';
     face(c.upper,to);face(c.lower,from);
-    face(c.moving,front?from:to);
+    face(c.moving,front?from:enter>=90?to:'');
     c.moving.style.display='block';
     c.moving.style.clipPath=front?topCut:bottomCut;
     c.moving.style.transform='perspective(13em) rotateX('+(front?-a:180-a)+'deg)';
     c.moving.style.filter='brightness('+(1-shade*(front ? .61 : .27))+')';
-    c.lower.style.filter='brightness('+(1-.43*shade)+')';
+    c.lower.style.filter='brightness('+(1-.43*Math.sin(exit*Math.PI/180))+')';
   }
 
   // Audio is only activated by a user gesture. Browsers may block earlier playback.
