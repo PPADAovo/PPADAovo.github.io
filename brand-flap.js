@@ -10,83 +10,61 @@
   const css = document.createElement('style');
   css.textContent = `
     header nav .brand.pp-translated,header nav .brand.pp-translated .brand-sub{color:transparent}
-    .pp-flip{position:absolute;top:50%;height:1.05em;transform:translateY(-50%);
-      isolation:isolate;pointer-events:none;overflow:hidden;
-      display:block;line-height:inherit;font-style:normal;background:#080a10}
-    .pp-flip:not(.ko-card),.pp-flip:not(.ko-card) .pp-leaf{overflow:visible;background:transparent}
-    .pp-flip:not(.ko-card) .pp-leaf.folding{background:#080a10}
-    .pp-flip.ko-card{height:1em;border-radius:.115em;background:#17181a}
-    .pp-flip.ko-card::after{content:"";position:absolute;inset:0;border-radius:inherit;
-      box-shadow:inset 0 0 0 1px #ffffff12}
+    .pp-flip{position:absolute;top:0;height:100%;pointer-events:none;
+      display:block;line-height:inherit;font-style:normal}
     .pp-flip[hidden]{display:none}
-    .pp-flip .pp-leaf{position:absolute;inset:0;display:block;overflow:hidden;
-      font:inherit;letter-spacing:inherit;color:#f2f6f8;background:inherit}
+    .pp-flip .pp-leaf{position:absolute;inset:0;display:block;
+      font:inherit;letter-spacing:inherit;color:#f2f6f8}
     .pp-flip .pp-leaf::before{position:absolute;inset:0;display:flex;align-items:center;
-      justify-content:center;content:attr(data-letter);white-space:pre;letter-spacing:0}
-    .pp-flip:not(.ko-card) .pp-leaf::before{justify-content:flex-start;letter-spacing:inherit}
-    .pp-flip.ko-card .pp-leaf::before{font-size:.73em;color:var(--ko);line-height:1}
-    .pp-flip .pp-seam{display:block;position:absolute;top:calc(50% - .05em - .5px);
-      left:0;right:0;height:1px;background:#000;pointer-events:none}
+      content:attr(data-letter);white-space:pre;transform-origin:center calc(50% - .05em)}
+    .pp-flip .pp-leaf.hangul::before{justify-content:center;letter-spacing:0}
+    /* Pretendard's standalone consonants have a much shorter ink height than vowels. */
+    .pp-leaf[data-letter="ㅂ"]::before,.pp-leaf[data-letter="ㄷ"]::before{transform:translateX(var(--bearing,0)) scale(.92,1.4)}
+    .pp-leaf[data-letter="ㅏ"]::before{transform:scale(1.14,.8)}
+    .pp-leaf[data-letter="튜"]::before,.pp-leaf[data-letter="디"]::before{transform:scaleY(.84)}
+    .pp-leaf[data-letter="스"]::before,.pp-leaf[data-letter="오"]::before{transform:scaleY(.96)}
   `;
   document.head.append(css);
   if (getComputedStyle(link).position==='static') link.style.position='relative';
   const topCut='inset(0 -4px calc(50% + .05em) -4px)';
   const bottomCut='inset(calc(50% - .05em) -4px 0 -4px)';
   const cells=[];
-  const home='@';
-  const blank='';
-  function addCell(original, index){
+  function addCell(from,to,start,reverseStart,duration=225){
     const board=document.createElement('i');
-    board.className=original?'pp-flip':'pp-flip ko-card';
+    board.className='pp-flip';
     board.setAttribute('aria-hidden','true');
     board.hidden=true;
     link.append(board);
-    const layer=name=>{
+    const layer=()=>{
       const el=document.createElement('i');
-      el.className=name; board.append(el); return el;
+      el.className='pp-leaf';
+      board.append(el);
+      return el;
     };
-    const lower=layer('pp-leaf'), upper=layer('pp-leaf'), moving=layer('pp-leaf folding'), seam=layer('pp-seam');
-    lower.style.clipPath=bottomCut;
+    const lower=layer(), upper=layer(), moving=layer();
     moving.style.transformOrigin='50% calc(50% - .05em)';
-    const cell={board,lower,upper,moving,seam,original,index,forward:[],back:[]};
-    cells.push(cell);
-    return cell;
-  }
-  function addSteps(track,start,letters,durations){
-    for(let j=0;j<durations.length;j++){
-      const duration=durations[j];
-      track.push({start,duration,from:letters[j],to:letters[j+1]});
-      start+=duration;
-    }
-  }
-  // Position each glyph at its typeset origin, allowing kerned letters to
-  // overhang their neighbours without folding part of the next letter.
-  const english='PPADASTUDIO';
-  const korean=['빠다','스튜디오'];
-  const arrivals=[380,545,690,815,940,1065];
-  for(let i=0;i<english.length;i++){
-    const c=addCell(english[i],i);
-    addSteps(c.forward,i*78,[home,blank],[222]);
-    addSteps(c.back,186+i*75,[blank,home],[209]);
-  }
-  for(const [i,letter] of [...korean.join('')].entries()){
-    const c=addCell('',i);
-    addSteps(c.forward,arrivals[i],[blank,letter],[225]);
-    addSteps(c.back,[0,148,310,430,540,640][i],[letter,blank],[170]);
+    cells.push({board,lower,upper,moving,
+      forward:{from,to,start,duration},
+      back:{from:to,to:from,start:reverseStart,duration:205}});
   }
 
+  // Flip PPADA directly into five separate compatibility jamo in the same slots.
+  const jamo='ㅂㅂㅏㄷㅏ';
+  for(let i=0;i<5;i++)addCell('PPADA'[i],jamo[i],i*85,i*78);
+  // Compensate for the P-A kerning so the two ㅂ strokes stay separate at 1×.
+  cells[1].board.style.setProperty('--bearing','.065em');
+  // The suffix has six Latin letters and four Korean syllables.
+  for(let i=0;i<6;i++)addCell('STUDIO'[i],'',425+i*78,650+i*75);
+  for(let i=0;i<4;i++)addCell('','스튜디오'[i],655+i*135,390+i*105,210);
+
   function place(c,x,end){
-    const style=c.board.style;
-    style.left=x+'px';style.width=end-x+'px';
-    if(!c.original){
-      style.setProperty('--ko',c.index<2?'#f2f6f8':'#ffcc36');
-    }
+    c.board.style.left=x+'px';
+    c.board.style.width=(end-x)+'px';
   }
   function measure(){
     const box=link.getBoundingClientRect(), style=getComputedStyle(link);
     if(!box.width || getComputedStyle(suffix).display==='none') return false;
     const scale=parseFloat(style.width)/box.width || 1;
-    const em=parseFloat(style.fontSize);
     const range=document.createRange();
     for(const [node,word,first] of [[left,'PPADA',0],[right,'STUDIO',5]]){
       const offset=node.data.indexOf(word);
@@ -95,59 +73,51 @@
         range.setStart(node,offset+j);range.setEnd(node,offset+j+1);
         const bounds=range.getBoundingClientRect();
         edges.push((bounds.left-box.left)*scale);
-        if(j===word.length-1)edges.push((bounds.right-box.left)*scale+1.6);
+        if(j===word.length-1)edges.push((bounds.right-box.left)*scale);
       }
       for(let i=0;i<word.length;i++)place(cells[first+i],edges[i],edges[i+1]);
-      const base=first===0?11:13;
-      const count=first===0?2:4;
-      const gap=em*(first===0 ? .28 : .11);
-      const space=edges.at(-1)-edges[0];
-      const width=Math.min(.81*em,(space-gap*(count-1))/count);
-      const start=edges[0]+(space-count*width-(count-1)*gap)/2;
-      for(let i=0;i<count;i++){
-        const x=start+i*(width+gap);
-        place(cells[base+i],x,x+width);
+      if(node===right){
+        const width=(edges.at(-1)-edges[0])/4;
+        for(let i=0;i<4;i++)place(cells[11+i],edges[0]+width*i,edges[0]+width*(i+1));
       }
     }
     return true;
   }
-  function face(c,el,ch){
-    if(el._face===ch)return;
-    el._face=ch;
-    el.dataset.letter=ch===home?c.original:ch;
+  function face(el,ch){
+    if(el.dataset.letter===ch)return;
+    el.dataset.letter=ch;
+    el.classList.toggle('hangul',/[ㄱ-ㅣ가-힣]/.test(ch));
   }
   function drawCell(c,t,dir){
-    const track=c[dir];
-    const last=track[track.length-1];
-    if(t<=track[0].start || t>=last.start+last.duration){
-      const letter=t<=track[0].start?track[0].from:last.to;
+    const {from,to,start,duration}=c[dir];
+    const p=(t-start)/duration;
+    if(p<=0 || p>=1){
+      const letter=p<=0?from:to;
       c.board.hidden=!letter;
-      if(!c.board.hidden){
-        c.board.style.opacity='1';
+      if(letter){
         c.moving.style.display='none';
         c.upper.style.clipPath='none';
         c.lower.style.display='none';
-        c.seam.style.opacity=c.original?'0':'.58';
-        face(c,c.upper,letter);face(c,c.lower,letter);
+        face(c.upper,letter);
+        face(c.lower,letter);
       }
       return;
     }
-    const step=track.find(s=>t<s.start+s.duration);
-    const p=(t-step.start)/step.duration;
     const a=p<.94?180*Math.pow(p/.94,1.27):180-2.3*Math.sin((p-.94)*Math.PI/.06);
     const front=a<90, shade=Math.sin(a*Math.PI/180);
+    // Reveal only the ink beyond the folding edge. No opaque backing or hinge.
+    const cover=(.48*Math.abs(Math.cos(a*Math.PI/180)))+'em';
     c.board.hidden=false;
-    c.upper.style.clipPath=topCut;
+    c.upper.style.clipPath=front?'inset(0 -4px calc(50% + .05em + '+cover+') -4px)':topCut;
+    c.lower.style.clipPath=front?bottomCut:'inset(calc(50% - .05em + '+cover+') -4px 0 -4px)';
     c.lower.style.display='block';
-    if(!c.original)c.board.style.opacity=String(Math.min(1,4*(step.from ? 1-p : p)));
-    face(c,c.upper,step.to);face(c,c.lower,step.from);
-    face(c,c.moving,front?step.from:step.to);
+    face(c.upper,to);face(c.lower,from);
+    face(c.moving,front?from:to);
     c.moving.style.display='block';
     c.moving.style.clipPath=front?topCut:bottomCut;
     c.moving.style.transform='perspective(13em) rotateX('+(front?-a:180-a)+'deg)';
     c.moving.style.filter='brightness('+(1-shade*(front ? .61 : .27))+')';
     c.lower.style.filter='brightness('+(1-.43*shade)+')';
-    c.seam.style.opacity=String(.58*(c.original?Math.min(1,p*5,(1-p)*5):1));
   }
 
   // Audio is only activated by a user gesture. Browsers may block earlier playback.
@@ -184,8 +154,8 @@
 
   const events={},duration={};
   for(const dir of ['forward','back']){
-    events[dir]=cells.flatMap((cell,i)=>cell[dir].map(s=>({at:s.start+s.duration*.93,i}))).sort((a,b)=>a.at-b.at);
-    duration[dir]=Math.max(...cells.flatMap(c=>c[dir].map(s=>s.start+s.duration)));
+    events[dir]=cells.map((c,i)=>({at:c[dir].start+c[dir].duration*.93,i})).sort((a,b)=>a.at-b.at);
+    duration[dir]=Math.max(...cells.map(c=>c[dir].start+c[dir].duration));
   }
   let over=false,focused=false,wanted=false,dir='forward',time=0,raf=0,previous=0;
   function draw(){
