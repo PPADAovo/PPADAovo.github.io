@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {arrange,layout,SIDE,SPACING,ROW_GAP,framing,slot,itemAt,neighbour} from '../scripts/chiikawa/layout.mjs';
+import {arrange,layout,SIDE,SPACING,ROW_GAP,adjacent,WIDTH,HEIGHT,DEPTH,slot,itemAt,neighbour} from '../scripts/chiikawa/layout.mjs';
+import {CabinetCamera,framing} from '../scripts/chiikawa/cameras.mjs';
 const file=path=>readFileSync(new URL('../wish-showcase/'+path,import.meta.url));
 const collection=JSON.parse(file('active.json')),shelf=JSON.parse(gunzipSync(file('chiikawa/shelves.bin')));
 const items=arrange(collection,shelf),cases=layout(items);
@@ -39,14 +40,42 @@ test('모든 진열장은 같은 5×5 규격이며 앞뒤와 양옆 간격이 �
  }
  assert.equal(reached.size,cases.length);
 });
-test('첫 구도에서 키링 진열장과 다음 줄 진열장이 함께 보인다',()=>{
- for(const a of [390/844,752/642,4/3,16/9,21/9]){
-  const {yaw,pitch,offset,width,height}=framing(a);
-  assert.ok(offset+2.4<height/2);
-  assert.ok(cases.some(c=>c.row===1&&
-   Math.abs(c.x*Math.cos(yaw)-c.z*Math.sin(yaw))<width/2+1.8&&
-   Math.abs((c.x*Math.sin(yaw)+c.z*Math.cos(yaw))*Math.sin(pitch)+offset)<height/2));
+test('61대의 카메라는 각각 자기 진열장 중심을 바라보며 화면 안에 25칸이 들어온다',()=>{
+ const cameras=cases.map(c=>new CabinetCamera(c));
+ assert.equal(new Set(cameras.map(c=>c.uuid)).size,cases.length);
+ assert.equal(new Set(cameras.map(c=>c.orbit)).size,cases.length);
+ for(const aspect of [390/844,752/642,4/3,16/9,21/9]){
+  const view=framing(aspect);
+  for(const [i,camera] of cameras.entries()){
+   camera.compose(view);
+   const centre=camera.anchor.clone().project(camera);
+   assert.ok(Math.hypot(centre.x,centre.y)<1e-8);
+   for(const x of [-WIDTH/2,WIDTH/2])for(const y of [-HEIGHT/2,HEIGHT/2])for(const z of [-DEPTH/2,DEPTH/2]){
+    const projected=camera.anchor.clone().add({x,y,z}).project(camera);
+    assert.ok(Math.abs(projected.x)<1&&Math.abs(projected.y)<1&&Math.abs(projected.z)<1);
+   }
+   assert.equal(camera.name,'cabinet-'+i);
+  }
  }
+});
+test('각도와 확대·이동 상태는 해당 진열장에만 적용되고 한 바퀴 돌아와도 유지된다',()=>{
+ const view=framing(16/9),cams=cases.map(c=>new CabinetCamera(c).compose(view));
+ const start={...cams[0].orbit};
+ cams[0].orbit.yaw=.45;cams[0].orbit.pitch=.31;
+ cams[0].magnify(3,.3,.2);
+ const saved={...cams[0].orbit};
+ assert.notDeepEqual(saved,start);
+ let c=cases[0];
+ for(let i=1;i<=cases.length;i++){
+  const following=adjacent(cases,c,'right');
+  assert.equal(adjacent(cases,following,'left'),c);
+  c=following;
+  assert.equal(c.i,i%cases.length);
+  cams[c.i].compose(view);
+  assert.deepEqual(cams[c.i].orbit,c.i===0?saved:start);
+ }
+ cams[0].reset();
+ assert.deepEqual(cams[0].orbit,start);
 });
 test('옛 입구는 통합 경로로 연결되고 화면에 별도 메뉴가 없다',()=>{
  const html=file('index.html').toString(),old=file('chiikawa/index.html').toString();

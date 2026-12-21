@@ -36,10 +36,13 @@ export function itemAt(c,x,y){
  const col=Math.floor(x/STEP+SIDE/2),row=SIDE-1-Math.floor((y-bottom)/CELL);
  return col>=0&&col<SIDE&&row>=0&&row<SIDE?c.items[row*SIDE+col]:null;
 }
-export function framing(aspect){
- const portrait=aspect<.83;
- const height=Math.max(8.11,5.6/aspect);
- return {width:height*aspect,height,
-  yaw:portrait?.035:Math.atan(.5*SPACING/ROW_GAP),
-  pitch:portrait?.36:.156,offset:portrait?Math.min(2.56,height/2-2.7):1.32};
+// Horizontal browsing visits every cabinet, including the partial last row.
+export function adjacent(cases,current,direction){
+ if(direction==='left'||direction==='right'){
+  const step=direction==='left'?-1:1;
+  return cases[(current.i+step+cases.length)%cases.length];
+ }
+ if(direction==='up'||direction==='down'){
+  return neighbour(cases,current,0,direction==='up'?1:-1);
+ }
 }

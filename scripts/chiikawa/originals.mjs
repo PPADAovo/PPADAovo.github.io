@@ -124,6 +124,9 @@ function makeRelief(THREE,m,keyring,compact,draw){
  }
  softbox(face,fine?.075:m[7]?.105:.15);softbox(trim,fine?.12:m[7]?.19:.4);softbox(metal,compact?.34:(m[7]?1.18:1.12));
  if(m[7]===20){face.roughness=.36;trim.envMapIntensity=.66}if(m[7]){metal.roughness=.19;metal.envMapIntensity=keyring?.78:1.45;if(keyring)metal.color.setHex(0x606975);trim.roughness=.145;face.clearcoat=.92;face.clearcoatRoughness=.095}
+ if(compact&&!keyring){
+  face.clearcoat=.24;face.clearcoatRoughness=.32;face.roughness=.42;
+ }
  function slab(parts,z,depth,bevel,edge=metal,top=face){
   if(!parts.length)return;
   if(compact)bevel=0;

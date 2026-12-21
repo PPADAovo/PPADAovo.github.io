@@ -1,16 +1,15 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {arrange,layout,WIDTH,HEIGHT,DEPTH,neighbour,framing,clamp,itemAt} from './layout.mjs';
+import {arrange,layout,adjacent,clamp,itemAt} from './layout.mjs';
+import {CabinetCamera,framing} from './cameras.mjs';
 import {cabinet,fill,fit,mountOriginals} from './museum.mjs';
 import {unpack,dispose,inspect} from './inspection.mjs';
 
 const canvas=document.querySelector('canvas'),state=canvas.dataset;
-const scene=new T.Scene(),detail=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,400);
+const scene=new T.Scene(),detail=new T.Scene();
 const closeup=new T.OrthographicCamera(-2,2,2,-2,.02,40);
 closeup.position.z=9;
-const touches=new Map(),trail=[],targets=[];
-const centre=new T.Vector3(),direction=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
-const orbit={yaw:0,pitch:0,zoom:1,x:0,y:0};
+const touches=new Map(),trail=[];
 let renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
 const draw=()=>{dirty=true};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,90 +32,78 @@ function resize(){
  const w=innerWidth||1,h=innerHeight||1,a=w/h;
  renderer.setPixelRatio(Math.min(devicePixelRatio,2,2400/Math.max(w,h)));
  renderer.setSize(w,h,false);
- const initial=!view||(!flight&&orbit.yaw===view.yaw&&orbit.pitch===view.pitch&&orbit.zoom===1);
  view=framing(a);
- if(initial){orbit.yaw=view.yaw;orbit.pitch=view.pitch;orbit.y=focus?.row?0:view.offset}
- camera.right=view.width/2;camera.left=-camera.right;
- camera.top=view.height/2;camera.bottom=-camera.top;
+ for(const c of cases||[])c.camera.compose(view);
  closeup.right=1.64*Math.max(1,a);closeup.left=-closeup.right;
  closeup.top=1.64*Math.max(1,1/a);closeup.bottom=-closeup.top;closeup.updateProjectionMatrix();draw();
 }
 
 function prepare(c){
- if(!c.group)cabinet(scene,c);
+ if(!c.group){cabinet(scene,c);c.group.visible=false}
  if(!c.built){fill(c,material,draw);c.built=true}
- c.group.visible=true;
 }
-function updateView(){
- const {yaw,pitch,zoom,x,y}=orbit;
- const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);
- direction.set(sy*cp,sp,cy*cp);
- right.set(cy,0,-sy);up.crossVectors(direction,right);
- camera.position.copy(centre).addScaledVector(direction,190).addScaledVector(right,x).addScaledVector(up,y);
- camera.rotation.set(-pitch,yaw,0,'YXZ');
- camera.zoom=zoom;camera.updateProjectionMatrix();
- // Every cabinet stays on its grid point. Project its bounds on the two
- // camera axes to omit off-screen geometry and avoid blocking the selection.
- const halfW=(Math.abs(cy)*WIDTH+Math.abs(sy)*DEPTH)/2;
- const halfH=(cp*HEIGHT+sp*(Math.abs(sy)*WIDTH+Math.abs(cy)*DEPTH))/2;
- targets.length=0;
- for(const c of cases){
-  const dx=c.x-centre.x,dz=c.z-centre.z;
-  const across=dx*cy-dz*sy,depth=dx*sy+dz*cy,rise=-depth*sp;
-  const onScreen=Math.abs(across-x)<view.width/(2*zoom)+halfW+.65&&
-   Math.abs(rise-y)<view.height/(2*zoom)+halfH+.4;
-  const obstructs=depth>.5&&Math.abs(across)<2*halfW-.01&&Math.abs(rise)<2*halfH-.01;
-  if(!onScreen||(!flight&&c!==focus&&obstructs)){
-   if(c.group)c.group.visible=false;
-   continue;
-  }
-  prepare(c);targets.push(c.proxy);
- }
-}
-function choose(c,remember=true){
- if(!c||object||request||flight)return;
- if(c===focus&&!orbit.x&&!orbit.y)return;
- if(remember&&c!==focus){trail.push(focus);if(trail.length>cases.length)trail.shift()}
- focus=c;
- flight={from:centre.clone(),x:orbit.x,y:orbit.y,time:performance.now()};
- if(reduced.matches){centre.copy(c);orbit.x=orbit.y=0;flight=null}
+// Both rendering and picking are restricted to this one group. Each camera
+// has its own anchor, rotation, zoom and pan, retained across switches.
+function activate(c){
+ if(focus)focus.group.visible=false;
+ focus=c;focus.group.visible=true;
+ focus.camera.compose(view);
  canvas.style.cursor='';draw();
 }
+function choose(c,remember=true,direction=''){
+ if(!c||c===focus||object||request||flight)return;
+ prepare(c);
+ if(remember){
+  trail.push(focus);
+  if(trail.length>cases.length)trail.shift();
+ }
+ if(reduced.matches){activate(c);return}
+ const vertical=direction==='up'||direction==='down';
+ const sign=direction==='left'||direction==='up'?-1:1;
+ flight={next:c,time:performance.now(),axis:vertical?'Y':'X',sign};draw();
+ canvas.style.cursor='';
+}
 function animate(now){
- const t=clamp((now-flight.time)/550,0,1),u=t*t*(3-2*t);
- centre.lerpVectors(flight.from,focus,u);
- orbit.x=flight.x*(1-u);orbit.y=flight.y*(1-u);
- if(t===1)flight=null;
- draw();
+ // Fade through the neutral background, never fly past unrelated cases.
+ const t=clamp((now-flight.time)/300,0,1);
+ if(t>=.5&&focus!==flight.next)activate(flight.next);
+ const k=t<.5?-t*2:2*(1-t);
+ canvas.style.opacity=1-k*k;
+ canvas.style.transform='translate'+flight.axis+'('+(flight.sign*k*k*4)+'%)';
+ if(t===1){canvas.style.opacity='';canvas.style.transform='';flight=null;draw()}
 }
 function frame(now){
  if(flight)animate(now);
  if(dirty){
   if(object)renderer.render(detail,closeup);
-  else{updateView();renderer.render(scene,camera)}
+  else renderer.render(scene,focus.camera.compose(view));
+  const {yaw,pitch,zoom,x,y}=focus.camera.orbit;
   state.mode=object?'detail':flight?'moving':'cabinet';
   state.active=String(focus.i);
-  state.view=[orbit.yaw,orbit.pitch,orbit.zoom,orbit.x,orbit.y].map(v=>v.toFixed(4)).join(',');
+  state.camera=focus.camera.name;
+  state.view=[yaw,pitch,zoom,x,y].map(v=>v.toFixed(4)).join(',');
   dirty=false;
  }
  requestAnimationFrame(frame);
 }
 function hit(e){
- ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
- const h=ray.intersectObjects(targets,false)[0];
- if(!h)return {};
- const c=h.object.userData.case;
- if(c!==focus)return {c};
- const local=ray.ray.clone().applyMatrix4(c.group.matrixWorld.clone().invert());
- const p=local.intersectPlane(surface,new T.Vector3());
- return {c,item:p&&itemAt(c,p.x,p.y)};
+ const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2;
+ ray.setFromCamera(new T.Vector2(x,y),focus.camera);
+ if(ray.intersectObject(focus.proxy,false).length){
+  const local=ray.ray.clone().applyMatrix4(focus.group.matrixWorld.clone().invert());
+  const p=local.intersectPlane(surface,new T.Vector3());
+  return {item:p&&itemAt(focus,p.x,p.y)};
+ }
+ // Blank margins switch cameras without covering the glass with controls.
+ const direction=Math.abs(x)>=Math.abs(y)?(x<0?'left':'right'):(y>0?'up':'down');
+ return {direction,c:adjacent(cases,focus,direction)};
 }
 function tap(e){
  if(object||request){back();return}
  if(flight)return;
- const {c,item}=hit(e);
+ const {c,item,direction}=hit(e);
  if(item)open(item);
- else if(c)choose(c);
+ else if(c)choose(c,true,direction);
 }
 async function open(item){
  const token=request={};
@@ -137,7 +124,7 @@ function back(){
   if(object){detail.remove(object);dispose(object);object=null;delete state.item}
   draw();return;
  }
- choose(trail.pop(),false);
+ choose(trail.pop(),false,'left');
 }
 function zoom(k){
  closeup.zoom=clamp(k,.65,8);closeup.updateProjectionMatrix();draw();
@@ -146,23 +133,15 @@ function pinch(){
  const [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)||1;
 }
 
-function pan(x,y){
- orbit.x=clamp(x,-WIDTH*.58,WIDTH*.58);
- orbit.y=clamp(y,-HEIGHT*.58,HEIGHT*.58);
- draw();
-}
 function magnify(factor,x,y){
  if(object){zoom(closeup.zoom*factor);return}
  if(flight||request)return;
- const old=orbit.zoom;
- orbit.zoom=clamp(old*factor,.32,5);
- // Anchor magnification at the pointer. In overview, keep the chosen centre.
- const shift=1/Math.max(1,old)-1/Math.max(1,orbit.zoom);
- pan(orbit.x+(x/innerWidth-.5)*view.width*shift,orbit.y+(.5-y/innerHeight)*view.height*shift);
+ focus.camera.magnify(factor,2*x/innerWidth-1,1-2*y/innerHeight);draw();
 }
 function controls(){
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
+  if(flight||e.button===1)return;
   canvas.setPointerCapture(e.pointerId);
   const point={x:e.clientX,y:e.clientY};touches.set(e.pointerId,point);
   pressed={...point,moved:touches.size>1};
@@ -170,12 +149,17 @@ function controls(){
  canvas.onpointermove=e=>{
   const last=touches.get(e.pointerId);
   if(!last){
-   if(!object&&!request&&!flight){const h=hit(e);canvas.style.cursor=(h.c&&h.c!==focus)||h.item?'pointer':''}
+   if(!object&&!request&&!flight){
+    const h=hit(e);
+    const cursors={left:'w-resize',right:'e-resize',up:'n-resize',down:'s-resize'};
+    canvas.style.cursor=h.item?'pointer':h.c?cursors[h.direction]:'';
+   }
    return;
   }
-  if(!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)return;
+  if(e.button===0&&!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)return;
   pressed.moved=true;
   if(!object&&(request||flight))return;
+  const {orbit}=focus.camera;
   const dx=e.clientX-last.x,dy=e.clientY-last.y,old=touches.size===2?pinch():0;
   last.x=e.clientX;last.y=e.clientY;
   if(old){
@@ -183,12 +167,12 @@ function controls(){
    magnify(pinch()/old,(a.x+b.x)/2,(a.y+b.y)/2);
    if(!object){
     const units=view.height/(innerHeight*orbit.zoom);
-    pan(orbit.x-dx*units/2,orbit.y+dy*units/2);
+    focus.camera.pan(orbit.x-dx*units/2,orbit.y+dy*units/2);
    }
   }else if(!object){
    if(e.shiftKey||e.buttons===2){
     const units=view.height/(innerHeight*orbit.zoom);
-    pan(orbit.x-dx*units,orbit.y+dy*units);
+    focus.camera.pan(orbit.x-dx*units,orbit.y+dy*units);
    }else{
     const speed=2.7/Math.min(innerWidth,innerHeight)/Math.max(1,Math.sqrt(orbit.zoom));
     orbit.yaw=clamp(orbit.yaw-dx*speed,-1.22,1.22);
@@ -207,7 +191,7 @@ function controls(){
  };
  canvas.onpointerup=e=>{
   if(!touches.delete(e.pointerId)||touches.size)return;
-  if(!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)tap(e);
+  if(e.button===0&&!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)tap(e);
  };
  canvas.onpointercancel=e=>touches.delete(e.pointerId);
  canvas.addEventListener('wheel',e=>{
@@ -217,12 +201,10 @@ function controls(){
  },{passive:false});
  window.onkeydown=e=>{
   if(e.code==='Escape'){back();return}
-  if(object)return;
-  if(e.code==='Home'){
-   e.preventDefault();Object.assign(orbit,{yaw:view.yaw,pitch:view.pitch,zoom:1,x:0,y:focus.row?0:view.offset});draw();return;
-  }
-  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.code];
-  if(delta){e.preventDefault();choose(neighbour(cases,focus,...delta))}
+  if(object||request||flight)return;
+  if(e.code==='Home'){e.preventDefault();focus.camera.reset();draw();return}
+  const direction={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.code];
+  if(direction){e.preventDefault();choose(adjacent(cases,focus,direction),true,direction)}
  };
  window.onblur=()=>touches.clear();
  window.onresize=resize;
@@ -244,12 +226,14 @@ async function main(){
  }
  const items=arrange(catalog,products,Array.isArray(hidden)?hidden:[]);
  cases=layout(items);
+ for(const c of cases)c.camera=new CabinetCamera(c).compose(view);
+ state.cameras=cases.length;
  state.items=items.length;state.cabinets=cases.length;
  const link=products.find(p=>p.n===Number(location.hash.slice(1)));
  if(location.search||location.hash)window.history.replaceState(null,'',location.pathname);
- focus=link?cases.find(c=>c.items.includes(link)):cases[0];
- centre.copy(focus);
- if(link){orbit.y=0;open(link)}
+ const initial=link?cases.find(c=>c.items.includes(link)):cases[0];
+ prepare(initial);activate(initial);
+ if(link)open(link);
  controls();requestAnimationFrame(frame);
  const originalCases=cases.filter(c=>c.items.some(p=>p.original));
  for(const c of originalCases)if(!c.group){cabinet(scene,c);c.group.visible=false}
