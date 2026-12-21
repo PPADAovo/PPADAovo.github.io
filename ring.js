@@ -152,7 +152,15 @@ function frame(now){
       if(c.pull===1){if(!c.rest){c.rest=true;ps.willChange='auto';ps.transform=`translate(${Math.round(W/2+P[0]-c.pw/2)-W/2}px,${Math.round(H/2+P[1]-c.ph/2)-H/2}px)`;ps.opacity=1;ps.pointerEvents='auto'}}
       else{if(c.rest){c.rest=false;ps.willChange=''}ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}}
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
-    const nz=qRot(q,[0,0,1]);c.back=nz[0]*(p[0]-C[0])+nz[1]*(p[1]-C[1])+nz[2]*(p[2]-CAM)>0;
+    // 카메라에서 실제로 보이는 면의 각도로 양쪽을 똑같이 흐린다.
+    const nz=qRot(q,[0,0,1]),dx=p[0]-C[0],dy=p[1]-C[1],dz=p[2]-CAM;
+    const facing=(nz[0]*dx+nz[1]*dy+nz[2]*dz)/Math.hypot(dx,dy,dz);
+    c.back=facing>0;
+    // 정면에서 약 50도부터 부드럽게 감추고, 76도 이상에서는 뒤집힘이 보이지 않게 한다.
+    const t=clamp((Math.abs(facing)-.24)/.40,0,1);
+    const clarity=t*t*(3-2*t);
+    c.blur=(1-clarity)*3.5;
+    o*=clarity;
     c.z=p[2];c.fog=fog;c.o=o;c.A=affine(q,p,sx,sy)}
   draw();
   if(visible&&!reduce&&!scene.hasAttribute('inert'))requestAnimationFrame(frame)}
@@ -184,12 +192,11 @@ function gradient(y,end,...stops){
 const shell=gradient(-78,78,[0,'#abedf0'],[.22,'#60bdcd'],[.5,'#376d87'],[1,'#243c54']);
 const lining=gradient(-47,73,[0,'#2e485e'],[1,'#101b2c']);
 const shade=gradient(-16,73,[0,'#06111d00'],[.38,'#06111d4d'],[.73,'#06111df2'],[1,'#06111d']);
-function drawCard(c){
+function drawCard(c,ctx){
   const p=projects[c.k],im=pics[c.k];
   ctx.save();
   // 뒷면도 탭과 제목이 바로 읽히도록 한다.
   if(c.back)ctx.scale(-1,1);
-  ctx.globalAlpha=c.o;
   ctx.lineJoin=ctx.lineCap='round';
   ctx.save();
   ctx.translate(-3*c.z/zmax,3);
@@ -238,9 +245,24 @@ function drawCard(c){
   ctx.lineWidth=2;
   ctx.stroke(arrow);
   ctx.restore();
-  ctx.globalAlpha=c.o*c.fog;
+  ctx.globalAlpha=c.fog;
   ctx.fillStyle='#05070c';
   ctx.fill(outline);
+  ctx.restore();
+}
+// 반투명 폴더는 한 장으로 합쳐야 안쪽 종이나 사진이 따로 비치지 않는다.
+// 중간 각도에서만 작은 캔버스 한 장을 재사용하고 정면은 원래 해상도로 그린다.
+const layer=document.createElement('canvas');
+layer.width=512;layer.height=344;
+const buffer=layer.getContext('2d');
+function drawFaded(c){
+  buffer.setTransform(2,0,0,2,256,172);
+  buffer.clearRect(-128,-86,256,172);
+  drawCard(c,buffer);
+  ctx.save();
+  ctx.globalAlpha=c.o;
+  if(c.blur>0)ctx.filter=`blur(${(c.blur*RS).toFixed(2)}px)`;
+  ctx.drawImage(layer,-128,-86,256,172);
   ctx.restore();
 }
 function draw(){
@@ -253,7 +275,7 @@ function draw(){
     const [a,b,d,e,x,y]=c.A;
     if(c.o<=0||Math.abs(x)>SW/2+120*Math.abs(a)+78*Math.abs(d))continue;
     ctx.setTransform(RS*a,RS*b,RS*d,RS*e,RS*(x+SW/2),RS*(y+H/2));
-    drawCard(c);
+    if(c.o===1)drawCard(c,ctx);else drawFaded(c);
   }
   ctx.resetTransform();
 }
