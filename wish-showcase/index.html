@@ -9,9 +9,24 @@ html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;display:block;t
 body{background:radial-gradient(120% 80% at 50% 35%,#f6f8f9 0%,#e9edf0 55%,#cfd6db 100%)}
 canvas{cursor:grab}
 canvas:active{cursor:grabbing}
+#hint{position:fixed;left:0;top:0;pointer-events:none;opacity:0;width:38px;height:38px;transition:opacity .12s;filter:drop-shadow(0 1px 2px white)}
+#hint[data-dir]{opacity:.29}
+#marks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#selection{box-sizing:border-box;position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:7px 9px;background:#fffffff7;color:#223039;box-shadow:0 3px 20px #24363c22;border:1px solid #b8c9cb;border-radius:15px;font:600 13px system-ui,sans-serif}
+#selection[hidden],#selection [hidden]{display:none}
+#selection span{padding:0 6px}
+#selection button{border:0;border-radius:9px;background:#edf2f3;color:#213a40;font:inherit;padding:8px 11px;cursor:pointer}
+#selection button:disabled{opacity:.45;cursor:default}
+#selection .delete{color:#fff;background:#b13636}
+#selection .undo{background:#137769;color:white}
+#selection button:focus-visible{outline:2px solid #3d7bff}
+@media(prefers-reduced-motion:reduce){#hint{transition:none}}
 </style>
 <body>
-<canvas tabindex="0" aria-label="피규어 전시관. 주변 진열장을 누르면 그쪽으로 이동하고, 중앙 진열장의 칸을 누르면 상품을 봅니다. 드래그로 시점을 바꾸고 휠이나 두 손가락으로 확대합니다."></canvas>
-<script src="chiikawa/exhibit.js?v=78c14b4888"></script>
+<canvas tabindex="0" aria-label="피규어 전시관. 바닥은 뒤로, 진열장 위쪽은 앞으로, 주변 진열장을 누르면 해당 위치로 이동합니다. 우클릭하면 상품을 선택합니다. 드래그로 시점을 바꾸고 휠이나 두 손가락으로 확대합니다."></canvas>
+<svg id="hint" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34V6m-12 12L20 6l12 12" stroke="white" stroke-width="6"/><path d="M20 34V6m-12 12L20 6l12 12" stroke="#243f49" stroke-width="2.8"/></svg>
+<svg id="marks" aria-hidden="true"></svg>
+<section id="selection" hidden aria-label="상품 선택"></section>
+<script src="chiikawa/exhibit.js?v=961d4a8f74"></script>
 </body>
 </html>

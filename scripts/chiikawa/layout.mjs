@@ -14,13 +14,15 @@ export function arrange(catalog,products,hidden=[]){
  return [...prior,...first,...front.map(n=>products.find(p=>p.n===n)).filter(Boolean),...stock];
 }
 
-// Number each row from the middle out, keeping the keyrings at the front.
+// Start between rows so there is a cabinet both ahead of and behind the keyrings.
 export function layout(items){
  const cases=[];
+ const rows=Math.ceil(items.length/(COLS*CAPACITY));
  for(let i=0;i*CAPACITY<items.length;i++){
   // The nearest left and right cases contain the badges and the soft toys.
   const index=i===1?2:i===2?1:i;
-  const k=index%COLS,col=k%2?Math.ceil(k/2):-Math.floor(k/2),row=Math.floor(index/COLS);
+  const k=index%COLS,col=k%2?Math.ceil(k/2):-Math.floor(k/2),order=Math.floor(index/COLS);
+  const row=order<=Math.floor(rows/2)?order:Math.floor(rows/2)-order;
   cases.push({i,col,row,x:col*SPACING,y:0,z:-row*ROW_GAP,
    items:items.slice(i*CAPACITY,(i+1)*CAPACITY)});
  }
@@ -34,7 +36,8 @@ export function slot(i){
 }
 export function itemAt(c,x,y){
  const col=Math.floor(x/STEP+SIDE/2),row=SIDE-1-Math.floor((y-bottom)/CELL);
- return col>=0&&col<SIDE&&row>=0&&row<SIDE?c.items[row*SIDE+col]:null;
+ const item=col>=0&&col<SIDE&&row>=0&&row<SIDE?c.items[row*SIDE+col]:null;
+ return item?.removed?null:item;
 }
 // Horizontal browsing visits every cabinet, including the partial last row.
 export function adjacent(cases,current,direction){
@@ -45,4 +48,27 @@ export function adjacent(cases,current,direction){
  if(direction==='up'||direction==='down'){
   return neighbour(cases,current,0,direction==='up'?1:-1);
  }
+}
+
+// Ground and lid use the actual cabinet plane, including at an oblique angle.
+export function verticalMove(cases,c,direction){
+ const target=adjacent(cases,c,direction);
+ return target?{direction,c:target}:{};
+}
+export const storageKey='wish-showcase:removed:v1';
+export function itemId(p){
+ return p.original?String(p.id||p.img):'catalogue:'+p.id;
+}
+export function removedIds(storage){
+ const rows=JSON.parse(storage.getItem(storageKey)||'[]');
+ if(!Array.isArray(rows))throw Error('Invalid removal list');
+ return new Set(rows.map(String));
+}
+export function updateRemoved(storage,items,remove){
+ const next=removedIds(storage);
+ for(const p of items){
+  if(remove)next.add(itemId(p));else next.delete(itemId(p));
+ }
+ storage.setItem(storageKey,JSON.stringify([...next]));
+ return next;
 }

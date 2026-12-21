@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {arrange,layout,adjacent,clamp,itemAt} from './layout.mjs';
+import {arrange,layout,adjacent,clamp,itemAt,HEIGHT,CAP,BASE,verticalMove,removedIds,itemId} from './layout.mjs';
+import {createSelection} from './selection.mjs';
 import {CabinetCamera,framing,inView} from './cameras.mjs';
 import {cabinet,fill,fit,mountOriginals} from './museum.mjs';
 import {unpack,dispose,inspect} from './inspection.mjs';
@@ -14,6 +15,31 @@ let renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
 const draw=()=>{dirty=true};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const ray=new T.Raycaster(),surface=new T.Plane(new T.Vector3(0,0,1),-.05);
+const hint=document.querySelector('#hint');
+const selection=createSelection(applyRemoved,draw);
+let longPress,inspected;
+function hideHint(){delete hint.dataset.dir}
+function showHint(e,direction){
+ const angle={up:0,down:180,left:-90,right:90}[direction];
+ const x=clamp(e.clientX+(e.clientX>innerWidth-65?-51:14),0,innerWidth-38);
+ const y=clamp(e.clientY-19,0,innerHeight-38);
+ hint.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg)';
+ hint.dataset.dir=direction;
+}
+function applyRemoved(ids){
+ let count=0;
+ for(const c of cases){
+  let changed=false;
+  for(const p of c.items){
+   const removed=ids.has(itemId(p));
+   if(!!p.removed!==removed)changed=true;
+   p.removed=removed;
+   if(!removed)count++;
+  }
+  if(c.built&&changed)fill(c,material,draw);
+ }
+ state.items=count;draw();
+}
 function lights(){
  const env=new RoomEnvironment(),generator=new T.PMREMGenerator(renderer);
  scene.environment=detail.environment=generator.fromScene(env,.035).texture;
@@ -30,6 +56,7 @@ function lights(){
 }
 
 function resize(){
+ hideHint();
  const w=innerWidth||1,h=innerHeight||1,a=w/h;
  renderer.setPixelRatio(Math.min(devicePixelRatio,2,2400/Math.max(w,h)));
  renderer.setSize(w,h,false);
@@ -53,14 +80,15 @@ function renderGallery(){
  for(const c of visible){
   prepare(c);c.group.visible=true;targets.push(c.proxy);
  }
- renderer.render(scene,camera);
+ renderer.render(scene,camera);selection.paint();
  state.visible=visible.map(c=>c.i).join(',');
 }
 function activate(c){
  focus=c;canvas.style.cursor='';draw();
 }
 function choose(c,remember=true){
- if(!c||c===focus||object||request||flight)return;
+ if(!c||c===focus||object||request||flight||selection.active)return;
+ hideHint();
  prepare(c);
  if(remember){
   trail.push(focus);
@@ -97,23 +125,42 @@ function hit(e){
  const first=ray.intersectObjects(targets,false)[0];
  if(first){
   const c=first.object.userData.case;
-  if(c!==focus)return {c};
-  const local=ray.ray.clone().applyMatrix4(focus.group.matrixWorld.clone().invert());
-  const p=local.intersectPlane(surface,new T.Vector3());
-  return {item:p&&itemAt(focus,p.x,p.y)};
+  if(c!==focus){
+   if(selection.active)return {};
+   const camera=focus.camera;
+   const left=c.camera.anchor.clone().project(camera).x<camera.anchor.clone().project(camera).x;
+   const direction=c.col===focus.col?(c.row>focus.row?'up':'down'):(left?'left':'right');
+   return {c,direction};
+  }
+  const height=first.point.y-focus.y;
+  if(height>=HEIGHT/2-CAP||first.face.normal.y>.99)return verticalMove(cases,focus,'up');
+  if(height<=-HEIGHT/2+BASE)return verticalMove(cases,focus,'down');
  }
- // Blank margins switch cameras without covering the glass with controls.
- const direction=Math.abs(x)>=Math.abs(y)?(x<0?'left':'right'):(y>0?'up':'down');
- return {direction,c:adjacent(cases,focus,direction)};
+ const local=ray.ray.clone().applyMatrix4(focus.group.matrixWorld.clone().invert());
+ const p=local.intersectPlane(surface,new T.Vector3());
+ if(first)return {item:p&&itemAt(focus,p.x,p.y)};
+ // Use the projected top edge even when the camera has been tilted.
+ const above=p?p.y>=HEIGHT/2-CAP:ray.ray.direction.y>=0;
+ return verticalMove(cases,focus,above?'up':'down');
+}
+function selectAt(e){
+ if(flight)return;
+ hideHint();canvas.style.cursor='';
+ if(selection.active){selection.close();return}
+ const item=object||request?inspected:hit(e).item;
+ if(object||request)back();
+ selection.start(focus,item);
 }
 function tap(e){
  if(object||request){back();return}
  if(flight)return;
  const {c,item}=hit(e);
+ if(selection.active){selection.toggle(item);return}
  if(item)open(item);
  else if(c)choose(c);
 }
 async function open(item){
+ hideHint();inspected=item;
  const token=request={};
  canvas.style.cursor='progress';
  try{
@@ -149,23 +196,28 @@ function magnify(factor,x,y){
 function controls(){
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
+  hideHint();clearTimeout(longPress);
   if(flight||e.button===1)return;
   canvas.setPointerCapture(e.pointerId);
   const point={x:e.clientX,y:e.clientY};touches.set(e.pointerId,point);
   pressed={...point,moved:touches.size>1};
+  if(e.pointerType==='touch'&&!pressed.moved&&!selection.active){
+   longPress=setTimeout(()=>{pressed.moved=true;selectAt(e)},550);
+  }
  };
  canvas.onpointermove=e=>{
   const last=touches.get(e.pointerId);
   if(!last){
    if(!object&&!request&&!flight){
     const h=hit(e);
-    const cursors={left:'w-resize',right:'e-resize',up:'n-resize',down:'s-resize'};
-    canvas.style.cursor=h.direction&&h.c?cursors[h.direction]:h.item||h.c?'pointer':'';
+    const move=h.c&&!selection.active;
+    canvas.style.cursor=h.item||move?'pointer':'';
+    if(move&&e.pointerType==='mouse')showHint(e,h.direction);else hideHint();
    }
    return;
   }
   if(!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)return;
-  pressed.moved=true;
+  clearTimeout(longPress);pressed.moved=true;
   if(!object&&(request||flight))return;
   const {orbit}=focus.camera;
   const dx=e.clientX-last.x,dy=e.clientY-last.y,old=touches.size===2?pinch():0;
@@ -198,23 +250,29 @@ function controls(){
   draw();
  };
  canvas.onpointerup=e=>{
-  if(!touches.delete(e.pointerId)||touches.size)return;
-  if(e.button===0&&!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)tap(e);
+  clearTimeout(longPress);
+  if(!touches.delete(e.pointerId)||touches.size||pressed.moved)return;
+  if(Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)>=5)return;
+  if(e.button===2)selectAt(e);
+  else if(e.button===0)tap(e);
  };
- canvas.onpointercancel=e=>touches.delete(e.pointerId);
+ canvas.onpointerleave=hideHint;
+ canvas.onpointercancel=e=>{clearTimeout(longPress);touches.delete(e.pointerId)};
  canvas.addEventListener('wheel',e=>{
-  e.preventDefault();
+  e.preventDefault();hideHint();
   const d=clamp(e.deltaY*(e.deltaMode?16:1),-240,240);
   magnify(Math.exp(-d*.0018),e.clientX,e.clientY);
  },{passive:false});
  window.onkeydown=e=>{
+  hideHint();
+  if(selection.active){selection.key(e);return}
   if(e.code==='Escape'){back();return}
   if(object||request||flight)return;
   if(e.code==='Home'){e.preventDefault();focus.camera.reset();draw();return}
   const direction={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.code];
   if(direction){e.preventDefault();choose(adjacent(cases,focus,direction))}
  };
- window.onblur=()=>touches.clear();
+ window.onblur=()=>{hideHint();clearTimeout(longPress);touches.clear()};
  window.onresize=resize;
 }
 async function main(){
@@ -226,18 +284,18 @@ async function main(){
  const data=Promise.all([fetch('active.json?v=39fine').then(r=>r.json()),unpack('shelves.bin')]);
  lights();
  const [catalog,products]=await data;
- let hidden=[];
- try{hidden=JSON.parse(localStorage.getItem('wish-showcase:removed:v1')||'[]')}catch{}
+ let hidden=new Set();
+ try{hidden=removedIds(localStorage)}catch{}
  for(const p of products){
   if([109,209].includes(p.n)){p.mm=[70,75,65];p.depthRatio=65/70}
   if(p.n===842){p.mm=[90,90,55];p.depthRatio=55/90}
  }
- const items=arrange(catalog,products,Array.isArray(hidden)?hidden:[]);
+ const items=arrange(catalog,products);
  cases=layout(items);
  for(const c of cases)c.camera=new CabinetCamera(c).compose(view);
  state.cameras=cases.length;
- state.items=items.length;state.cabinets=cases.length;
- const link=products.find(p=>p.n===Number(location.hash.slice(1)));
+ state.cabinets=cases.length;applyRemoved(hidden);
+ const link=products.find(p=>!p.removed&&p.n===Number(location.hash.slice(1)));
  if(location.search||location.hash)window.history.replaceState(null,'',location.pathname);
  const initial=link?cases.find(c=>c.items.includes(link)):cases[0];
  prepare(initial);activate(initial);

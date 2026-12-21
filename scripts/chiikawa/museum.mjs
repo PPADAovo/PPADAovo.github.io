@@ -59,9 +59,6 @@ export function cabinet(scene,c){
   add(edge,0,y,D/2-.05,W-.14,.03,.012);
  }
  for(const x of [-W/2+.1,0,W/2-.1])add(rail,x,mid,-D/2+.03,.035,height,.015);
- c.items.forEach((p,i)=>{
-  const {x,y}=slot(i);add(stand,x,y+.02,.02,.33,.04,.16);
- });
  add.finish();
  panel(group,front,0,mid,D/2-.03,W-.12,height).renderOrder=5;
  c.shadow=panel(group,shadow,0,-H/2-.002,0,W*1.9,D*3.4,-Math.PI/2);
@@ -77,9 +74,22 @@ export function fit(object,span){
  return object;
 }
 export function fill(c,material,draw){
+ // Rebuild only the affected cabinet. Cabinet, glass and shared atlas stay intact.
+ if(c.stock){
+  c.group.remove(c.stock);
+  for(const o of c.stock.children){
+   if(o.isInstancedMesh)o.dispose();
+   else o.geometry.dispose();
+  }
+ }
+ c.stock=new T.Group();c.group.add(c.stock);
+ const add=blocks(c.stock);
  const a={pos:[],uv:[],ix:[],color:[],x:0,y:0,z:0};
  c.items.forEach((p,i)=>{
+  if(c.originals?.has(p))c.originals.get(p).visible=!p.removed;
+  if(p.removed)return;
   const {x,y}=slot(i);
+  add(stand,x,y+.02,.02,.33,.04,.16);
   if(p.original)return;
   const sx=p.slot%39*104+3,sy=Math.floor(p.slot/39)*104+3,start=a.pos.length;
   lod(T,p,a,[sx/4096,1-(sy+98)/4096,(sx+98)/4096,1-sy/4096]);
@@ -88,11 +98,12 @@ export function fill(c,material,draw){
   }
  });
 
+ add.finish();draw();
  if(!a.pos.length)return;
  const g=new T.BufferGeometry();
  for(const [name,data,n] of [['position',a.pos,3],['uv',a.uv,2],['color',a.color,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n));
  g.setIndex(a.ix);g.computeVertexNormals();
- c.group.add(new T.Mesh(g,material));draw();
+ c.stock.add(new T.Mesh(g,material));
 }
 export async function mountOriginals(cases,draw){
  for(const c of cases)for(const [i,p] of c.items.entries()){
@@ -100,6 +111,7 @@ export async function mountOriginals(cases,draw){
   try{
    const {x,y}=slot(i),body=await original(p,true,draw);
    body.position.set(x,y+.04+body.userData.ph/2,.05);body.rotation.x=-.14;
+   c.originals??=new Map();c.originals.set(p,body);body.visible=!p.removed;
    c.group.add(body);draw();
   }catch(e){console.error(e)}
   if(i%SIDE===SIDE-1)await new Promise(resolve=>setTimeout(resolve,0));

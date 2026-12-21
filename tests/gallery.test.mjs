@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {arrange,layout,SIDE,SPACING,ROW_GAP,adjacent,WIDTH,HEIGHT,DEPTH,slot,itemAt,neighbour} from '../scripts/chiikawa/layout.mjs';
+import {arrange,layout,SIDE,SPACING,ROW_GAP,adjacent,WIDTH,HEIGHT,DEPTH,slot,itemAt,neighbour,verticalMove,itemId,removedIds,updateRemoved,storageKey} from '../scripts/chiikawa/layout.mjs';
 import {CabinetCamera,framing,inView} from '../scripts/chiikawa/cameras.mjs';
 const file=path=>readFileSync(new URL('../wish-showcase/'+path,import.meta.url));
 const collection=JSON.parse(file('active.json')),shelf=JSON.parse(gunzipSync(file('chiikawa/shelves.bin')));
@@ -105,4 +105,41 @@ test('옛 입구는 통합 경로로 연결되고 화면에 별도 메뉴가 없
  assert.doesNotMatch(html,/<(?:button|select|input|nav|aside|dialog|a )/);
  assert.match(old,/location\.replace\('\.\.\/'/);
  assert.doesNotMatch(old,/<canvas|exhibit\.js/);
+});
+
+test('첫 진열장에서 위와 바닥을 눌러 앞뒤로 왕복하고 마지막 줄에서 멈춘다',()=>{
+ for(const [dir,reverse,delta] of [['up','down',1],['down','up',-1]]){
+  let c=cases[0];
+  for(let i=1;i<=3;i++){
+   const target=verticalMove(cases,c,dir);
+   assert.equal(target.direction,dir);
+   assert.equal(target.c.col,c.col);
+   assert.equal(target.c.row,delta*i);
+   assert.equal(verticalMove(cases,target.c,reverse).c,c);
+   c=target.c;
+  }
+  assert.deepEqual(verticalMove(cases,c,dir),{});
+ }
+});
+test('삭제 기록이 키링, 배지, 모형을 구분하고 옛 기록과 나머지 칸을 유지한다',()=>{
+ assert.equal(new Set(items.map(itemId)).size,items.length);
+ let stored='["acrylic-1","old"]';
+ const storage={
+  getItem(key){assert.equal(key,storageKey);return stored},
+  setItem(key,value){assert.equal(key,storageKey);stored=value}
+ };
+ const batch=[items[0],items[9],items[50]];
+ updateRemoved(storage,batch,true);
+ const ids=removedIds(storage);
+ assert.deepEqual(ids,new Set(['acrylic-1','old',...batch.map(itemId)]));
+ const fresh=layout(arrange(collection,shelf).map(p=>({...p,removed:ids.has(itemId(p))})));
+ for(const c of fresh)for(const [i,p] of c.items.entries()){
+  const {x,y}=slot(i);
+  assert.equal(itemId(p),itemId(cases[c.i].items[i]));
+  assert.equal(itemAt(c,x,y+.4),p.removed?null:p);
+ }
+ assert.deepEqual(updateRemoved(storage,batch,false),new Set(['acrylic-1','old']));
+ stored='{}';
+ assert.throws(()=>updateRemoved(storage,batch,true));
+ assert.equal(stored,'{}');
 });
