@@ -134,3 +134,9 @@
   background:radial-gradient(circle 640px at var(--lx,50%) var(--ly,50%),rgba(175,215,235,.075),rgba(175,215,235,.04) 40%,rgba(175,215,235,0) 100%)}
 .stage.lit .stage-light{opacity:1}
 @media(max-width:760px){.stage-light{display:none}}
+
+.p-devices{display:flex;gap:4px;margin-top:10px}
+.p-devices button{border:1px solid var(--st-line);background:transparent;color:#dfe7ee;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:8px}
+.p-devices button[aria-pressed=true]{background:#d6f4fb;color:#132334}
+.p-devices button:hover{border-color:#d6f4fb}
+.p-art.mobile-view img{object-fit:contain;object-position:center}

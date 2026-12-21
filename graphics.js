@@ -3,36 +3,19 @@ import { reflectedOcclusion } from './watch-occlusion.mjs?v=2';
 import { illuminate, brushed, finishCrystal } from './watch-finishes.mjs?v=2';
 import { createWatch } from "./watch-model.mjs?v=op41-8";
 import { createTrainSim } from "./watch-physics.mjs?v=ppada-7";
-const section = document.querySelector("#graphics");
+const section = document.querySelector("#watchViewer");
 if (section) {
-  const syncViewport = () => {
-    const scale = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-    section.style.setProperty('--watch-width', document.documentElement.clientWidth / scale + 'px');
-    section.style.setProperty('--watch-height', innerHeight / scale + 'px');
-    section.style.setProperty('--watch-header', document.querySelector('header').getBoundingClientRect().height / scale + 'px');
-  };
-  syncViewport();
-  addEventListener('resize', syncViewport);
-  new ResizeObserver(syncViewport).observe(document.querySelector('header'));
   const stage = section.querySelector(".gx-stage"),
     canvas = stage.querySelector("canvas"),
     reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let started = false;
-  const near = new IntersectionObserver(
-    (es) => {
-      if (es.some((e) => e.isIntersecting) && !started) {
-        started = true;
-        near.disconnect();
-        start().catch((e) => {
-          console.error("Watch visualization", e);
-          stage.classList.add("failed");
-          stage.querySelector(".gx-fallback").hidden = false;
-        });
-      }
-    },
-    { rootMargin: "500px" },
-  );
-  near.observe(stage);
+  function fallback() {
+    stage.classList.add('failed');
+    stage.querySelector('.watch-poster span').textContent='3D 화면을 불러오지 못해 미리보기를 표시합니다.';
+  }
+  start().catch(error => {
+    console.error('Watch visualization',error);
+    fallback();
+  });
   async function start() {
     const T = await import("./vendor/three.module.js"),
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -243,7 +226,7 @@ if (section) {
       }
       fitBounds.getCenter(fitCenter);
       const tangent=Math.tan(camera.fov*Math.PI/360);
-      const padding=Math.min(.26, (width<700?84:100)/height);
+      const padding=Math.min(.4, (width<480?142:104)/height);
       const yLimit=tangent*(.944-padding), xLimit=tangent*camera.aspect*.92;
       let distance=35;
       for(const {layer,p} of points){
@@ -252,7 +235,7 @@ if (section) {
         distance=Math.max(distance,scratch.z+Math.max(Math.abs(scratch.x)/xLimit,Math.abs(scratch.y)/yLimit));
       }
       fitCenter.multiplyScalar(Math.max(0,Math.min(1,(2.25-zoom)/1.25)));
-      fitCenter.y-=distance*tangent*padding*.76/zoom;
+      fitCenter.y-=distance*tangent*padding*(width < 480 ? .42 : .18)/zoom;
       camera.position.set(fitCenter.x,fitCenter.y,fitCenter.z+distance);
       camera.near=Math.max(1,distance-92);
       camera.far=distance+95;
@@ -283,10 +266,17 @@ if (section) {
       .forEach((b) =>
         b.addEventListener("click", () => setMode(b.dataset.mode)),
       );
+    stage.querySelectorAll('[data-zoom]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        if(button.dataset.zoom==='reset')return setMode(mode);
+        targetZoom=Math.max(.65,Math.min(5,targetZoom*(button.dataset.zoom==='in'?1.3:1/1.3)));
+        kick();
+      });
+    });
     function resize() {
+      if (!stage.clientWidth || !stage.clientHeight) return;
       width = stage.clientWidth;
       height = stage.clientHeight;
-      if (!width || !height) return;
       renderer.setPixelRatio(
         Math.min(Math.max(devicePixelRatio || 1, 1.75), 2.5),
       );
@@ -297,6 +287,7 @@ if (section) {
     }
     function draw(now) {
       raf = 0;
+      if (!section.open || stage.classList.contains('failed')) return;
       const elapsed = last ? (now-last)/1000 : .016;
       const dt = Math.max(0,Math.min(.15,elapsed));
       last = now;
@@ -323,6 +314,7 @@ if (section) {
       if (scene.environmentRotation) scene.environmentRotation.y = reduce ? 0 : Math.sin(now * 0.00015) * 0.167; // 반사가 천천히 흐른다
 
       renderer.render(scene, camera);
+      if(!stage.classList.contains('ready'))stage.classList.add('ready');
       stage.dataset.zoom = zoom.toFixed(3);
       if (visible && !reduce) raf = requestAnimationFrame(draw);
     }
@@ -422,8 +414,7 @@ if (section) {
       visible = false;
       cancelAnimationFrame(raf);
       raf = 0;
-      stage.classList.add("failed");
-      stage.querySelector(".gx-fallback").hidden = false;
+      fallback();
     });
     new ResizeObserver(resize).observe(stage);
     new IntersectionObserver((es) => {
@@ -434,7 +425,6 @@ if (section) {
         raf = 0;
       }
     }).observe(stage);
-    stage.classList.add("ready");
     resize();
     setMode("assembled");
     // Review hook: lets a test page stop the loop and render fixed inspection views.

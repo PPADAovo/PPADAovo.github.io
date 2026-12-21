@@ -1,0 +1,275 @@
+/* 기존 모니터의 본체와 받침대를 프로젝트 영역 전체에 맞춘다. */
+#show {
+  --bar:52px;--panel:rgba(242,249,255,.88);--ink:#122644;
+  position:relative;isolation:isolate;grid-column:1/-1;align-self:stretch;
+  container:workstation / size;display:grid;min-height:0;place-items:center;
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+}
+/* Studio Display 기본 스탠드 포함 623 × 478 mm, 패널 외곽 623 × 362 mm. */
+.studio-monitor {
+  position:relative;container:monitor / size;
+  width:min(100cqw,calc(100cqh * 623 / 478));aspect-ratio:623/478;
+  display:grid;grid-template:362fr 107fr 9fr / minmax(0,1fr);
+}
+.studio-monitor > .desktop-case {
+  position:relative;min-height:0;padding:0;display:grid;place-items:center;
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+  border-radius:1.28cqw;background:linear-gradient(113deg,#1a1b1d,#08090b 58%);
+  box-shadow:inset 0 0 0 1px #979ba1,inset 0 0 0 2px #27282b,0 1.4cqw 3cqw -1cqw #13223547;
+}
+.studio-monitor > .desktop-case::after {
+  content:'';position:absolute;left:50%;top:1.1cqw;transform:translate(-50%,-50%);
+  width:.72cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(#424753,#151924 50%,#020307 60%);
+}
+.studio-monitor .mon-neck {
+  width:19%;height:calc(var(--W)*.172);
+  background:linear-gradient(#6b6e72,#babdc1 48%,#d6d8db 88%,#b5b7ba 97%,#eceef0);
+}
+.studio-monitor .mon-base {
+  width:22%;height:calc(var(--W)*.014);border-radius:2px;
+  background:linear-gradient(#d4d6d9,#fafafa 47%,#a0a3a6 58%,#898b8f);
+  clip-path:polygon(6% 0,94% 0,100% 52%,100% 100%,0 100%,0 52%);
+}
+.studio-monitor > .mon-neck,.studio-monitor > .mon-base{height:100%}
+.studio-monitor::before{
+  content:'';position:absolute;bottom:-1.6%;width:41%;left:29.5%;height:4.5%;
+  background:radial-gradient(ellipse,#10152652,transparent 70%);pointer-events:none;
+}
+.win-body .mon-body{padding:calc(var(--W)*.022);background:#101113;border-radius:calc(var(--W)*.0128)}
+.win-body .mon-screen{aspect-ratio:16/9}
+.win-body .mon-screen .scr{object-fit:contain;object-position:center}
+.desktop-screen {
+  display:grid;grid-template-rows:minmax(0,1fr) var(--bar);grid-template-columns:minmax(0,1fr);
+  width:95.55%;aspect-ratio:16/9;container-type:size;overflow:hidden;border-radius:1px;color:var(--ink);
+  background:#cceaff url(images/desktop.svg) center/100% 100% no-repeat;
+  box-shadow:0 0 0 1px #0c152460;
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28' viewBox='0 0 24 28'%3E%3Cpath fill='white' stroke='%230c1e38' stroke-width='1.6' stroke-linejoin='round' d='M2 2L20 16L12 17L16 25L12 27L8 18L2 23Z'/%3E%3C/svg%3E") 2 2,default;
+}
+#show [hidden]{display:none!important}
+#show button:focus-visible{outline:2px solid #184bc8;outline-offset:-2px}
+.desk-space{position:relative;min-height:0;container-type:size}
+.desk-icon,.desk-line{display:block;width:24px;height:24px;flex:none;pointer-events:none}
+.desk-line{width:18px;height:18px}
+.desk-file,.taskbar button,.win-bar button,.desk-results button{
+  display:flex;align-items:center;justify-content:center;gap:6px;color:inherit;background:none;
+  border:none;border-radius:7px;padding:0;font:inherit;user-select:none;-webkit-tap-highlight-color:transparent
+}
+.desk-files{
+  position:absolute;top:6%;bottom:5%;left:3.4%;width:min(44%,510px);
+  display:grid;grid-template-rows:1.12fr 2fr;gap:3cqh;
+}
+.file-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);align-items:center}
+.file-label{grid-column:1/-1;display:flex;align-items:center;gap:14px;color:#305477;font-weight:650;font-size:13px;letter-spacing:.02em;margin:0 8% 1.2cqh 6%}
+.file-label:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#30609750,#30609715)}
+.desk-file{
+  flex-direction:column;width:100%;min-width:0;height:100%;max-height:142px;gap:clamp(2px,1cqh,9px);
+  font-size:clamp(12px,1.26cqw,15px);font-weight:600;line-height:1.25;
+  word-break:keep-all;text-shadow:0 1px 3px #fffc;letter-spacing:-.025em
+}
+.desk-file:hover,.desk-file[aria-expanded=true]{background:#ffffff52;box-shadow:inset 0 0 0 1px #ffffff9c}
+.folder,.recycle>.desk-icon{position:relative;width:clamp(48px,min(7cqw,14cqh),82px);aspect-ratio:80/72;filter:drop-shadow(0 4px 4px #163c7129)}
+.folder .desk-icon{position:absolute;inset:0;width:100%;height:100%}
+.folder .desk-icon+svg{inset:auto -5% 1% auto;width:48%;height:54%;filter:drop-shadow(0 2px 2px #08355f50)}
+.desk-file:hover .folder{transform:translateY(-2px)}
+.recycle{position:absolute;right:2%;bottom:4%;width:10%;height:22%;color:white;text-shadow:0 1px 4px #021461}
+.recycle>.desk-icon{height:auto;width:clamp(46px,min(5.7cqw,12cqh),72px)}
+.taskbar,.desk-menu,.win-bar{background:var(--panel);backdrop-filter:blur(24px) saturate(140%)}
+.taskbar{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 1.5%;border-top:1px solid #fff9;font-size:13px;user-select:none}
+.task-center,.tray{display:flex;align-items:center;gap:8px}
+.task-center{position:absolute;left:50%;transform:translateX(-50%);gap:4px}
+.taskbar button{position:relative;height:40px;min-width:40px;padding:0 7px}
+.taskbar .desk-icon{width:27px;height:27px;filter:drop-shadow(0 1px 1px #00487926)}
+.taskbar [data-menu]:nth-child(3) .desk-icon{width:31px;height:30px}
+.taskbar button:hover,.taskbar [aria-expanded=true],.task-current.running{background:#ffffffaa}
+.taskbar .task-search{background:#fff9;border:1px solid #32629b22;border-radius:24px;min-width:clamp(100px,12vw,160px);justify-content:flex-start;padding:0 14px;height:32px;margin:0 5px;color:#324561}
+.task-current:after{content:'';position:absolute;bottom:1px;left:42%;width:16%;height:3px;border-radius:3px;background:#57708e}
+.task-current.running:after{background:#1481df;width:46%;left:27%}
+.tray time{font-size:12px;margin-left:6px;text-align:right;font-variant-numeric:tabular-nums;line-height:1.32}
+.desk-menu,.desk-window{border:1px solid #ffffffc9;box-shadow:0 14px 46px #10295b42,0 2px 6px #17365d1a;overflow:hidden;border-radius:14px}
+.desk-menu{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:min(440px,95%);max-height:95%;overflow-y:auto;z-index:3;padding:20px;font-size:14px}
+.desk-menu label{display:flex;align-items:center;gap:9px;background:white;border-bottom:2px solid #3682e6;padding:6px 12px;border-radius:7px;margin-bottom:16px}
+.desk-menu input{width:100%;min-width:0;border:none;outline:none;background:transparent;color:inherit}
+.desk-results{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:6px}
+.desk-results button{min-height:42px;justify-content:flex-start;text-align:left;padding:4px 6px;gap:10px;font-size:13px;line-height:1.25}
+.desk-results button:hover{background:white}
+.desk-window{
+  --width:min(88%,940px);--height:min(94%,760px);
+  position:absolute;left:calc((100% - var(--width))/2);top:calc((100% - var(--height))/2);
+  width:var(--width);height:var(--height);background:#fff;z-index:2;
+  display:grid;grid-template-rows:40px auto minmax(0,1fr)
+}
+.desk-window.maximized{--width:100%;--height:100%;border-radius:0;border:0}
+.win-bar{display:flex;align-items:center;background:#e7f0fb;backdrop-filter:none;cursor:move;touch-action:none;user-select:none}
+#windowName{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;margin-right:auto;padding-left:14px;outline:none}
+#windowName .desk-icon{width:20px;height:20px}
+.win-bar button{height:100%;width:44px;border-radius:0}
+.win-bar button:hover{background:#081f4110}
+.win-bar [data-shut]:hover{background:#d92336;color:white}
+.win-body{display:grid;grid-template-rows:minmax(96px,1fr) auto;overflow:auto;overscroll-behavior:contain}
+.win-body .dv-stage{height:auto;max-height:none;min-height:0;border-radius:0;background:radial-gradient(ellipse at 50% 80%,#d7e3f3,#f6f9fd)}
+.win-body .dv-info{padding:15px 22px 18px;gap:12px;align-items:center}
+.win-body .dv-info h3{font-size:22px;margin-top:5px}
+.win-body .dv-info p{font-size:14px}
+.win-body .dv-act a,.win-body .dv-act button{padding:0 12px;font-size:13px;min-height:36px}
+.bin-body{display:grid;justify-items:center;align-content:center;gap:12px;color:#58718d}
+.bin-body .desk-icon{width:86px;height:82px}
+html.desk-lock{overflow:hidden}
+#show.desk-expanded{position:fixed;inset:0;height:auto;min-height:0;background:#f1f3f6;z-index:1000}
+@media(max-width:999px),(max-height:559px){
+  #show{height:auto}
+  #projects .section-head{margin-bottom:5px}
+  #projects #count{font-size:13px}
+}
+@media(min-width:1000px) and (min-height:560px){
+  #projects{min-height:478px}
+}
+@media(min-width:1000px) and (max-height:700px) and (min-height:560px){
+  #projects{padding:14px 0 12px;row-gap:10px}
+  #projects .section-head h2{font-size:24px}
+  #projects .section-head h2::before{margin-bottom:4px;font-size:10px}
+  #show{--bar:44px}
+}
+@media(max-width:999px){
+  #projects{
+    scroll-margin-top:var(--hh,65px);display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(448px,1fr);
+    height:min(910px,calc(100svh - var(--hh,65px) - 12px));min-height:560px;
+  }
+  #projects .section-head{padding-top:24px}
+}
+@media(max-width:620px) and (max-height:690px){
+  #projects .section-head{padding-top:14px}
+  #projects #count{margin-bottom:8px!important}
+}
+@container (max-width:920px){
+  .desk-files{width:55%;left:2%}
+  .desk-window{--width:94%}
+  .win-body .dv-info{padding:12px 16px}
+}
+@container (max-width:790px){
+  .desk-full span,.tray .desk-line,.taskbar [data-pin]{display:none}
+  .taskbar .task-search{min-width:92px}
+}
+@container workstation (max-width:520px) and (orientation:portrait){
+  .studio-monitor{width:min(100cqw,calc(100cqh * 362 / 739));aspect-ratio:362/739;grid-template-rows:623fr 107fr 9fr}
+  .studio-monitor > .desktop-case{border-radius:2.2cqw}
+  .studio-monitor > .desktop-case::after{top:1.9cqw;width:1.2cqw}
+  .studio-monitor > .mon-neck{width:32.7%}
+  .studio-monitor > .mon-base{width:38%}
+  .desktop-screen{width:92.5%;aspect-ratio:9/16}
+}
+@container monitor (max-width:660px){
+  .desktop-screen{--bar:44px}
+}
+@container monitor (orientation:portrait){
+  .desktop-screen{background-image:linear-gradient(#d9efff7a 0%,#e4f5ff87 74%,transparent 88%),url(images/desktop.svg);background-size:100% 100%,148% 100%;background-position:0 0,20% 50%}
+}
+@container (max-width:620px){
+  .task-center{position:static;transform:none;gap:0}
+  .taskbar button,.taskbar .task-search{min-width:35px;padding:0 4px;margin:0}
+  .taskbar .task-search{background:none;border:none;justify-content:center}
+  .task-search span{display:none}
+  .taskbar .desk-icon{width:24px;height:24px}
+  .tray time{font-size:10px;margin:0 4px 0 0}
+}
+@container (orientation:portrait){
+  .desk-files{left:2%;width:96%;top:4%;bottom:21%;gap:2cqh}
+  .desk-file{font-size:clamp(11px,3.4cqw,14px);line-height:1.35;padding:0 2px}
+  .folder{width:clamp(43px,min(16cqw,11cqh),65px)}
+  .file-label{font-size:12px;margin:0 5% 1cqh}
+  .recycle{width:24%;height:17%;bottom:2%}
+  .recycle>.desk-icon{width:min(44px,10cqh)}
+}
+@container (max-width:600px){
+  .desk-window{--width:100%;--height:100%;border-radius:0;border:0}
+  .win-bar button{width:36px}
+  #windowName{font-size:12px;padding-left:8px;gap:5px}
+  .win-body .dv-info{padding:12px;gap:10px}
+  .win-body .dv-info h3{font-size:20px}
+  .win-body .dv-info p{font-size:13px}
+  .win-body .dv-kind em{font-size:11px}
+  .win-body .dv-act{width:100%;gap:5px}
+  .win-body .dv-act button,.win-body .dv-act a{font-size:12px;padding:0 5px;gap:3px;flex:1;justify-content:center}
+  .win-body .dv-act .dv-live{flex:1 1 100%}
+  .desk-menu{padding:14px}
+  .desk-results button{font-size:12px;gap:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .desk-window,.desk-menu{animation:desk-open .18s ease-out}
+  .folder{transition:transform .15s}
+  @keyframes desk-open{from{opacity:0;translate:0 8px}}
+}
+
+@container (max-height:385px) and (orientation:landscape){
+  .desk-files{top:2%;bottom:2%;gap:1cqh}
+  .file-label{margin-bottom:0;font-size:11px}
+  .folder{width:min(14cqw,13cqh)}
+  .desk-file{gap:1px;font-size:11px}
+  .recycle{width:12%;height:25%}
+}
+.win-body,.bin-body{grid-row:3}
+.device-tabs{display:flex;align-items:center;justify-content:center;gap:4px;background:#f6f9fd;padding:8px 0 2px}
+.device-tabs button{border:1px solid transparent;border-radius:6px;padding:4px 12px;font-size:13px;font-weight:600;color:#47617f;background:none}
+.device-tabs button:hover{background:#e7eff9}
+.device-tabs [aria-pressed=true]{color:#144dd3;background:#fff;border-color:#ccdaec;box-shadow:0 1px 3px #13345b13}
+.win-body .dv-rig[data-show=mobile]{--P:min(90cqh,178cqw)}
+.win-body .dv-rig[data-show=mobile] .ph{bottom:5cqh;transform:none}
+.win-body .dv-rig[data-show=pc]{--W:min(90cqw,115cqh)}
+.win-body .dv-rig[data-show=pc] .mon{bottom:calc(50cqh - var(--W)*.38)}
+.win-body .dv-rig[data-show=both]{--W:min(83cqw,114cqh)}
+.win-body .dv-rig[data-show=both] .mon,.win-body .dv-rig[data-show=both] .ph{bottom:calc(50cqh - var(--W)*.38)}
+@container (max-width:600px){
+  .device-tabs button{font-size:12px;padding:5px 8px}
+  .win-body .dv-act a,.win-body .dv-act button{white-space:nowrap}
+  .win-body .dv-act a{flex:1 1 auto}
+  .win-body .dv-act a::after{display:none}
+  .win-body .dv-kind{flex-wrap:wrap}
+  .win-body .dv-info p{line-height:1.4}
+  .win-body .dv-info{padding:10px}
+}
+
+@container (max-width:420px){
+  .device-tabs{gap:1px}
+  .device-tabs button{font-size:clamp(11px,3.45cqw,13px);padding:6px 1.7cqw;letter-spacing:-.04em}
+  .win-body .dv-info{gap:7px}
+  .win-body .dv-kind{gap:4px}
+  .win-body .dv-kind b{padding:2px 5px}
+  .win-body .dv-kind em{font-size:10px;letter-spacing:0;margin-left:0}
+  .win-body .dv-act button,.win-body .dv-act a{font-size:11px}
+  .win-body .dv-act button::after{display:none}
+}
+@container (max-height:440px){
+  .win-body .dv-kind em{display:none}
+  .win-body .dv-info h3{display:none}
+}
+
+.ph-glass:has(iframe.live),.mon-screen:has(iframe.live){isolation:isolate;clip-path:inset(0 round 2px)}
+.ph-glass:has(iframe.live){clip-path:inset(0 round calc(var(--P)*.05))}
+
+.detail-cover{object-fit:contain;background:#f2f5f9}
+@container (max-height:374px){
+  .win-body .dv-info{padding:7px 12px;gap:5px}
+  .win-body .dv-info p{margin:0;font-size:12px}
+  .win-body .dv-act button,.win-body .dv-act a{min-height:32px}
+  .desk-window{--height:100%}
+}
+
+@container (max-width:290px){
+  .device-tabs:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;padding:3px 5px}
+  .device-tabs button{white-space:nowrap;padding:4px}
+  .taskbar [aria-label="모든 프로젝트"]{display:none}
+  .taskbar button,.taskbar .task-search{min-width:31px}
+  .desk-results{grid-template-columns:1fr}
+  .win-bar button{width:30px}
+  #windowName{font-size:11px}
+  #windowName .desk-icon{display:none}
+}
+@container (max-height:324px){
+  .desk-window{grid-template-rows:32px auto minmax(0,1fr)}
+  .win-body{grid-template-rows:minmax(66px,1fr) auto}
+  .win-body .dv-kind{display:none}
+  .win-body .dv-act .dv-live{flex:1 1 auto}
+  .win-body .dv-act button,.win-body .dv-act a{font-size:11px;padding:0 6px}
+  .win-body .dv-act button::after,.win-body .dv-act a::after{display:none}
+  .device-tabs{padding:2px 0}
+}

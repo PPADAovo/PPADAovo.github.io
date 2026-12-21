@@ -9,7 +9,8 @@ try:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
     pg=b.new_page(viewport={'width':900,'height':900},device_scale_factor=1)
     errs=[];pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None);pg.on('pageerror',lambda e: errs.append(str(e)))
-    pg.goto('http://127.0.0.1:8799/index.html?t=%d#graphics'%time.time())
+    pg.goto('http://127.0.0.1:8799/index.html?t=%d#projects'%time.time())
+    pg.click('.watch-launch')
     pg.wait_for_selector('.gx-stage.ready',timeout=180000)
     pg.wait_for_timeout(1500)
     pg.evaluate("""()=>{const st=document.querySelector('.gx-stage');const d=st.gxDebug;d.stop();

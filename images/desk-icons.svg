@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="amber" x2=".16" y2="1"><stop stop-color="#ffe596"/><stop offset=".4" stop-color="#ffd252"/><stop offset="1" stop-color="#ffb727"/></linearGradient>
+  <linearGradient id="blue" x2=".16" y2="1"><stop stop-color="#a8ebff"/><stop offset=".4" stop-color="#5bc4ff"/><stop offset="1" stop-color="#2889f5"/></linearGradient>
+  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#c6d2e3"/></linearGradient>
+  <linearGradient id="glass"><stop stop-color="#c2d8e6"/><stop offset=".25" stop-color="#fff"/><stop offset=".85" stop-color="#cfdfed"/><stop offset="1" stop-color="#96adc8"/></linearGradient>
+ </defs>
+ <symbol id="folder" viewBox="0 0 80 72">
+  <path fill="#ea8e11" d="M4 14Q4 8 10 8H28C34 8 34 14 40 14H68Q74 14 74 20V58H4Z"/>
+  <rect x="8" y="18" width="62" height="35" rx="4" fill="url(#paper)"/>
+  <path fill="#e69412" d="M3 30H75L72 58Q72 63 66 63H11Q6 63 6 58Z"/>
+  <path fill="url(#amber)" stroke="#ffe9ad" d="M3 32Q2 27 8 27H32Q35 27 38 24L40 22Q42 20 46 20H71Q76 20 75 25L72 57Q72 61 66 61H11Q6 61 6 56Z"/>
+ </symbol>
+ <symbol id="featured" viewBox="0 0 80 72">
+  <path fill="#1672df" d="M4 14Q4 8 10 8H28C34 8 34 14 40 14H68Q74 14 74 20V58H4Z"/>
+  <rect x="8" y="18" width="62" height="35" rx="4" fill="url(#paper)"/>
+  <path fill="#1768d2" d="M3 30H75L72 58Q72 63 66 63H11Q6 63 6 58Z"/>
+  <path fill="url(#blue)" stroke="#bcedff" d="M3 32Q2 27 8 27H32Q35 27 38 24L40 22Q42 20 46 20H71Q76 20 75 25L72 57Q72 61 66 61H11Q6 61 6 56Z"/>
+ </symbol>
+ <symbol id="calendar" viewBox="0 0 36 36">
+  <rect x="2" y="4" width="32" height="30" rx="7" fill="white"/><path fill="#ff5055" d="M2 11Q2 4 9 4H27Q34 4 34 11V14H2Z"/>
+  <path d="M10 3v5M26 3v5" stroke="#702d45" stroke-width="3" stroke-linecap="round"/>
+  <path d="M9 20h4m3 0h4m3 0h4M9 26h4m3 0h4m3 0h4" stroke="#244372" stroke-width="3"/>
+ </symbol>
+ <symbol id="laundry" viewBox="0 0 36 36">
+  <rect x="3" y="1" width="30" height="34" rx="6" fill="url(#paper)"/><path stroke="#567ea1" stroke-width="2.5" d="M7 7h9m6 0h2m2 0h2"/>
+  <circle cx="18" cy="21" r="10.5" fill="#203e7a"/><circle cx="18" cy="21" r="8" fill="#55ceff"/><path d="M10 21Q14 18 18 21T26 21A8 8 0 0 1 10 21" fill="#1973f7"/>
+ </symbol>
+ <symbol id="gemma" viewBox="0 0 36 36">
+  <rect x="1" y="1" width="34" height="34" rx="10" fill="#5034bb"/>
+  <path fill="#fff" d="M16 5Q17 16 28 19Q17 20 16 32Q14 20 3 19Q14 17 16 5"/>
+  <path fill="#75ffff" d="M27 3Q28 9 34 10Q28 11 27 17Q26 11 20 10Q26 9 27 3"/>
+ </symbol>
+ <symbol id="ocr" viewBox="0 0 36 36">
+  <rect x="5" y="1" width="26" height="34" rx="4" fill="#fff"/><path stroke="#5c7298" stroke-width="2.5" d="M10 9h12m-12 5h16m-16 5h16m-16 5h9"/>
+  <path d="M2 29h32" stroke="#ff5423" stroke-width="3"/>
+ </symbol>
+ <symbol id="transit" viewBox="0 0 36 36">
+  <path d="M9 27v5m18-5v5" stroke="#122944" stroke-width="6" stroke-linecap="round"/>
+  <rect x="3" y="2" width="30" height="28" rx="7" fill="#0b9665"/><rect x="6" y="9" width="24" height="12" rx="3" fill="#ccfff9"/><path stroke="white" stroke-width="3" d="M8 25h4m12 0h4M13 6h10"/>
+ </symbol>
+ <symbol id="keyring" viewBox="0 0 36 36">
+  <path fill="#bf68ed" d="M18 0L34 9V27L18 36L2 27V9Z"/><path fill="#efccff" d="M18 0L34 9L18 18L2 9Z"/><path fill="#7d42c5" d="M18 18L34 9V27L18 36Z"/><path d="M2 9L18 18L34 9M18 18V36" stroke="white" stroke-width="1.5" fill="none"/>
+ </symbol>
+ <symbol id="weeding" viewBox="0 0 36 36">
+  <circle cx="18" cy="18" r="17" fill="#098154"/><path d="M10 26Q4 10 28 7Q28 31 13 27L24 13Z" fill="#ccff90"/>
+ </symbol>
+ <symbol id="bookmarks" viewBox="0 0 36 36">
+  <path d="M5 7Q5 2 10 2H26Q31 2 31 7V35L18 27L5 35Z" fill="#3064dc"/><path fill="white" d="M18 7L21 13L27 14L22 18L23 24L18 21L13 24L14 18L9 14L15 13Z"/>
+ </symbol>
+ <symbol id="shorts" viewBox="0 0 36 36">
+  <rect x="1" y="4" width="34" height="28" rx="9" fill="#ed3450"/><path fill="white" d="M14 11L26 18L14 25Z"/>
+ </symbol>
+ <symbol id="bin" viewBox="0 0 80 72">
+  <path d="M14 12H66L60 60C59 70 21 70 20 60Z" fill="url(#glass)" stroke="#91b2d5"/>
+  <ellipse cx="40" cy="12" rx="26" ry="7" fill="#c6dcf3" stroke="#fff" stroke-width="4"/>
+  <path d="M30 40l7-12q3-5 6 0l4 7m-5-1 6 2 2-6m1 11 4 7q2 4-3 4H41m4-4-5 4 5 4m-11-4h-7q-5 0-2-5l3-5m-6 2 7-3 2 6" stroke="#2083e4" stroke-width="3.3" stroke-linejoin="round" fill="none"/>
+ </symbol>
+ <symbol id="start" viewBox="0 0 36 36"><path fill="#137beb" d="M3 3h14v14H3zM19 3h14v14H19zM3 19h14v14H3zM19 19h14v14H19z"/></symbol>
+</svg>

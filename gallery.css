@@ -310,10 +310,6 @@ footer{font-size:14px}
 @media(prefers-reduced-motion:reduce){.thumb{transition:none}}
 .brand-sub{font-style:normal}
 
-/* 프로젝트 목록을 화면 한 장에: 넓은 화면에서는 헤더 아래 한 화면 안에 9개가 모두 보이게 놓는다(3×3).
-   높이 = 화면 높이(--vh) - 헤더(--hh), 줄 높이는 남는 높이를 셋으로 나눈 값.
-   모양: 상자와 버튼을 걷어 냈다. 왼쪽에 둥근 사진, 오른쪽에 번호와 상태 · 이름 · 두 줄 설명 · 글자 링크. 기술 목록은 상세에서 본다.
-   첫 화면과 이 목록 사이를 한 장씩 넘겨 주는 일은 ring.js 가 한다 */
 @media(min-width:1000px) and (min-height:560px){
   #projects{scroll-margin-top:var(--hh,81px);box-sizing:border-box;height:calc(var(--vh,100vh) - var(--hh,81px));min-height:500px;padding:26px 0 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:18px 24px;align-items:end}
   /* 프로젝트 영역의 높이는 유지하고, 첫 화면과 제목 사이만 48~56px로 넓힌다. */
@@ -366,17 +362,6 @@ a.soc:hover i{background:#8ddfe6;border-color:#8ddfe6;color:#0b0e15;transform:tr
 /* ── 두 번째 화면: 모니터 · 휴대폰 모형 ──
    .dv-stage 가 기준 상자(container). 모니터 너비 --W 를 상자 크기에서 정하고, 나머지 치수는 전부 --W 의 비율이다.
    data-show = both · pc · mobile 에 따라 기기가 자리를 옮기거나 사라진다 */
-.show{display:grid;gap:16px;min-height:0}
-.dv-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.dv-list::-webkit-scrollbar{display:none}
-.dv-list button{flex:none;display:flex;align-items:baseline;gap:10px;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:none;font:inherit;font-size:14px;color:var(--muted);text-align:left;cursor:pointer;transition:color .15s,background .15s,border-color .15s}
-.dv-list button i{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--blue)}
-.dv-list button b{font-weight:600;white-space:nowrap}
-.dv-list button:hover{color:var(--ink)}
-/* 목록의 묶음 이름(대표작 / 실험·소규모 도구)과 이름 아래 한 줄 용도. 가로로 넘기는 좁은 화면에서는 이름만 보인다 */
-.dv-group,.dv-list small{display:none}
-.dv-list button[aria-selected=true]{color:#fff;background:#0b0e14;border-color:#0b0e14}
-.dv-list button[aria-selected=true] i{color:#8ddfe6}
 .dv-stage{position:relative;container-type:size;height:max(250px,64vw);max-height:520px;border-radius:20px;background:radial-gradient(60% 26% at 50% 96%,rgba(20,30,50,.20),transparent 70%),linear-gradient(180deg,#f4f6f9,#e3e8ef);overflow:hidden}
 .dv-rig{position:absolute;inset:0;--W:min(72cqw,112cqh);--P:calc(var(--W)*.52)}
 .mon,.ph{position:absolute;bottom:6cqh;transition:left .6s cubic-bezier(.2,.8,.2,1),opacity .35s,transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -414,20 +399,10 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .dv-act a::after{content:" ↗"}
 .dv-act button:hover,.dv-act a:hover{color:var(--blue)}
 @media(min-width:1000px) and (min-height:560px){
-  #projects .show{grid-column:1/-1;align-self:stretch;grid-template-columns:minmax(190px,230px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:14px 32px}
-  .dv-list{grid-row:1/-1;flex-direction:column;gap:0;overflow:visible;padding:0;border-top:1px solid var(--line)}
-  .dv-list button{flex:1;min-height:0;padding:0 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:15px;gap:14px;align-items:center}
-  .dv-list button[aria-selected=true]{background:none;color:var(--ink);border-color:var(--line);box-shadow:inset 3px 0 0 var(--blue);padding-left:14px}
-  .dv-list button[aria-selected=true] i{color:var(--blue)}
-  .dv-group{display:block;flex:none;padding:10px 4px 5px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line)}
-  .dv-list{border-top:0}
-  .dv-list b{display:flex;flex-direction:column;min-width:0;line-height:1.3}
-  .dv-list small{display:block;font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .dv-list button{transition:color .15s,padding .25s cubic-bezier(.2,.8,.2,1)}
   .dv-stage{height:auto;max-height:none;min-height:0}
   .dv-info h3{font-size:22px}
 }
-@media(prefers-reduced-motion:reduce){.mon,.ph,.scr,.dv-list button{transition:none}}
+@media(prefers-reduced-motion:reduce){.mon,.ph,.scr{transition:none}}
 
 /* 모형을 단색으로: 그라데이션과 반사광을 걷어 내고, 얇은 테두리 · 납작한 기둥 · 판 모양 받침으로 */
 .dv-stage{background:#eef1f5}
@@ -502,54 +477,6 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(max-width:560px){.soc-wrap{flex:1;min-width:0}.soc-pop{display:none}}
 @media(hover:none){.soc-pop{display:none}}
 @media(prefers-reduced-motion:reduce){.soc-pop{transition:none}}
-/* 그래픽 구역: 3D 분해도 무대(graphics.js). 어두운 스튜디오 바탕 위에 캔버스, 그 위에 지시선(svg)과 이름표(ol)를 겹친다 */
-.graphics{scroll-margin-top:24px}
-.graphics .section-head h2::before{content:"GRAPHICS";display:block;margin-bottom:8px;font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--blue)}
-.gx-stage{position:relative;height:clamp(580px,calc(100vh - 130px),960px);border-radius:22px;overflow:hidden;color:#fff;background:radial-gradient(90% 80% at 34% 46%,#172233 0%,#0b1019 55%,#06080d 100%);touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
-.gx-stage.drag{cursor:grabbing}
-.gx-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s}
-.gx-stage.ready .gx-canvas{opacity:1}
-.gx-leads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gx-leads polyline{fill:none;stroke:#c9ced6;stroke-width:1;stroke-linejoin:round}
-.gx-leads circle{fill:#8ddfe6}
-.gx-head{position:absolute;left:28px;top:24px;z-index:2;display:grid;gap:6px;pointer-events:none}
-.gx-head b{font:700 12px/1 ui-monospace,'Cascadia Code',Consolas,monospace;letter-spacing:.18em;color:#8ddfe6}
-.gx-head span{font-size:20px;font-weight:700;letter-spacing:-.4px}
-.gx-labels{position:absolute;top:0;margin:0;padding:0;list-style:none;z-index:2;pointer-events:none}
-.gx-labels li{position:absolute;left:0;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline;width:max-content;max-width:100%;opacity:0;will-change:transform,opacity}
-.gx-labels i{grid-row:1/3;font:700 12px/1 ui-monospace,'Cascadia Code',Consolas,monospace;font-style:normal;color:#8ddfe6;letter-spacing:.06em}
-.gx-labels b{font-size:16px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
-.gx-labels span{font-size:12.5px;color:#9aa7b6;white-space:nowrap}
-.gx-foot{position:absolute;left:28px;right:28px;bottom:22px;z-index:2;display:flex;align-items:center;gap:14px;font-size:12.5px;color:#7f8b9a;pointer-events:none}
-.gx-toggle{pointer-events:auto;min-height:38px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:#0b0e15;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .15s}
-.gx-toggle:hover{background:#8ddfe6}
-.gx-flip{pointer-events:auto;min-height:38px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s}
-.gx-flip:hover{background:rgba(255,255,255,.2)}
-.gx-foot{gap:8px}.gx-foot span{margin-left:6px}
-.gx-count{margin:8px 0 0;font-size:13px;color:#9aa7b6;font-variant-numeric:tabular-nums}
-.gx-count b{font-size:22px;color:#fff;letter-spacing:-.4px}.gx-count i{font-style:normal;color:#c9ced6}
-.gx-count small{display:block;margin-top:4px;font-size:11.5px;color:#6f7b8a}
-.gx-speed{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600;cursor:default}
-.gx-speed input{width:110px;accent-color:#8ddfe6;cursor:pointer}
-.gx-speed output{min-width:62px;text-align:right;font-variant-numeric:tabular-nums;color:#8ddfe6}
-.gx-toggle,.gx-flip,.gx-speed{white-space:nowrap;flex:none}
-.gx-stage.point{cursor:pointer}
-.gx-labels li{cursor:default;transition:color .15s}
-.gx-labels li.on b{color:#8ddfe6}.gx-labels li.mate b{color:#c8f1f4}
-.gx-labels.tight span{display:none}.gx-labels.tight b{font-size:14.5px}
-.gx-tip{position:absolute;left:0;top:0;z-index:3;margin:0;padding:8px 12px;border-radius:10px;background:rgba(10,14,22,.86);box-shadow:inset 0 0 0 1px rgba(141,223,230,.4);display:grid;gap:2px;pointer-events:none;opacity:0;transition:opacity .15s}
-.gx-tip.on{opacity:1}.gx-tip b{font-size:14px;color:#8ddfe6}.gx-tip span{font-size:12px;color:#c9ced6;white-space:nowrap}
-.gx-leads polyline.on{stroke:#8ddfe6;stroke-width:1.6}
-.gx-fallback{position:absolute;inset:0;margin:0;display:grid;place-items:center;color:#9aa7b6;font-size:14px}
-.gx-fallback[hidden]{display:none}
-@media(max-width:640px){
-  .gx-stage{height:clamp(560px,84vh,720px);border-radius:16px}
-  .gx-head{left:18px;top:18px}.gx-head span{font-size:17px}
-  .gx-labels b{font-size:12.5px}.gx-labels li{width:100%}.gx-labels b,.gx-labels span{min-width:0;overflow:hidden;text-overflow:ellipsis}.gx-labels span{font-size:10px;line-height:1.3}.gx-labels li{column-gap:6px}.gx-labels i{font-size:10px}
-  .gx-foot{left:18px;right:18px;bottom:16px}.gx-foot span{display:none}.gx-speed input{width:50px}.gx-toggle,.gx-flip{padding:0 12px;font-size:12.5px}.gx-foot{gap:6px}.gx-speed{padding:0 10px;gap:6px}.gx-speed output{min-width:50px}.gx-count b{font-size:18px}.gx-count small{display:none}
-}
-@media(prefers-reduced-motion:reduce){.gx-canvas,.gx-toggle{transition:none}}
-
 /* 수상 · 자격증 · 이수증 */
 .records{scroll-margin-top:81px;padding-top:72px}
 .records .section-head{

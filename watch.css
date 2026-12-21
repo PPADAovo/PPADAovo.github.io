@@ -1,97 +1,87 @@
-#graphics {
-  padding: 0;
-  width: var(--watch-width, 100vw);
-  position: relative;
-  left: 50%;
-  transform: translateX(-50%);
-  scroll-margin-top: var(--watch-header, 81px);
+/* The desktop shows a still rendered from the same model. WebGL starts on open. */
+.watch-launch {
+  position:absolute;right:2%;top:3%;width:10%;min-width:84px;height:24%;
+  color:white;text-shadow:0 1px 4px #021461,0 0 2px #053381;
 }
-#graphics .gx-stage {
-  position: relative;
-  height: calc(var(--watch-height, 100svh) - var(--watch-header, 81px));
-  min-height: 0;
-  max-height: none;
-  overflow: hidden;
-  background: radial-gradient(
-    ellipse at 48% 42%,
-    #30343a 0%,
-    #191d23 45%,
-    #0a0d12 100%
-  );
-  border: 0;
-  border-radius: 0;
-  isolation: isolate;
+.watch-launch img {
+  width:min(84px,16cqh,9cqw);height:auto;
+  filter:drop-shadow(0 4px 4px #0c294547);
 }
-#graphics .gx-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  touch-action: pan-y;
-  cursor: grab;
-  outline: none;
+@container (orientation:portrait){
+  .watch-launch{top:auto;bottom:2%;left:6%;width:24%;min-width:0;height:17%;color:#132e51;text-shadow:0 1px 3px #fff}
+  .watch-launch img{width:min(58px,11cqh)}
 }
-#graphics .gx-canvas:active {
-  cursor: grabbing;
+@container (orientation:portrait) and (max-height:385px){
+  .desk-files{bottom:23%}
+  .watch-launch,.recycle{width:24%;height:19%;bottom:1%}
 }
-#graphics .gx-canvas:focus-visible {
-  outline: 1px solid #a9b5c4;
-  outline-offset: -3px;
+@media (prefers-reduced-motion:no-preference){
+  .watch-launch img{transition:transform .2s}
+  .watch-launch:hover img{transform:scale(1.07) rotate(5deg)}
 }
-#graphics .watch-modes {
-  position: absolute;
-  z-index: 4;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 30px;
-  background: #0d1118c7;
-  border: 1px solid #ffffff20;
-  backdrop-filter: blur(16px);
+
+html:has(#watchViewer[open]){overflow:hidden}
+#watchViewer {
+  width:min(1440px,calc(var(--vw,100vw) - 48px));
+  height:min(1100px,calc(var(--vh,100dvh) - 48px));
+  max-width:100%;max-height:100%;margin:auto;padding:0;overflow:hidden;
+  border:1px solid #ffffff2a;border-radius:20px;
+  box-shadow:0 30px 120px #0008;color:#f6f7fa;background:#0d1117;
 }
-#graphics .watch-modes button {
-  pointer-events: auto;
-  cursor: pointer;
-  border: 0;
-  border-radius: 24px;
-  padding: 11px 23px;
-  white-space: nowrap;
-  color: #a2a9b3;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  min-height: 42px;
-  transition:
-    background 0.2s,
-    color 0.2s;
+#watchViewer::backdrop {background:#07101dd4;backdrop-filter:blur(9px)}
+.gx-stage {
+  position:relative;height:100%;overflow:hidden;isolation:isolate;user-select:none;
+  background:radial-gradient(ellipse at 48% 42%,#30343a 0%,#191d23 45%,#0a0d12 100%);
 }
-#graphics .watch-modes button[aria-pressed="true"] {
-  background: #eef0f2;
-  color: #17202a;
+.gx-canvas {
+  position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;
+  touch-action:none;cursor:grab;outline:none;
 }
-#graphics .watch-modes button:focus-visible {
-  outline: 2px solid #74c5e5;
-  outline-offset: 3px;
+.gx-canvas:active{cursor:grabbing}
+.gx-canvas:focus-visible{outline:2px solid #a9b5c4;outline-offset:-3px}
+.gx-stage.ready:not(.failed) .gx-canvas{opacity:1}
+.watch-top {
+  position:absolute;z-index:2;top:16px;left:26px;right:18px;
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none
 }
-#graphics .gx-fallback[hidden] {
-  display: none;
+#watchTitle {padding:0;margin:0;font-size:17px;font-weight:800;letter-spacing:.035em}
+#watchTitle span{font-size:14px;letter-spacing:0;color:#bdc8d6;margin-left:8px;font-weight:500}
+.watch-top form{margin:0;pointer-events:auto}
+.watch-controls {
+  position:absolute;z-index:2;bottom:22px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:12px;
 }
-#graphics .gx-fallback {
-  position: absolute;
-  inset: 45% 20px auto;
-  text-align: center;
-  color: #c6cbd2;
+.watch-modes,.watch-zoom,.watch-close{
+  display:flex;gap:3px;padding:4px;border-radius:30px;background:#0d1118d9;
+  border:1px solid #ffffff26;backdrop-filter:blur(16px);
 }
-@media (max-width: 700px) {
-  #graphics .gx-stage {
-    min-height: 0;
-  }
-  #graphics .watch-modes {
-    bottom: 18px;
-  }
-  #graphics .watch-modes button { padding: 11px 12px; }
+.watch-controls button,.watch-close{
+  display:grid;place-items:center;min-height:42px;min-width:42px;
+  border-radius:24px;color:#d3d9e2;cursor:pointer;white-space:nowrap;
+}
+.watch-controls button{padding:0 20px;border:none;background:none;font:inherit;font-size:14px}
+.watch-zoom button{padding:0;font-size:21px}
+.watch-controls button:hover,.watch-close:hover{color:white;background:#ffffff21}
+.watch-modes button[aria-pressed=true]{background:#eef0f2;color:#17202a}
+#watchViewer button:focus-visible{outline:2px solid #92d8ff;outline-offset:1px}
+.watch-poster{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;pointer-events:none}
+.watch-poster img{width:min(55vw,45vh,360px);filter:drop-shadow(0 12px 16px #0007)}
+.watch-poster span{color:#ccd5e2;font-size:14px;text-align:center;padding:0 20px;word-break:keep-all}
+.gx-stage.ready:not(.failed) .watch-poster,
+.gx-stage:not(.ready) .watch-controls,.gx-stage.failed .watch-controls{display:none}
+@media(max-width:700px),(max-height:500px){
+  #watchViewer{width:100%;height:100dvh;border:0;border-radius:0}
+  .watch-top{top:10px;right:12px;left:16px}
+  .watch-controls{bottom:max(10px,env(safe-area-inset-bottom));gap:6px}
+  .watch-modes button{padding:0 10px;font-size:13px}
+  .watch-zoom button{min-width:38px}
+}
+@media(max-width:479px){
+  .watch-controls{flex-direction:column-reverse}
+  .watch-modes button{padding:0 16px}
+}
+@media(max-height:420px){
+  .watch-controls button{min-height:32px;min-width:32px}
+  .watch-controls{flex-direction:row;gap:3px}
+  .watch-modes button{padding:0 7px;font-size:12px}
 }

@@ -1,7 +1,6 @@
 PPADA STUDIO — 독립형 웹사이트 소스
 
-실행: index.html을 브라우저로 열면 됩니다.
-또는 이 폴더에서 python -m http.server 8080 실행 후 http://localhost:8080 접속.
+로컬 미리보기는 이 폴더에서 python -m http.server 8080 --bind 127.0.0.1 실행 후 http://127.0.0.1:8080/ 에서 확인합니다. SVG 아이콘과 체험판을 위해 HTTP 서버를 사용합니다.
 
 배포: 이 폴더 안의 파일을 정적 웹 호스팅의 공개 디렉터리에 그대로 업로드하세요.
 빌드 명령, npm 설치, ChatGPT 로그인, API 키는 필요하지 않습니다.
@@ -11,19 +10,21 @@ PPADA STUDIO — 독립형 웹사이트 소스
 index.html: 페이지 구조와 기본 스타일
 app.js: 프로젝트 목록, 상세창
  contact.js: 바닥글의 연락처 아이콘(주소는 이 파일의 contacts 에 적는다), 바닥글 목록, 소개 칸
- ring.js: 첫 화면. 프로젝트마다 한 장씩 놓인 카드 고리와 카드가 커져서 되는 상세 화면, 누르기·끌기·방향키 처리
- ring.css: 첫 화면 무대와 프로젝트 카드, 상세 화면 스타일
- gallery.css: 목록·소개·바닥글 등 본문 스타일
+ ring.js: 첫 화면. 최신 프로젝트 폴더 9개의 고리와 상세 화면, 누르기·끌기·방향키 처리
+ graphics.js, watch.css: 바탕화면의 3D 시계를 클릭하면 열리는 시계 상세 창. 조립 상태, 분해도와 기어를 살펴볼 수 있습니다.
+ ring.css: 첫 화면 무대와 프로젝트 폴더, 상세 화면 스타일
+ desktop.css: 프로젝트 모니터와 전체 화면 바탕화면, 작업 표시줄, 기기 선택 창
+ gallery.css: 기기 모형·소개·바닥글 등 본문 스타일
  gallery.js, orbit.css, gallery-3d.mjs, file-models.mjs, vendor/: 이전 첫 화면(고정 화면 + 3D 파일). 지금은 불러오지 않는다.
    되돌리려면 index.html에서 ring.css → orbit.css, ring.js → gallery.js 두 줄만 바꾸면 된다.
  default-cover.svg: 대표 이미지가 없을 때 표시하는 기본 이미지
- images/: 디자인 캘린더는 Windows 스토어와 모바일 웹 체험판 화면, CJU Laundry는 실제 서비스 구성을 참고한 예시 데이터 화면입니다. Gemma는 웹 체험판, 제초 5급은 공개 사이트를 캡처했습니다. 모니터와 휴대폰에 다른 화면을 넣을 때는 screens.mobile을 지정합니다.
+ images/: 디자인 캘린더는 Windows 스토어 화면(calendar.jpg), Android 앱 캡처(calendar-mobile.png), 모바일 웹 체험판 화면(calendar-mobile.jpg), CJU Laundry는 실제 서비스 구성을 참고한 예시 데이터 화면입니다. Gemma는 웹 체험판, 제초 5급은 공개 사이트를 캡처했습니다. 앱과 웹 체험판은 독립적인 화면입니다.
  records.js: 수상·자격증·이수증 목록, 배지 상세 보기(항목을 누른 뒤 스와이프하거나 화살표 버튼 또는 방향키로 이동), 메뉴 강조, 스크롤 등장 효과
 
 수정
 app.js의 projects 배열에서 이름, 설명, 기능, 기술, 링크를 수정하세요.
 수상·자격증·이수증은 records.js의 awards, certs, courses 배열에 항목을 추가하세요.
-두 번째 화면의 모니터·휴대폰 모형에 띄울 화면은 app.js 프로젝트에 screens:{pc:'파일',mobile:'파일'} 을 적으면 됩니다(.mp4 영상도 가능). 기기 종류는 app.js의 DEV.
+두 번째 화면의 모니터·휴대폰 모형에 띄울 화면은 app.js 프로젝트에 screens:{pc:'파일',mobile:'파일'} 을 적으면 됩니다(.mp4 영상도 가능). 기기별 이름과 체험판을 표시할 기기는 app.js의 platforms에서 지정합니다. 지원하는 기기의 그림을 각각 지정하세요.
 대표 이미지를 지정하려면 해당 프로젝트에 cover: 'images/calendar.jpg' 같은 속성을 추가하고,
 그 경로에 이미지 파일을 넣으세요. 없으면 기본 이미지가 표시됩니다.
 
@@ -35,7 +36,7 @@ app.js의 projects 배열에서 이름, 설명, 기능, 기술, 링크를 수정
 현재 코드의 슬라이드·검색·상세 기능은 브라우저에서 실행되며 별도 서버나 DB를 사용하지 않습니다.
 
 직접 써 보기(체험판)
-app.js 프로젝트에 embed:'주소' 를 적으면 두 번째 화면에 '직접 써 보기' 단추가 생기고, 누르면 모니터·휴대폰 모형 안에 그 주소가 열립니다.
+app.js 프로젝트에 embed:'주소' 를 적으면 지원하는 기기에서만 해당 주소가 열립니다. 디자인 캘린더는 웹 체험판 탭을 눌렀을 때만 휴대폰 모형에서 실행됩니다.
  sim/calendar/: 디자인 캘린더. academic-calendar 저장소의 mobile-app 을 웹용으로 빌드한 실제 앱입니다(vite build --base ./).
    체험판에서만 다른 점: 처음 여는 Google 로그인 화면을 건너뛰고, sim-seed.js 가 이용 동의 기록·청주대 학사일정 선택·예시 일정 3개를 넣습니다.
    앱에 포함된 기본 배경 사진은 들어 있지 않습니다. 앱을 고치면 다시 빌드해 이 폴더를 바꿔야 합니다.

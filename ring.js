@@ -105,10 +105,45 @@ function sync(){stage.classList.toggle('sel',sel>=0);
   if(sel>=0){const p=projects[sel];$('.sel-no').textContent=`프로젝트 ${pad(sel)}`;$('.sel-name').textContent=p.name;$('.sel-meta').textContent=`SELECTED WORKS · ${p.category}`}}
 
 // 상세 화면은 카드와 같은 자리·같은 크기로 겹쳐 두고, 카드가 커지는 동안 그 안에서 서서히 드러난다(따로 뜨는 창이 아니다)
+function calendarViews(panel,p){
+  const controls=panel.querySelector('.p-tags'),art=panel.querySelector('.p-art');
+  const status=panel.querySelector('.p-status'),link=panel.querySelector('.p-cta a');
+  const detail=panel.querySelector('[data-detail]');
+  controls.className='p-devices';
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label','디자인 캘린더 기기별 화면');
+  controls.replaceChildren();
+  const preview=art.style.backgroundImage;
+  function choose(device,store){
+    const photo=document.createElement('img');
+    photo.alt=platforms[p.id][device]+' 화면';
+    photo.draggable=false;
+    photo.src=p.screens[device];
+    art.style.backgroundImage=device==='pc'?preview:'';
+    art.classList.toggle('mobile-view',device==='mobile');
+    art.replaceChildren(photo);
+    detail.dataset.cover=p.screens[device];
+    detail.dataset.platform=platforms[p.id][device];
+    status.textContent=platforms[p.id][device]+' 출시';
+    link.textContent=store;
+    link.href=p.links.find(([label])=>label===store)[1];
+    for(const b of controls.children)b.setAttribute('aria-pressed',b.dataset.device===device);
+  }
+  for(const [device,store] of [['pc','Microsoft Store'],['mobile','Google Play']]){
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.device=device;
+    button.textContent=platforms[p.id][device];
+    button.addEventListener('click',()=>choose(device,store));
+    controls.append(button);
+  }
+  choose('pc','Microsoft Store');
+}
 function panelFor(c){if(c.panel)return;const el=document.createElement('article');el.className='panel';el.setAttribute('aria-label',`${projects[c.k].name} 상세`);el.innerHTML=detail(c.k);
   // 원본을 기다리는 동안에는 고리에서 본 화면을 유지한다.
   const preview=pics[c.k];
   if(preview)el.querySelector('.p-art').style.backgroundImage=`url("${preview.src}")`;
+  if(projects[c.k].id==='calendar')calendarViews(el,projects[c.k]);
   scene.append(el);c.panel=el;c.pw=el.offsetWidth;c.ph=el.offsetHeight;
 }
 function select(k){k=(k%n+n)%n;if(k===sel)return;if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}const best=cards[k];

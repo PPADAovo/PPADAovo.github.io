@@ -67,6 +67,13 @@ test('the close button and the existing detail dialog hook both work from an ope
  key(dom,'ArrowRight');
  const panel=d.querySelector('.panel');
  assert.match(panel.querySelector('.p-art img').src,/images\/calendar.jpg$/);
+ panel.querySelector('[data-device=mobile]').click();
+ assert.equal(panel.querySelector('.p-art img').getAttribute('src'),'images/calendar-mobile.png');
+ assert.equal(panel.querySelector('[data-detail]').dataset.platform,'Android 앱');
+ assert.match(panel.querySelector('.p-cta a').href,/play\.google/);
+ panel.querySelector('[data-device=pc]').click();
+ assert.equal(panel.querySelector('[data-detail]').dataset.cover,'images/calendar.jpg');
+ assert.match(panel.querySelector('.p-cta a').href,/apps\.microsoft/);
  assert.match(panel.querySelector('.p-cta a').href,/^https:\/\//);
  panel.querySelector('.p-x').click();
  assert.equal(d.querySelectorAll('.panel').length,0);

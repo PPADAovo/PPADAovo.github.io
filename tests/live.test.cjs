@@ -13,6 +13,8 @@ const click=(dom,el)=>el.dispatchEvent(new dom.window.MouseEvent('click',{bubble
 test('a project with a live service loads it inside the mockups only after the button is pressed, and closes it on a second press or on switching projects',()=>{
  const dom=setup(),d=dom.window.document;
  try{
+ assert.ok(d.querySelector('.desk-window').hidden);
+ click(dom,d.querySelector('[data-pick="0"]'));
  assert.ok(d.querySelector('[data-live]'),'the calendar opens its web build');
  click(dom,d.querySelector('[data-pick="1"]'));
  assert.equal(d.querySelectorAll('iframe.live').length,0,'nothing is loaded before the button is pressed');
@@ -35,14 +37,16 @@ test('a project with a live service loads it inside the mockups only after the b
  assert.equal(d.querySelector('[data-live]'),null,'a project without a web version has no button');
  }finally{dom.window.close()}
 });
-test('hovering a project in the list shows it without a click, except while a live service is open',()=>{
+test('hover leaves the desktop and any running service alone until a file is clicked',()=>{
  const dom=setup(),d=dom.window.document;
  try{
  const over=el=>el.dispatchEvent(new dom.window.MouseEvent('pointerover',{bubbles:true}));
  over(d.querySelector('[data-pick="4"]'));
+ assert.equal(d.querySelector('.dv-info h3'),null);
+ click(dom,d.querySelector('[data-pick="4"]'));
  assert.equal(d.querySelector('.dv-info h3').textContent,'버지 멍');
- assert.equal(d.querySelector('[data-pick="4"]').getAttribute('aria-selected'),'true');
- over(d.querySelector('[data-pick="1"]'));
+ assert.equal(d.querySelector('[data-pick="4"]').getAttribute('aria-expanded'),'true');
+ click(dom,d.querySelector('[data-pick="1"]'));
  click(dom,d.querySelector('[data-live]'));
  over(d.querySelector('[data-pick="5"]'));
  assert.equal(d.querySelector('.dv-info h3').textContent,'CJU Laundry','passing over the list does not close a service in use');
@@ -51,11 +55,11 @@ test('hovering a project in the list shows it without a click, except while a li
  assert.equal(d.querySelector('.dv-info h3').textContent,'피규어 전시관','a click still switches');
  }finally{dom.window.close()}
 });
-test('project 06 opens one walkable gallery for all exhibits',()=>{
+test('project 06 opens one 3×3 gallery for all exhibits',()=>{
  const dom=setup(),d=dom.window.document;
  try{
  const tab=d.querySelectorAll('[data-pick]')[5];
- assert.equal(tab.querySelector('i').textContent,'06');
+ assert.match(tab.textContent,/피규어 전시관/);
  click(dom,tab);
  assert.equal(d.querySelector('.dv-info h3').textContent,'피규어 전시관');
  assert.equal(d.querySelectorAll('iframe.live').length,0);
@@ -91,7 +95,7 @@ test('rapid selection and late image loads keep the last project on both devices
    await new Promise(resolve=>dom.window.setTimeout(resolve,360));
    assert.equal(d.querySelector('.dv-info h3').textContent,'디자인 캘린더');
    assert.deepEqual([...d.querySelectorAll('.dv-rig .scr.in')].map(img=>img.getAttribute('src')),
-     ['images/calendar.jpg','images/calendar-mobile.jpg']);
+     ['images/calendar.jpg','images/calendar-mobile.png']);
  } finally {dom.window.close()}
 });
 
@@ -135,4 +139,98 @@ test('the detail links reach both calendar stores, the current laundry site, Gem
      }
    }
  } finally {dom.window.close()}
+});
+
+test('calendar native previews and the mobile web demo stay separate, including links and details',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+  const q=s=>d.querySelector(s),select=v=>q('[data-view="'+v+'"]').click();
+  q('[data-pick="0"]').click();
+  assert.equal(q('.mon-screen img').getAttribute('src'),'images/calendar.jpg');
+  assert.equal(q('.ph-glass img').getAttribute('src'),'images/calendar-mobile.png');
+  select('pc');
+  assert.equal(q('.ph').hidden,true);
+  assert.equal(q('.dv-act a').textContent,'Microsoft Store');
+  assert.equal(q('iframe.live'),null);
+  select('mobile');
+  assert.equal(q('.mon').hidden,true);
+  assert.equal(q('.dv-act a').textContent,'Google Play');
+  assert.equal(q('iframe.live'),null);
+  select('demo');
+  assert.equal(q('.mon iframe'),null);
+  assert.equal(q('.ph iframe.live').getAttribute('src'),'sim/calendar/');
+  assert.equal(q('.ph iframe.live').dataset.w,'390');
+  assert.equal(q('[data-view="demo"]').getAttribute('aria-pressed'),'true');
+  assert.equal(q('.dv-act [data-detail]').dataset.cover,'images/calendar-mobile.jpg');
+  select('pc');
+  assert.equal(q('iframe.live'),null);
+  assert.equal(q('.mon').hidden,false);
+  assert.equal(q('.dv-act [data-detail]').dataset.cover,'images/calendar.jpg');
+ }finally{dom.window.close()}
+});
+test('minimize preserves a running session, close clears it, search and recycle work locally',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+  const q=s=>d.querySelector(s);
+  q('.task-search').click();
+  const input=q('.desk-menu input');input.value='로컬 Gemma';input.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(d.querySelectorAll('[data-open]:not([hidden])').length,1);
+  q('[data-open]:not([hidden])').click();
+  q('[data-live]').click();
+  const frame=q('iframe.live');
+  assert.ok(frame);
+  q('[data-min]').click();
+  assert.equal(q('.desk-window').hidden,true);
+  q('.task-current').click();
+  assert.equal(q('iframe.live'),frame);
+  q('[data-max]').click();
+  assert.ok(q('.desk-window.maximized'));
+  q('[data-shut]').click();
+  assert.equal(q('iframe.live'),null);
+  q('.recycle').click();
+  assert.equal(q('.bin-body').hidden,false);
+  assert.equal(q('.win-body').hidden,true);
+  assert.equal(d.querySelectorAll('[data-pick]').length,9);
+ }finally{dom.window.close()}
+});
+test('only supported devices are shown for each project',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+  for(const [i,mode] of ['both','both','pc','pc','mobile','both','both','pc','mobile'].entries()){
+   d.querySelector('[data-pick="'+i+'"]').click();
+   assert.equal(d.querySelector('.dv-rig').dataset.show,mode);
+   assert.equal(d.querySelector('.mon').hidden,mode==='mobile');
+   assert.equal(d.querySelector('.ph').hidden,mode==='pc');
+   assert.equal(d.querySelectorAll('.dv-rig img').length,mode==='both'?2:1);
+  }
+ }finally{dom.window.close()}
+});
+
+test('the watch opens from the desktop without an extra navigation section or project',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+  assert.equal(d.querySelector('a[href="#graphics"],section.graphics,script[src*="graphics.js"]'),null);
+  const shortcut=d.querySelector('.desk-space .watch-launch');
+  const viewer=d.getElementById(shortcut.getAttribute('aria-controls'));
+  assert.ok(viewer.matches('dialog:not([open])'));
+  assert.equal(d.querySelectorAll('[data-pick]').length,9);
+  assert.ok(require('node:fs').existsSync(path.join(root,shortcut.querySelector('img').getAttribute('src'))));
+  assert.deepEqual([...viewer.querySelectorAll('[data-mode]')].map(b=>b.dataset.mode),['assembled','exploded','movement']);
+  assert.ok(viewer.querySelector('form[method=dialog] .watch-close'));
+ }finally{dom.window.close()}
+});
+
+test('the monitor contains the desktop, taskbar and window controls even in fullscreen',()=>{
+ const dom=setup(),d=dom.window.document;
+ try{
+  const screen=d.querySelector('#show > .studio-monitor > .mon-body > .desktop-screen');
+  assert.ok(screen);
+  assert.equal(screen.querySelectorAll('[data-pick]').length,9);
+  for(const sel of ['.desk-window','.watch-launch','.recycle','.taskbar','.desk-full'])assert.ok(screen.querySelector(sel),sel);
+  screen.querySelector('.desk-full').click();
+  assert.equal(d.querySelector('#show.desk-expanded > .studio-monitor > .mon-body > .desktop-screen'),screen);
+  assert.ok(d.querySelector('#show > .studio-monitor > .mon-neck + .mon-base'));
+  screen.querySelector('.desk-full').click();
+  assert.equal(d.querySelector('#show.desk-expanded'),null);
+ }finally{dom.window.close()}
 });
