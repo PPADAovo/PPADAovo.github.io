@@ -129,3 +129,17 @@ test('illustrated placeholders and failed screenshots stay out of the opening st
   }
  }finally{dom.window.close()}
 });
+
+test('nine folders occupy one evenly spaced arc with a larger gap between the last and the first',()=>{
+ const dom=setup();
+ try{
+  // In a tilted circular orbit the depths vary sinusoidally with the turn angle.
+  const depths=ring(dom).map(p=>p.z);
+  const step=Math.acos((depths[0]+depths[2])/(2*depths[1]));
+  for(let i=1;i<depths.length-1;i++){
+   assert.ok(Math.abs(depths[i-1]+depths[i+1]-2*Math.cos(step)*depths[i])<1e-6);
+  }
+  const gap=360-step*180/Math.PI*(depths.length-1);
+  assert.ok(gap>=45-1e-6 && gap<=60+1e-6,`unexpected gap: ${gap} degrees`);
+ }finally{dom.window.close()}
+});

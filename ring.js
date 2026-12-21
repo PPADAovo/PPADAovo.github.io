@@ -3,7 +3,7 @@
 const stage=document.querySelector('.stage');
 if(!stage)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const AZ=-7,AX=-30;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
+const AZ=0,AX=-42;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
 const PULL=.95,HOLD=4.2;                                     // 카드가 나오는 시간(초), 자동으로 연 상세 화면을 띄워 두는 시간(초)
 const TOUR=false;                                            // 카드가 차례로 저절로 열리는 둘러보기. 꺼 둔다: 카드는 누르거나 방향키로 골랐을 때만 열린다(true 로 바꾸면 다시 켜진다)
 const n=projects.length,pad=i=>String(i+1).padStart(2,'0');
@@ -41,10 +41,12 @@ const sAng=a=>{const v=qRot(qMul(qB,qAx(0,1,0,a)),[1,0,0]);return flat(v[0],v[1]
 // 고리는 화면에서 반시계 방향으로 천천히 돈다. DIR 은 그 방향이 spin 값으로는 어느 쪽인지
 const DIR=-aSign,AUTO=reduce?0:DIR*5;
 
-let W=0,H=0,SW=0,RS=1,U=0,C=[0,0,0],S=1,R=0,P=[0,0,0],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
-let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,Q=1,slow=0;
+let W=0,H=0,SW=0,RS=1,C=[0,0,0],S=1,R=0,P=[0,0,0],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
+let spin=7.5,vel=AUTO,target=null,sel=-1,selCard=null,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,supersample=1.5,slow=0;
 
-const cards=projects.map((_,k)=>({k,th:-DIR*360*k/n,pull:0,goal:0}));
+// 첫 폴더와 마지막 폴더 사이 60도는 비워 둔다. 양 끝을 포함해 9장 사이에 간격은 8개다.
+const arc=300,stepAngle=arc/Math.max(n-1,1);
+const cards=projects.map((_,k)=>({k,th:-DIR*stepAngle*k,pull:0,goal:0}));
 // HTML에서 먼저 요청한 작은 화면만 고리에 쓴다. 원본은 상세 화면에서 연다.
 const pics=Array(n).fill(null);
 async function prepareRing(){
@@ -70,11 +72,17 @@ scene.ringState=()=>cards.map(c=>({project:c.k,x:c.A?c.A[4]:0,y:c.A?c.A[5]:0,z:c
 
 // 크기는 모두 확대(zoom) 전의 CSS px 로 잰다. 큰 화면에서는 페이지 전체가 확대되므로, 화면 좌표와 섞으면 어긋난다
 function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
-  W=scene.clientWidth;H=scene.clientHeight;const m=W<700;scene.style.setProperty('--sh',H+'px');
-  // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점(카메라)도 고리 중심 정면에 둔다
-  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);
-  // 캔버스는 무대 폭 전체를 덮고, 화면의 실제 픽셀 수(페이지 확대 × 기기 배율)만큼의 해상도로 그린다. 그래서 어떤 화면에서도 선이 또렷하다
-  const zoom=parseFloat(document.documentElement.style.zoom)||1;RS=zoom*(window.devicePixelRatio||1)*Q;if(SW*H*RS*RS>12e6)RS=Math.sqrt(12e6/(SW*H));
+  W=scene.clientWidth;H=scene.clientHeight;const m=W<=760;scene.style.setProperty('--sh',H+'px');
+  // 화면 안쪽 반원에 놓인 탭들이 서로 겹치지 않도록 높이와 폭을 모두 고려한다.
+  SW=stage.clientWidth||W;
+  R=Math.max(1,Math.min(SW*(m ? .705 : .4),H*.58));
+  C=[SW/2-R*.065,-H*.018,0];
+  S=R*.51/240;
+  CAM=Math.max(1000,R*30);
+  // 일반 모니터에서도 글자와 윤곽을 더 촘촘히 그리고, 느린 기기에서도 기본 해상도는 지킨다.
+  const zoom=parseFloat(document.documentElement.style.zoom)||1;
+  const native=zoom*(window.devicePixelRatio||1);
+  RS=Math.min(Math.max(native,supersample),Math.sqrt(12e6/(SW*H)));
   cv.style.cssText=`left:${(W-SW)/2}px;width:${SW}px;height:${H}px`;
   const width=Math.max(1,Math.round(SW*RS)),height=Math.max(1,Math.round(H*RS));
   if(cv.width!==width)cv.width=width;
@@ -126,8 +134,10 @@ const user=()=>{tour=false};
 
 function frame(now){
   const raw=(now-last)/1000||0,dt=Math.min(.05,raw);last=now;
-  // 기기가 버거워 프레임이 계속 늦으면(1초 넘게 30fps 아래) 그리는 해상도를 한 단계씩 낮춰 움직임을 지킨다. Q 는 그 배율(최저 0.5)
-  if(!reduce&&raw<.25){slow=raw>.034?slow+raw:Math.max(0,slow-raw*2);if(slow>1.2&&Q>.5){Q=Math.max(.5,Q*.8);slow=0;layout()}}
+  if(!reduce&&raw<.25&&supersample>1&&RS>1){
+    slow=raw>.034?slow+raw:Math.max(0,slow-raw*2);
+    if(slow>1.2){supersample=1;layout()}
+  }
   if(quiet>0)quiet-=dt;
   if(tour&&!drag&&!dialog.open&&quiet<=0&&scrollY<60){
     if(tourT<0)tourT+=dt;
@@ -137,14 +147,17 @@ function frame(now){
     else if(!hover){tourT+=dt;if(tourT>HOLD)shut()}}
   bowSync();
   if(!drag){if(target!==null){spin+=(target-spin)*(1-Math.exp(-dt*3.4));target+=dt*AUTO*.15}else{spin+=vel*dt;vel+=(AUTO-vel)*(1-Math.exp(-dt*1.4))}}
-  dim+=((sel>=0?1:0)-dim)*(1-Math.exp(-dt*4));
   for(const c of cards){if(!reduce&&c.pull!==c.goal)c.pull=clamp(c.pull+(c.goal>c.pull?dt:-dt)/PULL,0,1);
     const q0=qMul(qB,qAx(0,1,0,spin+c.th)),v=qRot(q0,[R,0,0]);
-    let p=[C[0]+v[0],C[1]+v[1],v[2]],q=q0,sx=S,sy=S,fog=(1-v[2]/zmax)*.19+dim*.35,o=1;
-    // 마우스를 올린 카드는 살짝 떠오른다: 위로 조금 올라오고, 아주 조금 커지고, 안개가 걷힌다(lift 0~1)
+    // 중심만 궤도를 따르고 폴더 앞면은 최대 25도만 회전시킨다.
+    const depth=v[2]/zmax;
+    // 인접한 폴더의 모서리가 가까워지는 대각선 구간에서만 크기를 조금 줄인다.
+    const diagonal=2*depth*v[0]/R;
+    const size=S*(1-.06*depth*depth-.16*diagonal*diagonal);
+    let p=[C[0]+v[0],C[1]+v[1],v[2]],q=qAx(0,1,0,depth*25),sx=size,sy=size,o=1;
     c.lift=reduce?(c===hoverCard?1:0):clamp((c.lift||0)+(c===hoverCard&&sel<0&&!drag?dt:-dt)/.2,0,1);
-    if(c.lift>0&&c.pull===0){const l=ease(c.lift);p[1]-=22*S*l;sx=sy=S*(1+.045*l);fog*=1-.7*l}
-    if(c.pull>0){const e=ease(c.pull);p=[p[0]+(P[0]-p[0])*e,p[1]+(P[1]-p[1])*e,p[2]+(P[2]-p[2])*e+Math.sin(Math.PI*e)*90];q=slerp(q,qP,e);sx=S+(c.pw/240-S)*e;sy=S+(c.ph/156-S)*e;fog*=1-e;
+    if(c.lift>0&&c.pull===0){const l=ease(c.lift);p[1]-=22*S*l;sx=sy=size*(1+.045*l)}
+    if(c.pull>0){const e=ease(c.pull);p=[p[0]+(P[0]-p[0])*e,p[1]+(P[1]-p[1])*e,p[2]+(P[2]-p[2])*e+Math.sin(Math.PI*e)*90];q=slerp(q,qP,e);sx=size+(c.pw/240-size)*e;sy=size+(c.ph/156-size)*e;
       let mix=clamp((e-.3)/.5,0,1);mix=mix*mix*(3-2*mix);o=1-mix;
       // 선명도: 날아오는 동안에는 3D 로 그리지만, 다 열리면 3D 를 풀고 화면 픽셀에 딱 맞는 평면 자리에 놓는다.
       // 3D 상태(기울임, 앞으로 당김)로 두면 브라우저가 글자와 사진을 한 번 그린 그림을 늘려 붙여서 깨져 보인다
@@ -152,16 +165,7 @@ function frame(now){
       if(c.pull===1){if(!c.rest){c.rest=true;ps.willChange='auto';ps.transform=`translate(${Math.round(W/2+P[0]-c.pw/2)-W/2}px,${Math.round(H/2+P[1]-c.ph/2)-H/2}px)`;ps.opacity=1;ps.pointerEvents='auto'}}
       else{if(c.rest){c.rest=false;ps.willChange=''}ps.transform='translate(-50%,-50%) '+mat(q,p,sx*240/c.pw,sy*156/c.ph);ps.opacity=mix;ps.pointerEvents=e>.95?'auto':'none'}}
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
-    // 카메라에서 실제로 보이는 면의 각도로 양쪽을 똑같이 흐린다.
-    const nz=qRot(q,[0,0,1]),dx=p[0]-C[0],dy=p[1]-C[1],dz=p[2]-CAM;
-    const facing=(nz[0]*dx+nz[1]*dy+nz[2]*dz)/Math.hypot(dx,dy,dz);
-    c.back=facing>0;
-    // 정면에서 약 50도부터 부드럽게 감추고, 76도 이상에서는 뒤집힘이 보이지 않게 한다.
-    const t=clamp((Math.abs(facing)-.24)/.40,0,1);
-    const clarity=t*t*(3-2*t);
-    c.blur=(1-clarity)*3.5;
-    o*=clarity;
-    c.z=p[2];c.fog=fog;c.o=o;c.A=affine(q,p,sx,sy)}
+    c.z=p[2];c.o=o;c.A=affine(q,p,sx,sy)}
   draw();
   if(visible&&!reduce&&!scene.hasAttribute('inert'))requestAnimationFrame(frame)}
 const kick=()=>requestAnimationFrame(t=>{last=t;frame(t)});
@@ -182,7 +186,7 @@ if(ctx){
 }
 const cover=ctx&&new Path2D('M-115 -37 Q-115 -47 -105 -47 H105 Q115 -47 115 -37 V63 Q115 73 105 73 H-105 Q-115 73 -115 63 Z');
 const arrow=ctx&&new Path2D('M89 57 L101 45 M90 45 H101 V56');
-const fileIcon=ctx&&new Path2D('M-103 -60 V-70 H-97 L-94 -67 H-87 V-60 Z');
+const fileIcon=ctx&&new Path2D('M-104 -57 Q-106 -57 -106 -59 V-70 Q-106 -72 -104 -72 H-98 L-94 -68 H-87 Q-85 -68 -85 -66 V-59 Q-85 -57 -87 -57 Z');
 function gradient(y,end,...stops){
   if(!ctx)return;
   const g=ctx.createLinearGradient(0,y,0,end);
@@ -191,12 +195,10 @@ function gradient(y,end,...stops){
 }
 const shell=gradient(-78,78,[0,'#abedf0'],[.22,'#60bdcd'],[.5,'#376d87'],[1,'#243c54']);
 const lining=gradient(-47,73,[0,'#2e485e'],[1,'#101b2c']);
-const shade=gradient(-16,73,[0,'#06111d00'],[.38,'#06111d4d'],[.73,'#06111df2'],[1,'#06111d']);
+const shade=gradient(10,73,[0,'#06111d00'],[.54,'#06111d'],[1,'#06111d']);
 function drawCard(c,ctx){
   const p=projects[c.k],im=pics[c.k];
   ctx.save();
-  // 뒷면도 탭과 제목이 바로 읽히도록 한다.
-  if(c.back)ctx.scale(-1,1);
   ctx.lineJoin=ctx.lineCap='round';
   ctx.save();
   ctx.translate(-3*c.z/zmax,3);
@@ -218,12 +220,12 @@ function drawCard(c,ctx){
   ctx.strokeStyle='rgba(203,249,255,.6)';
   ctx.stroke(folder);
   ctx.fillStyle=ctx.strokeStyle='#102d40';
-  ctx.lineWidth=1.65;
+  ctx.lineWidth=1.9;
   ctx.stroke(fileIcon);
   ctx.textAlign='left';
   ctx.textBaseline='middle';
-  ctx.font='bold 14px "Segoe UI",sans-serif';
-  ctx.fillText(pad(c.k),-79,-64);
+  ctx.font='bold 17px "Segoe UI",sans-serif';
+  ctx.fillText(pad(c.k),-76,-64);
 
   ctx.save();
   ctx.clip(cover);
@@ -235,9 +237,9 @@ function drawCard(c,ctx){
     const w=230/scale,h=120/scale;
     ctx.drawImage(im,(im.naturalWidth-w)/2,p.id==='shorts'?(im.naturalHeight-h)*.4:0,w,h,-115,-47,230,120);
     ctx.fillStyle=shade;
-    ctx.fillRect(-115,-16,230,89);
+    ctx.fillRect(-115,10,230,63);
   }
-  ctx.font=font(600,clamp(13/S,18,24));
+  ctx.font=font(600,clamp(14/S,19,24));
   ctx.fillStyle='#fff';
   ctx.textAlign=photo?'left':'center';
   ctx.fillText(p.name,photo?-102:0,photo?49:13,photo?180:204);
@@ -245,23 +247,18 @@ function drawCard(c,ctx){
   ctx.lineWidth=2;
   ctx.stroke(arrow);
   ctx.restore();
-  ctx.globalAlpha=c.fog;
-  ctx.fillStyle='#05070c';
-  ctx.fill(outline);
   ctx.restore();
 }
-// 반투명 폴더는 한 장으로 합쳐야 안쪽 종이나 사진이 따로 비치지 않는다.
-// 중간 각도에서만 작은 캔버스 한 장을 재사용하고 정면은 원래 해상도로 그린다.
+// 상세창으로 전환하는 한 장만 임시 캔버스에 합친다. 궤도에서는 원래 해상도와 불투명도를 유지한다.
 const layer=document.createElement('canvas');
 layer.width=512;layer.height=344;
 const buffer=layer.getContext('2d');
-function drawFaded(c){
+function drawOpeningCard(c){
   buffer.setTransform(2,0,0,2,256,172);
   buffer.clearRect(-128,-86,256,172);
   drawCard(c,buffer);
   ctx.save();
   ctx.globalAlpha=c.o;
-  if(c.blur>0)ctx.filter=`blur(${(c.blur*RS).toFixed(2)}px)`;
   ctx.drawImage(layer,-128,-86,256,172);
   ctx.restore();
 }
@@ -275,7 +272,7 @@ function draw(){
     const [a,b,d,e,x,y]=c.A;
     if(c.o<=0||Math.abs(x)>SW/2+120*Math.abs(a)+78*Math.abs(d))continue;
     ctx.setTransform(RS*a,RS*b,RS*d,RS*e,RS*(x+SW/2),RS*(y+H/2));
-    if(c.o===1)drawCard(c,ctx);else drawFaded(c);
+    if(c.o===1)drawCard(c,ctx);else drawOpeningCard(c);
   }
   ctx.resetTransform();
 }
@@ -286,8 +283,7 @@ function cardAt(e){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||
     if(!det)return false;
     const u=(d*(x-ex)-cc*(y-ey))/det,v=(a*(y-ey)-b*(x-ex))/det;
     if(Math.abs(u)>120||Math.abs(v)>78)return false;
-    const localX=c.back?-u:u;
-    return !ctx||ctx.isPointInPath(outline,localX,v);
+    return !ctx||ctx.isPointInPath(outline,u,v);
   })
 }
 
