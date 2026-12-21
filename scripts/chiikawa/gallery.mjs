@@ -1,25 +1,24 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {arrange,layout,entrance,eye,stopAt,clamp,distance,route,walkway,clear,CELL,BASE} from './layout.mjs';
-import {room,cabinet,fill,fit,mountOriginals} from './museum.mjs';
+import {arrange,layout,offsets,neighbour,position,framing,clamp,itemAt} from './layout.mjs';
+import {cabinet,fill,fit,mountOriginals} from './museum.mjs';
 import {unpack,dispose,inspect} from './inspection.mjs';
 
 const canvas=document.querySelector('canvas'),state=canvas.dataset;
-const scene=new T.Scene(),detail=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.045,52);
+const scene=new T.Scene(),detail=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,160);
 const closeup=new T.OrthographicCamera(-2,2,2,-2,.02,40);
 closeup.position.z=9;
-const startPoint={...entrance,z:innerHeight>innerWidth?6.65:entrance.z};
-const visitor={...startPoint},keys=new Set(),touches=new Map(),history=[];
-let renderer,hall,material,focus,flight,request,object,pressed,dirty=true;
+const touches=new Map(),trail=[];
+let renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
 const draw=()=>{dirty=true};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0);
+const ray=new T.Raycaster(),surface=new T.Plane(new T.Vector3(0,0,1),-.05);
 function lights(){
  const env=new RoomEnvironment(),generator=new T.PMREMGenerator(renderer);
  scene.environment=detail.environment=generator.fromScene(env,.035).texture;
  env.dispose();generator.dispose();
  scene.environmentIntensity=.32;detail.environmentIntensity=.405;
- scene.background=new T.Color(0xebecea);scene.fog=new T.Fog(0xebecea,14,42);
+
  detail.background=new T.Color(0xe9edf0);
  for(const s of [scene,detail]){
   const sun=new T.DirectionalLight(0xfff6eb,s===scene?.92:1.14);sun.position.set(-3,5,6);
@@ -31,119 +30,91 @@ function resize(){
  const w=innerWidth||1,h=innerHeight||1,a=w/h;
  renderer.setPixelRatio(Math.min(devicePixelRatio,2,2400/Math.max(w,h)));
  renderer.setSize(w,h,false);
- camera.aspect=a;camera.fov=2*Math.atan(.54/Math.min(1,a))*180/Math.PI;camera.updateProjectionMatrix();
+ view=framing(a);
+ camera.aspect=a;camera.position.set(0,.015*view.dist,view.dist);
+ camera.lookAt(0,0,0);camera.updateProjectionMatrix();
+ if(focus){flight=null;place()}
  closeup.right=1.64*Math.max(1,a);closeup.left=-closeup.right;
  closeup.top=1.64*Math.max(1,1/a);closeup.bottom=-closeup.top;closeup.updateProjectionMatrix();draw();
 }
-function nearCases(){
- for(const c of hall.cases){
-  const d=distance(c,visitor);
-  c.group.visible=d<35;
-  if(d<35&&!c.built){
-   fill(c,material,draw);c.built=true;
-  }
+
+function visible(center){
+ return new Map(offsets.map(delta=>[neighbour(cases,center,delta),delta]));
+}
+function prepare(c){
+ if(!c.group)cabinet(scene,c);
+ if(!c.built){fill(c,material,draw);c.built=true}
+ c.group.visible=true;
+}
+function place(){
+ for(const c of cases)if(c.group)c.group.visible=false;
+ for(const [c,delta] of visible(focus)){
+  prepare(c);
+  c.group.position.copy(position(delta,view));
+  // Keep the shadow visible under the raised rear row on narrow screens.
+  c.shadow.rotation.x=-Math.PI/2+(c.group.position.y>1?.32:0);
  }
-}
-function rest(){
- state.mode=object?'detail':flight?'walking':focus?'cabinet':'hall';
- state.active=focus?String(focus.i):'';
- state.position=[visitor.x,visitor.z,visitor.yaw,visitor.pitch].map(v=>v.toFixed(3)).join(',');
-}
-function cancel(){
- flight=null;request=null;focus=null;canvas.style.cursor='';draw();
-}
-function walk(target,c){
- const dest=walkway(target,hall),path=route({...visitor},dest,hall);
- if(!path.length)return;
- cancel();
- let prev={...visitor},total=0;
- for(const p of path){total+=distance(prev,p);p.at=total;prev=p}
- const delta=(target.yaw??visitor.yaw)-visitor.yaw;
- flight={path,total,c,start:{...visitor},time:performance.now(),duration:reduced.matches?0:clamp(total*134+320,400,2900),
-  turn:Math.atan2(Math.sin(delta),Math.cos(delta)),pitch:target.pitch??0};
- rest();
-}
-function approach(c){
- if(!flight){
-  history.push({where:{...visitor},focus});
-  if(history.length>18)history.shift();
- }
- walk(stopAt(c),c);
-}
-function animate(now){
- const f=flight,t=f.duration?clamp((now-f.time)/f.duration,0,1):1;
- const u=t*t*(3-2*t),d=u*f.total;
- let a=f.start,at=0;
- for(const b of f.path){
-  if(b.at>=d){
-   const k=(d-at)/(b.at-at||1);
-   visitor.x=a.x+(b.x-a.x)*k;visitor.z=a.z+(b.z-a.z)*k;break;
-  }
-  a=b;at=b.at;
- }
- visitor.yaw=f.start.yaw+f.turn*u;visitor.pitch=f.start.pitch+(f.pitch-f.start.pitch)*u;
- if(t===1){focus=f.c;flight=null}
  draw();
 }
-function step(forward,right){
- cancel();
- const s=Math.sin(visitor.yaw),c=Math.cos(visitor.yaw);
- for(const [dx,dz] of [[right*c-forward*s,0],[0,-right*s-forward*c]]){
-  const to=walkway({x:visitor.x+dx,z:visitor.z+dz},hall);
-  if(clear(visitor,to,hall))Object.assign(visitor,to);
+function outside(point,delta){
+ // Enter and leave past the screen edges, away from the selected glass.
+ const scale=1-point.z/view.dist;
+ return new T.Vector3(Math.sign(delta)*(view.width*.5*scale+2),point.y,point.z);
+}
+function choose(c,remember=true){
+ if(!c||c===focus||object||request||flight)return;
+ if(remember){trail.push(focus);if(trail.length>cases.length)trail.shift()}
+ const before=visible(focus),after=visible(c);
+ const changing=new Set([...before.values()].filter(n=>!after.has(neighbour(cases,focus,n))&&!before.has(neighbour(cases,c,n))));
+ focus=c;
+ if(reduced.matches){place();return}
+ const paths=[];
+ for(const item of new Set([...before.keys(),...after.keys()])){
+  prepare(item);
+  const a=before.get(item),b=after.get(item);
+  const start=a==null?outside(position(b,view),b):new T.Vector3().copy(position(a,view));
+  const end=b==null?outside(start,a):new T.Vector3().copy(position(b,view));
+  paths.push({item,start,end,enter:changing.has(b),leave:changing.has(a)});
  }
+ flight={paths,time:performance.now()};canvas.style.cursor='';draw();
+}
+function animate(now){
+ const t=clamp((now-flight.time)/540,0,1),u=t*t*(3-2*t);
+ for(const {item,start,end,enter,leave} of flight.paths){
+  const k=enter?Math.max(0,u*2-1):leave?Math.min(1,u*2):u;
+  item.group.position.lerpVectors(start,end,k);
+  item.shadow.rotation.x=-Math.PI/2+.32*clamp(item.group.position.y-1,0,1);
+ }
+ if(t===1){flight=null;place()}
+ draw();
 }
 function frame(now){
- const dt=Math.min(.065,(now-(frame.last||now))*.001);frame.last=now;
- if(!object&&keys.size){
-  const down=(...names)=>+names.some(n=>keys.has(n));
-  visitor.yaw+=(down('ArrowLeft')-down('ArrowRight'))*dt*1.55;
-  step((down('KeyW','ArrowUp')-down('KeyS','ArrowDown'))*dt*4,(down('KeyD')-down('KeyA'))*dt*4);
- }
  if(flight)animate(now);
  if(dirty){
   if(object)renderer.render(detail,closeup);
-  else{
-   nearCases();
-   camera.position.set(visitor.x,eye,visitor.z);
-   camera.rotation.set(visitor.pitch,visitor.yaw,0,'YXZ');
-   renderer.render(scene,camera);
-  }
-  rest();dirty=false;
+  else renderer.render(scene,camera);
+  state.mode=object?'detail':flight?'moving':'cabinet';
+  state.active=String(focus.i);
+  dirty=false;
  }
  requestAnimationFrame(frame);
 }
 function hit(e){
  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
- const h=ray.intersectObjects(hall.cases.filter(c=>c.group.visible).map(c=>c.proxy),false)[0];
- if(h){
-  const c=h.object.userData.case;
-  const v=c.group.worldToLocal(h.point.clone());
-  if(focus===c){
-   // Project the glass hit onto the plane through the centres of the items.
-   const factor=(distance(visitor,c)-.15)/(distance(visitor,c)-v.z);
-   v.x*=factor;v.y=eye+(v.y-eye)*factor;
-  }
-  const col=Math.floor(v.x/CELL+2.5),row=4-Math.floor((v.y-BASE)/CELL);
-  const item=col>=0&&col<5&&row>=0&&row<5?c.items[row*5+col]:null;
-  return {c,item};
- }
- const p=ray.ray.intersectPlane(floor,new T.Vector3());
- if(p){
-  const d=distance(visitor,p);
-  if(d>16)p.lerp(visitorVector(),1-16/d);
-  return {p};
- }
- return {};
+ const h=ray.intersectObjects([...visible(focus).keys()].map(c=>c.proxy),false)[0];
+ if(!h)return {};
+ const c=h.object.userData.case;
+ if(c!==focus)return {c};
+ const local=ray.ray.clone().applyMatrix4(c.group.matrixWorld.clone().invert());
+ const p=local.intersectPlane(surface,new T.Vector3());
+ return {c,item:p&&itemAt(c,p.x,p.y)};
 }
-function visitorVector(){return new T.Vector3(visitor.x,eye,visitor.z)}
 function tap(e){
  if(object||request){back();return}
- const {p,c,item}=hit(e);
- if(c&&focus===c&&item)open(item);
- else if(c&&focus!==c)approach(c);
- else if(p&&(!focus||distance(visitor,p)>1.6))walk(p);
- else if(focus)back();
+ if(flight)return;
+ const {c,item}=hit(e);
+ if(item)open(item);
+ else if(c)choose(c);
 }
 async function open(item){
  const token=request={};
@@ -152,19 +123,19 @@ async function open(item){
   const model=await inspect(item,()=>request===token,draw);
   if(request!==token){if(model)dispose(model);return}
   object=new T.Group();object.add(fit(model,2.6));detail.add(object);
-  closeup.position.set(0,0,9);zoom(1);keys.clear();
+  closeup.position.set(0,0,9);zoom(1);
   state.item=String(item.n??item.id??item.img);
  }catch(e){console.error(e);request=null}
  finally{if(request===token||!request)canvas.style.cursor='';draw()}
 }
 function back(){
+ if(flight)return;
  if(request||object){
   request=null;canvas.style.cursor='';
   if(object){detail.remove(object);dispose(object);object=null;delete state.item}
   draw();return;
  }
- const last=history.pop();
- walk(last?.where||startPoint,last?.focus);
+ choose(trail.pop(),false);
 }
 function zoom(k){
  closeup.zoom=clamp(k,.65,8);closeup.updateProjectionMatrix();draw();
@@ -182,17 +153,17 @@ function controls(){
  canvas.onpointermove=e=>{
   const last=touches.get(e.pointerId);
   if(!last){
-   if(!object&&!request&&!flight){const h=hit(e);canvas.style.cursor=h.c||h.p?'pointer':''}
+   if(!object&&!request&&!flight){const h=hit(e);canvas.style.cursor=(h.c&&h.c!==focus)||h.item?'pointer':''}
    return;
   }
   if(!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)return;
   pressed.moved=true;
+  if(!object)return;
   const dx=e.clientX-last.x,dy=e.clientY-last.y,old=touches.size===2?pinch():0;
   last.x=e.clientX;last.y=e.clientY;
   if(old){
-   if(object)zoom(closeup.zoom*pinch()/old);
-   else step(6*Math.log(pinch()/old),0);
-  }else if(object){
+   zoom(closeup.zoom*pinch()/old);
+  }else{
    if(e.shiftKey||e.buttons===2){
     const s=closeup.top*2/(innerHeight*closeup.zoom);
     closeup.position.x=clamp(closeup.position.x-dx*s,-1.4,1.4);
@@ -200,33 +171,29 @@ function controls(){
    }else{
     object.rotation.y+=dx*.011;object.rotation.x=clamp(object.rotation.x+dy*.011,-Math.PI/2,Math.PI/2);
    }
-  }else{
-   cancel();visitor.yaw+=dx*.005;visitor.pitch=clamp(visitor.pitch+dy*.004,-1.12,1.12);
   }
   draw();
  };
  canvas.onpointerup=e=>{
-  if(touches.delete(e.pointerId)&&!touches.size&&!pressed.moved)tap(e);
+  if(!touches.delete(e.pointerId)||touches.size)return;
+  if(!pressed.moved)tap(e);
  };
  canvas.onpointercancel=e=>touches.delete(e.pointerId);
  canvas.addEventListener('wheel',e=>{
+  if(!object)return;
   e.preventDefault();
-  const d=clamp(e.deltaY*(e.deltaMode?16:1),-240,240);
-  if(object)zoom(closeup.zoom*Math.exp(-d*.0017));
-  else step(-d*.006,0);
+  zoom(closeup.zoom*Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-240,240)*.0017));
  },{passive:false});
  window.onkeydown=e=>{
   if(e.code==='Escape'){back();return}
-  if(!object&&/^(Key[WASD]|Arrow(Left|Right|Down|Up))$/.test(e.code)){
-   e.preventDefault();keys.add(e.code);
-  }
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:13,ArrowDown:-13}[e.code];
+  if(!object&&delta){e.preventDefault();choose(neighbour(cases,focus,delta))}
  };
- window.onkeyup=e=>keys.delete(e.code);
- window.onblur=()=>{keys.clear();touches.clear()};
+ window.onblur=()=>touches.clear();
  window.onresize=resize;
 }
 async function main(){
- renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+ renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
  resize();
  const map=new T.TextureLoader().load('chiikawa/cabinet.jpg?v=8a1b2bf4c1',draw);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
@@ -241,13 +208,16 @@ async function main(){
   if(p.n===842){p.mm=[90,90,55];p.depthRatio=55/90}
  }
  const items=arrange(catalog,products,Array.isArray(hidden)?hidden:[]);
- hall=layout(items);room(scene,hall);
- for(const c of hall.cases)cabinet(scene,c);
- state.items=items.length;state.cabinets=hall.cases.length;
+ cases=layout(items);
+ state.items=items.length;state.cabinets=cases.length;
  const link=products.find(p=>p.n===Number(location.hash.slice(1)));
  if(location.search||location.hash)window.history.replaceState(null,'',location.pathname);
- if(link){focus=hall.cases.find(c=>c.items.includes(link));Object.assign(visitor,stopAt(focus));open(link)}
+ focus=link?cases.find(c=>c.items.includes(link)):cases[0];
+ place();
+ if(link)open(link);
  controls();requestAnimationFrame(frame);
- await mountOriginals(hall.cases,draw);state.ready='true';
+ const originalCases=cases.filter(c=>c.items.some(p=>p.original));
+ for(const c of originalCases)if(!c.group){cabinet(scene,c);c.group.visible=false}
+ await mountOriginals(originalCases,draw);state.ready='true';
 }
 main().catch(e=>{console.error(e);canvas.replaceWith('3D 전시관을 불러올 수 없습니다. WebGL을 확인하고 새로고침해 주세요.')});

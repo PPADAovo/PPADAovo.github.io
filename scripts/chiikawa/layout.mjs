@@ -1,6 +1,7 @@
-export const CELL=.75, BASE=.29, HEIGHT=BASE+CELL*5+.14, WIDTH=5*CELL+.12, DEPTH=.72;
-export const eye=BASE+CELL*2.5, entrance={x:0,z:8.35,yaw:0,pitch:-.035};
-const stride=15;
+export const CELL=.82, STEP=.83, BASE=.34, CAP=.13, WIDTH=STEP*3, HEIGHT=BASE+3*CELL+CAP, DEPTH=.82;
+export const bottom=BASE-HEIGHT/2;
+export const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+export const offsets=[0,-1,1,-13,13];
 export function arrange(catalog,products,hidden=[]){
  const ready=catalog.filter(p=>p.ready);
  const prior=[{key:0,id:'acrylic-0'},{key:1,id:'acrylic-1'},...ready.filter(p=>p.pendant),
@@ -11,71 +12,44 @@ export function arrange(catalog,products,hidden=[]){
  const first=stock.splice(0,Math.max(0,50-prior.length));
  return [...prior,...first,...front.map(n=>products.find(p=>p.n===n)).filter(Boolean),...stock];
 }
+
 export function layout(items){
- const cases=[],walls=[];
- for(let i=0;i<items.length/25;i++){
-  const bay=Math.floor(i/6),k=i%6,z=-stride*bay;
-  const side=[0,-1,1,0,-1,1][k],rear=k>=3;
-  const yaw=side?-side*(rear?Math.PI-.94:.94):rear?Math.PI:0;
-  cases.push({i,bay,x:side*5.63,z:z+(side?(rear?-2.62:1.62):(rear?-1:0)),yaw,items:items.slice(25*i,25*i+25)});
-  if(!rear){
-   const dx=side?1.76:2.2,dz=side?4.23:1.18;
-   walls.push([side*5.63-dx,side*5.63+dx,z-.5-dz,z-.5+dz]);
-  }
- }
- return {cases,walls,end:cases.at(-1).z-1.6};
+ const cases=[];
+ for(let i=0;i<items.length;i+=9)cases.push({items:items.slice(i,i+9)});
+ // The two cabinets flanking the keyrings both start with the original badges.
+ if(cases.length>3)cases.push(...cases.splice(2,1));
+ cases.forEach((c,i)=>c.i=i);
+ return cases;
 }
-export function stopAt(c){
- return {x:c.x+Math.sin(c.yaw)*4.7,z:c.z+Math.cos(c.yaw)*4.7,yaw:c.yaw,pitch:0};
+export function neighbour(cases,current,offset){
+ return cases[(current.i+offset%cases.length+cases.length)%cases.length];
 }
-export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
-export function clear(a,b,walls){
- // Intersect the segment with the footprint plus space for the visitor.
- for(const [l,r,t,u] of walls){
-  if(Math.max(a.x,b.x)<=l||Math.min(a.x,b.x)>=r||Math.max(a.z,b.z)<=t||Math.min(a.z,b.z)>=u)continue;
-  const dx=b.x-a.x||1e-10,dz=b.z-a.z||1e-10;
-  const x=(l-a.x)/dx,X=(r-a.x)/dx,z=(t-a.z)/dz,Z=(u-a.z)/dz;
-  if(Math.max(0,Math.min(x,X),Math.min(z,Z))<Math.min(1,Math.max(x,X),Math.max(z,Z)))return false;
- }
- return true;
+export function slot(i){
+ return {x:(i%3-1)*STEP,y:bottom+(2-Math.floor(i/3))*CELL};
 }
-export function walkway(p,{walls,end}){
- const q={x:clamp(p.x,-7.3,7.3),z:clamp(p.z,end+.5,9.6)};
- for(const [l,r,t,u] of walls)if(q.x>l&&q.x<r&&q.z>t&&q.z<u){
-  const edge=Math.min(q.x-l,r-q.x,q.z-t,u-q.z);
-  if(edge===q.x-l)q.x=l;
-  else if(edge===r-q.x)q.x=r;
-  else if(edge===q.z-t)q.z=t;
-  else q.z=u;
- }
- return q;
+export function itemAt(c,x,y){
+ const col=Math.floor(x/STEP+1.5),row=2-Math.floor((y-bottom)/CELL);
+ return col>=0&&col<3&&row>=0&&row<3?c.items[row*3+col]:null;
 }
-export function route(start,goal,{walls,end}){
- if(clear(start,goal,walls))return [goal];
- // A* over cabinet corners. Only add a corner if it is inside the hall.
- const nodes=[start,goal];
- for(const [l,r,t,u] of walls)for(const x of [l,r])for(const z of [t,u]){
-  if(Math.abs(x)<=7.3&&z>end+.49&&z<=9.6)nodes.push({x,z});
- }
- const costs=nodes.map(()=>Infinity),via=[],open=new Set([0]);costs[0]=0;
- while(open.size){
-  let i,best=Infinity;
-  for(const j of open){
-   const cost=costs[j]+distance(nodes[j],goal);
-   if(cost<best){i=j;best=cost}
-  }
-  if(i===1){
-   const path=[];
-   for(;i;i=via[i])path.unshift(nodes[i]);
-   return path;
-  }
-  open.delete(i);
-  nodes.forEach((p,j)=>{
-   const d=costs[i]+distance(nodes[i],p);
-   if(d+1e-6>=costs[j]||!clear(nodes[i],p,walls))return;
-   costs[j]=d;via[j]=i;open.add(j);
-  });
- }
- return [];
+
+// Positions in the fixed camera's view plane. Recede along the viewing ray
+// to keep identical physical dimensions on every cabinet.
+export function framing(aspect){
+ const width=Math.max((HEIGHT+.52)*aspect,3.96);
+ const height=width/aspect;
+ return {width,height,dist:height/(2*Math.tan(16*Math.PI/180))};
+}
+export function position(offset,view){
+ const {width,height,dist}=view,sign=Math.sign(offset);
+ const above=height>5.15,base=above?-.64:0;
+ if(!offset)return {x:0,y:base,z:0};
+ const rear=Math.abs(offset)===13;
+ const margin=width/2-1.38;
+ const gap=above?0:clamp((margin-.62)*.76,0,1.58);
+ const scale=rear?(above?.42:clamp(gap/3.7,.155,.41)):.68;
+ let x=rear?1.44+gap*.49:2.38+gap;
+ let y=base-(1-scale)*.86;
+ if(rear&&above){x=.85;y=base+2.49}
+ if(rear&&!above&&gap<.64){x=1.69+gap*.34;y=1.05}
+ return {x:sign*x/scale,y:y/scale,z:dist*(1-1/scale)};
 }

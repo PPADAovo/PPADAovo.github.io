@@ -1,9 +1,9 @@
 # 피규어 전시관 빌드
 
-이 폴더에서 `npm ci`와 `npm run build`를 실행하면 통합 전시관의 HTML과 번들, 이전 주소의 리디렉션 페이지가 생성됩니다. 저장소 루트에서 `npm test`로 상품 수와 묶음 순서, 동선과 기존 포트폴리오 연결을 검사합니다.
+이 폴더에서 `npm ci`와 `npm run build`를 실행하면 통합 전시관의 HTML과 번들, 이전 주소의 리디렉션 페이지가 생성됩니다. 저장소 루트에서 `npm test`로 상품 수와 묶음 순서, 진열장 전환과 기존 포트폴리오 연결을 검사합니다.
 
-- `layout.mjs`에서 25점씩 배치하고 통로를 따라 이동할 경로를 찾습니다. `gallery.mjs`가 카메라, 클릭과 터치, 확대를 처리합니다.
-- `museum.mjs`와 `lod.mjs`가 전시장과 진열할 모형을 만듭니다. `originals.mjs`와 `original-art.mjs`는 기존 아크릴과 배지 모형을 복원합니다.
+- `layout.mjs`에서 9점씩 배치하고 선택한 진열장을 기준으로 양옆과 뒤쪽 위치를 계산합니다. `gallery.mjs`가 카메라, 클릭과 터치, 확대를 처리합니다.
+- `museum.mjs`와 `lod.mjs`가 유리 진열장과 모형을 만듭니다. `originals.mjs`와 `original-art.mjs`는 기존 아크릴과 배지 모형을 복원합니다.
 - `inspection.mjs`에서 선택한 상품의 상세 데이터와 표면 사진을 불러옵니다. 기존 `view.mjs`와 `hall.mjs`는 현재 빌드에 포함되지 않습니다.
 - `create.mjs`가 개별 상품의 실루엣, 깊이, 재질, 부품을 조합합니다. `plush.mjs`는 봉제 재질과 카니 조형을, `metal.mjs`는 금속과 아크릴 부품을 담당합니다.
 - `rescue.mjs`, `addons.mjs`, `extra-models.mjs`, `triple.mjs`, `hardware-extra.mjs`가 개별 스트랩과 여러 참이 달린 키링 등 전용 조형을 생성합니다. `trim.mjs`와 `details.mjs`는 고리와 장식을 더합니다.

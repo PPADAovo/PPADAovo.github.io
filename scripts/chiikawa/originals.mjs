@@ -79,7 +79,7 @@ function makeRelief(THREE,m,keyring,compact,draw){
   face.normalScale.set(.23,.23);trim.normalScale.set(.29,.29);face.clearcoatNormalScale.set(.32,.32);trim.clearcoatNormalScale.set(.34,.34);face.normalMap=face.clearcoatNormalMap=trim.normalMap=trim.clearcoatNormalMap=normalTex;
  }
  function softbox(mat,amount){
-  if(compact)return;
+  if(compact&&!keyring)return;
   mat.customProgramCacheKey=()=>String(amount)+String(!!m[7]);
   mat.onBeforeCompile=s=>{
   if(mat.map){
@@ -122,7 +122,7 @@ function makeRelief(THREE,m,keyring,compact,draw){
    `);
   }
  }
- softbox(face,fine?.075:m[7]?.105:.15);softbox(trim,fine?.12:m[7]?.19:.4);softbox(metal,m[7]?1.18:1.12);
+ softbox(face,fine?.075:m[7]?.105:.15);softbox(trim,fine?.12:m[7]?.19:.4);softbox(metal,compact?.34:(m[7]?1.18:1.12));
  if(m[7]===20){face.roughness=.36;trim.envMapIntensity=.66}if(m[7]){metal.roughness=.19;metal.envMapIntensity=keyring?.78:1.45;if(keyring)metal.color.setHex(0x606975);trim.roughness=.145;face.clearcoat=.92;face.clearcoatRoughness=.095}
  function slab(parts,z,depth,bevel,edge=metal,top=face){
   if(!parts.length)return;
@@ -151,7 +151,7 @@ function makeRelief(THREE,m,keyring,compact,draw){
   slab(outline,-.009,.018,.00115,acrylic,clear);
   body.children[0].name='Acrylic';body.children[0].renderOrder=10;
   const print=new THREE.MeshStandardMaterial({map,roughness:.49,metalness:0,side:THREE.DoubleSide,toneMapped:false,envMapIntensity:.3});
-  if(compact)print.color.setScalar(.9);
+  if(compact)print.color.setScalar(.99);
   softbox(print,.026);
   if(m[7]===16){
    const base=print.onBeforeCompile;print.customProgramCacheKey=()=>'print16';
