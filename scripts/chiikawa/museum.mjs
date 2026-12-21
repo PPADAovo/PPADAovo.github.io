@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {WIDTH as W,HEIGHT as H,DEPTH as D,BASE as B,CELL as S,CAP,bottom,slot} from './layout.mjs';
+import {WIDTH as W,HEIGHT as H,DEPTH as D,BASE as B,CELL as S,CAP,SIDE,STEP,bottom,slot} from './layout.mjs';
 import {lod} from './lod.mjs';
 import {original} from './originals.mjs';
 
@@ -41,8 +41,8 @@ ctx.fillStyle=gradient;ctx.fillRect(0,0,256,256);
 const shadow=flat(0xffffff,{map:new T.CanvasTexture(pad),transparent:true,depthWrite:false});
 
 export function cabinet(scene,c){
- const group=new T.Group();scene.add(group);group.rotation.set(.07,-.16,0);
- const add=blocks(group),height=3*S,mid=bottom+height/2;
+ const group=new T.Group();scene.add(group);group.position.set(c.x,c.y,c.z);
+ const add=blocks(group),height=SIDE*S,mid=bottom+height/2;
  add(silver,0,-H/2+B/2,0,W,B,D);
  add(silver,0,H/2-CAP/2,0,W+.04,CAP,D+.04);
  add(backing,0,mid,-D/2+.01,W,height,.02);
@@ -50,7 +50,9 @@ export function cabinet(scene,c){
  for(const side of [-1,1]){
   for(const z of [-1,1])add(silver,side*(W/2-.03),mid,z*(D/2-.03),.06,height,.06);
   panel(group,front,side*(W/2-.03),mid,0,D-.12,height,0,side*Math.PI/2);
-  const x=side*W/6,y=bottom+(side<0?1:2)*S-.015;
+ }
+ for(let k=1;k<SIDE;k++){
+  const x=k*STEP-W/2,y=bottom+k*S-.015;
   add(glass,x,mid,0,.018,height,D-.12);
   add(edge,x,mid,D/2-.06,.012,height,.012);
   add(glass,0,y,.01,W-.14,.03,D-.12);
@@ -100,6 +102,6 @@ export async function mountOriginals(cases,draw){
    body.position.set(x,y+.04+body.userData.ph/2,.05);body.rotation.x=-.14;
    c.group.add(body);draw();
   }catch(e){console.error(e)}
-  if(i%3===2)await new Promise(resolve=>setTimeout(resolve,0));
+  if(i%SIDE===SIDE-1)await new Promise(resolve=>setTimeout(resolve,0));
  }
 }
