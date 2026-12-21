@@ -48,27 +48,27 @@ test('hovering a project in the list shows it without a click, except while a li
  assert.equal(d.querySelector('.dv-info h3').textContent,'CJU Laundry','passing over the list does not close a service in use');
  assert.equal(d.querySelectorAll('iframe.live').length,2);
  click(dom,d.querySelector('[data-pick="5"]'));
- assert.equal(d.querySelector('.dv-info h3').textContent,'치이카와 3D 전시관','a click still switches');
+ assert.equal(d.querySelector('.dv-info h3').textContent,'피규어 전시관','a click still switches');
  }finally{dom.window.close()}
 });
-test('project 06 previews the Chiikawa exhibition on both devices and keeps the original cabinet in details',()=>{
+test('project 06 opens the original keyrings first and separates badges and character zones',()=>{
  const dom=setup(),d=dom.window.document;
  try{
  const tab=d.querySelectorAll('[data-pick]')[5];
  assert.equal(tab.querySelector('i').textContent,'06');
  click(dom,tab);
- assert.equal(d.querySelector('.dv-info h3').textContent,'치이카와 3D 전시관');
+ assert.equal(d.querySelector('.dv-info h3').textContent,'피규어 전시관');
  assert.equal(d.querySelectorAll('iframe.live').length,0);
- for(const [screen,src] of [['.mon-screen','images/chiikawa-showcase.webp'],['.ph-glass','images/chiikawa-showcase-mobile.webp']]){
+ for(const [screen,src] of [['.mon-screen','images/figure-cabinet.webp'],['.ph-glass','images/figure-cabinet-mobile.webp']]){
    assert.ok(d.querySelector(`.dv-rig ${screen} img[src="${src}"]`));
    assert.ok(fs.existsSync(path.join(root,src)));
  }
  const cabinet=new URL('/wish-showcase/',d.baseURI).href;
- const url=new URL('chiikawa/',cabinet).href;
+ const url=new URL('?animal=키링',cabinet).href;
  assert.deepEqual([...d.querySelectorAll('.dv-act a')].map(a=>a.href),[url]);
  d.querySelector('#detail').showModal=()=>{};
  click(dom,d.querySelector('.dv-act [data-detail]'));
- assert.deepEqual([...d.querySelectorAll('#detailBody a')].map(a=>a.href),[url,cabinet]);
+ assert.deepEqual([...d.querySelectorAll('#detailBody a')].map(a=>a.href),[url,cabinet+'?room=badges',cabinet+'chiikawa/']);
  assert.match(d.querySelector('#detailBody .detail-status').textContent,/비공식/);
  click(dom,d.querySelector('[data-live]'));
  assert.deepEqual([...d.querySelectorAll('iframe.live')].map(f=>f.src),[url,url]);
@@ -98,7 +98,7 @@ test('rapid selection and late image loads keep the last project on both devices
 test('each dual-device project uses distinct preview files and restores both mockups after a phone-only app',()=>{
  const dom=setup(),d=dom.window.document;
  try {
-   for(const [i,project] of [[0,'calendar'],[1,'laundry'],[5,'chiikawa-showcase'],[6,'weeding']]){
+   for(const [i,project] of [[0,'calendar'],[1,'laundry'],[5,'figure-cabinet'],[6,'weeding']]){
      click(dom,d.querySelector('[data-pick="8"]'));
      assert.ok(d.querySelector('.mon-screen.off'));
      click(dom,d.querySelector('[data-pick="'+i+'"]'));

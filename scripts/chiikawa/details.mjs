@@ -115,7 +115,24 @@ export function details(T,g,p,w,h) {
   add('plug',new T.BoxGeometry(.18,.096,.052),chrome,.37*w,-.566*h,.083)
  }
  if(n>=6295&&n<=6297){
-  const s=n===6295?1:-1;
+  const s=n===6296?-1:1;
+  if(n===6295||n===6296){
+   const m=surface('#c3b8ca',.018,.93),cx=n===6296?-.682:.673,cy=n===6296?-.004:-.151;
+   tube('velvet accessory',[[.403*s*w,-.205*h,.08],[cx*w,cy*h,.083]],.029,m);
+   for(let k=0;k<4;k++)sphere('flower petal',m,.054,(cx+.068*Math.cos(k*pi/2))*w,(cy+.046*Math.sin(k*pi/2))*h,.084);
+   sphere('flower centre',surface('#9481a8'),.058,cx*w,cy*h,.11);
+   tube('velvet cord',(n===6296?[[cx,cy],[-.79,.211],[-1.017,.309],[-1.168,.187],[-1.1,.037],[-.867,-.162],[-.944,-.292],[-1.131,-.327]]:[[cx,cy],[.833,-.048],[.776,.053],[.48,.218],[.372,.346],[.426,.421],[.532,.42]]).map(([x,y])=>[x*w,y*h,.074]),.018,m);
+   return
+  }
+  if(n===6297){
+   const v=surface('#c9c2ce',.015,.85);
+   tube('wand handle',[[.414*w,-.187*h,.075],[.6*w,-.21*h,.068],[.797*w,-.239*h,.069]],.028,v);
+   sphere('flower • center',surface('#88719c'),.073,.79*w,-.24*h,.069);
+   for(let i=0;i<4;i++)sphere('flower • petal',v,.057,(.794+.061*Math.cos(i*pi/2))*w,(-.241+.05*Math.sin(i*pi/2))*h,.045);
+   tube('velvet ribbon',[[.79*w,-.237*h,.066],[1.02*w,-.293*h,.064],[1.11*w,-.236*h,.053],[.981*w,-.133*h,.04],[.68*w,-.016*h,.026],[.612*w,.124*h,.029],[.644*w,.213*h,.05]],.019,v);
+   sphere('soft loop tip',v,.045,.644*w,.213*h,.05).scale.y=1.55;
+   return;
+  }
   tube('ribbon',[[s*.28*w,-.251*h,.092],[s*.502*w,-.19*h,.137],[s*.807*w,-.028*h,.11],[s*.609*w,.302*h,.074],[s*.777*w,.401*h,.094]],.021,surface('#bfb3c5'));
   sphere('fabric ribbon knot',surface('#a491bc'),.067,s*.553*w,-.172*h,.122)
  }

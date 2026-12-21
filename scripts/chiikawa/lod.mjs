@@ -58,6 +58,7 @@ function inflate(points,faces,w,h,steps){
 }
 
 export function lod(T,p,geometry,atlasRegion){
+  if(p.shelf)return assembly(T,p,geometry,atlasRegion);
   const {pos,uv,ix,color,x:ox=0,y:oy=0,z:oz=0}=geometry;
   const hanging=p.kind==='keyring'||p.kind==='mascot';
   const soft=!!p.soft;
@@ -138,4 +139,39 @@ export function lod(T,p,geometry,atlasRegion){
     const x=hook+2*i,y=hook+2*((i+1)%5);
     ix.push(x,x+1,y,y,x+1,y+1);
   }
+}
+// Shelf LOD using contours baked from the actual assembled mesh, including
+// negative spaces between chains, lettering, loose accessories and paired sets.
+function assembly(T,p,geometry,atlas){
+ const [pieces,z,max]=p.shelf,[u0,v0,u1,v1]=atlas;
+ const {pos,uv,ix,color,x,y,z:oz}=geometry;
+ const field=z?atob(z):null;
+ const decode=data=>{
+  const s=atob(data),a=[];
+  for(let i=0;i<s.length;i+=2)a.push(new T.Vector2((s.charCodeAt(i)+.5)/256,1-(s.charCodeAt(i+1)+.5)/256));
+  return a
+ };
+ const paint=new T.Color(0xf9f9fa),edge=new T.Color(p.second||'#e7e3df');
+ for(const [outer,...open] of pieces){
+  const pts=decode(outer),holes=open.map(decode);
+  if(T.ShapeUtils.isClockWise(pts))pts.reverse();
+  for(const a of holes)if(!T.ShapeUtils.isClockWise(a))a.reverse();
+  const faces=T.ShapeUtils.triangulateShape(pts,holes),ranges=[[0,pts.length]];
+  for(const a of holes){ranges.push([pts.length,a.length]);pts.push(...a)}
+  const first=pos.length/3,rim=pts.length;
+  if(field&&pts.length>=8&&pts.length<900)inflate(pts,faces,1,1,Math.min(68,Math.round(Math.abs(T.ShapeUtils.area(pts))*280)+8));
+  const count=pts.length;
+  for(const side of [1,-1])for(let j=0;j<count;j++){
+   const q=pts[j],d=j>=rim&&field?max*field.charCodeAt(Math.floor(q.x*28)+28*Math.floor((1-q.y)*28))/255:.009;
+   pos.push(x+(q.x-.5)*.941,y+(q.y-.5)*.941,oz+side*d);
+   const c=side===1?paint:edge;
+   color.push(c.r,c.g,c.b);
+   if(side===1)uv.push(u0+q.x*(u1-u0),v0+q.y*(v1-v0));else uv.push(0,0);
+  }
+  for(const [a,b,c] of faces)ix.push(first+a,first+b,first+c,first+c+count,first+b+count,first+a+count);
+  for(const [index,length] of ranges)for(let i=0;i<length;i++){
+   const a=first+index+i,b=first+index+(i+1)%length;
+   ix.push(a,a+count,b,b,a+count,b+count)
+  }
+ }
 }

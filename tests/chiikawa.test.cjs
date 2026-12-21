@@ -68,3 +68,35 @@ test('상품별 소품과 실제 규격은 맞는 상품에만 적용한다', ()
   assert.notEqual(byId.get(345).gear.tint,byId.get(346).gear.tint);
   assert.ok(shelf.every(item => !item.paint && !item.rearPaint && !item.extraPaint));
 });
+
+test('전시관의 모든 모델에 동일한 상품 번호의 공식 사진을 연결한다',()=>{
+ const refs=JSON.parse(readFileSync(join(dir,'references.json'),'utf8'));
+ assert.equal(Object.keys(refs).length,shelf.length);
+ for(const row of shelf){
+   const ref=refs[row.n];
+   assert.equal(ref.id,row.id);
+   assert.ok(ref.photos.length);
+   for(const [url,label] of ref.photos){
+     assert.ok(['cdn.shopify.com','chiikawamarket.jp'].includes(new URL(url).hostname));
+     assert.ok(label);
+   }
+ }
+ const sewn=shelf.filter(p=>p.kind==='keyring'&&p.sewn);
+ assert.equal(sewn.length,23);
+ assert.equal(sewn.flatMap(p=>refs[p.n].photos).length,78);
+ assert.equal(sewn.filter(p=>refs[p.n].photos.some(([,label])=>label==='뒷면')).length,13);
+});
+
+test('아크릴 키링과 배지의 기존 3D 자료를 보존한다',()=>{
+ const {runInNewContext}=require('node:vm');
+ const catalog=JSON.parse(readFileSync(join(dir,'..','active.json'),'utf8'));
+ const originals=runInNewContext(readFileSync(join(dir,'..','items.js'),'utf8')+'\nITEMS');
+ const keys=catalog.filter(p=>p.ready!==false&&p.type.split(', ').includes('키링'));
+ const pins=catalog.filter(p=>p.ready!==false&&!p.type.split(', ').includes('키링'));
+ assert.equal(keys.length+2,9);
+ assert.equal(pins.length+originals.length,30);
+ for(const item of [...keys,...pins]){
+  const set=JSON.parse(readFileSync(join(dir,'..','set-'+Math.floor(item.idx/16)+'.json'),'utf8'));
+  assert.ok(set[item.idx]);
+ }
+});

@@ -8,8 +8,12 @@
   <div id="tip" hidden></div><div id="loading" role="status">진열장을 준비하고 있어요.</div>
  </div>
  <div id="hallfoot">
-  <div id="rackInfo"><div id="state" role="status">전체 진열장</div></div>
-  <span>구역을 눌러 확대 · 드래그로 이동 · 상품을 눌러 자세히 보기</span>
-  <div class="buttons"><button id="zoomout" class="square" aria-label="진열장 축소">−</button><button id="zoomin" class="square" aria-label="진열장 확대">＋</button><button id="fit" class="action">전체 보기</button><button id="caseGLB" class="action">진열장 GLB ↓</button><button id="directory" class="action dark">상품 목록</button></div>
+  <div id="rackInfo"><div id="state" role="status">진열장</div></div>
+  <div class="pager">
+   <button id="prevCase" aria-label="이전 진열장">‹</button>
+   <select id="casePage" aria-label="진열장 선택"></select>
+   <button id="nextCase" aria-label="다음 진열장">›</button>
+  </div>
+  <div class="buttons"><button id="zoomout" class="square" aria-label="진열장 축소">−</button><button id="zoomin" class="square" aria-label="진열장 확대">＋</button><button id="fit" class="action">시점 복원</button><button id="caseGLB" class="action">진열장 GLB ↓</button><button id="directory" class="action dark">상품 목록</button></div>
  </div>
 </div>

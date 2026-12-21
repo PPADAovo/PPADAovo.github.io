@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
-<link rel="icon" href="../../ppada-logo.svg"><meta name="description" content="인형, 마스코트, 키링, 배지 1,476개를 캐릭터별 11개 구역에 진열한 3D 팬 전시관입니다."><title>치이카와 · 3D 전시관</title>
+<link rel="icon" href="../../ppada-logo.svg"><meta name="description" content="인형, 마스코트, 키링, 배지 1,476개를 캐릭터별 11개 구역에 진열한 3D 팬 전시관입니다."><title>피규어 전시관 · 치이카와</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#262b43;background:#f9f8f4;letter-spacing:-.025em;font:15px/1.55 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all}button,input,a{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;background:none;border:0}button,a{cursor:pointer;font-weight:700}button:hover,a:hover{color:#5344bf;background:#f4f0ff}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9d9bea}
 header,.title,.count,.line,.buttons,.tabs,.nav,.head,.left,.view,.pill,#photo .cap{display:flex;align-items:center}header,.line,.head,.nav{justify-content:space-between}
@@ -107,8 +107,71 @@ dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(6
  #zones button{flex:none;padding:4px 7px}
  #hallfoot{padding-block:4px}
 }
-</style></head><body data-version="b20d3e7c46">
-<header><div class="title"><div class="logo"><svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 4 31 11 31 25 18 32 5 25 5 11Z M5 11 18 18 31 11 M18 18 18 32 M12 7 25 14"/></svg></div>치이카와 3D 전시관</div><div class="count"><span><a href="../">위시 진열장 ↗</a> · 비공식 팬 전시</span><button id="returnHall" hidden>← 진열장</button><strong id="grand"></strong></div></header>
+#rack{background:radial-gradient(ellipse at 50% 32%,#fffdfa 5%,color-mix(in srgb,var(--zone) 27%,#f6f2ed) 63%,color-mix(in srgb,var(--zone) 35%,#e2d9ce))}
+#rack canvas{filter:drop-shadow(0 10px 10px #64381626)}
+#zones{flex:1;justify-content:center}
+.zbar .original{font-size:13px;color:#413878;white-space:nowrap;padding:7px 10px;border-radius:9px;background:#f3f1fb}
+.pager{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pager button{font:24px/1 system-ui;border-radius:50%;border:1px solid #ded9ee;background:#f8f6fe;color:#493a93;width:38px;height:38px;padding:0 0 4px}
+.pager button:enabled:hover{background:#5344a9;color:white}
+.pager select{cursor:pointer;border:none;background:transparent;line-height:1.5;font-family:inherit;font-weight:700;font-size:15px;color:#272443;padding:7px 1px}
+#hallfoot .buttons{gap:6px}
+#hallfoot .buttons .action{white-space:nowrap}
+#hallfoot{gap:10px}
+@media(min-width:1120px){
+ #hallfoot{display:grid;grid-template-columns:1fr auto 1fr}
+ #hallfoot .buttons{justify-self:end}
+}
+@media(max-width:830px){
+ #zones{display:flex;flex:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:1px 2px 4px;scrollbar-width:thin}
+ #zones button{flex:none;padding:6px 9px}
+ .zbar{gap:2px}
+ .zbar .original{display:none}
+ .count span{display:block;font-size:0}
+ .count span a{font-size:12px;color:#50439e}
+ .count:has(#returnHall:not([hidden])) span{display:none}
+ #hallfoot{gap:5px}
+ .pager{order:-1;justify-content:center;width:100%;gap:14px}
+ #rackInfo{padding:0 6px}
+ #hallfoot .buttons{gap:4px}
+ #hallfoot .action{padding:7px 6px}
+ .pager button{height:35px;width:35px}
+ header .count strong{display:none}
+}
+@media(max-height:540px) and (min-width:610px){
+ #hallfoot{display:flex;flex-flow:row wrap;justify-content:center}
+ #rackInfo{display:none}
+ #hallfoot .pager,#hallfoot .buttons{width:auto}
+}
+
+header .count span{display:block}header .count span a{color:#493a93;background:#f3f1fb;border-radius:12px;padding:7px 10px;margin-right:5px}
+.inspect,.refhead,#sources,#thumbnails{display:flex;align-items:center;gap:8px}
+.inspect{flex-wrap:wrap;margin-top:-6px}
+.inspect button{font-size:13px;border:1px solid #d5d1e5;border-radius:12px;padding:7px 12px}
+#inspectTip,#evidence{font-size:12px;color:#686377}
+#photos{width:min(850px,96vw);max-width:96vw;max-height:95dvh;padding:18px 22px;overflow:auto}
+.refhead{justify-content:space-between}
+.refhead h2{font-size:17px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.refhead button,.refhead a{flex:none;padding:8px 13px}
+#photoFrame{background:#f5f4fa;border-radius:14px;height:clamp(190px,49dvh,620px);overflow:auto;text-align:center;margin-bottom:8px}
+#photoFrame img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#photoFrame.magnify img{width:max(150%,960px);height:auto;max-width:none;cursor:zoom-out}
+#thumbnails{overflow-x:auto;padding:8px 3px}
+#thumbnails button{flex:none;border-radius:10px;border:1px solid #d3d1df;font-size:12px;padding:4px 5px}
+#thumbnails img{display:block;width:65px;height:65px;object-fit:contain;background:white;border-radius:6px;margin-bottom:4px}
+#sources{flex-wrap:wrap;font-size:13px;color:#514493}
+#sources a{text-decoration:underline;text-underline-offset:3px}
+#help{display:none}
+#refs{color:#49399f;background:#eeeafd}
+@media(max-width:830px){
+ #photos{padding:12px}.refhead h2{font-size:14px}
+ #inspectTip{font-size:11px;flex:1;min-width:110px}
+ .inspect button{font-size:12px;padding:7px 9px}
+ .product .buttons{flex-wrap:wrap}
+ #photoFrame{height:42dvh}
+}
+</style></head><body data-version="8a1b2bf4c1">
+<header><div class="title"><div class="logo"><svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 4 31 11 31 25 18 32 5 25 5 11Z M5 11 18 18 31 11 M18 18 18 32 M12 7 25 14"/></svg></div>피규어 전시관</div><div class="count"><span><a href="../">키링·배지 ↗</a> · 비공식 팬 전시</span><button id="returnHall" hidden>← 진열장</button><strong id="grand"></strong></div></header>
 <div id="hall">
  <div class="zbar">
   <div id="zones" aria-label="캐릭터 구역 선택"></div>
@@ -119,9 +182,13 @@ dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(6
   <div id="tip" hidden></div><div id="loading" role="status">진열장을 준비하고 있어요.</div>
  </div>
  <div id="hallfoot">
-  <div id="rackInfo"><div id="state" role="status">전체 진열장</div></div>
-  <span>구역을 눌러 확대 · 드래그로 이동 · 상품을 눌러 자세히 보기</span>
-  <div class="buttons"><button id="zoomout" class="square" aria-label="진열장 축소">−</button><button id="zoomin" class="square" aria-label="진열장 확대">＋</button><button class="action" id="angle">사선</button><button id="fit" class="action">전체 보기</button><button id="caseGLB" class="action">진열장 GLB ↓</button><button id="directory" class="action dark">상품 목록</button></div>
+  <div id="rackInfo"><div id="state" role="status">진열장</div></div>
+  <div class="pager">
+   <button id="prevCase" aria-label="이전 진열장">‹</button>
+   <select id="casePage" aria-label="진열장 선택"></select>
+   <button id="nextCase" aria-label="다음 진열장">›</button>
+  </div>
+  <div class="buttons"><button id="zoomout" class="square" aria-label="진열장 축소">−</button><button id="zoomin" class="square" aria-label="진열장 확대">＋</button><button class="action" id="angle">사선</button><button id="fit" class="action">시점 복원</button><button id="caseGLB" class="action">진열장 GLB ↓</button><button id="directory" class="action dark">상품 목록</button></div>
  </div>
 </div>
 <main hidden><aside><div class="head">상품 찾기<span id="count"></span></div>
@@ -133,7 +200,15 @@ dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(6
 <div class="line tools"><span class="pill" id="no"></span><div class="view"><button id="model">상품 형태</button><button id="figure">스타일 조형</button></div></div>
 <div class="line bottom"><div class="view" id="angles" role="group" aria-label="상품을 보는 방향"><button data-a="0">정면</button><button data-a="-.72" data-x=".32">사선</button><button data-a="1.5707963" title="화면 왼쪽에서 보기">왼쪽</button><button data-a="-1.5707963" title="화면 오른쪽에서 보기">오른쪽</button><button data-a="3.1415926">뒷면</button><button data-x="1.5707963">윗면</button><button data-x="-1.5707963">밑면</button></div><span id="help">드래그로 회전 · 휠로 확대</span><div class="buttons"><button class="square" id="minus" aria-label="축소">−</button><button class="square" id="plus" aria-label="확대">＋</button><button class="square" id="home" aria-label="시점 복원">↺</button></div></div>
 </div>
-<div class="product"><div><div id="type"></div><h1 id="name"></h1><div id="jp" lang="ja"></div></div><div class="buttons"><button class="square" id="prevItem" aria-label="이전 상품">‹</button><button class="square" id="nextItem" aria-label="다음 상품">›</button><a class="action" id="official" target="_blank" rel="noopener">공식몰 ↗</a><button class="action dark" id="save">GLB 저장 ↓</button></div></div>
+<div class="inspect"><button id="macro" aria-pressed="false">원단 확대</button><button id="pan" aria-pressed="false">화면 이동</button><span id="inspectTip">드래그로 회전 · 휠 또는 두 손가락으로 확대</span></div>
+<div class="product"><div><div id="type"></div><h1 id="name"></h1><div id="jp" lang="ja"></div></div><div class="buttons"><button class="square" id="prevItem" aria-label="이전 상품">‹</button><button class="square" id="nextItem" aria-label="다음 상품">›</button><button id="refs" class="action">참고 사진</button><a class="action" id="official" target="_blank" rel="noopener">공식몰 ↗</a><button class="action dark" id="save">GLB 저장 ↓</button></div></div>
 <p class="note"><span id="source" aria-live="polite"></span>공식몰 상품을 참고한 비공식 3D 모델입니다. 세트는 구성품을 함께 표시하거나 대표 도안 하나를 전시합니다. 사진과 공식 규격을 참고했으며, 확인하기 어려운 뒷면·두께·부자재는 추정했습니다. ‘스타일 조형’은 캐릭터와 테마를 단순화한 별도 모형입니다. <a href="https://chiikawamarket.jp/ko/collections/all" target="_blank" rel="noopener noreferrer">상품 출처 · 치이카와 마켓</a> · ©nagano / chiikawa committee · ©Gray Parka Service</p>
 </section></main>
-<script src="exhibit.js?v=b20d3e7c46"></script></body></html>
+<dialog id="photos" aria-labelledby="refTitle">
+ <div class="refhead"><h2 id="refTitle"></h2><button class="action" id="closePhotos">닫기</button></div>
+ <p id="evidence"></p>
+ <div id="photoFrame"></div>
+ <div class="refhead"><strong id="caption"></strong><a class="action" id="original" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a></div>
+ <div id="thumbnails"></div><div id="sources"></div>
+</dialog>
+<script src="exhibit.js?v=8a1b2bf4c1"></script></body></html>

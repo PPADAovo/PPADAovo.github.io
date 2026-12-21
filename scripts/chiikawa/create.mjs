@@ -1,3 +1,8 @@
+import {sewParts} from './sewing.mjs';
+import {pair31} from './pair31.mjs';
+import {tracing} from './traced.mjs';
+import {plushFit} from './plush-fit.mjs';
+import {hangFit} from './hang-fit.mjs';
 import {rescue} from './rescue.mjs';
 import {specialHardware,fanAccents,fanHoles} from './hardware-extra.mjs';
 import {molded,pendant,garment} from './trim.mjs';
@@ -9,6 +14,7 @@ import * as T from 'three';
 import Delaunator from 'delaunator';
 import {makeFigure,emblem} from './figures.mjs';
 import {makeBadge,makeHardware} from './metal.mjs';
+import {seatedFit} from './seated-fit.mjs';
 import {seated} from './plush.mjs';
 const bytes=s=>Uint8Array.from(atob(s),a=>a.charCodeAt(0));
 const mat=(color,metalness=.1,roughness=.5)=>new T.MeshStandardMaterial({color,metalness,roughness});
@@ -32,6 +38,7 @@ function edgePoints(p){
 }
 function fabric(group,p,w,h){
  const field=bytes(p.field),back=bytes(p.back),g=84;
+ const fitFn=plushFit(p,field,g);
  const coords=[],z=[],uv=[],rgb=[],sample=[],shift=[];
  const sitting=/お座り|おすわり|座る|ちょこん/.test(p.jp);
  const wrapped=p.n>=4014&&p.n<=4021;
@@ -47,7 +54,10 @@ function fabric(group,p,w,h){
   const crinkle=1+.003*Math.sin(33*x+6*y)*Math.cos(27*y-3*x);
   z.push(d*crinkle*(1-waist+(person?.075*bump(y,neck-.185,.21)+.085*bump(y,.795,.14):0)));
   shift.push(person?(d*(sitting?.55:.24)*legs+d*.065*bump(y,.78,.155)):wrapped?d*.045*bump(y,.57,.23):0);
-  uv.push(.008+.984*x,.008+.984*(1-y));
+  if(fitFn)[z[z.length-1],shift[shift.length-1]]=fitFn(x,y,d,shift.at(-1));
+  if(p.n===6369&&d&&y>.45)z[z.length-1]=.65*d+.35*z.at(-1);
+  if(p.n===6170&&d)z[z.length-1]*=1-.075*bump(y,.606,.135)*bump(Math.abs(x-.5),.3,.18);
+  uv.push(.0015+.997*x,.0015+.997*(1-y));
   const sx=x*13,sy=y*13,ix=Math.floor(sx),iy=Math.floor(sy);
   const channel=k=>{
    const at=(u,v)=>back[3*(Math.min(13,iy+v)*14+Math.min(13,ix+u))+k];
@@ -63,7 +73,7 @@ function fabric(group,p,w,h){
   let [x,y]=ring[i],[a,b]=ring[(i+1)%ring.length],segments=Math.ceil(Math.hypot(x-a,y-b)*54);
   for(let j=0;j<segments;j++){
    const u=x+(a-x)*j/segments,v=y+(b-y)*j/segments;
-   vertex(u,v,0);seam.push(new T.Vector3((u-.5)*w,(.5-v)*h,0));
+   vertex(u,v,0);seam.push(new T.Vector3((u-.5)*w,(.5-v)*h,shift.at(-1)));
   }
  }
  const rim=z.length;
@@ -85,10 +95,24 @@ function fabric(group,p,w,h){
  const fit=p.depthRatio?T.MathUtils.clamp(Math.min(w,h)*p.depthRatio/span,.44,1.42):1;
  for(const front of [true,false]){
   const geo=new T.BufferGeometry(),pos=[];
-  for(let i=0;i<z.length;i++)pos.push(coords[2*i],coords[2*i+1],fit*(z[i]*(front?1:-.87)+shift[i]));
+  for(let i=0;i<z.length;i++){
+   const [u,v]=sample[i];
+   const join=!front&&wrapped?.055*bump(u,.5+.006*Math.sin(v*12),.014)*bump(v,.43,.31):0;
+   pos.push(coords[2*i],coords[2*i+1],fit*(z[i]*(front?1:-.87+join)+shift[i]));
+  }
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setIndex(front?faces:faces.slice().reverse());geo.computeVertexNormals();
   const n=geo.getAttribute('normal');
+  // Average only close normals of neighbours on a common fabric panel.
+  const avg=new Float32Array(n.array.length),cnt=new Uint16Array(n.count);
+  for(let j=0;j<faces.length;j+=3)for(let u=0;u<3;u++){
+   const a=faces[j+u],b=faces[j+(u+1)%3];
+   if(a<rim||b<rim)continue;
+   if(n.getX(a)*n.getX(b)+n.getY(a)*n.getY(b)+n.getZ(a)*n.getZ(b)<.66)continue;
+   for(let c=0;c<3;c++){avg[3*a+c]+=n.array[3*b+c];avg[3*b+c]+=n.array[3*a+c]}
+   cnt[a]++;cnt[b]++;
+  }
+  for(let j=rim;j<n.count;j++)if(cnt[j])for(let c=0;c<3;c++)n.array[j*3+c]=n.array[j*3+c]*.69+avg[j*3+c]*.31/cnt[j];
   for(let i=0;i<n.count;i++){
    const v=new T.Vector3().fromBufferAttribute(n,i);
    if(i<rim){
@@ -108,8 +132,24 @@ function fabric(group,p,w,h){
   insert(group,geo,m,front?'plush • front panel':'plush • reverse panel',0,0,0,front?true:p.rearPaint?3:false);
  }
  if(p.sewn!==false&&seam.length>6){
+  for(const v of seam)v.z*=fit;
   const path=new T.CatmullRomCurve3(seam,true,'centripetal');
   insert(group,new T.TubeGeometry(path,Math.min(480,seam.length*2),.0036,6,true),mat(new T.Color(p.second).multiplyScalar(.77),0,.98),'stitched side piping');
+  // A fine interrupted thread follows the two joined panels.
+  if(!p.viewer)return;
+  const length=path.getLength(),count=Math.min(430,Math.ceil(length/.029));
+  const thread=new T.InstancedMesh(new T.CylinderGeometry(.0022,.0022,1,5),
+    mat(new T.Color(p.second).lerp(new T.Color('#fff9f2'),.45),0,.87),count);
+  thread.name='Seam thread';thread.userData.viewerOnly=true;
+  const up=new T.Vector3(0,1,0),matrix=new T.Matrix4(),q=new T.Quaternion();
+  for(let i=0;i<count;i++){
+   const a=path.getPointAt(i/count),b=path.getPointAt((i+.63)/count);
+   const delta=b.clone().sub(a),size=new T.Vector3(1,delta.length(),1);
+   const center=a.lerp(b,.5);center.z+=.003;
+   thread.setMatrixAt(i,matrix.compose(center,q.setFromUnitVectors(up,delta.normalize()),size));
+  }
+  group.add(thread);
+
  }
 }
 function plate(group,p,w,h,badge){
@@ -210,6 +250,10 @@ function hang(group,p,w,h,soft){
  }
 }
 function shape(p){
+ const tokyo=seatedFit(T,p);if(tokyo)return tokyo;
+ if(p.pair)return pair31(p,fabric,hang);
+ if(p.match)return tracing(p);
+ p=hangFit(p);
  if(p.n===6166)return seated();
  const custom=rescue(T,p,makeBadge)??triple(T,p)??customShape(T,p)??makeAddon(T,p);if(custom)return custom;
  const group=new T.Group();
@@ -229,7 +273,7 @@ function shape(p){
   if(p.soft)garment(group,p,w,h);
   if(p.fitting||(hasRing&&p.gear?.type!=='none'))hang(group,p,w,h,p.soft);
  }
- details(T,group,p,w,h);return group;
+ details(T,group,p,w,h);sewParts(group,p,w,h);return group;
 }
 function sculpt(p){
  if(p.n>=74&&p.n<=81){

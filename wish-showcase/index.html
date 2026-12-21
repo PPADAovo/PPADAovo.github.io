@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>위시 진열장</title>
+<title>피규어 전시관 · 키링과 배지</title>
 <meta name="claude:search" content="사고 싶은 굿즈를 3D 유리 진열장에 올려 두고 구경하는 위시리스트 페이지. 진열장을 드래그해 돌려 보고, 물건을 누르면 가까이 꺼내 광택 나는 에나멜 뱃지를 이리저리 돌려 볼 수 있다. 밝은 회색 쇼룸 분위기의 가상 쇼케이스, 굿즈 갤러리.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
@@ -26,7 +26,7 @@ button{font:inherit;color:inherit}
 .top p{margin:0;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
 </style>
 <header class="top">
-  <h1>위시 진열장</h1>
+  <h1>피규어 전시관</h1>
   <p id="count"></p>
 <button id="pick" aria-pressed="false">선택 모드</button><button id="manage">목록 관리</button></header><style>
 #manage,#drop,#undo button,#manager button,#manager select,#manager input[type=search]{border:1px solid #ced9dc;border-radius:10px;background:white;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
@@ -72,11 +72,48 @@ button{font:inherit;color:inherit}
 .foot .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:540px){.tools{padding:3px 9px;gap:4px}.tools input{flex-basis:105px}.tools select{max-width:105px}.top{padding:6px 12px}.top h1{font-size:22px}.foot{padding:8px}.tools>*{font-size:12px!important}}
 </style>
+<style>
+.top{background:#fff;padding:14px 3vw;border-bottom:1px solid #d6e2e2}
+.top h1{font:800 22px/1.35 var(--body);letter-spacing:-.06em}
+.collections{display:flex;align-items:center;gap:7px;padding:10px 3vw 4px;flex-wrap:wrap}
+.collections a,.collections select{font:600 14px var(--body);letter-spacing:-.03em;color:#315550;border:1px solid #c8dcd7;text-decoration:none;padding:8px 15px;border-radius:24px;background:white;cursor:pointer}
+.collections a[aria-current=page]{background:#1b6259;border-color:#1b6259;color:white}
+.collections b{font-size:.85em;font-weight:500;opacity:.8;margin-left:4px}
+.collections select{color:#514193;border-color:#d1cae6}
+.tools{padding:7px 3vw 10px}
+.tools input{max-width:370px}
+.pages{display:flex;align-items:center;gap:5px;margin-left:auto}.pages:has(#prev:disabled):has(#next:disabled){display:none}
+#page{padding-inline:5px;font-weight:600;font-variant-numeric:tabular-nums}
+body[data-room=badges]{--room:#f5eee6;--room-deep:#dfcebd}
+@media(max-width:650px){
+ .top{padding:8px 10px}.top h1{font-size:18px}.top p{font-size:12px}
+ .collections{padding:8px 8px 2px;gap:4px}
+ .collections a,.collections select{font-size:12px;padding:7px 6px}
+ .collections{display:grid;grid-template-columns:auto auto auto minmax(0,1fr)}
+ .collections b{margin-left:1px}
+ .collections select{width:100%}
+ .tools .pages{margin-inline:auto}
+ .collections select{flex:1;min-width:0;max-width:170px}
+}
+@media(max-width:365px){
+ .collections{grid-template-columns:1fr 1fr;text-align:center}
+ .collections select{max-width:none;text-align:center}
+ .tools{padding:5px 9px;gap:4px}
+ .tools input,.tools select,.tools button{padding:6px}
+ .tools input{flex:1 1 82px}
+ #prev{margin-left:0}
+}
+</style>
+<nav class="collections" aria-label="전시 구역">
+ <a id="keysRoom" href="?animal=키링">키링 <b></b></a><a id="pinsRoom" href="?room=badges">배지 <b></b></a>
+ <a id="softRoom" href="chiikawa/?collection=sewn">봉제 키링 <b>23</b></a>
+ <select id="zoneMenu" aria-label="치이카와 존 선택"><option value="">치이카와 11개 존</option></select>
+</nav>
 <form class="tools" id="tools">
 <input id="query" aria-label="상품 검색" placeholder="상품명 · 번호">
 <select id="species" aria-label="동물"><option value="">모든 동물</option></select>
 <select id="state" aria-label="모델 상태"><option value="">3D 보기</option><option value="wait">사진 대기</option></select>
-<button type="submit">검색</button><button type="button" id="prev" aria-label="이전 진열장">◀</button><span id="page"></span><button type="button" id="next" aria-label="다음 진열장">▶</button>
+<button type="submit">검색</button><div class="pages"><button type="button" id="prev" aria-label="이전 진열장">◀</button><span id="page"></span><button type="button" id="next" aria-label="다음 진열장">▶</button></div>
 </form>
 <style>
 [hidden]{display:none!important}
@@ -154,12 +191,25 @@ function mountKey(it,idx){
 
 const all=ITEMS.concat(keyItems.slice(0,2),catalog),species=el('species'),query=el('query'),state=el('state');
 for(const tag of new Set(keyItems.slice(0,2).concat(catalog).flatMap(it=>it.type.split(', '))))species.add(new Option(tag,tag));
-species.value=params.get('animal')||'';query.value=params.get('q')||'';state.value=params.get('state')||'';
+const room=params.get('room')==='badges'?'badges':params.get('animal')==='키링'||params.get('room')==='keys'||(!params.has('animal')&&!params.has('q')&&!params.has('state'))?'keys':'all';
+document.body.dataset.room=room;
+species.value=params.get('animal')==='키링'?'':params.get('animal')||'';query.value=params.get('q')||'';state.value=params.get('state')||'';
 const cache={};
 const itemKey=it=>it.id||it.img,storageKey='wish-showcase:removed:v1';
 function hiddenIds(){try{return new Set(JSON.parse(localStorage.getItem(storageKey)||'[]'))}catch{return new Set()}}
 const removed=hiddenIds(),manager=el('manager'),cards=el('cards'),chosen=new Set();
 const members=all.filter(it=>it.ready!==false);
+const isKey=it=>it.type.split(', ').includes('키링');
+const inRoom=it=>room==='all'||isKey(it)===(room==='keys');
+for(const id of ['keys','badges']){
+ const link=el(id==='keys'?'keysRoom':'pinsRoom');
+ link.querySelector('b').textContent=members.filter(it=>!removed.has(itemKey(it))&&isKey(it)===(id==='keys')).length;
+ if(room===id)link.setAttribute('aria-current','page');
+}
+const zoneMenu=el('zoneMenu');
+for(const zone of ['치이카와','우사기','하치와레','모몽가','쿠리만쥬','랏코','시사','카니짱','투구벌레','친구들','함께'])zoneMenu.add(new Option(zone+'존',zone));
+zoneMenu.onchange=()=>{if(zoneMenu.value)location.href='chiikawa/?zone='+encodeURIComponent(zoneMenu.value)};
+addEventListener('pageshow',()=>{zoneMenu.value=''});
 function matches(it,q,tag){return (!tag||(it.img?'고양이':it.type).split(', ').includes(tag))&&[it.name,it.id,it.source].join(' ').toLowerCase().includes(q.trim().toLowerCase())}
 function change(ids,trash,undo=false){
  sessionStorage.removeItem(pickKey);const next=hiddenIds();
@@ -258,23 +308,25 @@ window.addEventListener('storage',e=>{if(e.key===storageKey)location.reload()});
 
 
 
-const waiting=state.value==='wait',filtered=all.filter(it=>!removed.has(itemKey(it))&&(waiting?it.ready===false:it.ready!==false)&&(!species.value||(it.img?'고양이':it.type).split(', ').includes(species.value))&&[it.name,it.id,it.source].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()));
-const capacity=20;const cases=Math.ceil(filtered.length/capacity),span=waiting?1:innerWidth>=1450?3:innerWidth>=850?2:1;
-const pages=Math.max(1,Math.ceil(cases/span)),current=Math.min(pages,Math.max(1,parseInt(params.get('page'))||1));
-const shown=filtered.slice((current-1)*capacity*span,current*capacity*span);
+const waiting=state.value==='wait',filtered=all.filter(it=>(waiting||inRoom(it))&&!removed.has(itemKey(it))&&(waiting?it.ready===false:it.ready!==false)&&(!species.value||(it.img?'고양이':it.type).split(', ').includes(species.value))&&[it.name,it.id,it.source].join(' ').toLowerCase().includes(query.value.toLowerCase().trim()));
+const columns=room==='keys'?3:5,levels=3,capacity=waiting?20:columns*levels;
+const cases=Math.ceil(filtered.length/capacity);
+const pages=Math.max(1,cases),current=Math.min(pages,Math.max(1,parseInt(params.get('page'))||1));
+const shown=filtered.slice((current-1)*capacity,current*capacity);
 function move(page){
  if(page===1&&(species.value!==(params.get("animal")||"")||query.value!==(params.get("q")||"")||state.value!==(params.get("state")||"")))sessionStorage.removeItem(pickKey);
- const search=new URLSearchParams({page,animal:species.value,q:query.value,state:state.value});
+ const search=new URLSearchParams({page,animal:species.value,q:query.value,state:state.value,room:state.value||species.value==='키링'?'all':room});
  location.search=search.toString();
 }
 el('tools').onsubmit=e=>{e.preventDefault();move(1)};
 species.onchange=state.onchange=()=>move(1);
+if(waiting||room==='all')document.querySelectorAll('.collections [aria-current]').forEach(a=>a.removeAttribute('aria-current'));
 el('prev').disabled=current===1;el('next').disabled=current===pages;
 el('prev').onclick=()=>move(current-1);el('next').onclick=()=>move(current+1);
-const visibleCases=Math.ceil(shown.length/capacity),startCase=(current-1)*span+1;
-el('page').textContent=waiting?current+' / '+pages:!cases?'진열장 0개':'진열장 '+startCase+(visibleCases>1?'–'+(startCase+visibleCases-1):'')+' / '+cases;
+el('page').textContent=waiting?current+' / '+pages:!cases?'진열장 0개':'진열장 '+current+' / '+cases;
+el('page').parentElement.dataset.count=shown.length;
 el('count').textContent=(waiting?'사진 대기 ':'3D ')+filtered.length+'개';
-const pickKey='wish-pick:'+location.pathname+':'+JSON.stringify([species.value,query.value,state.value]);
+const pickKey='wish-pick:'+location.pathname+':'+JSON.stringify([room,species.value,query.value,state.value]);
 let picking=false,picked=new Set();
 try{
  const saved=JSON.parse(sessionStorage.getItem(pickKey)||'null');
@@ -294,7 +346,7 @@ function pickUI(){
  el('nPicked').textContent=picked.size+' / '+filtered.length+'개 선택';
  el('removePicks').disabled=el('resetPicks').disabled=!picked.size;
  el('keepPicks').disabled=!picked.size||picked.size===filtered.length;
- el('scope').textContent=(species.value||query.value?'현재 검색 결과':'전체 진열장')+' · 모든 페이지';
+ el('scope').textContent=(species.value||query.value?'현재 검색 결과':room==='keys'?'키링':room==='badges'?'배지':'전체 진열장')+' · 모든 페이지';
  try{if(picking)sessionStorage.setItem(pickKey,JSON.stringify([...picked]));else sessionStorage.removeItem(pickKey)}catch{}
  for(const mark of targets.children)mark.classList.toggle('yes',picked.has(mark.dataset.key));
  document.body.classList.toggle('picking',picking);
@@ -372,7 +424,7 @@ scene.add(new THREE.AmbientLight(0xffffff,.35));
 var key=new THREE.DirectionalLight(0xffffff,.7);key.position.set(3,6,8);scene.add(key);
 
 /* ── 진열장 ── */
-var W=3.75,D=1,BASE=.9,GH=3,CAP=.18,TOTAL=BASE+GH+CAP,Y0=-TOTAL/2,YB=Y0+BASE,CELL=GH/4;
+var W=columns*.83,D=.82,BASE=.34,GH=levels*.82,CAP=.13,TOTAL=BASE+GH+CAP,Y0=-TOTAL/2,YB=Y0+BASE,CELL=GH/levels;
 var cab=new THREE.Group();scene.add(cab);
 function box(w,h,d,m,x,y,z){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);cab.add(o);return o;}
 var frame=new THREE.MeshStandardMaterial({color:0xa9afb4,roughness:.5,metalness:.2,envMapIntensity:.7});
@@ -388,7 +440,12 @@ box(W,GH,.02,wall,0,YB+GH/2,-D/2+.01);
 box(W-.02,.02,D-.02,deck,0,YB+.01,0);
 [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){box(.06,GH,.06,frame,s[0]*(W/2-.03),YB+GH/2,s[1]*(D/2-.03));});
 [-W/2+.1,0,W/2-.1].forEach(function(x){box(.035,GH,.015,rail,x,YB+GH/2,-D/2+.03);});
-for(var k=1;k<4;k++){var sh=box(W-.14,.03,D-.12,glass,0,YB+CELL*k-.015,.01);sh.renderOrder=2;box(W-.14,.03,.012,edge,0,YB+CELL*k-.015,D/2-.05).renderOrder=3;}
+for(let col=1;col<columns;col++){
+ const x=W*(col/columns-.5);
+ box(.018,GH,D-.12,glass,x,YB+GH/2,0).renderOrder=2;
+ box(.012,GH,.012,edge,x,YB+GH/2,D/2-.06).renderOrder=3;
+}
+for(var k=1;k<levels;k++){var sh=box(W-.14,.03,D-.12,glass,0,YB+CELL*k-.015,.01);sh.renderOrder=2;box(W-.14,.03,.012,edge,0,YB+CELL*k-.015,D/2-.05).renderOrder=3;}
 [[W-.12,GH,0,0,D/2-.03,0],[D-.12,GH,W/2-.03,0,0,Math.PI/2],[D-.12,GH,-W/2+.03,0,0,Math.PI/2]].forEach(function(p){
   var o=new THREE.Mesh(new THREE.PlaneGeometry(p[0],p[1]),pane);o.position.set(p[2],YB+GH/2,p[4]);o.rotation.y=p[5];o.renderOrder=5;cab.add(o);});
 var led=new THREE.PointLight(0xfff6e6,.9,6,2);led.position.set(0,YB+GH-.1,.2);cab.add(led);
@@ -399,10 +456,7 @@ var m=new THREE.Mesh(new THREE.PlaneGeometry(W*1.9,D*3.4),new THREE.MeshBasicMat
 m.rotation.x=-Math.PI/2;m.position.y=Y0-.002;cab.add(m);})();
 
 /* ── 뱃지: 사진 한 장으로 두께·금속 테두리·에나멜 광택을 만든다 ── */
-const gap=W+.21,displayWidth=W+(visibleCases-1)*gap;
-function shift(index){return (index-(visibleCases-1)/2)*gap}
-const shell=cab;scene.remove(shell);cab=new THREE.Group();scene.add(cab);
-for(let j=0;j<visibleCases;j++){const unit=j?shell.clone():shell;unit.position.x=shift(j);cab.add(unit)}
+const displayWidth=W;
 var PW=.6,BACK=.011,RISE=.005,pins=[],hits=[],aniso=renderer.capabilities.getMaxAnisotropy();
 /* 소프트 에나멜 구조: 뒷판 금속 → 오목하게 들어간 에나멜 면 → 그 위로 솟은 금속 선 */
 var stand=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.35,depthWrite:false,envMapIntensity:1.5});
@@ -465,8 +519,8 @@ function mountPin(it,idx,grp,body,ph){
   var hit=new THREE.Mesh(new THREE.PlaneGeometry(PW*1.1,ph*1.2),new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));body.add(hit);
   hit.userData.pin=grp;hits.push(hit);
   /* 자리: 눈높이 칸부터 가운데로 채운다 */
-  var cols=5,row=[3,2,1,0][Math.floor(idx/cols)%4],col=idx%cols;
-  var home=new THREE.Vector3(shift(Math.floor(idx/capacity))-W/2+W/cols*(col+.5),YB+CELL*row+.04+ph/2,.05);
+  var cols=columns,row=levels-1-Math.floor(idx/cols),col=idx%cols;
+  var home=new THREE.Vector3(-W/2+W/cols*(col+.5),YB+CELL*row+.04+ph/2,.05);
   grp.position.copy(home);body.rotation.x=-.14;
   var st=new THREE.Mesh(new THREE.BoxGeometry(PW*.55,.04,.16),stand);st.position.set(home.x,YB+CELL*row+.02,.02);st.renderOrder=1;cab.add(st);
   grp.userData={item:it,home:home,body:body,ph:ph};cab.add(grp);pins.push(grp);
@@ -698,12 +752,12 @@ var loaded=0;shown.forEach(function(it,idx){
 var veil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0xe4e9ec,transparent:true,opacity:0,depthWrite:false}));veil.renderOrder=8;scene.add(veil);
 var spark=new THREE.PointLight(0xffffff,0,8,2);scene.add(spark);
 /* ── 보기·조작 ── */
-var rotY=visibleCases>1?-.09:-.32,rotX=.07,tRotY=rotY,tRotX=rotX,zoom=1,tZoom=1,baseDist=10,focus=null,fq={x:0,y:0,vx:0,vy:0},away=0,dirty=true,t0=performance.now();
+var rotY=-.16,rotX=.07,tRotY=rotY,tRotX=rotX,zoom=1,tZoom=1,baseDist=10,focus=null,fq={x:0,y:0,vx:0,vy:0},away=0,dirty=true,t0=performance.now();
 function resize(){var r=cv.parentNode.getBoundingClientRect();if(!r.width||!r.height)return;const cap=Math.min(3,Math.sqrt(9200000/(r.width*r.height)),renderer.capabilities.maxTextureSize/Math.max(r.width,r.height));
  const ratio=Math.min(cap,Math.max(2,Math.ceil(devicePixelRatio||1)));
  if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
  renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;
-  var th=Math.tan(cam.fov*Math.PI/360);baseDist=Math.max((TOTAL/2+.35)/th,(displayWidth/2+.55)/(th*cam.aspect));cam.updateProjectionMatrix();dirty=true;}
+  var th=Math.tan(cam.fov*Math.PI/360);baseDist=Math.max((TOTAL/2+.22)/th,(displayWidth/2+.28)/(th*cam.aspect));cam.updateProjectionMatrix();dirty=true;}
 addEventListener('resize',resize);resize();
 var ptrs={},moved=0,pinch=0,ray=new THREE.Raycaster(),v2=new THREE.Vector2();
 cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;pinch=0;});

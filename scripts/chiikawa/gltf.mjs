@@ -1,3 +1,4 @@
+import {exportPile,multiview} from './nap.mjs';
 // Synchronous, self-contained GLB writer for static Three.js product meshes.
 const encoder = new TextEncoder();
 const align4 = n => Math.ceil(n / 4) * 4;
@@ -7,6 +8,11 @@ const append = (list, entry) => list.push(entry) - 1;
 const littleEndian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
 export function pack(group, p = {}) {
+  if(multiview(p.n)&&!group.userData.sculpt){
+    group=group.clone(true);
+    for(const c of [...group.children])if(c.isLineSegments)group.remove(c);
+    exportPile(group,p);
+  }
   const name = p.name || p.jp || group.name || String(p.id ?? p.n ?? 'Model');
   const scene = { name, extras: { name, id:p.id, n:p.n, nominalBodyMm:p.mm, rearReference:!!p.rearPaint }, nodes:[0] };
   const doc = { asset:{version:'2.0'}, scene:0, scenes:[scene], nodes:[], meshes:[],
@@ -30,7 +36,7 @@ export function pack(group, p = {}) {
   const slots=new Map();
   function texture(slot) {
     if(!slots.has(slot)){
-      const bytes=Uint8Array.from(atob(slot===3?p.rearPaint:slot===2?p.extraPaint:p.paint),c=>c.charCodeAt(0));
+      const bytes=Uint8Array.from(atob(slot===4?p.match.uvAtlas:slot===3?p.rearPaint:slot===2?p.extraPaint:p.paint),c=>c.charCodeAt(0));
       doc.images??=[];doc.textures??=[];doc.samplers??=[{wrapS:33071,wrapT:33071}];
       const source=doc.images.push({bufferView:view(bytes),mimeType:slot===2?'image/png':'image/jpeg'})-1;
       slots.set(slot,doc.textures.push({source,sampler:0})-1)
@@ -81,6 +87,12 @@ export function pack(group, p = {}) {
         const length = Math.sqrt(x*x+y*y+z*z);
         if (length>0) { const f=(invert?-1:1)/length; x*=f; y*=f; z*=f; }
         else { x=0; y=0; z=invert?-1:1; }
+      }
+      // Stabilize near-zero sine/cosine roundoff across Chrome and Node.
+      if(multiview(p.n)&&!color&&size===3){
+        if(Math.abs(x)<1e-12)x=0;
+        if(Math.abs(y)<1e-12)y=0;
+        if(Math.abs(z)<1e-12)z=0;
       }
       data[j]=color?clamp(x):x;
       data[j+1]=color?clamp(y):kind==='TEXCOORD_0'?1-y:y;

@@ -1,3 +1,4 @@
+import {buildHang} from './hang-fit.mjs';
 // Fittings calibrated in units of 1.4 from the top of the charm to the
 // crown of the clasp. Per-product scale is measured on the full photograph.
 function studio(T,group){
@@ -19,6 +20,7 @@ function studio(T,group){
   return {T,group,tau,mat,add,tube,ring,sleeve,plate,steel};
 }
 export function specialHardware(T,p){
+  if(p.hang)return buildHang(studio(T,new T.Group()),p);
   if(!p.fitting?.colors)return null;
   const group=new T.Group(),s=studio(T,group);
   group.userData.scale=p.fitting.scale;

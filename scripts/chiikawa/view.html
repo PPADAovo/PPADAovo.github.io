@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>치이카와 · 3D 전시관</title>
+<title>피규어 전시관 · 치이카와</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#262b43;background:#f9f8f4;letter-spacing:-.025em;font:15px/1.55 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all}button,input,a{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none;background:none;border:0}button,a{cursor:pointer;font-weight:700}button:hover,a:hover{color:#5344bf;background:#f4f0ff}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9d9bea}
 header,.title,.count,.line,.buttons,.tabs,.nav,.head,.left,.view,.pill,#photo .cap{display:flex;align-items:center}header,.line,.head,.nav{justify-content:space-between}
@@ -29,8 +29,25 @@ section{display:flex;flex-direction:column;min-width:0;gap:18px;padding:24px 2.5
 dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(600px,90vw)}dialog::backdrop{background:#201f39a8}#photo img{display:block;max-width:100%;max-height:68vh;margin:auto}#photo .cap{justify-content:space-between;padding:8px 0}
 @media(max-width:1100px){main{grid-template-columns:305px 1fr}.product{grid-template-columns:1fr}.product .buttons{justify-content:flex-start}.tabs button{padding:7px}.title{font-size:20px}.count{font-size:12px}section{gap:14px}#help{font-size:11px}}
 @media(max-width:830px){header{height:62px}.title{gap:8px;font-size:18px}.count span{display:none}.logo{width:32px;height:32px}.count strong{font-size:13px}main{display:flex;height:auto;flex-direction:column-reverse;min-height:0}section{padding:12px 12px 15px;gap:12px}#stage{height:clamp(360px,53dvh,560px);flex:none;border-radius:17px}#stage .line{left:10px;right:10px}.view{gap:1px;padding:3px;border-radius:13px}.view button,.pill{font-size:12px;padding:6px 8px}.tools{top:11px}.bottom{bottom:11px}#help{display:none}.product{padding:0 3px;gap:8px}.action{padding:9px 11px;font-size:13px}.note{font-size:11px;padding:8px 3px 0}aside{border-top:1px solid #e2e1ea;padding:15px;max-height:670px}#jp{display:none}#list{min-height:300px;max-height:58dvh}#shadow{bottom:11%}.tabs button{flex:auto}.nav{height:56px}}
+
+#angles{gap:1px;flex-wrap:nowrap}#angles button{padding:7px 9px}
+#source{display:block;font-size:12px;font-weight:650;color:#514497;margin:0 0 4px}#source:empty{display:none}
+#source a{border-bottom:1px dotted #9584c2}
+#stage{container-type:inline-size}
+@container (max-width:750px){#help{display:none}}
+@container (max-width:550px){
+ #stage .line.bottom{left:8px;right:8px;bottom:9px;justify-content:center}
+ #angles{width:min(100%,382px);padding:3px;border-radius:14px}
+ #angles button{flex:1 0 auto;min-width:0;padding:8px 2px;font-size:12px}
+ .bottom .buttons{position:absolute;right:0;bottom:calc(100% + 8px);flex-direction:column;gap:4px}
+ .bottom .buttons button{width:33px;height:33px;font-size:16px;border-radius:11px}
+}
+@container (max-width:325px){
+ #angles button{font-size:11px;padding:9px 1px}
+ .tools .pill{font-size:10px;padding:7px 5px}.tools .view button{font-size:11px;padding:6px 5px}
+}
 </style></head><body>
-<header><div class="title"><div class="logo"><svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 4 31 11 31 25 18 32 5 25 5 11Z M5 11 18 18 31 11 M18 18 18 32 M12 7 25 14"/></svg></div>치이카와 3D 전시관</div><div class="count"><span>치이카와 마켓 · 개인 소장용</span><strong id="grand"></strong></div></header>
+<header><div class="title"><div class="logo"><svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M18 4 31 11 31 25 18 32 5 25 5 11Z M5 11 18 18 31 11 M18 18 18 32 M12 7 25 14"/></svg></div>피규어 전시관</div><div class="count"><span>치이카와 마켓 · 개인 소장용</span><strong id="grand"></strong></div></header>
 <main><aside><div class="head">상품 찾기<span id="count"></span></div>
 <input id="query" type="search" placeholder="도감 번호, 상품명, 캐릭터 검색" aria-label="검색">
 <div class="tabs" id="tabs"></div>
@@ -38,10 +55,18 @@ dialog{border:0;border-radius:22px;background:#fff;color:#363451;max-width:min(6
 <section>
 <div id="stage"><div id="shadow"></div><p id="err" hidden></p>
 <div class="line tools"><span class="pill" id="no"></span><div class="view"><button id="model">상품 형태</button><button id="figure">스타일 조형</button></div></div>
-<div class="line bottom"><div class="view" id="angles"><button data-a="0">정면</button><button data-a="1.5707963">옆면</button><button data-a="3.1415926">뒷면</button></div><span id="help">드래그로 회전 · 휠로 확대</span><div class="buttons"><button class="square" id="minus" aria-label="축소">−</button><button class="square" id="plus" aria-label="확대">＋</button><button class="square" id="home" aria-label="시점 복원">↺</button></div></div>
+<div class="line bottom"><div class="view" id="angles" role="group" aria-label="상품을 보는 방향"><button data-a="0">정면</button><button data-a="-.72" data-x=".32">사선</button><button data-a="1.5707963" title="화면 왼쪽에서 보기">왼쪽</button><button data-a="-1.5707963" title="화면 오른쪽에서 보기">오른쪽</button><button data-a="3.1415926">뒷면</button><button data-x="1.5707963">윗면</button><button data-x="-1.5707963">밑면</button></div><span id="help">드래그로 회전 · 휠로 확대</span><div class="buttons"><button class="square" id="minus" aria-label="축소">−</button><button class="square" id="plus" aria-label="확대">＋</button><button class="square" id="home" aria-label="시점 복원">↺</button></div></div>
 </div>
-<div class="product"><div><div id="type"></div><h1 id="name"></h1><div id="jp" lang="ja"></div></div><div class="buttons"><button class="square" id="prevItem" aria-label="이전 상품">‹</button><button class="square" id="nextItem" aria-label="다음 상품">›</button><a class="action" id="official" target="_blank" rel="noopener">공식몰 ↗</a><button class="action dark" id="save">GLB 저장 ↓</button></div></div>
-<p class="note">공식몰 상품을 참고한 비공식 3D 모델입니다. 도감 번호당 대표 한 점입니다. 사진과 공식 규격을 참고했으며, 확인하기 어려운 뒷면·두께·부자재는 추정했습니다. ‘스타일 조형’은 캐릭터와 테마를 단순화한 별도 모형입니다. 공식 상품 사진과 실제 사양은 공식몰에서 확인하세요.</p>
+<div class="inspect"><button id="macro" aria-pressed="false">원단 확대</button><button id="pan" aria-pressed="false">화면 이동</button><span id="inspectTip">드래그로 회전 · 휠 또는 두 손가락으로 확대</span></div>
+<div class="product"><div><div id="type"></div><h1 id="name"></h1><div id="jp" lang="ja"></div></div><div class="buttons"><button class="square" id="prevItem" aria-label="이전 상품">‹</button><button class="square" id="nextItem" aria-label="다음 상품">›</button><button id="refs" class="action">참고 사진</button><a class="action" id="official" target="_blank" rel="noopener">공식몰 ↗</a><button class="action dark" id="save">GLB 저장 ↓</button></div></div>
+<p class="note"><span id="source" aria-live="polite"></span>공식몰 상품을 참고한 비공식 3D 모델입니다. 세트는 구성품을 함께 표시하거나 대표 도안 하나를 전시합니다. 사진과 공식 규격을 참고했으며, 확인하기 어려운 뒷면·두께·부자재는 추정했습니다. ‘스타일 조형’은 캐릭터와 테마를 단순화한 별도 모형입니다. 공식 상품 사진과 실제 사양은 공식몰에서 확인하세요.</p>
 </section></main>
+<dialog id="photos" aria-labelledby="refTitle">
+ <div class="refhead"><h2 id="refTitle"></h2><button class="action" id="closePhotos">닫기</button></div>
+ <p id="evidence"></p>
+ <div id="photoFrame"></div>
+ <div class="refhead"><strong id="caption"></strong><a class="action" id="original" target="_blank" rel="noopener noreferrer">원본 열기 ↗</a></div>
+ <div id="thumbnails"></div><div id="sources"></div>
+</dialog>
 <script type="application/json" id="data">__DATA__</script>
 <script>__CODE__</script></body></html>
