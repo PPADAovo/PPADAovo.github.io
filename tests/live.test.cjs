@@ -51,7 +51,7 @@ test('hovering a project in the list shows it without a click, except while a li
  assert.equal(d.querySelector('.dv-info h3').textContent,'피규어 전시관','a click still switches');
  }finally{dom.window.close()}
 });
-test('project 06 opens the original keyrings first and separates badges and character zones',()=>{
+test('project 06 opens one walkable gallery for all exhibits',()=>{
  const dom=setup(),d=dom.window.document;
  try{
  const tab=d.querySelectorAll('[data-pick]')[5];
@@ -64,11 +64,11 @@ test('project 06 opens the original keyrings first and separates badges and char
    assert.ok(fs.existsSync(path.join(root,src)));
  }
  const cabinet=new URL('/wish-showcase/',d.baseURI).href;
- const url=new URL('?animal=키링',cabinet).href;
+ const url=cabinet;
  assert.deepEqual([...d.querySelectorAll('.dv-act a')].map(a=>a.href),[url]);
  d.querySelector('#detail').showModal=()=>{};
  click(dom,d.querySelector('.dv-act [data-detail]'));
- assert.deepEqual([...d.querySelectorAll('#detailBody a')].map(a=>a.href),[url,cabinet+'?room=badges',cabinet+'chiikawa/']);
+ assert.deepEqual([...d.querySelectorAll('#detailBody a')].map(a=>a.href),[url]);
  assert.match(d.querySelector('#detailBody .detail-status').textContent,/비공식/);
  click(dom,d.querySelector('[data-live]'));
  assert.deepEqual([...d.querySelectorAll('iframe.live')].map(f=>f.src),[url,url]);
