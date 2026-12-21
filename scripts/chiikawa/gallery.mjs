@@ -1,15 +1,15 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {arrange,layout,adjacent,clamp,itemAt} from './layout.mjs';
-import {CabinetCamera,framing} from './cameras.mjs';
+import {CabinetCamera,framing,inView} from './cameras.mjs';
 import {cabinet,fill,fit,mountOriginals} from './museum.mjs';
 import {unpack,dispose,inspect} from './inspection.mjs';
 
 const canvas=document.querySelector('canvas'),state=canvas.dataset;
 const scene=new T.Scene(),detail=new T.Scene();
-const closeup=new T.OrthographicCamera(-2,2,2,-2,.02,40);
+const closeup=new T.PerspectiveCamera(25,1,.02,40);
 closeup.position.z=9;
-const touches=new Map(),trail=[];
+const touches=new Map(),trail=[],targets=[];
 let renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
 const draw=()=>{dirty=true};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,6 +18,7 @@ function lights(){
  const env=new RoomEnvironment(),generator=new T.PMREMGenerator(renderer);
  scene.environment=detail.environment=generator.fromScene(env,.035).texture;
  env.dispose();generator.dispose();
+ scene.fog=new T.Fog(0xe9edf0,11.6,49);
  scene.environmentIntensity=.32;detail.environmentIntensity=.405;
 
  detail.background=new T.Color(0xe9edf0);
@@ -34,23 +35,31 @@ function resize(){
  renderer.setSize(w,h,false);
  view=framing(a);
  for(const c of cases||[])c.camera.compose(view);
- closeup.right=1.64*Math.max(1,a);closeup.left=-closeup.right;
- closeup.top=1.64*Math.max(1,1/a);closeup.bottom=-closeup.top;closeup.updateProjectionMatrix();draw();
+ closeup.aspect=a;closeup.halfHeight=1.64*Math.max(1,1/a);
+ closeup.fov=T.MathUtils.radToDeg(2*Math.atan(closeup.halfHeight/closeup.position.z));
+ closeup.updateProjectionMatrix();draw();
 }
 
 function prepare(c){
  if(!c.group){cabinet(scene,c);c.group.visible=false}
  if(!c.built){fill(c,material,draw);c.built=true}
 }
-// Both rendering and picking are restricted to this one group. Each camera
-// has its own anchor, rotation, zoom and pan, retained across switches.
-function activate(c){
- if(focus)focus.group.visible=false;
- focus=c;focus.group.visible=true;
- focus.camera.compose(view);
- canvas.style.cursor='';draw();
+// Camera ownership determines the pivot, not which cabinets are visible.
+function renderGallery(){
+ const camera=focus.camera.compose(view);
+ const visible=inView(cases,camera);
+ for(const proxy of targets)proxy.userData.case.group.visible=false;
+ targets.length=0;
+ for(const c of visible){
+  prepare(c);c.group.visible=true;targets.push(c.proxy);
+ }
+ renderer.render(scene,camera);
+ state.visible=visible.map(c=>c.i).join(',');
 }
-function choose(c,remember=true,direction=''){
+function activate(c){
+ focus=c;canvas.style.cursor='';draw();
+}
+function choose(c,remember=true){
  if(!c||c===focus||object||request||flight)return;
  prepare(c);
  if(remember){
@@ -58,25 +67,20 @@ function choose(c,remember=true,direction=''){
   if(trail.length>cases.length)trail.shift();
  }
  if(reduced.matches){activate(c);return}
- const vertical=direction==='up'||direction==='down';
- const sign=direction==='left'||direction==='up'?-1:1;
- flight={next:c,time:performance.now(),axis:vertical?'Y':'X',sign};draw();
+ flight={next:c,time:performance.now()};draw();
  canvas.style.cursor='';
 }
 function animate(now){
- // Fade through the neutral background, never fly past unrelated cases.
- const t=clamp((now-flight.time)/300,0,1);
+ const t=clamp((now-flight.time)/320,0,1);
  if(t>=.5&&focus!==flight.next)activate(flight.next);
- const k=t<.5?-t*2:2*(1-t);
- canvas.style.opacity=1-k*k;
- canvas.style.transform='translate'+flight.axis+'('+(flight.sign*k*k*4)+'%)';
- if(t===1){canvas.style.opacity='';canvas.style.transform='';flight=null;draw()}
+ canvas.style.opacity=1-Math.sin(t*Math.PI)**4;
+ if(t===1){canvas.style.opacity='';flight=null;draw()}
 }
 function frame(now){
  if(flight)animate(now);
  if(dirty){
   if(object)renderer.render(detail,closeup);
-  else renderer.render(scene,focus.camera.compose(view));
+  else renderGallery();
   const {yaw,pitch,zoom,x,y}=focus.camera.orbit;
   state.mode=object?'detail':flight?'moving':'cabinet';
   state.active=String(focus.i);
@@ -89,7 +93,11 @@ function frame(now){
 function hit(e){
  const x=e.clientX/innerWidth*2-1,y=1-e.clientY/innerHeight*2;
  ray.setFromCamera(new T.Vector2(x,y),focus.camera);
- if(ray.intersectObject(focus.proxy,false).length){
+ // Intersect near to far, so a partly occluded rear cabinet cannot steal a click.
+ const first=ray.intersectObjects(targets,false)[0];
+ if(first){
+  const c=first.object.userData.case;
+  if(c!==focus)return {c};
   const local=ray.ray.clone().applyMatrix4(focus.group.matrixWorld.clone().invert());
   const p=local.intersectPlane(surface,new T.Vector3());
   return {item:p&&itemAt(focus,p.x,p.y)};
@@ -101,9 +109,9 @@ function hit(e){
 function tap(e){
  if(object||request){back();return}
  if(flight)return;
- const {c,item,direction}=hit(e);
+ const {c,item}=hit(e);
  if(item)open(item);
- else if(c)choose(c,true,direction);
+ else if(c)choose(c);
 }
 async function open(item){
  const token=request={};
@@ -124,7 +132,7 @@ function back(){
   if(object){detail.remove(object);dispose(object);object=null;delete state.item}
   draw();return;
  }
- choose(trail.pop(),false,'left');
+ choose(trail.pop(),false);
 }
 function zoom(k){
  closeup.zoom=clamp(k,.65,8);closeup.updateProjectionMatrix();draw();
@@ -152,11 +160,11 @@ function controls(){
    if(!object&&!request&&!flight){
     const h=hit(e);
     const cursors={left:'w-resize',right:'e-resize',up:'n-resize',down:'s-resize'};
-    canvas.style.cursor=h.item?'pointer':h.c?cursors[h.direction]:'';
+    canvas.style.cursor=h.direction&&h.c?cursors[h.direction]:h.item||h.c?'pointer':'';
    }
    return;
   }
-  if(e.button===0&&!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)return;
+  if(!pressed.moved&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<5)return;
   pressed.moved=true;
   if(!object&&(request||flight))return;
   const {orbit}=focus.camera;
@@ -180,7 +188,7 @@ function controls(){
    }
   }else{
    if(e.shiftKey||e.buttons===2){
-    const s=closeup.top*2/(innerHeight*closeup.zoom);
+    const s=closeup.halfHeight*2/(innerHeight*closeup.zoom);
     closeup.position.x=clamp(closeup.position.x-dx*s,-1.4,1.4);
     closeup.position.y=clamp(closeup.position.y+dy*s,-1.4,1.4);
    }else{
@@ -204,7 +212,7 @@ function controls(){
   if(object||request||flight)return;
   if(e.code==='Home'){e.preventDefault();focus.camera.reset();draw();return}
   const direction={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.code];
-  if(direction){e.preventDefault();choose(adjacent(cases,focus,direction),true,direction)}
+  if(direction){e.preventDefault();choose(adjacent(cases,focus,direction))}
  };
  window.onblur=()=>touches.clear();
  window.onresize=resize;

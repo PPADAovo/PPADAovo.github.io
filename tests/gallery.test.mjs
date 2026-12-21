@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {arrange,layout,SIDE,SPACING,ROW_GAP,adjacent,WIDTH,HEIGHT,DEPTH,slot,itemAt,neighbour} from '../scripts/chiikawa/layout.mjs';
-import {CabinetCamera,framing} from '../scripts/chiikawa/cameras.mjs';
+import {CabinetCamera,framing,inView} from '../scripts/chiikawa/cameras.mjs';
 const file=path=>readFileSync(new URL('../wish-showcase/'+path,import.meta.url));
 const collection=JSON.parse(file('active.json')),shelf=JSON.parse(gunzipSync(file('chiikawa/shelves.bin')));
 const items=arrange(collection,shelf),cases=layout(items);
@@ -56,6 +56,28 @@ test('61대의 카메라는 각각 자기 진열장 중심을 바라보며 화�
    }
    assert.equal(camera.name,'cabinet-'+i);
   }
+ }
+});
+test('원근 투영에서 같은 높이의 진열장은 거리와 회전 각도에 따라 화면상 높이가 달라진다',()=>{
+ const positioned=cases.map(c=>({...c,camera:new CabinetCamera(c)}));
+ const camera=positioned[0].camera;
+ const height=(x,z)=>{
+  const edge=y=>camera.anchor.clone().add({x,y,z}).project(camera);
+  return edge(HEIGHT/2).y-edge(-HEIGHT/2).y;
+ };
+ for(const aspect of [390/844,752/642,16/9]){
+  const view=framing(aspect);
+  camera.reset();camera.compose(view);
+  assert.ok(camera.isPerspectiveCamera);
+  const visible=inView(positioned,camera);
+  assert.ok(visible.includes(positioned[0]));
+  assert.ok(visible.some(c=>c.row===1&&c.col!==0));
+  if(aspect===16/9)assert.ok([1,2].every(i=>visible.includes(positioned[i])));
+  assert.ok(height(0,0)>height(0,-ROW_GAP)*1.9);
+  camera.orbit.yaw=1.12;camera.orbit.pitch=.51;
+  camera.compose(view);
+  assert.ok(height(WIDTH/2,0)>height(-WIDTH/2,0)*1.25);
+  assert.ok(inView(positioned,camera).some(c=>c!==positioned[0]));
  }
 });
 test('각도와 확대·이동 상태는 해당 진열장에만 적용되고 한 바퀴 돌아와도 유지된다',()=>{

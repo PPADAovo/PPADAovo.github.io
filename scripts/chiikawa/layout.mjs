@@ -1,6 +1,6 @@
 export const SIDE=5, CAPACITY=SIDE*SIDE, CELL=.82, STEP=.83, BASE=.34, CAP=.13;
 export const WIDTH=STEP*SIDE, HEIGHT=BASE+SIDE*CELL+CAP, DEPTH=.82, bottom=BASE-HEIGHT/2;
-export const COLS=9, SPACING=9.8, ROW_GAP=15.7;
+export const COLS=9, SPACING=5.95, ROW_GAP=11.25;
 export const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
 
 export function arrange(catalog,products,hidden=[]){
@@ -18,8 +18,8 @@ export function arrange(catalog,products,hidden=[]){
 export function layout(items){
  const cases=[];
  for(let i=0;i*CAPACITY<items.length;i++){
-  // The nearest rear pair contains the remaining badges and the soft toys.
-  const index=({1:11,11:1,2:9,9:2})[i]??i;
+  // The nearest left and right cases contain the badges and the soft toys.
+  const index=i===1?2:i===2?1:i;
   const k=index%COLS,col=k%2?Math.ceil(k/2):-Math.floor(k/2),row=Math.floor(index/COLS);
   cases.push({i,col,row,x:col*SPACING,y:0,z:-row*ROW_GAP,
    items:items.slice(i*CAPACITY,(i+1)*CAPACITY)});
