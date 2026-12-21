@@ -163,43 +163,84 @@ const kick=()=>requestAnimationFrame(t=>{last=t;frame(t)});
 function affine(q,p,sx,sy){const s=CAM/(CAM-p[2]),k=s/(CAM-p[2]),ex=qRot(q,[sx,0,0]),ey=qRot(q,[0,sy,0]),dx=p[0]-C[0],dy=p[1]-C[1];
   return[s*ex[0]+dx*k*ex[2],s*ex[1]+dy*k*ex[2],s*ey[0]+dx*k*ey[2],s*ey[1]+dy*k*ey[2],C[0]+dx*s,C[1]+dy*s]}
 const font=(w,px)=>`${w} ${px}px Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`;
-function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-// 카드 전면을 사진 한 장으로 채우고 하단의 이름 뒤만 어둡게 한다.
-let shade;
+// 폴더의 등과 앞판. 기존 카드와 같은 240 × 156 좌표 안에서 그린다.
+const folder=ctx&&new Path2D('M-120 -67 Q-120 -78 -109 -78 H-50 Q-44 -78 -40 -73 L-26 -57 Q-22 -52 -16 -52 H108 Q120 -52 120 -40 V66 Q120 78 108 78 H-108 Q-120 78 -120 66 Z');
+const paper=ctx&&new Path2D('M-80 -36 V-55 Q-80 -63 -72 -63 H98 Q106 -63 106 -55 V-36 Z');
+// 위쪽의 빈 부분은 클릭되지 않도록 그린 윤곽을 포인터 판정에도 사용한다.
+const outline=ctx&&new Path2D(folder);
+if(ctx){
+  outline.addPath(paper);
+  outline.addPath(paper,{e:6,f:5});
+}
+const cover=ctx&&new Path2D('M-115 -37 Q-115 -47 -105 -47 H105 Q115 -47 115 -37 V63 Q115 73 105 73 H-105 Q-115 73 -115 63 Z');
+const arrow=ctx&&new Path2D('M89 57 L101 45 M90 45 H101 V56');
+const fileIcon=ctx&&new Path2D('M-103 -60 V-70 H-97 L-94 -67 H-87 V-60 Z');
+function gradient(y,end,...stops){
+  if(!ctx)return;
+  const g=ctx.createLinearGradient(0,y,0,end);
+  for(const [at,color] of stops)g.addColorStop(at,color);
+  return g;
+}
+const shell=gradient(-78,78,[0,'#abedf0'],[.22,'#60bdcd'],[.5,'#376d87'],[1,'#243c54']);
+const lining=gradient(-47,73,[0,'#2e485e'],[1,'#101b2c']);
+const shade=gradient(-16,73,[0,'#06111d00'],[.38,'#06111d4d'],[.73,'#06111df2'],[1,'#06111d']);
 function drawCard(c){
-  const p=projects[c.k],im=pics[c.k],photo=im?.complete&&im.naturalWidth;
+  const p=projects[c.k],im=pics[c.k];
   ctx.save();
-  // 뒷면에서도 사진과 이름이 바르게 보이도록 좌우를 뒤집는다.
+  // 뒷면도 탭과 제목이 바로 읽히도록 한다.
   if(c.back)ctx.scale(-1,1);
   ctx.globalAlpha=c.o;
-  // 빛을 덜 받는 옆면과 아랫면에만 두께를 준다.
-  rr(-120-4*c.z/zmax,-74,240,156,10);
-  ctx.fillStyle='#202b39';
-  ctx.fill();
-  rr(-120,-78,240,156,10);
-  ctx.clip();
-  ctx.fillStyle='#243345';
-  ctx.fillRect(-120,-78,240,156);
-  if(photo){
-    const scale=Math.max(240/im.naturalWidth,156/im.naturalHeight);
-    const w=240/scale,h=156/scale;
-    ctx.drawImage(im,(im.naturalWidth-w)/2,p.id==='shorts'?(im.naturalHeight-h)*.4:0,w,h,-120,-78,240,156);
-    if(!shade){
-      shade=ctx.createLinearGradient(0,0,0,78);
-      shade.addColorStop(0,'rgba(6,10,17,0)');
-      shade.addColorStop(.68,'rgba(6,10,17,.86)');
-      shade.addColorStop(1,'#060a11');
-    }
-    ctx.fillStyle=shade;
-    ctx.fillRect(-120,0,240,78);
-  }
-  ctx.textAlign=photo?'left':'center';
+  ctx.lineJoin=ctx.lineCap='round';
+  ctx.save();
+  ctx.translate(-3*c.z/zmax,3);
+  ctx.fillStyle='#172d42';
+  ctx.fill(folder);
+  ctx.restore();
+
+  // 탭 뒤로 내지가 두 겹 보인다.
+  ctx.fillStyle='#94b5c3';
+  ctx.fill(paper);
+  ctx.save();
+  ctx.translate(6,5);
+  ctx.fillStyle='#e0f2f4';
+  ctx.fill(paper);
+  ctx.restore();
+  ctx.fillStyle=shell;
+  ctx.fill(folder);
+  ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(203,249,255,.6)';
+  ctx.stroke(folder);
+  ctx.fillStyle=ctx.strokeStyle='#102d40';
+  ctx.lineWidth=1.65;
+  ctx.stroke(fileIcon);
+  ctx.textAlign='left';
   ctx.textBaseline='middle';
-  ctx.font=font(600,photo?clamp(13/S,18,26):clamp(15/S,21,27));
+  ctx.font='bold 14px "Segoe UI",sans-serif';
+  ctx.fillText(pad(c.k),-79,-64);
+
+  ctx.save();
+  ctx.clip(cover);
+  ctx.fillStyle=lining;
+  ctx.fillRect(-115,-47,230,120);
+  const photo=im?.complete&&im.naturalWidth;
+  if(photo){
+    const scale=Math.max(230/im.naturalWidth,120/im.naturalHeight);
+    const w=230/scale,h=120/scale;
+    ctx.drawImage(im,(im.naturalWidth-w)/2,p.id==='shorts'?(im.naturalHeight-h)*.4:0,w,h,-115,-47,230,120);
+    ctx.fillStyle=shade;
+    ctx.fillRect(-115,-16,230,89);
+  }
+  ctx.font=font(600,clamp(13/S,18,24));
   ctx.fillStyle='#fff';
-  ctx.fillText(p.name,photo?-106:0,photo?45:0,212);
-  ctx.fillStyle=`rgba(5,7,12,${c.fog})`;
-  ctx.fillRect(-120,-78,240,156);
+  ctx.textAlign=photo?'left':'center';
+  ctx.fillText(p.name,photo?-102:0,photo?49:13,photo?180:204);
+  ctx.strokeStyle='#a4eaf1';
+  ctx.lineWidth=2;
+  ctx.stroke(arrow);
+  ctx.restore();
+  ctx.globalAlpha=c.o*c.fog;
+  ctx.fillStyle='#05070c';
+  ctx.fill(outline);
   ctx.restore();
 }
 function draw(){
@@ -214,10 +255,19 @@ function draw(){
     ctx.setTransform(RS*a,RS*b,RS*d,RS*e,RS*(x+SW/2),RS*(y+H/2));
     drawCard(c);
   }
+  ctx.resetTransform();
 }
 // 가까운 카드부터 포인터 위치를 확인한다.
 function cardAt(e){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1,x=(e.clientX-r.left)/z-SW/2,y=(e.clientY-r.top)/z-H/2;
-  return cards.filter(c=>c.A&&c.o>.5).sort((a,b)=>b.z-a.z).find(c=>{const[a,b,cc,d,ex,ey]=c.A,det=a*d-b*cc;if(!det)return false;const u=(d*(x-ex)-cc*(y-ey))/det,v=(a*(y-ey)-b*(x-ex))/det;return Math.abs(u)<=120&&Math.abs(v)<=78})}
+  return cards.filter(c=>c.A&&c.o>.5).sort((a,b)=>b.z-a.z).find(c=>{
+    const [a,b,cc,d,ex,ey]=c.A,det=a*d-b*cc;
+    if(!det)return false;
+    const u=(d*(x-ex)-cc*(y-ey))/det,v=(a*(y-ey)-b*(x-ex))/det;
+    if(Math.abs(u)>120||Math.abs(v)>78)return false;
+    const localX=c.back?-u:u;
+    return !ctx||ctx.isPointInPath(outline,localX,v);
+  })
+}
 
 // 조작: 카드를 누르면 고르고, 끌면 고리가 돈다(상세 화면이 열려 있으면 손가락으로 길게 옆으로 밀어 이전·다음). 화면에 조작 버튼은 두지 않는다
 scene.addEventListener('pointerdown',e=>{const inPanel=!!e.target.closest('.panel');if(inPanel)tour=false;if(e.target.closest('.panel button,.panel a')||e.button)return;drag={x:e.clientX,y:e.clientY,moved:false,t:performance.now(),a:0,v:0,inPanel}});
