@@ -13,7 +13,7 @@
  <div class="orbit-controls"><button class="orbit-prev" aria-label="이전 프로젝트">이전</button><span class="orbit-count" aria-live="polite" aria-atomic="true"></span><button class="orbit-next" aria-label="다음 프로젝트">다음</button></div>
  <p class="orbit-hint">파일을 선택하거나 좌우로 밀어보세요</p>
  </div>`;
- document.querySelector('.featured').replaceWith(gallery);
+ document.querySelector('.featured, .stage').replaceWith(gallery);
  const stage=gallery.querySelector('.orbit-stage'),files=[...gallery.querySelectorAll('.orbit-file')],image=gallery.querySelector('.orbit-image');
  let selected=0,origin=null,suppressClick=false,scene3d=null;
  const fallbackImage=img=>{img.addEventListener('error',()=>{if(!img.src.endsWith('/'+fallback))img.src=fallback})};

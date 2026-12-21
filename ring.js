@@ -1,7 +1,7 @@
 // 고리 위에 프로젝트마다 한 장씩 놓는다. 궤적은 카드의 위치와 기울기로만 드러낸다.
 (()=>{
-const hero=document.querySelector('.hero'),featured=document.querySelector('.featured');
-if(!hero||!featured)return;
+const stage=document.querySelector('.stage');
+if(!stage)return;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const AZ=-7,AX=-36;                                          // 고리를 내려다보는 각도(도). 카드는 눕히지 않고 세워 둔다
 const PULL=.95,HOLD=4.2;                                     // 카드가 나오는 시간(초), 자동으로 연 상세 화면을 띄워 두는 시간(초)
@@ -11,15 +11,12 @@ const n=projects.length,pad=i=>String(i+1).padStart(2,'0');
 const hasScreen=p=>p.cover && p.id!=='ocr' && p.id!=='bookmarks';
 const art=p=>hasScreen(p)?`<div class="p-art art"><img src="${p.cover}" alt="" draggable="false"></div>`:'';
 
-// 무대를 만들고 기존 소개 글을 그 안으로 옮긴다
-const stage=document.createElement('section');stage.className='stage';stage.setAttribute('aria-label','프로젝트 둘러보기');
-stage.innerHTML=`<div class="stage-light" aria-hidden="true"></div><div class="stage-in"><div class="stage-copy"><div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div><div class="scene"><canvas class="ring-canvas" aria-hidden="true"></canvas></div></div>`;
-hero.before(stage);stage.querySelector('.stage-copy').prepend(hero);featured.remove();document.documentElement.classList.add('has-stage');
 const $=s=>stage.querySelector(s),scene=$('.scene'),cv=$('.ring-canvas'),ctx=cv.getContext?cv.getContext('2d'):null;scene.tabIndex=0;scene.setAttribute('role','group');scene.setAttribute('aria-label','프로젝트 고리. 좌우 방향키로 프로젝트를 고르고 Esc 로 닫습니다');
 
 scene.addEventListener('error',e=>{
   const art=e.target.closest('.p-art');
   if(!art)return;
+  if(art.style.backgroundImage){e.target.remove();return}
   art.remove();
   relayout();
 },true);
@@ -48,13 +45,26 @@ let W=0,H=0,SW=0,RS=1,U=0,C=[0,0,0],S=1,R=0,P=[0,0,0],qP=qAx(0,1,0,0),exit=0,zma
 let spin=211,vel=AUTO,target=null,sel=-1,selCard=null,dim=0,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,Q=1,slow=0;
 
 const cards=projects.map((_,k)=>({k,th:-DIR*360*k/n,pull:0,goal:0}));
-const pics=projects.map(p=>{
-  if(!hasScreen(p)||typeof Image==='undefined')return null;
-  const im=new Image();
-  im.onload=()=>{if(reduce)frame(performance.now())};
-  im.src=p.cover;
-  return im;
-});
+// HTML에서 먼저 요청한 작은 화면만 고리에 쓴다. 원본은 상세 화면에서 연다.
+const pics=Array(n).fill(null);
+async function prepareRing(){
+  const loading=projects.map(async(p,k)=>{
+    if(!hasScreen(p))return;
+    const im=new Image();
+    im.src=document.querySelector(`link[data-ring="${p.id}"]`)?.href || p.cover;
+    try{
+      await im.decode();
+      if(scene.hasAttribute('inert'))pics[k]=im;
+    }catch{} // 실패한 사진은 이름만 표시한다.
+  });
+  // 한 요청이 멈춰도 나머지 작품을 열 수 있게 한다. 공개 후에는 카드 구성을 바꾸지 않는다.
+  let timer;
+  await Promise.race([Promise.all(loading),new Promise(resolve=>{timer=setTimeout(resolve,3000)})]);
+  clearTimeout(timer);
+  scene.removeAttribute('inert');
+  last=performance.now();
+  frame(last);
+}
 // 시험과 점검용: 지금 고리에 놓인 카드들(프로젝트 번호, 화면 위치, 깊이)
 scene.ringState=()=>cards.map(c=>({project:c.k,x:c.A?c.A[4]:0,y:c.A?c.A[5]:0,z:c.z||0}));
 
@@ -64,7 +74,10 @@ function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeig
   SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.23));C=[SW/2-U*.085,-H*.075,0];S=U*.265/240;R=U*.406;CAM=Math.max(1000,U*2.3);
   // 캔버스는 무대 폭 전체를 덮고, 화면의 실제 픽셀 수(페이지 확대 × 기기 배율)만큼의 해상도로 그린다. 그래서 어떤 화면에서도 선이 또렷하다
   const zoom=parseFloat(document.documentElement.style.zoom)||1;RS=zoom*(window.devicePixelRatio||1)*Q;if(SW*H*RS*RS>12e6)RS=Math.sqrt(12e6/(SW*H));
-  cv.style.cssText=`left:${(W-SW)/2}px;width:${SW}px;height:${H}px`;cv.width=Math.max(1,Math.round(SW*RS));cv.height=Math.max(1,Math.round(H*RS));
+  cv.style.cssText=`left:${(W-SW)/2}px;width:${SW}px;height:${H}px`;
+  const width=Math.max(1,Math.round(SW*RS)),height=Math.max(1,Math.round(H*RS));
+  if(cv.width!==width)cv.width=width;
+  if(cv.height!==height)cv.height=height;
   P=[m?0:W*.135,0,0];qP=qAx(0,1,0,0);for(const c of cards)if(c.panel){c.pw=c.panel.offsetWidth;c.ph=c.panel.offsetHeight;c.rest=false}
   // 카드가 빠져나올 자리(왼쪽 앞)와 고리의 앞뒤 깊이
   let bs=-1e9;zmax=1;for(let a=0;a<360;a+=2){const v=qRot(qMul(qB,qAx(0,1,0,a)),[R,0,0]),s=v[2]*.6-v[0];if(s>bs){bs=s;exit=a}zmax=Math.max(zmax,Math.abs(v[2]))}}
@@ -87,7 +100,12 @@ function sync(){stage.classList.toggle('sel',sel>=0);
   if(sel>=0){const p=projects[sel];$('.sel-no').textContent=`프로젝트 ${pad(sel)}`;$('.sel-name').textContent=p.name;$('.sel-meta').textContent=`SELECTED WORKS · ${p.category}`}}
 
 // 상세 화면은 카드와 같은 자리·같은 크기로 겹쳐 두고, 카드가 커지는 동안 그 안에서 서서히 드러난다(따로 뜨는 창이 아니다)
-function panelFor(c){if(c.panel)return;const el=document.createElement('article');el.className='panel';el.setAttribute('aria-label',`${projects[c.k].name} 상세`);el.innerHTML=detail(c.k);scene.append(el);c.panel=el;c.pw=el.offsetWidth;c.ph=el.offsetHeight}
+function panelFor(c){if(c.panel)return;const el=document.createElement('article');el.className='panel';el.setAttribute('aria-label',`${projects[c.k].name} 상세`);el.innerHTML=detail(c.k);
+  // 원본을 기다리는 동안에는 고리에서 본 화면을 유지한다.
+  const preview=pics[c.k];
+  if(preview)el.querySelector('.p-art').style.backgroundImage=`url("${preview.src}")`;
+  scene.append(el);c.panel=el;c.pw=el.offsetWidth;c.ph=el.offsetHeight;
+}
 function select(k){k=(k%n+n)%n;if(k===sel)return;if(selCard){selCard.goal=0;if(reduce)selCard.pull=0}const best=cards[k];
   panelFor(best);target=spin+wrap(exit-spin-best.th);selCard=best;best.goal=1;sel=k;tourT=0;if(reduce){spin=target;best.pull=1}sync()}
 // 자동으로 열고 닫기: 고리를 당겨 오지 않는다. 고리는 제 속도로 계속 돌고, 차례가 된 카드가 나올 자리에 왔을 때만 연다
@@ -137,7 +155,7 @@ function frame(now){
     else if(c.panel&&!c.goal){c.panel.remove();c.panel=null}
     c.z=p[2];c.fog=fog;c.o=o;c.A=affine(q,p,sx,sy)}
   draw();
-  if(visible&&!reduce)requestAnimationFrame(frame)}
+  if(visible&&!reduce&&!scene.hasAttribute('inert'))requestAnimationFrame(frame)}
 const kick=()=>requestAnimationFrame(t=>{last=t;frame(t)});
 
 // ── 그리기 ──────────────────────────────────────────────────────────────
@@ -179,7 +197,7 @@ function drawCard(c){
   ctx.restore();
 }
 function draw(){
-  if(!ctx)return;
+  if(!ctx||scene.hasAttribute('inert'))return;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,cv.width,cv.height);
   ctx.imageSmoothingQuality='high';
@@ -228,7 +246,7 @@ const wordBg=document.createElement('div');wordBg.className='word-bg';wordBg.set
 function wordShow(k){const w=WORD_BG[k];if(!w||!w.img){wordBg.classList.remove('on');return}const im=wordBg.querySelector('img');if(im.getAttribute('src')!==w.img)im.src=w.img;wordBg.classList.add('on')}
 const heroTitle=stage.querySelector('.hero h1');
 if(heroTitle){heroTitle.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-k]');if(b)wordShow(b.dataset.k)});heroTitle.addEventListener('pointerleave',()=>wordShow(null))}
-layout();sync();frame(performance.now());unfoldFit();addEventListener('resize',unfoldFit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(unfoldFit);
+layout();sync();frame(performance.now());prepareRing();unfoldFit();addEventListener('resize',unfoldFit);document.fonts?.addEventListener('loadingdone',unfoldFit);
 
 // 마우스를 따라다니는 빛: 무대 위에서 마우스를 움직이면 넓고 옅은 빛이 조금 늦게 따라오며 바탕을 살짝 밝힌다. 터치에서는 켜지 않는다
 (function(){const light=$('.stage-light');if(!light)return;

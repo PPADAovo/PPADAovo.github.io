@@ -18,14 +18,17 @@
 /* 그라디언트는 배경 바로 위, 도는 카드·열린 창·글자보다 아래에 깔린다(.stage 를 겹침 기준으로 삼아 z-index:-1 이 배경 뒤로 빠지지 않게 한다) */
 .stage{isolation:isolate}
 /* 첫 화면은 헤더 아래로 화면 한 장을 꽉 채운다: 높이 = 화면 높이(--vh, 없으면 100svh) - 헤더 높이(--hh). 아래로 내리면 다음 화면이 나온다 */
-.stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,81px)))}
+.stage-in{max-width:1200px;margin:auto;padding:0 40px;position:relative;height:clamp(520px,52vw,680px);height:max(480px,calc(var(--vh,100svh) - var(--hh,80px)))}
 .scene{position:absolute;inset:0;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .scene.drag{cursor:grabbing}
 .scene.over{cursor:pointer}
 /* 고리는 이 캔버스 한 장에 벡터로 그린다(ring.js). 위치와 크기는 스크립트가 무대 폭 전체에 맞춘다 */
 .ring-canvas{position:absolute;top:0;display:block}
+.scene[inert] .ring-canvas{opacity:0}
+@media(prefers-reduced-motion:no-preference){.ring-canvas{transition:opacity .32s ease-out}}
+@media(max-width:540px){.has-stage{--hh:64px}}
 
-.p-art{overflow:hidden;background:#141d29}
+.p-art{overflow:hidden;background:#141d29 center top/cover no-repeat}
 .p-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;pointer-events:none}
 
 /* 왼쪽 글: 기본 소개와 고른 프로젝트 이름이 같은 자리에서 바뀐다 */
@@ -72,7 +75,7 @@
 .p-cta button:hover{border-color:rgba(225,232,255,.7)}
 
 @media(max-width:760px){
-  .stage-in{display:flex;flex-direction:column;height:auto;min-height:max(480px,calc(var(--vh,100svh) - var(--hh,65px)));padding:0 24px 16px}
+  .stage-in{display:flex;flex-direction:column;height:auto;min-height:max(480px,calc(var(--vh,100svh) - var(--hh,80px)));padding:0 24px 16px}
   .stage-copy{position:relative;left:0;top:0;transform:none;width:auto;padding-top:40px}
   .scene{position:relative;inset:auto;flex:1;height:auto;min-height:440px;margin:0 -24px}
   .sel-copy{align-self:start}
