@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#7fa8bf">
+<meta name="panel-key" content="">
+<title>빠다봇 조작실</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="sky">
+  <div class="wide top"><h1>빠다봇 조작실</h1><p id="link" class="link" role="status">준비 중</p><button id="lock" class="small" hidden>잠그기</button></div>
+  <div class="wide hero">
+    <div id="bot" class="bot"></div>
+    <div class="now">
+      <p id="action" class="bubble">연결되면 지금 하는 일이 여기에 나옵니다</p>
+      <div class="bars"><div id="health" class="bar" role="img" aria-label="체력"></div><div id="food" class="bar" role="img" aria-label="허기"></div></div>
+      <p id="where" class="where"></p>
+    </div>
+  </div>
+</header>
+<div class="turf" aria-hidden="true"></div>
+
+<main id="gate" class="wide gate" hidden>
+  <form id="pair" class="slab" hidden>
+    <h2>빠다봇 연결하기</h2>
+    <p>연결 키가 있는 사람만 볼 수 있고 조작할 수 있습니다. 키는 빠다봇이 도는 휴대폰의 조작실에서 원격 조작을 켜면 나옵니다.</p>
+    <label for="key">연결 키 25자</label>
+    <input id="key" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" required>
+    <label class="tick"><input id="keep" type="checkbox" checked> 이 브라우저에 암호로 잠가 저장</label>
+    <div id="keepbox"><label for="pass">다음에 열 때 쓸 암호 (10자 이상)</label><input id="pass" type="password" autocomplete="new-password" minlength="10" required></div>
+    <button class="main">연결</button><p class="hint" id="pairhint" role="alert"></p>
+  </form>
+  <form id="unlock" class="slab" hidden>
+    <h2>잠금 풀기</h2>
+    <label for="open">암호</label><input id="open" type="password" autocomplete="current-password" required>
+    <button class="main">열기</button><button type="button" id="forget">저장한 연결 지우기</button><p class="hint" id="openhint" role="alert"></p>
+  </form>
+</main>
+
+<main id="room" class="wide room" hidden>
+  <section class="slab dig" aria-labelledby="h-dig">
+    <h2 id="h-dig">자원 캐기</h2>
+    <div id="slots" class="slots" role="radiogroup" aria-label="자원"></div>
+    <div class="line"><label for="count">개수</label><input id="count" type="number" inputmode="numeric" min="1" max="64" value="8"><button id="dig" class="main">나무 8개 캐오기</button></div>
+    <dl class="gear"><div><dt>곡괭이</dt><dd id="tool">없음</dd></div><div><dt>기지</dt><dd id="base">지정 안 됨</dd></div><div><dt>모은 개수</dt><dd id="progress">쉬는 중</dd></div></dl>
+  </section>
+  <section class="slab move" aria-labelledby="h-move">
+    <h2 id="h-move">움직이기</h2>
+    <div id="moves" class="moves"></div>
+    <form id="goto" class="xyz"><label>X<input id="x" inputmode="numeric" pattern="-?[0-9]{1,8}" required></label><label>Y<input id="y" inputmode="numeric" pattern="-?[0-9]{1,4}" required></label><label>Z<input id="z" inputmode="numeric" pattern="-?[0-9]{1,8}" required></label><button class="main">이 좌표로</button></form>
+  </section>
+  <section class="chat" aria-labelledby="h-log">
+    <div class="tabs"><h2 id="h-log">기록</h2><div id="tabs" role="group" aria-label="기록 종류"></div></div>
+    <ol id="log" tabindex="0" aria-label="기록 목록"></ol>
+    <form id="say"><input id="msg" maxlength="100" autocomplete="off" aria-label="직접 명령" placeholder="나무 3개 캐와"><button class="main">보내기</button></form>
+    <p id="notice" class="hint" role="alert"></p>
+  </section>
+  <section class="slab map" aria-labelledby="h-map">
+    <h2 id="h-map">주변 지도</h2>
+    <img id="map" alt="빠다봇 주변 지형 지도. 위쪽이 북쪽입니다" hidden><p id="nomap">렐름에 들어가면 지도가 나옵니다.</p>
+    <ul class="legend"><li class="me">빠다봇</li><li class="foe">적</li><li class="pal">플레이어</li><li class="mob">다른 생물</li></ul>
+    <p id="people" class="fine"></p>
+  </section>
+  <section class="slab death" aria-labelledby="h-death">
+    <h2 id="h-death">마지막 사망 지도</h2>
+    <p id="deathtext">아직 죽은 적이 없습니다. 죽으면 그 자리의 지도를 저장한 뒤 다시 태어납니다.</p>
+    <img id="shot" alt="사망한 자리의 지형 지도" hidden><button id="seedeath" hidden>지도 보기</button><a id="save" class="button" download="ppadabot-death.png" hidden>그림 저장</a>
+  </section>
+  <section id="remote" class="slab remote" aria-labelledby="h-remote" hidden>
+    <h2 id="h-remote">원격 조작</h2>
+    <p>켜면 다른 곳의 브라우저에서도 빠다봇을 조작할 수 있습니다. 내용은 암호화되어 공개 중계 서버를 지나고, 아래 키를 아는 사람만 열 수 있습니다.</p>
+    <p id="rstate" class="fine"></p>
+    <output id="rkey" class="key" hidden></output>
+    <div class="line"><button id="ron">켜기</button><button id="rshow" hidden>연결 키 보기</button><button id="rnew" hidden>새 키로 바꾸기</button></div>
+  </section>
+</main>
+<button id="stop" class="stop" hidden>멈춰</button>
+<footer class="wide"><span id="owner"></span><button id="quit" class="small" hidden>렐름에서 내보내기</button></footer>
+<noscript><p class="wide">조작실을 쓰려면 자바스크립트를 켜 주세요.</p></noscript>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
