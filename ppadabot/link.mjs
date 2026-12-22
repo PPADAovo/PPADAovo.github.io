@@ -94,8 +94,8 @@ export class Pipe{
 
 // 브라우저 쪽. 봇이 내 무작위 값(nonce)에 답해야만 연결된 것으로 봅니다.
 export class Viewer{
-  constructor(keys,{relays=RELAYS,onstatus=()=>{},onstate=()=>{},onmap=()=>{},ondeath=()=>{}}={}){
-    Object.assign(this,{keys,relays,onstatus,onstate,onmap,ondeath,turn:0,sid:id(),seq:0,waiting:new Map(),live:false,stopped:false})
+  constructor(keys,{relays=RELAYS,onstatus=()=>{},onstate=()=>{},onlive=()=>{},onworld=()=>{},ondeath=()=>{}}={}){
+    Object.assign(this,{keys,relays,onstatus,onstate,onlive,onworld,ondeath,have:{s:-1,w:-1},turn:0,sid:id(),seq:0,waiting:new Map(),live:false,stopped:false})
     this.dial()
     this.timer=setInterval(()=>this.pulse(),2500)
   }
@@ -115,11 +115,13 @@ export class Viewer{
       }})
   }
   async tell(value){const pipe=this.pipe;return pipe.send(this.keys.up.topic,await seal(this.keys.up,value))}
+  // 무엇까지 받았는지 함께 알려 주면 중간에 빠진 내용만 다시 옵니다.
+  watch(){return this.tell({t:'watch',sid:this.sid,boot:this.boot,bt:this.bt,have:this.have})}
   greet(){this.nonce=id();this.greeted=Date.now();return this.tell({t:'hi',sid:this.sid,nonce:this.nonce})}
   pulse(){
-    if(!this.pipe?.ready)return
+    if(!this.pipe?.ready||globalThis.document?.hidden)return // 화면을 보지 않을 때는 봇도 보내지 않아 휴대폰이 쉽니다.
     if(this.live&&Date.now()-this.heard>9000){this.live=false;this.opened=Date.now();this.onstatus(false,'빠다봇의 응답이 없습니다')}
-    if(this.live)this.tell({t:'watch',sid:this.sid,boot:this.boot,bt:this.bt})
+    if(this.live)this.watch()
     else if(Date.now()-this.opened>10000)this.pipe.close() // 다른 중계 서버에서 찾아 봅니다.
     else if(Date.now()-this.greeted>2400)this.greet()
   }
@@ -130,12 +132,16 @@ export class Viewer{
       if(!this.nonce||m.nonce!==this.nonce)return
       this.nonce=null;this.boot=m.boot;this.n=m.n;this.bt=m.bt;this.heard=Date.now();this.live=true
       this.onstatus(true,'연결됨')
-      this.tell({t:'watch',sid:this.sid,boot:this.boot,bt:this.bt})
+      this.have={s:-1,w:-1};this.watch()
       return
     }
     if(!this.boot||m.boot!==this.boot||!(m.n>this.n))return
     this.n=m.n;this.bt=m.bt;this.heard=Date.now()
-    if(m.t==='state'){this.onstate(m.s);if(m.map)this.onmap(m.map)}
+    if(m.t==='state'){
+      if(m.s){this.have.s=m.sv;this.onstate(m.s)}
+      if(m.world){this.have.w=m.wv;this.onworld(m.world)}
+      if(m.live)this.onlive(m.live)
+    }
     else if(m.t==='death')this.ondeath(m.death)
     else if(m.t==='ack'&&m.sid===this.sid){const w=this.waiting.get(m.seq);if(w){this.waiting.delete(m.seq);clearTimeout(w.timer);m.ok?w.yes():w.no(Error(m.why||'거절됨'))}}
   }
@@ -150,6 +156,7 @@ export class Viewer{
     })
   }
   command(text){return this.ask({t:'cmd',text})}
+  answer(step,value){return this.ask({t:'answer',step,value})}
   death(){return this.ask({t:'death'})}
   stop(){
     this.stopped=true;clearInterval(this.timer);clearTimeout(this.redial);this.pipe?.close()

@@ -1,126 +1,137 @@
-// 직접 그린 픽셀 그림. 게임의 원본 그림을 쓰지 않습니다. 글자 하나가 점 하나입니다.
-const heart=`
-.ooo.ooo.
-oRRRoRRRo
-oRPRRRRRo
-oRRRRRRRo
+// 직접 그린 점 그림. 글자 하나가 점 하나이며 게임의 원본 그림을 쓰지 않습니다.
+const art={
+heart:[`
+.oo...oo.
+oRRo.oRRo
+oPWRoRRRo
+oRWRRRRRo
 oRRRRRRDo
 .oRRRRDo.
 ..oRRDo..
 ...oDo...
-....o....`
-const meat=`
-.....oooo..
-...ooLLMMo.
-..oLLMMMMBo
-..oLMMMMMBo
-..oMMMMMBBo
-..oMMMMBBo.
-.ooMMBBoo..
-oWWoBoo....
-oWWWo......
-.oWWo......
-..oo.......`
-const art={
-나무:`
-..oooooo..
-.obbbbbbo.
-obyyyyyybo
-obyccccybo
-obycyycybo
-obycycyybo
-obyccccybo
-obyyyyyybo
-.obbbbbbo.
-..oooooo..`,
-돌:`
-..ooooo...
-.osssttoo.
-ossttttsso
-osttuttsso
-ottttuusso
-osutttttto
-osstttutuo
-.ouutttuo.
-..ooooooo.
-..........`,
-석탄:`
-....ooo...
-..ookkko..
-.okkKkkko.
-okkKKkkkko
-okkkkkhkko
-okhkkkkkko
-okkkkKkkko
-.okkkkkko.
-..oooooo..
-..........`,
-철:`
-..........
-...oooo...
-.ooifffoo.
-oiiffjjiio
-oiffiijjio
-ojiiffiijo
-.ojjiiijo.
-..oojjoo..
-....oo....
-..........`,
-다이아:`
-..........
-..oooooo..
-.oqqwqqqo.
-oqwqQQQqqo
-oqqQqqQQqo
-.oqqQQQqo.
-..oqqQqo..
-...oqqo...
-....oo....
-..........`,
-곡괭이:`
-...oooo...
-..oGGGGoo.
-...oooGGgo
-.....obGGo
-....oboGgo
-...obo.ogo
-..obo..ogo
-.obo....o.
-.oo.......
-..........`,
-봇:`
-................
-.....oooooo.....
-....ohhhhhho....
-...ohhhLLhhho...
-...ohhhLLhhho...
-..ooooooooooo...
-..oYYYYYYYYyo...
-..oYeeYYeeYyo..o
-..oYeeYYeeYyo.ob
-..oYYYYYYYYyooGo
-..oYpYmmYpYyoGo.
-..oYYYYYYYYyob..
-..oyyyyyyyyyo...
-...oboooobo.....
-...obo..obo.....
-...ooo..ooo.....`
+....o....`,{o:'#1a0f10',R:'#e2333a',P:'#ff8f8b',W:'#ffd0cc',D:'#a81d2e'},{R:'#3b3436',P:'#3b3436',W:'#3b3436',D:'#2c2729'}],
+meat:[`
+.....ooo.
+...ooHHMo
+..oHHMMMo
+..oHMMMMo
+..oMMMMDo
+.oBoMMDo.
+oWWBoDo..
+oWWo.o...
+.oo......`,{o:'#1a120d',H:'#e9a05c',M:'#c0662f',D:'#8a3f20',B:'#d8c9ad',W:'#fbf3e0'},{H:'#3b3632',M:'#3b3632',D:'#2c2825',B:'#3b3632',W:'#3b3632'}],
+coal:[`
+....ooooo...
+..oogkkkkoo.
+.ogkkkkkkkko
+.okkkhkkkkko
+okkkkkkkgkko
+okhkkgkkkkko
+okkkkkkkkhko
+okkkkkhkkko.
+.okgkkkkkko.
+.okkkkkkoo..
+..ooooooo...`,{o:'#0c0c0e',k:'#2b2b30',h:'#17171a',g:'#5e5f69'}],
+iron:[`
+............
+...ooooo....
+.oofffiioo..
+offfiiiiijo.
+ofiiijjiiijo
+oiiffiiiijjo
+oiiiiiijjjo.
+.oijjiiijjo.
+..oojjjjoo..
+....oooo....`,{o:'#4a3326',f:'#ffe3cd',i:'#dcae8e',j:'#a9795c'}],
+gem:[`
+............
+..oooooooo..
+.owwqqqqQQo.
+owwqqqqqqQQo
+oqqqQQQQqqqo
+.oqqqQQqqqo.
+..oqqqqqqo..
+...oqqqqo...
+....oqqo....
+.....oo.....`,{o:'#0c3b44',w:'#e4fffb',q:'#5fe3dc',Q:'#2ba6b0'}],
+pick:[`
+....ooooo...
+...oGGGGGoo.
+....ooobGGgo
+......obSoGo
+.....obSo.Go
+....obSo.oGo
+...obSo..ogo
+..obSo....o.
+.obSo.......
+obSo........
+.oo.........`,{o:'#17140f',b:'#a77b45',S:'#7a5630',G:'#c9ced3',g:'#8f979e'}],
+come:[`
+.....WW.....
+.....WW.....
+.....WW.....
+.....WW.....
+.WW..WW..WW.
+..WW.WW.WW..
+...WWWWWW...
+....WWWW....
+.....WW.....
+............
+.WWWWWWWWWW.`,{W:'#ffffff'}],
+follow:[`
+..WW........
+.WWWW.......
+.WWWW.......
+..WW....WW..
+.......WWWW.
+.WW....WWWW.
+.WW.....WW..
+............
+........WW..
+........WW..
+............`,{W:'#ffffff'}],
+home:[`
+.....WW.....
+....WWWW....
+...WWWWWW...
+..WWWWWWWW..
+.WWWWWWWWWW.
+...WWWWWW...
+...WW..WW...
+...WW..WW...
+...WW..WW...
+............`,{W:'#ffffff'}],
+give:[`
+.....WW.....
+.....WW.....
+...WWWWWW...
+....WWWW....
+.....WW.....
+WW........WW
+WW........WW
+WW........WW
+WWWWWWWWWWWW
+WWWWWWWWWWWW`,{W:'#ffffff'}],
+stop:[`
+............
+..WWWWWWWW..
+..WWWWWWWW..
+..WWWWWWWW..
+..WWWWWWWW..
+..WWWWWWWW..
+..WWWWWWWW..
+..WWWWWWWW..
+..WWWWWWWW..
+............`,{W:'#ffffff'}]
 }
-const ink={o:'#241d1a',R:'#d8343c',P:'#ffb9b0',D:'#9c1f33',L:'#f2a265',M:'#c9653a',B:'#8e3f2a',W:'#f6ecd6',b:'#7a5232',y:'#e3bd7a',c:'#b98a4e',
-  s:'#a7a49d',t:'#8b8983',u:'#66645f',k:'#35343a',K:'#5b5a66',h:'#4a4954',i:'#d9b49a',f:'#f1d9c6',j:'#b38468',q:'#5fd3d0',Q:'#2f9fae',w:'#e8ffff',
-  G:'#b9c2c9',g:'#7d8891',e:'#241d1a',p:'#f2a18c',m:'#a34f3c',Y:'#ffdf6b',x:'#00000000'}
-const special={봇:{y:'#e5b53c',h:'#c2703a',L:'#fff6c9'},하트빈:{R:'#4a3c3a',P:'#4a3c3a',D:'#4a3c3a'},고기빈:{L:'#4a3c3a',M:'#4a3c3a',B:'#4a3c3a',W:'#4a3c3a'}}
+const METAL={wooden:['#b98a50','#7f5a2f'],stone:['#a6a6a6','#6f6f6f'],copper:['#e58a5f','#a5553a'],iron:['#e4e8ea','#9ba4aa'],golden:['#ffe36b','#d09a1e'],diamond:['#7ff0ea','#2fa7ae'],netherite:['#6a6166','#3b353a']}
 const NS='http://www.w3.org/2000/svg'
-export function draw(name,{half=false,empty=false}={}){
-  const src=(name==='하트'?heart:name==='고기'?meat:art[name]).trim().split('\n'),w=src[0].length
-  const swap=special[name]||{},off=special[name+'빈']||{}
-  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${src.length}`);svg.setAttribute('shape-rendering','crispEdges');svg.setAttribute('aria-hidden','true')
+export function icon(name,{part=1,metal}={}){ // part: 1 가득, .5 반, 0 빈 칸
+  const [src,ink,off]=art[name],rows=src.trim().split('\n'),w=Math.max(...rows.map(r=>r.length)),color={...ink}
+  if(metal&&METAL[metal])[color.G,color.g]=METAL[metal]
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox',`0 0 ${w} ${rows.length}`);svg.setAttribute('shape-rendering','crispEdges');svg.setAttribute('aria-hidden','true')
   const runs={}
-  src.forEach((row,y)=>[...row].forEach((c,x)=>{
-    if(c==='.')return
-    const fill=(empty||half&&x>w/2-.5?off[c]:null)||swap[c]||ink[c]
-    runs[fill]=(runs[fill]||'')+`M${x} ${y}h1v1h-1z`
-  }))
-  for(const [fill,d] of Object.entries(runs)){const p=document.createElementNS(NS,'path');p.setAttribute('fill',fill);p.setAttribute('d',d);svg.append(p)}
+  rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='.')return;const f=(off&&off[c]&&(part===0||part<1&&x>w/2-.6))?off[c]:color[c];runs[f]=(runs[f]||'')+`M${x} ${y}h1v1h-1z`}))
+  for(const [f,d] of Object.entries(runs)){const p=document.createElementNS(NS,'path');p.setAttribute('fill',f);p.setAttribute('d',d);svg.append(p)}
   return svg
 }
