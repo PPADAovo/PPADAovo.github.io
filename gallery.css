@@ -666,6 +666,10 @@ html:has(.credential-viewer[open]){overflow:hidden}
 .credential-panel img{display:block;width:100px;height:100px;object-fit:contain;border-radius:8px;margin:24px auto}
 .credential-panel h2{display:grid;align-content:center;min-height:3.96em;padding:0;margin:16px 0;font-size:23px;letter-spacing:-.03em;text-align:center;line-height:1.32;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .credential-panel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:15px;line-height:1.45;margin:0;padding-top:20px;border-top:1px solid var(--line)}
+.credential img[src="images/badges/kmooc.png"]{border-radius:50%}
+.credential-excerpt{display:block;margin:20px auto 0;text-align:center;color:var(--blue);font-size:13px}
+.credential-excerpt img{width:100%;height:clamp(120px,30dvh,280px);margin:0 auto 8px;border:1px solid var(--line);background:white}
+.credential-excerpt + h2{min-height:0}
 .credential-panel dt{color:var(--muted)}
 .credential-panel dd{margin:0;text-align:right;font-weight:550;word-break:keep-all;overflow-wrap:anywhere}
 .credential-pager{display:flex;flex:none;align-items:center;justify-content:space-between;padding:0 22px 20px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}

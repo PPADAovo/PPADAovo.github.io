@@ -11,8 +11,19 @@ const certs = [{
   description: 'in Digital Video Using Adobe Premiere Pro',
   org: 'Adobe', date: '2028-10-29 만료', img: 'images/badges/adobe-premiere.png'
 }];
+function courseCertificate(slug, title, org, date, hours) {
+  return {
+    title, org, date, hours, dateLabel:'발급일', description:'K-MOOC',
+    img:'images/badges/kmooc.png', excerpt:'images/courses/' + slug + '.png'
+  };
+}
 const courses = [
   {img:'images/badges/ibm-ai-certificate.png',title:'IBM SkillsBuild Artificial Intelligence Certificate',headline:'Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
+  courseCertificate('startup', '스타트업 비즈니스 기획론', '포항공과대학교', '2026-12-23', '16시간'),
+  courseCertificate('ai-security', '창과 방패의 대결: AI 보안 위협과 방어 전략', '한성대학교', '2026-12-23', '40시간'),
+  courseCertificate('linguistics', '인공지능 시대의 언어학 입문', '고려대학교', '2026-12-08', '20시간 32분'),
+  courseCertificate('chemistry', '일반화학', '대구한의대학교', '2026-12-08', '39시간'),
+  courseCertificate('generative-ai', '생성형 AI 기초부터 활용까지', '한서대학교', '2026-12-01', '29시간'),
   {img:'images/badges/ai-fundamentals.png',title:'AI Fundamentals: Foundations for Understanding AI',org:'IBM SkillsBuild',date:'2026-11-29'},
   {img:'images/badges/responsible-ai.png',title:'Responsible AI and Risk Management',org:'IBM SkillsBuild',date:'2026-11-29'},
   {img:'images/badges/ai-efficiencies.png',title:'AI Efficiencies and Governance',org:'IBM SkillsBuild',date:'2026-11-30'},
@@ -88,14 +99,25 @@ const courses = [
     const title = el('h2', item.title);
     title.id = 'credential-title';
     panel.replaceChildren(el('span', name, 'credential-type'));
-    if (item.img) panel.append(badge(item));
+    if (item.excerpt) {
+      const link = el('a', '', 'credential-excerpt');
+      link.href = item.excerpt;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const preview = el('img');
+      preview.src = item.excerpt;
+      preview.alt = item.title + ' 이수증 발췌본';
+      link.append(preview, el('span','개인정보를 가린 이수증 확대 보기 ↗'));
+      panel.append(link);
+    } else if (item.img) panel.append(badge(item));
     panel.append(title);
     const meta = el('dl');
     const expires = item.date?.endsWith(' 만료');
     const dateLabel = expires ? '만료일' : name === '수상' ? '수상일' : name === '이수증' ? '이수일' : '날짜';
     const orgLabel = name === '수상' ? '주최' : '발급기관';
     if (item.org) meta.append(el('dt',orgLabel),el('dd',item.org));
-    if (item.date) meta.append(el('dt',dateLabel),el('dd',expires ? item.date.slice(0,-3) : item.date));
+    if (item.date) meta.append(el('dt',item.dateLabel || dateLabel),el('dd',expires ? item.date.slice(0,-3) : item.date));
+    if (item.hours) meta.append(el('dt','학습인정시간'),el('dd',item.hours));
     if (meta.childElementCount) panel.append(meta);
     count.textContent = (current + 1) + ' / ' + all.length;
     panel.scrollTop = 0;
