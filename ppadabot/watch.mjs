@@ -1,8 +1,8 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=23f42ec410'
-import {visitorAction} from './commands.mjs?v=23f42ec410'
-import {Scene,unpack} from './world.mjs?v=23f42ec410'
-import {icon} from './icons.mjs?v=23f42ec410'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=23f42ec410'
+import {Pipe,RELAYS,hex} from './link.mjs?v=c683f7d29b'
+import {visitorAction} from './commands.mjs?v=c683f7d29b'
+import {Scene,unpack} from './world.mjs?v=c683f7d29b'
+import {icon} from './icons.mjs?v=c683f7d29b'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=c683f7d29b'
 if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
@@ -83,7 +83,11 @@ $('ask').onsubmit=async e=>{
   const previous=history[0]?.text.slice(0,50)
   let message={key:b64(await crypto.subtle.exportKey('raw',key)),text,previous}
   if(enc.encode(JSON.stringify(message)).length>314)delete message.previous
-  const data=await crypto.subtle.encrypt({name:'RSA-OAEP'},box,enc.encode(JSON.stringify(message)))
+  const payload=enc.encode(JSON.stringify(message))
+  if(payload.length>314)return notice('질문이 너무 길어요. 조금 줄여 주세요.')
+  let data
+  try{data=await crypto.subtle.encrypt({name:'RSA-OAEP'},box,payload)}
+  catch{return notice('질문을 전송하지 못했어요. 잠시 후 다시 시도해 주세요.')}
   submit('chat',b64(data),key,text)
 }
 async function receive(data){

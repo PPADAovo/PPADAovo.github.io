@@ -1,8 +1,8 @@
-import {Scene,unpack} from './world.mjs?v=23f42ec410'
-import {blockIcon} from './blocks.mjs?v=23f42ec410'
-import {icon} from './icons.mjs?v=23f42ec410'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=23f42ec410'
-import {Demo} from './demo.mjs?v=23f42ec410'
+import {Scene,unpack} from './world.mjs?v=c683f7d29b'
+import {blockIcon} from './blocks.mjs?v=c683f7d29b'
+import {icon} from './icons.mjs?v=c683f7d29b'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c683f7d29b'
+import {Demo} from './demo.mjs?v=c683f7d29b'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)

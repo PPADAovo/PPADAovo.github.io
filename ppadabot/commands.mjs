@@ -103,13 +103,14 @@ function parse(input){
   const pal=befriend(body.replace(/？+$/,''))
   if(pal&&(!question||pal.how==='list'))return {action:'friend',...pal}
   if(question)return {action:'talk'}
+  if(/^(?:탈출|갇힌곳에서나와|머리위흙한칸파고나와)(?:해|해줘|해라)?$/.test(s))return {action:'escape'}
   if(/안해|않|하지마|지마|지말|말고|말아|아니|취소|싫|하지않/.test(s))return {action:'talk'}
   if(/^(?:네가|니가|직접|가서|저기|옆에있는)*(?:침대|리스폰|스폰|부활지점)(?:를|을|에서|에|로)?(?:한번|한번만|좀|직접|가서|우클릭|눌러서|클릭해서|리스폰|스폰|부활|재생성|지점|포인트|위치|설정|지정|등록|눌러|클릭|잡아|해|줘|라|주세요|해라|하라고)+$/.test(s))return {action:'bed'}
   const craft=s.replace(/^(?:너가|네가|니가|직접|좀|가서|그럼|괭이빼고)+/,'')
   const make=craft.match(/^(침대(?:바로)?옆(?:에|으로)?)?(상자|체스트|돌도구|돌도구세트|돌검|돌칼|돌곡괭이|돌도끼|돌삽)(?:을|를|한개|1개|하나|한세트|세트|4종|네가지|4가지|전부|다|만|좀|괭이빼고)*(만들어|만들고|만들어서|만들라(?:고)?|제작해|제작|조합해|설치해|놓아|놔|둬)(?:서|줘|라|줘라|주세요|와|주고|놓고|침대(?:바로)?옆에?|설치해|놔|둬|놓아|갖다놔|놓으라고|놓아줘|하라고|달라고)*$/)
   if(make){
     const item=({체스트:'상자',돌도구세트:'돌도구',돌칼:'돌검'})[make[2]]||make[2]
-    return {action:'craft',item,place:item==='상자'&&craft.includes('침대')}
+    return {action:'craft',item,place:item!=='상자'?false:craft.includes('침대')?true:/설치|놓|놔|둬/.test(craft)?'here':false}
   }
   const xyz=body.match(/^(?:이동|좌표|가줘|가)?\s*(-?\d{1,8})[ ,]+(-?\d{1,4})[ ,]+(-?\d{1,8})\s*(?:으로|로|까지)?\s*(?:이동(?:해|해줘|해주세요)?|가|가줘|가봐|가주세요|와|와줘)?[!.]*$/)
   if(xyz)return {action:'move',x:+xyz[1],y:+xyz[2],z:+xyz[3]}
