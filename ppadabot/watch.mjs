@@ -1,8 +1,8 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=c683f7d29b'
-import {visitorAction} from './commands.mjs?v=c683f7d29b'
-import {Scene,unpack} from './world.mjs?v=c683f7d29b'
-import {icon} from './icons.mjs?v=c683f7d29b'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=c683f7d29b'
+import {Pipe,RELAYS,hex} from './link.mjs?v=d62d07edd3'
+import {visitorAction} from './commands.mjs?v=d62d07edd3'
+import {Scene,unpack} from './world.mjs?v=d62d07edd3'
+import {icon} from './icons.mjs?v=d62d07edd3'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=d62d07edd3'
 if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))

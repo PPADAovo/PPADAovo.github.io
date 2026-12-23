@@ -1,8 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=c683f7d29b'
-import {blockIcon} from './blocks.mjs?v=c683f7d29b'
-import {icon} from './icons.mjs?v=c683f7d29b'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c683f7d29b'
-import {Demo} from './demo.mjs?v=c683f7d29b'
+import {Scene,unpack} from './world.mjs?v=d62d07edd3'
+import {blockIcon} from './blocks.mjs?v=d62d07edd3'
+import {icon} from './icons.mjs?v=d62d07edd3'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=d62d07edd3'
+import {Demo} from './demo.mjs?v=d62d07edd3'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock} from './google.mjs?v=d62d07edd3'
+import {doors} from './doors.mjs?v=d62d07edd3'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -372,6 +374,9 @@ const pages={
       out.push(h('h3',{},'다른 기기에서 조작'),h('p',{},remote.on?(remote.relays?'켜져 있습니다. 보고 있는 브라우저 '+remote.viewers+'개':'중계 서버에 연결하는 중입니다'):'켜면 컴퓨터나 다른 휴대폰의 브라우저에서도 조작할 수 있습니다. 연결 키를 아는 사람만 열 수 있고 내용은 암호로 바뀌어 오갑니다.'))
       if(remote.on)out.push(h('p',{},'ppadaovo.github.io/ppadabot 에서 아래 키를 넣으세요.'),remote.shown?h('output',{className:'key'},remote.key):null)
       out.push(h('div',{className:'row'},btn(remote.on?'끄기':'켜기',()=>setRemote(remote.on?'off':'on'),remote.on?'':'go'),remote.on&&btn(remote.shown?'키 숨기기':'키 보기',()=>{remote.shown=!remote.shown;refresh(true)}),remote.on&&btn('새 키로 바꾸기',()=>{if(confirm('지금 연결된 다른 기기가 모두 끊기고 새 키를 넣어야 합니다. 바꿀까요?'))setRemote('new')})))
+      const mail=h('input',{type:'text',inputMode:'email',autocomplete:'off',autocapitalize:'none',spellcheck:false,maxLength:100,required:true,'aria-label':'구글 계정 주소',placeholder:'name@gmail.com'})
+      out.push(h('h3',{},'구글 로그인'),remote.google?h('p',{},remote.google+' 계정만 연결 키 없이 들어올 수 있습니다.'):h('p',{},'계정 하나를 정해 두면 다른 기기에서 연결 키와 암호 없이 구글로 들어올 수 있습니다.'),
+        remote.google?btn('구글 로그인 끄기',()=>{if(confirm('이제 구글로는 들어올 수 없습니다. 끌까요?'))setGoogle('')}):h('form',{on:{submit:e=>{e.preventDefault();setGoogle(mail.value.trim())}}},mail,h('button',{className:'go'},'켜기')))
     }
     out.push(h('h3',{},'대화와 요금'))
     if(mode==='demo')out.push(h('p',{},'연습용 화면은 AI를 쓰지 않습니다.'))
@@ -408,7 +413,7 @@ function refresh(force){
   $('sheet').replaceChildren(h('header',{},h('h2',{},title),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
 $('b-people').onclick=()=>sheet(page==='people'?null:'people');$('b-more').onclick=()=>sheet(page==='more'?null:'more')
-let setRemote=()=>{},setAi=()=>{}
+let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
 function wipe(){if(!scene)return;scene.land=null;scene.solid.n=scene.fluid.n=0;scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
@@ -512,6 +517,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
     setTimeout(beat,300)
   };beat()
   const show=async()=>{try{const r=await get('/remote');if(r){remote={...r,shown:remote?.shown};refresh()}}catch{}}
+  setGoogle=async mail=>{try{const r=await post('/google',mail,'구글 로그인을 바꾸지 못했습니다');remote={...r,shown:remote?.shown};refresh(true);toast(r.google?'이제 '+r.google+' 계정으로 들어올 수 있습니다':'구글 로그인을 껐습니다')}catch(e){toast(e.message)}}
   setRemote=async what=>{try{const r=await post('/remote',what,'원격 설정을 바꾸지 못했습니다');remote={...r,shown:what!=='off'};refresh(true)}catch(e){toast(e.message)}}
   setAi=async key=>{
     if(key!=='off')toast('키로 쓸 수 있는 무료 모델을 확인하는 중입니다')
@@ -532,11 +538,25 @@ function leave(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChild
 const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...b)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n))
 const stored=()=>{try{return JSON.parse(localStorage.getItem(BOX))}catch{return null}},forget=()=>{try{localStorage.removeItem(BOX)}catch{}}
 const lockKey=async(pass,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
-function lock(){
+const HINT='ppadabot.mail',hinted=()=>{try{return localStorage.getItem(HINT)||''}catch{return ''}},remember=mail=>{try{mail?localStorage.setItem(HINT,mail):localStorage.removeItem(HINT)}catch{}}
+// 구글로 들어가기. 다른 방법은 접어 둡니다.
+function googleGate(old,why=''){
+  const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 아래의 다른 방법을 쓰세요'}}
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{},mail?mail+' 계정으로 들어갑니다.':'등록한 구글 계정으로 들어갑니다. 연결 키와 암호는 필요 없습니다.'),hint,
+    btn('Google로 로그인',()=>go(mail),'go'),h('div',{className:'more'},mail&&btn('다른 계정',()=>go(''),'small'),btn(old?'암호로 열기':'연결 키로 열기',()=>lock(true),'small'),btn('연습용으로 써 보기',demo,'small')),h('a',{className:'button',href:'watch.html'},'공개 관람실')))
+}
+async function googleBack(hash){
+  $('room').hidden=true;$('gate').hidden=false;backdrop(true)
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{role:'status'},'빠다봇이 구글 계정을 확인하는 중입니다')))
+  try{const trip=await backFromGoogle(hash),key=await knock(trip,{doors});remember(emailOf(trip.token));connect(await derive(key))}
+  catch(e){if(/이 구글 계정은/.test(e.message))remember('');googleGate(stored(),e.message)}
+}
+function lock(other=false){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
   const watch=h('a',{className:'button go',href:'watch.html'},'공개 관람실 · 빠다봇과 대화하기')
   const hint=h('p',{className:'warn',role:'alert'}),box=stored(),try1=btn('연습용으로 써 보기',demo)
   if(!crypto.subtle)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{},'이 브라우저에서는 안전한 연결을 만들 수 없습니다.'),try1))
+  if(doors.length&&!other)return googleGate(box)
   if(box){
     const pass=h('input',{type:'password',autocomplete:'current-password',required:true})
     const f=h('form',{className:'card',on:{submit:async e=>{e.preventDefault();hint.textContent='';try{const key=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(box.iv)},await lockKey(pass.value,un(box.salt)),un(box.data)));connect(await derive(key))}catch{hint.textContent='암호가 맞지 않습니다';pass.select()}}}},
@@ -556,6 +576,7 @@ if(top===self){
   if(localPanel){
     addEventListener('hashchange',()=>{if(localHash.test(location.hash))location.reload()})
     unlockLocal()
-  }else if(location.hash==='#demo')demo()
+  }else if(fromGoogle(location.hash)){const hash=location.hash;history.replaceState(null,'',location.pathname);googleBack(hash)}
+  else if(location.hash==='#demo')demo()
   else lock()
 }

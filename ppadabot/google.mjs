@@ -1,0 +1,61 @@
+// 구글 로그인. 브라우저와 Node.js가 같은 파일을 씁니다. 서버가 없으므로 구글이 준 증명서는 빠다봇이 직접 확인합니다.
+// 화면은 매번 새 열쇠 쌍을 만들고 그 지문을 nonce로 구글 증명서에 넣습니다. 증명서를 가로채도 다른 화면에서는 쓸 수 없습니다.
+import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=d62d07edd3'
+export const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com'
+const enc=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'},sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b))
+export const b64u=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+export const un64u=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+export const print=async raw=>b64u(await sha(raw))
+export const raw=async key=>new Uint8Array(await crypto.subtle.exportKey('raw',key))
+export const doorTopic=async door=>'ppadabot/door/'+hex(await sha(un64u(door))).slice(0,32)
+// 내 비밀 열쇠와 상대의 공개 열쇠로 둘만 아는 열쇠를 만듭니다.
+export async function between(mine,theirs,door,page){
+  const base=await crypto.subtle.importKey('raw',await crypto.subtle.deriveBits({name:'ECDH',public:await crypto.subtle.importKey('raw',theirs,EC,false,[])},mine,256),'HKDF',false,['deriveKey'])
+  const topic=await doorTopic(door),who=door+' '+b64u(page)
+  const way=async(name,use)=>({topic:topic+'/'+name,key:await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('ppadabot-door-v1'),info:enc.encode(name+' '+who)},base,{name:'AES-GCM',length:256},false,use)})
+  return {up:await way('u',['encrypt','decrypt']),down:await way('d',['encrypt','decrypt'])}
+}
+
+// 구글에 다녀오는 동안 열쇠 쌍을 이 브라우저에 잠시 둡니다. 비밀 열쇠는 꺼내 볼 수 없는 형태입니다.
+const BOX='ppadabot.google'
+const shelf=(mode,work)=>new Promise((yes,no)=>{
+  const o=indexedDB.open(BOX,1);o.onupgradeneeded=()=>o.result.createObjectStore('trip');o.onerror=()=>no(o.error)
+  o.onsuccess=()=>{const db=o.result,t=db.transaction('trip',mode),r=work(t.objectStore('trip'));t.oncomplete=()=>{db.close();yes(r.result)};t.onabort=()=>{db.close();no(t.error)}}
+})
+export async function leaveForGoogle(hint=''){
+  const pair=await crypto.subtle.generateKey(EC,false,['deriveBits']),state=hex(crypto.getRandomValues(new Uint8Array(16)))
+  await shelf('readwrite',s=>s.put({pair,state,at:Date.now()},'now'))
+  const q={client_id:CLIENT,redirect_uri:new URL('control.html',location.href.split('#')[0]).href,response_type:'id_token',scope:'openid email',nonce:await print(await raw(pair.publicKey)),state,...(hint?{login_hint:hint}:{prompt:'select_account'})}
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q))
+}
+export const fromGoogle=hash=>/[#&](id_token|error)=/.test(hash)&&/[#&]state=/.test(hash)
+export async function backFromGoogle(hash){
+  const q=new URLSearchParams(hash.slice(1)),trip=await shelf('readonly',s=>s.get('now')).catch(()=>null)
+  await shelf('readwrite',s=>s.delete('now')).catch(()=>{})
+  if(!trip||trip.state!==q.get('state')||Date.now()-trip.at>900000)throw Error('로그인을 처음부터 다시 해 주세요')
+  if(q.get('error'))throw Error(q.get('error')==='access_denied'?'구글 로그인을 취소했습니다':'구글이 로그인을 받아 주지 않았습니다 ('+q.get('error').slice(0,40)+')')
+  return {token:q.get('id_token'),pair:trip.pair}
+}
+export const emailOf=token=>{try{return JSON.parse(new TextDecoder().decode(un64u(token.split('.')[1]))).email||''}catch{return ''}}
+// 증명서를 빠다봇에게만 보이게 보내고, 연결 키를 이 화면만 읽을 수 있게 돌려받습니다.
+export async function knock({token,pair},{doors,relays=RELAYS,wait=20000}){
+  const page=await raw(pair.publicKey),pipes=[]
+  let timer,again
+  try{
+    return await new Promise((yes,no)=>{
+      timer=setTimeout(()=>no(Error([...refused.values()][0]||'빠다봇이 응답하지 않습니다. 빠다봇이 켜져 있고 설정에서 구글 로그인이 켜져 있는지 확인하세요')),wait)
+      const sends=[],refused=new Map();again=setInterval(()=>sends.forEach(f=>f()),4000)
+      for(const door of doors)between(pair.privateKey,un64u(door),door,page).then(ways=>{
+        const say=async p=>{const body=await seal(ways.up,{token}),out=new Uint8Array(65+body.length);out.set(page);out.set(body,65);p.send(ways.up.topic,out)}
+        for(const url of relays){
+          const p=new Pipe(url,ways.down.topic,{max:8000,onopen:()=>say(p).catch(()=>{}),onmessage:async b=>{
+            const m=await open(ways.down,b);if(!m)return // 다른 화면에게 간 답이거나 가짜입니다.
+            if(m.key)return yes(m.key)
+            refused.set(door,m.why||'들어갈 수 없습니다');if(refused.size===doors.length)no(Error(refused.get(door)))
+          }})
+          pipes.push(p);sends.push(()=>{if(p.ready)say(p).catch(()=>{})})
+        }
+      },no)
+    })
+  }finally{clearTimeout(timer);clearInterval(again);for(const p of pipes)p.close()}
+}
