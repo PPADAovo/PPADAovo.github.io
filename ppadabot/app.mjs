@@ -1,10 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=90310bac8e'
-import {blockIcon} from './blocks.mjs?v=90310bac8e'
-import {icon} from './icons.mjs?v=90310bac8e'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=90310bac8e'
-import {Demo} from './demo.mjs?v=90310bac8e'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=90310bac8e'
-import {doors} from './doors.mjs?v=90310bac8e'
+import {Scene,unpack} from './world.mjs?v=429c897f11'
+import {blockIcon,itemIcon} from './blocks.mjs?v=429c897f11'
+import {icon} from './icons.mjs?v=429c897f11'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=429c897f11'
+import {Demo} from './demo.mjs?v=429c897f11'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=429c897f11'
+import {doors} from './doors.mjs?v=429c897f11'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -46,6 +46,7 @@ function itemName(name){
   return labels[name]||(METAL[metal]&&tools[type]?METAL[metal]+' '+tools[type]:name.replaceAll('_',' '))
 }
 function itemImage(name){
+  const own=itemIcon(name,40);if(own)return own
   const [metal,type]=name.split('_')
   if(['shield','apple','golden_apple','enchanted_golden_apple','carrot','golden_carrot','beef','cooked_beef','bread','stick','torch'].includes(name))return icon(name)
   const pic=({coal:'coal',charcoal:'coal',raw_iron:'iron',iron_ingot:'iron',diamond:'gem'})[name]
@@ -123,7 +124,7 @@ function paintInventory(ok){
   if(inspected)inspect(inspected)
 }
 const slots=GOODS.map(([kind,pic,grade],i)=>{
-  const n=h('b',{className:'n'},'0'),b=btn([/_|stone/.test(pic)?blockIcon(pic,40):icon(pic),n,h('span',{className:'t'},kind)],()=>b.why?toast(b.why):digPop(mineButton,kind,grade),'slot',{title:kind+' 캐기 ('+(i+1)+')'})
+  const n=h('b',{className:'n'},'0'),b=btn([itemIcon({iron:'raw_iron',gem:'diamond'}[pic]||pic,40),n,h('span',{className:'t'},kind)],()=>b.why?toast(b.why):digPop(mineButton,kind,grade),'slot',{title:kind+' 캐기 ('+(i+1)+')'})
   b.kind=kind;b.count=n;return b
 })
 const resources=h('div',{id:'slots'},slots)

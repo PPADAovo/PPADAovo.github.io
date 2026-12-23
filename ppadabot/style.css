@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=90310bac8e) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=429c897f11) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -9,6 +9,9 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0}
 b{font-weight:400}ol,ul{list-style:none}
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
 #view:active{cursor:grabbing}
+/* 1인칭 가운데 십자. 뒤 색을 뒤집어 어디서나 보입니다. */
+#cross{display:none;position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px;pointer-events:none;mix-blend-mode:difference;background:linear-gradient(#ddd,#ddd) center/2px 100% no-repeat,linear-gradient(#ddd,#ddd) center/100% 2px no-repeat}
+#view[data-view=first]~#cross{display:block}.off #cross{display:none}
 .off #view{filter:brightness(.5) saturate(.55)}.off #tags{display:none}
 .dark{background:var(--dark);text-shadow:1px 1px 0 #000}
 /* 누르는 것 */
@@ -80,7 +83,7 @@ button.power svg{width:72px;height:66px}
 .cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;aspect-ratio:1;padding:0;gap:0;background:transparent;line-height:1;box-shadow:inset 0 0 0 var(--edge) #949494,inset 0 0 0 calc(2 * var(--edge)) #333a}
 #hotbar .cell.held{z-index:1;outline:var(--edge) solid #eee;outline-offset:0;box-shadow:0 0 0 calc(2 * var(--edge)) #161616,inset 0 0 0 var(--edge) #bbb,inset 0 0 0 calc(2 * var(--edge)) #b1b1b155}
 .cell svg,.cell canvas,#in-hand>*{position:absolute;inset:10%;width:80%;height:80%;filter:drop-shadow(1px 2px #10121566);image-rendering:pixelated}
-.cell.glint svg{filter:drop-shadow(0 0 2px #dd7dff) saturate(1.25)}
+.cell.glint :is(svg,canvas){filter:drop-shadow(0 0 2px #dd7dff) saturate(1.25)}
 .cell .qty,.slot .n{position:absolute;right:4px;bottom:3px;color:white;font-size:clamp(14px,1.5vw,19px);text-shadow:2px 2px #13151a,-1px -1px #13151a,-1px 1px #13151a,1px -1px #13151a}
 .cell[data-number]:before{content:attr(data-number);position:absolute;left:9%;top:9%;font-size:3.4cqi;color:#fffa;text-shadow:1px 1px #0005}
 .cell .qty{right:5%;bottom:2%;font-size:4.6cqi;text-shadow:.42cqi .42cqi #353535}
