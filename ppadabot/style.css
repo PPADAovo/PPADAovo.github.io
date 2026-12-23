@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=3bbfd5020b) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=e42916b467) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -118,7 +118,7 @@ button.power svg{width:72px;height:66px}
 #inventory button.cell.inspected,#inventory button.cell:hover,#inventory button.cell:focus-visible{background:#299806;box-shadow:inset 0 0 0 var(--edge) white;outline:none}
 #inventory .cell .qty{font-size:5.1cqi;bottom:0;right:4%}
 #belt{margin-top:1.8cqi}
-#detail{position:absolute;right:4cqi;bottom:52%;max-width:48cqi;z-index:1;width:max-content;font-size:clamp(12px,3.2cqi,16px);line-height:1.25;background:#130723f5;color:white;box-shadow:0 0 0 2px #170926,inset 0 0 0 2px #341557;padding:1.3cqi;pointer-events:none;text-shadow:1px 1px #000}
+#detail{position:absolute;right:4cqi;bottom:52%;max-width:39cqi;z-index:1;width:max-content;font-size:clamp(12px,3.2cqi,16px);line-height:1.25;background:#130723f5;color:white;box-shadow:0 0 0 2px #170926,inset 0 0 0 2px #341557;padding:1.3cqi;pointer-events:none;text-shadow:1px 1px #000;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #detail:empty{display:none}
 #acts{grid-area:acts;justify-self:end;width:min(148px,100%);display:grid;gap:9px;align-self:end}
 #acts button,#stop{justify-content:flex-start;padding-left:16px;width:100%}

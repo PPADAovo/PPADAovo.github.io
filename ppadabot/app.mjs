@@ -1,8 +1,8 @@
-import {Scene,unpack} from './world.mjs?v=3bbfd5020b'
-import {blockIcon} from './blocks.mjs?v=3bbfd5020b'
-import {icon} from './icons.mjs?v=3bbfd5020b'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3bbfd5020b'
-import {Demo} from './demo.mjs?v=3bbfd5020b'
+import {Scene,unpack} from './world.mjs?v=e42916b467'
+import {blockIcon} from './blocks.mjs?v=e42916b467'
+import {icon} from './icons.mjs?v=e42916b467'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e42916b467'
+import {Demo} from './demo.mjs?v=e42916b467'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -55,7 +55,7 @@ function itemImage(name){
 let inspected=null,inventoryKey='',liveAt=0
 function inspect(b){
   inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
-  $('detail').textContent=b?.title||''
+  $('detail').textContent=b?.dataset.description||''
 }
 function openBag(i){
   if(!state.connected||!online)return toast('렐름에 연결하면 가방을 볼 수 있습니다')
@@ -94,7 +94,9 @@ function paintInventory(ok){
       const item=items?.[i],holding=hot&&i===selected
       b.classList.toggle('held',holding)
       const pos=id==='gear'?gearNames[i]:id==='craft'?'제작 칸 '+(i+1):(hot?'핫바 ':'보관 칸 ')+(i+1)
-      b.title=pos+' · '+(!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸')+(holding?' · 선택 중':'')
+      const description=!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸'
+      b.dataset.description=item?description:pos+' · '+description
+      b.title=pos+' · '+description+(holding?' · 선택 중':'')
       b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
       if(hot)b.dataset.number=i+1
       const k=JSON.stringify(item||null)
