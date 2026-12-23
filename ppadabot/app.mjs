@@ -1,10 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=3944f3e5b5'
-import {blockIcon} from './blocks.mjs?v=3944f3e5b5'
-import {icon} from './icons.mjs?v=3944f3e5b5'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3944f3e5b5'
-import {Demo} from './demo.mjs?v=3944f3e5b5'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=3944f3e5b5'
-import {doors} from './doors.mjs?v=3944f3e5b5'
+import {Scene,unpack} from './world.mjs?v=5adf8a334c'
+import {blockIcon} from './blocks.mjs?v=5adf8a334c'
+import {icon} from './icons.mjs?v=5adf8a334c'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=5adf8a334c'
+import {Demo} from './demo.mjs?v=5adf8a334c'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=5adf8a334c'
+import {doors} from './doors.mjs?v=5adf8a334c'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -281,8 +281,11 @@ $('log').onclick=()=>{if(phone.matches&&!document.body.classList.contains('big')
 const two=n=>String(n).padStart(2,'0'),when=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())}
 let scrollNew=true
 function logs(){
+  // 전체 탭에서는 채팅에 이미 나온 말을 명령·활동 기록으로 한 번 더 보여 주지 않습니다.
+  const said=new Map();if(tab==='전체')for(const r of chatRows){const k=String(r.message).replace(/\s+/g,'');said.set(k,[...(said.get(k)||[]),+new Date(r.time)])}
+  const twin=r=>tab==='전체'&&(r.type==='command'&&r.message==='대화'||(r.type==='command'||r.type==='activity')&&(said.get(String(r.message).replace(/\s+/g,''))||[]).some(t=>Math.abs(t-new Date(r.time))<5000))
   const kindOf={명령:'command',활동:'activity'}[tab],told=chatRows.some(r=>r.channel==='서버'),talk=chatRows.map(r=>({...r,type:r.channel==='서버'?'server':'chat'})),rows=tab==='채팅'?talk.filter(r=>r.type==='chat'):tab==='서버'?[...talk.filter(r=>r.type==='server'),...(state.history||[]).filter(r=>r.type==='presence'&&(!told||r.message==='접속 중 확인'))].sort((a,b)=>a.time.localeCompare(b.time)):[...(kindOf?[]:talk),...(state.history||[]).filter(r=>kindOf||r.type!=='presence'||!told||r.message==='접속 중 확인').map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
-    .filter(r=>!kindOf||r.type===kindOf).sort((a,b)=>a.time.localeCompare(b.time)).slice(-120)
+    .filter(r=>(!kindOf||r.type===kindOf)&&!twin(r)).sort((a,b)=>a.time.localeCompare(b.time)).slice(-120)
   const key=tab+chatVersion+rows.length+(rows[rows.length-1]?.time||'')+(rows[0]?.time||'');if(key===logKey)return
   logKey=key
   const log=$('log'),stick=scrollNew||log.scrollHeight-log.scrollTop-log.clientHeight<40||!log.childElementCount,today=new Date().toDateString()
