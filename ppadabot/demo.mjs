@@ -43,8 +43,14 @@ export class Demo{
     this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0]],path,day:this.t%24000,dim:'overworld',dig:!!this.digging,hp:18,food:15,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
   }
   state(){
+    const item=(name,count=1)=>count?{name,count}:null,bag=this.bag
+    const inventory={
+      hotbar:[item('iron_pickaxe'),item('stone_sword'),item('oak_log',bag.나무),item('cobblestone',bag.돌),item('torch',16),null,item('apple',3),null,item('bread',5)],
+      main:Array(27).fill(null),gear:[null,item('iron_chestplate'),null,null,null],selected:0
+    }
+    inventory.main.splice(0,6,item('coal',bag.석탄),item('raw_iron',bag.철),item('diamond',bag.다이아),item('dirt',18),item('oak_planks',6),item('stick',4))
     this.on.state({phase:'live',connected:!this.off,power:this.off?'off':'on',canEnter:!!this.off,realm:'연습용 세계',state:this.off?'빠다봇을 껐습니다':'접속 중',owner:'나',name:'빠다봇',tag:'연습용 봇',base:this.base,tool:'iron_pickaxe',bag:{...this.bag},players:[{name:'나',owner:true,near:true}],access:'나',active:'나',
-      history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null})
+      inventory,history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null})
   }
   act(){const j=this.job;return j?j.kind+' '+(this.digging?'캐는 중':'찾아가는 중'):this.follow?'나 따라가는 중':this.route?'이동 중':this.paused?'멈춰 있음':'쉬는 중'}
   walk(x,z,then){ // 연습용이므로 높이 차이만 따라가는 간단한 길입니다.

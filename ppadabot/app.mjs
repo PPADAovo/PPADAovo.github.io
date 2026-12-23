@@ -1,8 +1,8 @@
-import {Scene,unpack} from './world.mjs?v=5a720d803f'
-import {blockIcon} from './blocks.mjs?v=5a720d803f'
-import {icon} from './icons.mjs?v=5a720d803f'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=5a720d803f'
-import {Demo} from './demo.mjs?v=5a720d803f'
+import {Scene,unpack} from './world.mjs?v=471ef83f67'
+import {blockIcon} from './blocks.mjs?v=471ef83f67'
+import {icon} from './icons.mjs?v=471ef83f67'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=471ef83f67'
+import {Demo} from './demo.mjs?v=471ef83f67'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -33,11 +33,81 @@ addEventListener('resize',fit);new ResizeObserver(fit).observe($('hud'))
 // 아래쪽 자원 칸 ---------------------------------------------------------------
 const GOODS=[['나무','oak_log',0],['돌','cobblestone',1],['석탄','coal',1],['철','iron',2],['다이아','gem',3]],GRADE={wooden:1,golden:1,stone:2,copper:2,iron:3,diamond:4,netherite:5},NEED=['','나무 곡괭이','돌 곡괭이','철 곡괭이']
 const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금',diamond:'다이아',netherite:'네더라이트'}
+// 핫바와 가방은 확인 전용입니다. 열거나 칸을 눌러도 게임 명령을 보내지 않습니다.
+const bag=$('inventory'),gearNames=['투구','흉갑','각반','장화','보조손']
+const labels={oak_log:'참나무 원목',birch_log:'자작나무 원목',spruce_log:'가문비나무 원목',oak_planks:'참나무 판자',cobblestone:'조약돌',cobbled_deepslate:'심층암 조약돌',stone:'돌',coal:'석탄',charcoal:'목탄',raw_iron:'철 원석',iron_ingot:'철 주괴',diamond:'다이아몬드',apple:'사과',bread:'빵',dirt:'흙',grass_block:'잔디 블록',torch:'횃불',stick:'막대기',shield:'방패',sand:'모래',gravel:'자갈',crafting_table:'제작대',chest:'상자',furnace:'화로',cooked_beef:'스테이크',cooked_porkchop:'익힌 돼지고기',carrot:'당근',arrow:'화살',bow:'활',water_bucket:'물 양동이',bucket:'양동이'}
+const tools={pickaxe:'곡괭이',axe:'도끼',sword:'검',shovel:'삽',hoe:'괭이',helmet:'투구',boots:'장화',leggings:'각반',chestplate:'흉갑'}
+function itemName(name){
+  const [metal,type]=name.split('_')
+  return labels[name]||(METAL[metal]&&tools[type]?METAL[metal]+' '+tools[type]:name.replaceAll('_',' '))
+}
+function itemImage(name){
+  const [metal,type]=name.split('_')
+  const pic=({coal:'coal',charcoal:'coal',raw_iron:'iron',iron_ingot:'iron',diamond:'gem',apple:'apple',bread:'bread',stick:'stick',torch:'torch'})[name]
+    ||({pickaxe:'pick',sword:'sword',axe:'axe',chestplate:'chest'})[type]
+  if(pic)return icon(pic,{metal})
+  if(/(_log|_wood|_planks|stone|slate|_ore|_block|_leaves|sand|dirt|gravel|granite|andesite|diorite|chest|furnace|_table|wool|glass|bricks)$/.test(name))return blockIcon(name,40)
+  return h('span',{className:'abbr'},itemName(name).split(' ').at(-1).slice(0,2).toUpperCase())
+}
+let inspected=null,inventoryKey='',liveAt=0
+function inspect(b){
+  inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
+  $('detail').textContent=b?.title||'칸을 눌러 아이템을 확인하세요'
+}
+function openBag(i){
+  if(!state.connected||!online)return toast('렐름에 연결하면 가방을 볼 수 있습니다')
+  close();sheet(null);document.body.classList.remove('big')
+  inspect(Number.isInteger(i)?$('belt').children[i]:null)
+  bag.showModal()
+}
+$('inv-title').prepend(icon('bag'))
+$('bag-open').prepend(icon('bag'))
+$('bag-open').onclick=()=>openBag(state.inventory?.selected)
+$('bag-close').onclick=()=>bag.close()
+bag.addEventListener('click',e=>{if(e.target===bag){const r=bag.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)bag.close()}})
+function cells(id,n){
+  return Array.from({length:n},(_,i)=>{
+    const hud=id==='hotbar',b=btn('',()=>hud?openBag(i):inspect(b),'cell')
+    if(hud){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','inventory')}
+    else b.onfocus=()=>inspect(b)
+    $(id).append(b)
+    return b
+  })
+}
+const groups={hotbar:cells('hotbar',9),belt:cells('belt',9),storage:cells('storage',27),gear:cells('gear',5)}
+function paintInventory(ok){
+  const inv=ok?state.inventory:null,key=JSON.stringify(inv||null)
+  if(!ok&&bag.open)bag.close()
+  if(inventoryKey===key)return
+  inventoryKey=key
+  const selected=inv?.selected
+  for(const [id,list] of Object.entries(groups)){
+    const hot=id==='hotbar'||id==='belt',items=inv?.[hot?'hotbar':id==='gear'?'gear':'main']
+    list.forEach((b,i)=>{
+      const item=items?.[i],holding=hot&&i===selected
+      b.classList.toggle('held',holding)
+      const pos=id==='gear'?gearNames[i]:(hot?'핫바 ':'보관 칸 ')+(i+1)
+      b.title=pos+' · '+(!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸')+(holding?' · 선택 중':'')
+      b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
+      const k=JSON.stringify(item||null)
+      if(b.itemKey===k)return
+      b.itemKey=k;b.replaceChildren()
+      if(item){
+        b.append(itemImage(item.name))
+        if(item.count>1)b.append(h('b',{className:'qty'},item.count))
+      }else if(id==='gear')b.append(h('span',{className:'ghost'},pos))
+    })
+  }
+  const used=inv?[...inv.main,...inv.hotbar].filter(Boolean).length:0
+  $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
+  $('held').textContent=Number.isInteger(selected)?(selected+1)+'번 선택 중':''
+  if(inspected)inspect(inspected)
+}
 const slots=GOODS.map(([kind,pic,grade],i)=>{
-  const n=h('b',{className:'n'},'0'),b=h('button',{type:'button',className:'slot',title:kind+' 캐기 ('+(i+1)+')',on:{click:()=>b.why?toast(b.why):opened===b?close():digPop(b,kind,grade)}},/_|stone/.test(pic)?blockIcon(pic,40):icon(pic),n,h('span',{className:'t'},kind))
+  const n=h('b',{className:'n'},'0'),b=btn([/_|stone/.test(pic)?blockIcon(pic,40):icon(pic),n,h('span',{className:'t'},kind)],()=>b.why?toast(b.why):digPop(mineButton,kind,grade),'slot',{title:kind+' 캐기 ('+(i+1)+')'})
   b.kind=kind;b.count=n;return b
 })
-const pick=h('div',{className:'slot info'},icon('pick'),h('span',{className:'t'},'없음'));$('slots').append(...slots,pick)
+const resources=h('div',{id:'slots'},slots)
 const grade=()=>GRADE[(state.tool||'').split('_')[0]]||0
 function digPop(anchor,kind,need){
   const ask=n=>()=>{close();send(kind+' '+n+'개 캐와')},far=kind!=='나무'&&state.base&&live.me&&Math.hypot(...state.base.map((v,i)=>v-live.me[i]))>25
@@ -48,7 +118,9 @@ function digPop(anchor,kind,need){
 }
 // 오른쪽 행동 버튼 --------------------------------------------------------------
 const act=(name,text,run,needOwner)=>{const b=h('button',{type:'button',on:{click:()=>b.why?toast(b.why):run(b)}},icon(name),h('span',{},text));b.needOwner=needOwner;return b}
-const acts=[act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','기지',b=>opened===b?close():basePop(b)),act('give','건네줘',()=>send('줘'),true)]
+const mineButton=act('pick','채굴',b=>opened===b?close():pop(b,h('h2',{},'채굴할 자원'),resources))
+mineButton.id='mine'
+const acts=[mineButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','기지',b=>opened===b?close():basePop(b)),act('give','건네줘',()=>send('줘'),true)]
 // 전원. 컴퓨터, 휴대폰, 다른 기기의 조작실이 모두 이 버튼 하나로 켜고 끕니다. -----------------
 // 예전 빠다봇은 power를 보내지 않으므로 짐작하고, 그때 쓰던 말로 전합니다.
 const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'
@@ -82,7 +154,7 @@ function picked(hit,x,y){
 function pop(anchor,...kids){
   const p=$('pop');close();p.replaceChildren(...kids.filter(Boolean));p.hidden=false;opened=anchor;anchor.classList?.add('open')
   const r=anchor.getBoundingClientRect?anchor.getBoundingClientRect():anchor,w=p.offsetWidth,ht=p.offsetHeight
-  if(phone.matches){p.style.bottom=innerHeight-Math.min($('hud').getBoundingClientRect().top,$('acts').getBoundingClientRect().top)+10+'px';p.style.left=p.style.top=''}
+  if(phone.matches){p.style.bottom=Math.max(10,Math.min(innerHeight-ht-10,innerHeight-Math.min($('hud').getBoundingClientRect().top,$('acts').getBoundingClientRect().top)+10))+'px';p.style.left=p.style.top=''}
   else{p.style.bottom='';p.style.left=Math.max(12,Math.min(innerWidth-w-12,(r.left+r.right)/2-w/2))+'px';p.style.top=(r.top-ht-14>10?r.top-ht-14:Math.min(innerHeight-ht-12,r.bottom+14))+'px'}
   if(anchor.getBoundingClientRect)p.querySelector('.go,button')?.focus({preventScroll:true})
 }
@@ -97,9 +169,13 @@ function toast(text){
 async function send(text){try{await src.command(text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');return false}}
 $('say').onsubmit=async e=>{e.preventDefault();const t=$('msg').value.trim().replace(/^[>＞]\s*/,'');if(t&&await send(t))$('msg').value=''}
 addEventListener('keydown',e=>{
+  if(e.isComposing)return
+  const toggle=/^(e|E|ㄷ)$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey
+  if(bag.open){if(toggle&&!e.repeat)bag.close();return}
   if(e.key==='Escape'){if(!$('pop').hidden)close();else if(!$('sheet').hidden)sheet(null);else{document.body.classList.remove('big');document.activeElement?.blur()}return}
   if($('room').hidden||e.target.closest('input')||e.ctrlKey||e.metaKey||e.altKey)return
-  if(/^[1-5]$/.test(e.key))slots[e.key-1].click()
+  if(toggle&&!e.repeat){e.preventDefault();openBag(state.inventory?.selected)}
+  else if(/^[1-5]$/.test(e.key))slots[e.key-1].click()
   else if(e.key==='t'||e.key==='T'||e.key==='ㅅ'){e.preventDefault();$('msg').focus()}
 })
 // 기록 -------------------------------------------------------------------------
@@ -122,6 +198,8 @@ function logs(){
 // 상태 표시 --------------------------------------------------------------------
 function bars(id,name,label,v){
   const n=Number.isFinite(v)?Math.max(0,Math.min(20,Math.ceil(v))):-1,b=$(id);if(b.n===n)return
+  $(id+'-value').textContent=n<0?'– / 20':n+' / 20'
+  b.parentElement.classList.toggle('low',n>=0&&n<=6)
   b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
 }
 function paint(){
@@ -132,9 +210,10 @@ function paint(){
   $('top').hidden=down;document.body.classList.toggle('off',down);$('where').lastChild.textContent=ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중'
   $('action').textContent=(mode==='demo'?'연습용 · ':'')+(ok?(live.act||'쉬는 중')+(live.prog?' '+live.prog[1]+'/'+live.prog[2]:''):online?state.state||'렐름 밖에 있음':'응답을 기다리는 중')
   $('meter').hidden=!ok||!live.prog;if(live.prog)$('meter').firstChild.style.width=Math.min(100,live.prog[1]/live.prog[2]*100)+'%'
-  bars('health','heart','체력',ok?live.hp:NaN);bars('food','meat','허기',ok?live.food:NaN)
+  const fresh=ok&&Date.now()-liveAt<6500
+  bars('health','heart','체력',fresh?live.hp:NaN);bars('food','meat','허기',fresh?live.food:NaN)
+  paintInventory(ok)
   for(const s of slots){s.count.textContent=state.bag?.[s.kind]??0;why(s,off)}
-  const metal=(state.tool||'').split('_')[0];if(pick.metal!==metal){pick.metal=metal;pick.replaceChildren(icon('pick',{metal}),h('span',{className:'t'},METAL[metal]||'없음'));pick.title=metal?METAL[metal]+' 곡괭이':'곡괭이가 없습니다';pick.style.opacity=metal?1:.55}
   for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
   why($('stop'),off);$('n-people').textContent=(state.players||[]).length
   away(ok)
@@ -152,13 +231,14 @@ function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
     :[h('p',{className:'say'},'빠다봇이 도는 기기를 찾고 있습니다'),h('p',{},'그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.')]).filter(Boolean))
   card.key=key;$('room').append(card)
 }
+setInterval(()=>{if(liveAt&&Date.now()-liveAt>=6500){liveAt=0;paint()}},1000)
 const sink={
   status(ok,text){
-    online=ok;if(!ok){state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
+    online=ok;if(!ok){liveAt=0;state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
     paint()
   },
   state(s){
-    const fresh=!state.phase;state=s;online=true
+    const fresh=!state.phase;state=s;online=true;if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
     const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
@@ -168,7 +248,7 @@ const sink={
     if(scene)scene.botName=s.name
     logs();paint();refresh()
   },
-  live(l,gap){live=l;if(state.connected)scene?.setLive(l,gap);paint()},
+  live(l,gap){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap);paint()},
   land(l){scene?.setLand(l)},
   death(d){if(/^[A-Za-z0-9+/=]+$/.test(d?.image||'')){picture='data:image/png;base64,'+d.image;refresh(true)}else toast('저장된 사망 지도가 없습니다')}
 }
@@ -216,7 +296,7 @@ const pages={
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
     }
     if(mode==='remote')out.push(h('h3',{},'이 브라우저'),h('div',{className:'row'},btn('잠그기',()=>leave()),stored()&&btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();leave()}})))
-    out.push(h('h3',{},'쓰는 법'),h('p',{},'지형을 누르면 그곳으로 보냅니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'아래 칸을 누르면 자원을 캐러 갑니다. 키보드 1~5도 됩니다. T를 누르면 명령을 입력합니다.'),btn('시점 처음으로',()=>{scene?.home();if(phone.matches)sheet(null)},'small'))
+    out.push(h('h3',{},'쓰는 법'),h('p',{},'지형을 누르면 그곳으로 보냅니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'핫바를 누르거나 E를 누르면 인벤토리가 열립니다. 채굴 버튼이나 숫자 1~5로 자원을 고르세요. T로 명령을 입력합니다.'),btn('시점 처음으로',()=>{scene?.home();if(phone.matches)sheet(null)},'small'))
     return out.filter(Boolean)
   }
 }
@@ -244,6 +324,7 @@ function backdrop(on){
 // 처음 준비: 로그인, 렐름, 관리자 --------------------------------------------------
 let wizKey=''
 function wizard(w){
+  if(bag.open)bag.close()
   $('room').hidden=true;$('gate').hidden=false;backdrop(true);sheet(null);document.body.classList.toggle('off',w?.power==='off')
   const key=JSON.stringify(w);if(key===wizKey)return
   wizKey=key
@@ -329,7 +410,7 @@ function connect(keys){ // 다른 곳에서 연 화면
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
   src={command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }
-function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('지형이나 아래 칸을 눌러 보세요')}
+function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 function leave(){document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
 // 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------

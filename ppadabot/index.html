@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#7fa9c9">
 <meta name="panel-local" content="">
 <title>빠다봇 조작실</title>
-<link rel="icon" href="icon.svg?v=5a720d803f" type="image/svg+xml">
-<link rel="preload" href="font.woff2?v=5a720d803f" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5a720d803f">
+<link rel="icon" href="icon.svg?v=471ef83f67" type="image/svg+xml">
+<link rel="preload" href="font.woff2?v=471ef83f67" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=471ef83f67">
 </head>
 <body>
 <canvas id="view" aria-label="빠다봇 주변 지형. 누른 곳으로 빠다봇을 보낼 수 있습니다"></canvas>
@@ -29,19 +29,33 @@
     <ol id="log" class="dark" role="log" tabindex="0" aria-label="기록"></ol>
     <form id="say"><input id="msg" maxlength="100" autocomplete="off" enterkeyhint="send" aria-label="명령" placeholder="명령 입력. 예: 나무 3개 캐와"><button class="go">보내기</button></form>
   </section>
-  <section id="hud" aria-label="상태와 자원">
+  <section id="hud" aria-label="빠다봇 상태와 핫바">
     <p id="toast" role="status"></p>
-    <div id="bars"><div id="health" class="bar" role="img" aria-label="체력"></div><div id="food" class="bar" role="img" aria-label="허기"></div></div>
-    <div id="slots"></div>
+    <div id="bars">
+      <div class="vital"><span>체력 <b id="health-value">–</b></span><div id="health" class="bar" role="img" aria-label="체력"></div></div>
+      <button id="bag-open" aria-haspopup="dialog" aria-controls="inventory" aria-keyshortcuts="E" title="인벤토리 열기 (E)">가방 <kbd>E</kbd></button>
+      <div class="vital"><span>허기 <b id="food-value">–</b></span><div id="food" class="bar" role="img" aria-label="허기"></div></div>
+    </div>
+    <div id="hotbar" role="group" aria-label="핫바"></div>
   </section>
   <section id="acts" aria-label="행동"></section>
   <button id="stop" class="stop"></button>
   <button id="view-home" class="small" hidden>시점 처음으로</button>
 </div>
+<dialog id="inventory" aria-labelledby="inv-title">
+  <header><h2 id="inv-title">인벤토리</h2><span id="capacity"></span><button class="small" id="bag-close" autofocus>닫기</button></header>
+  <div class="inv-body">
+    <div class="equipment"><div id="gear" class="cells" role="group" aria-label="방어구와 보조 손"></div><p id="detail" role="status"></p></div>
+    <h3>보관 칸</h3>
+    <div id="storage" class="cells" role="group" aria-label="보관 칸"></div>
+    <h3>핫바 <span id="held"></span></h3>
+    <div id="belt" class="cells" role="group" aria-label="인벤토리 핫바"></div>
+  </div>
+</dialog>
 <div id="pop" role="dialog" aria-label="선택" hidden></div>
 <aside id="sheet" hidden></aside>
 <main id="gate" hidden></main>
 <noscript><p class="dark">조작실을 쓰려면 자바스크립트를 켜 주세요.</p></noscript>
-<script type="module" src="app.mjs?v=5a720d803f"></script>
+<script type="module" src="app.mjs?v=471ef83f67"></script>
 </body>
 </html>
