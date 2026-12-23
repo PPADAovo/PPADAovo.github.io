@@ -39,10 +39,11 @@ export class Demo{
   log(text){this.events.unshift({time:new Date().toISOString(),text,say:true});this.events.length=Math.min(60,this.events.length)}
   emit(){
     const path=this.route?[...this.route]:[],f=this.friend,c=this.cow
+    if(this.off)return
     this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0]],path,day:this.t%24000,dim:'overworld',dig:!!this.digging,hp:18,food:15,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
   }
   state(){
-    this.on.state({phase:'live',connected:true,state:'접속 중',owner:'나',name:'빠다봇',tag:'연습용 봇',base:this.base,tool:'iron_pickaxe',bag:{...this.bag},players:[{name:'나',owner:true,near:true}],access:'나',active:'나',
+    this.on.state({phase:'live',connected:!this.off,power:this.off?'off':'on',canEnter:!!this.off,realm:'연습용 세계',state:this.off?'빠다봇을 껐습니다':'접속 중',owner:'나',name:'빠다봇',tag:'연습용 봇',base:this.base,tool:'iron_pickaxe',bag:{...this.bag},players:[{name:'나',owner:true,near:true}],access:'나',active:'나',
       history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null})
   }
   act(){const j=this.job;return j?j.kind+' '+(this.digging?'캐는 중':'찾아가는 중'):this.follow?'나 따라가는 중':this.route?'이동 중':this.paused?'멈춰 있음':'쉬는 중'}
@@ -79,7 +80,9 @@ export class Demo{
     const s=raw.trim(),say=t=>this.log(t);this.history.unshift({time:new Date().toISOString(),type:'command',name:'조작실',message:s})
     const halt=()=>{this.route=this.then=this.job=this.digging=null;this.follow=false}
     let m
-    if(/멈춰|정지|그만/.test(s)){halt();this.paused=true;say('멈췄어. 다음 지시까지 쉴게.')}
+    if(/^(켜기|끄기)$/.test(s)){halt();this.off=s==='끄기';this.presence('빠다봇',this.off?'퇴장':'입장')}
+    else if(this.off)throw Error('빠다봇이 꺼져 있습니다')
+    else if(/멈춰|정지|그만/.test(s)){halt();this.paused=true;say('멈췄어. 다음 지시까지 쉴게.')}
     else if(m=s.match(/^(나무|돌|석탄|철|다이아)\D*(\d+)?/)){halt();this.paused=false;this.job={kind:m[1],n:+(m[2]||8),have:0,from:this.pos.map(Math.floor)};say(`${m[1]} ${this.job.n}개 구해 볼게.`);this.seek()}
     else if(m=s.match(/^이동\s*(-?\d+)[ ,]+(-?\d+)[ ,]+(-?\d+)/)){halt();this.paused=false;say(`(${m[1]}, ${m[2]}, ${m[3]}) 이동 중`);this.walk(+m[1],+m[3],()=>say('도착했어.'))}
     else if(/이리/.test(s)){halt();this.paused=false;say('이동 중');this.walk(Math.floor(this.friend.at[0])-1,Math.floor(this.friend.at[2]),()=>say('도착했어.'))}

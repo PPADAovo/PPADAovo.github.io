@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#7fa9c9">
-<meta name="panel-key" content="">
+<meta name="panel-local" content="">
 <title>빠다봇 조작실</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,12 +18,11 @@
 <div id="tags" aria-hidden="true"></div>
 <div id="room" hidden>
   <header id="top">
-    <p id="where" class="dark">위치: 확인 중</p>
+    <p id="where" class="dark"><span>위치: </span><b>확인 중</b></p>
     <div id="now" class="dark"><b id="action">연결 중</b><span id="meter" hidden><i></i></span></div>
   </header>
   <nav id="menu" aria-label="메뉴">
-    <p id="net" class="dark" role="status"><i></i><span>연결 중</span></p>
-    <button id="b-people">사람 <b id="n-people">0</b></button><button id="b-more">설정</button>
+    <button id="power" type="button" class="lost"></button><button id="b-people">사람 <b id="n-people">0</b></button><button id="b-more">설정</button>
   </nav>
   <section id="chat" aria-label="기록과 명령">
     <div id="tabs" role="group" aria-label="기록 종류"></div>

@@ -6,6 +6,8 @@ const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true})
 const rand=n=>crypto.getRandomValues(new Uint8Array(n))
 export const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')
 const id=()=>hex(rand(16))
+// AbortSignal.timeout이 없는 오래된 휴대폰 브라우저에서도 됩니다.
+export function limit(ms){const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
 
 // 연결 키. 무작위 120비트와 오타 확인용 글자 하나, 모두 25자입니다.
 const check=s=>ABC[[...s].reduce((a,c,i)=>(a+ABC.indexOf(c)*(i*2+1))%32,7)]
@@ -92,6 +94,87 @@ export class Pipe{
   }
 }
 
+// 로컬 조작실 인증은 같은 브라우저의 같은 출처에서만 이어집니다.
+const panelChannel='ppadabot.local-panel'
+const panelKey=/^[0-9a-f]{48}$/
+function panelRecord(mode,operation){
+  return new Promise((resolve,reject)=>{
+    const opening=indexedDB.open(panelChannel,1)
+    opening.onupgradeneeded=()=>opening.result.createObjectStore('session')
+    opening.onerror=()=>reject(opening.error)
+    opening.onsuccess=()=>{
+      const db=opening.result
+      try{
+        const transaction=db.transaction('session',mode)
+        const request=operation(transaction.objectStore('session'))
+        transaction.oncomplete=()=>{db.close();resolve(request.result)}
+        transaction.onabort=()=>{db.close();reject(transaction.error)}
+      }catch(e){db.close();reject(e)}
+    }
+  })
+}
+export async function rememberPanelKey(value,write=record=>panelRecord('readwrite',store=>store.put(record,'current'))){
+  if(!panelKey.test(value))return
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+  const iv=rand(12)
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(value))
+  await write({key,iv,data})
+}
+export async function recallPanelKey(read=()=>panelRecord('readonly',store=>store.get('current'))){
+  const record=await read()
+  if(!record)return null
+  const {key,iv,data}=record
+  const value=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,data))
+  return panelKey.test(value)?value:null
+}
+export async function recoverPanelKey({session=null,read=recallPanelKey,ask,check=async key=>{
+  const response=await fetch('/state',{headers:{'X-Miner':key},signal:limit(4000)})
+  return response.ok
+}}={}){
+  const valid=async key=>{
+    try{return typeof key==='string'&&panelKey.test(key)&&await check(key)}catch{return false}
+  }
+  if(await valid(session))return session
+  try{
+    const key=await read()
+    if(await valid(key))return key
+  }catch{}
+  try{
+    if(!ask)return await requestPanelKey(600,valid)
+    const key=await ask()
+    return await valid(key)?key:null
+  }catch{return null}
+}
+export function sharePanelKey(key){
+  if(typeof BroadcastChannel==='undefined'||!panelKey.test(key))return ()=>{}
+  let channel
+  try{channel=new BroadcastChannel(panelChannel)}catch{return ()=>{}}
+  channel.onmessage=({data})=>{if(data==='request')channel.postMessage(key)}
+  return ()=>channel.close()
+}
+export function requestPanelKey(wait=600,check=()=>true){
+  if(typeof BroadcastChannel==='undefined')return Promise.resolve(null)
+  return new Promise(resolve=>{
+    const channel=new BroadcastChannel(panelChannel),checks=new Map()
+    let finished=false
+    const finish=key=>{
+      if(finished)return
+      finished=true
+      clearTimeout(timer);channel.close();resolve(key)
+    }
+    const timer=setTimeout(async()=>{
+      channel.onmessage=null
+      await Promise.all(checks.values())
+      finish(null)
+    },wait)
+    channel.onmessage=({data})=>{
+      if(typeof data!=='string'||!panelKey.test(data)||checks.has(data))return
+      checks.set(data,Promise.resolve().then(()=>check(data)).then(ok=>{if(ok)finish(data)},()=>{}))
+    }
+    channel.postMessage('request')
+  })
+}
+
 // 브라우저 쪽. 봇이 내 무작위 값(nonce)에 답해야만 연결된 것으로 봅니다.
 export class Viewer{
   constructor(keys,{relays=RELAYS,onstatus=()=>{},onstate=()=>{},onlive=()=>{},onworld=()=>{},ondeath=()=>{}}={}){
@@ -102,17 +185,20 @@ export class Viewer{
   dial(){
     if(this.stopped)return
     this.boot=null;this.nonce=null;this.live=false
-    this.onstatus(false,'빠다봇을 찾는 중')
+    this.display(this.onstatus,false,'빠다봇을 찾는 중')
     const started=Date.now()
     const pipe=this.pipe=new Pipe(this.relays[this.turn%this.relays.length],this.keys.down.topic,{
       onopen:()=>{this.opened=Date.now();this.greet()},
-      onmessage:b=>{this.queue=(this.queue||Promise.resolve()).then(()=>this.receive(b,pipe))},
+      onmessage:b=>{this.queue=(this.queue||Promise.resolve()).then(()=>this.receive(b,pipe)).catch(()=>{})},
       onclose:()=>{
         if(this.pipe!==pipe||this.stopped)return
         this.live=false;this.turn++
-        this.onstatus(false,'연결이 끊겨 다시 연결하는 중')
+        this.display(this.onstatus,false,'연결이 끊겨 다시 연결하는 중')
         this.redial=setTimeout(()=>this.dial(),Math.max(1500,4000-(Date.now()-started)))
       }})
+  }
+  async display(fn,...args){
+    try{await fn.apply(this,args);return true}catch{return false}
   }
   async tell(value){const pipe=this.pipe;return pipe.send(this.keys.up.topic,await seal(this.keys.up,value))}
   // 무엇까지 받았는지 함께 알려 주면 중간에 빠진 내용만 다시 옵니다.
@@ -120,7 +206,7 @@ export class Viewer{
   greet(){this.nonce=id();this.greeted=Date.now();return this.tell({t:'hi',sid:this.sid,nonce:this.nonce})}
   pulse(){
     if(!this.pipe?.ready||globalThis.document?.hidden)return // 화면을 보지 않을 때는 봇도 보내지 않아 휴대폰이 쉽니다.
-    if(this.live&&Date.now()-this.heard>9000){this.live=false;this.opened=Date.now();this.onstatus(false,'빠다봇의 응답이 없습니다')}
+    if(this.live&&Date.now()-this.heard>9000){this.live=false;this.opened=Date.now();this.display(this.onstatus,false,'빠다봇의 응답이 없습니다')}
     if(this.live)this.watch()
     else if(Date.now()-this.opened>10000)this.pipe.close() // 다른 중계 서버에서 찾아 봅니다.
     else if(Date.now()-this.greeted>2400)this.greet()
@@ -131,18 +217,19 @@ export class Viewer{
     if(m.t==='hi'){
       if(!this.nonce||m.nonce!==this.nonce)return
       this.nonce=null;this.boot=m.boot;this.n=m.n;this.bt=m.bt;this.heard=Date.now();this.live=true
-      this.onstatus(true,'연결됨')
-      this.have={s:-1,w:-1};this.watch()
+      this.have={s:-1,w:-1}
+      this.display(this.onstatus,true,'연결됨')
+      await this.watch()
       return
     }
     if(!this.boot||m.boot!==this.boot||!(m.n>this.n))return
     this.n=m.n;this.bt=m.bt;this.heard=Date.now()
     if(m.t==='state'){
-      if(m.s){this.have.s=m.sv;this.onstate(m.s)}
-      if(m.world){this.have.w=m.wv;this.onworld(m.world)}
-      if(m.live)this.onlive(m.live)
+      if(m.s&&await this.display(this.onstate,m.s))this.have.s=m.sv
+      if(m.world&&await this.display(this.onworld,m.world))this.have.w=m.wv
+      if(m.live)await this.display(this.onlive,m.live)
     }
-    else if(m.t==='death')this.ondeath(m.death)
+    else if(m.t==='death')await this.display(this.ondeath,m.death)
     else if(m.t==='ack'&&m.sid===this.sid){const w=this.waiting.get(m.seq);if(w){this.waiting.delete(m.seq);clearTimeout(w.timer);m.ok?w.yes():w.no(Error(m.why||'거절됨'))}}
   }
   ask(value){

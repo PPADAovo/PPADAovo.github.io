@@ -122,7 +122,19 @@ stop:[`
 ..WWWWWWWW..
 ..WWWWWWWW..
 ..WWWWWWWW..
-............`,{W:'#ffffff'}]
+............`,{W:'#ffffff'}],
+power:[`
+.....WW.....
+.....WW.....
+..WW.WW.WW..
+.WWW.WW.WWW.
+WWW..WW..WWW
+WW...WW...WW
+WW........WW
+WW........WW
+WWW......WWW
+.WWWW..WWWW.
+...WWWWWW...`,{W:'#ffffff'}]
 }
 const METAL={wooden:['#b98a50','#7f5a2f'],stone:['#a6a6a6','#6f6f6f'],copper:['#e58a5f','#a5553a'],iron:['#e4e8ea','#9ba4aa'],golden:['#ffe36b','#d09a1e'],diamond:['#7ff0ea','#2fa7ae'],netherite:['#6a6166','#3b353a']}
 const NS='http://www.w3.org/2000/svg'
