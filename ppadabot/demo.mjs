@@ -49,6 +49,10 @@ export class Demo{
       main:Array(27).fill(null),gear:[null,item('iron_chestplate'),null,null,null],craft:Array(4).fill(null),selected:0
     }
     inventory.main.splice(0,6,item('coal',bag.석탄),item('raw_iron',bag.철),item('diamond',bag.다이아),item('dirt',18),item('oak_planks',6),item('stick',4))
+    // 실제 봇과 연결하지 않고도 장착 상태와 수량, 내구도, 여러 종류의 아이콘을 볼 수 있습니다.
+    inventory.main.splice(6,3,item('chest'),item('sugar_cane',64),item('arrow',23))
+    inventory.main.splice(9,6,{...item('bow'),wear:76},item('shield'),{...item('elytra'),wear:92},item('firework_rocket',12),item('golden_apple',5),item('water_bucket'))
+    inventory.main.splice(18,4,item('wheat',2),item('potato'),item('beetroot_seeds',6),item('stone_bricks',32))
     this.on.state({phase:'live',connected:!this.off,power:this.off?'off':'on',canEnter:!!this.off,realm:'연습용 세계',state:this.off?'빠다봇을 껐습니다':'접속 중',owner:'나',name:'빠다봇',tag:'연습용 봇',base:this.base,tool:'iron_pickaxe',bag:{...this.bag},players:[{name:'나',owner:true,near:true}],access:'나',active:'나',
       inventory,history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null})
   }

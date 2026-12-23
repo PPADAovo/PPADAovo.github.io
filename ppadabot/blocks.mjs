@@ -349,16 +349,16 @@ chicken 7e4d42a66a58c48973dca18aebbba2f5d1b8fce5cefff5e3 ..00........00...0760..
 cooked_chicken 59301e7b41259e572dbd753ad99750edb975f5d6a8fff0d3 ..00........00...0760......0670..0650......0560...0320....0230....043200002340.....0434444330.....004555443300...04355444333220..03443333322210..02333222222110..01223222212110...012222211110.....0111111110.......00111100..........0000......................
 mutton 682e368c3d45ad5058c9696ddf8886edb1a2f5d4bcfff0dc .........................0000..........0066650........065444450......0654333350......0543322250......0532222150......0522211550......055115550......067555000......0676500........067650.........067650..........06550............000...........................
 cooked_mutton 48271f67352887472fa65f3bc37b4ddc9e70efd0a8fff0d3 .........................0000..........0055540........054433340......0543321240......0433212240......0432122140......0321121140......044114440......067444000......0676500........067650.........067650..........06550............000...........................
-bow 49301e6c4728956331b88346d7a564cfbf9dedc68e .00..............0640............05430............50430...........5.0430..........5..0320..........5..0320.........5...0210.........5..0210.........5.0320...........50320...........50430............5430............0560.............00.......................
-arrow 43484b6c4729747e84a87a43d4a56ca8b4b8e4daced7e0e1f2f6f3 ...........00000...........08750..........087750..........075520.........1402200........143100.........1431...........1431...........1431.........00.431..........06131...........066100.........0466660........04310000........011.............................
+bow 40281578512bb07a3de1af65f5d19991897ce7ddbd .................0000000.........060443200........6.0003200........6...03320........6...0110.........6...0110.........6..0110..........6..030...........6.0430...........60320............6020.............600..............00..................................
+arrow 48301b805634c48e51f1bd7739434b778590b3c2c8f4f8f6 ...........44444...........47664..........476654..........466554.........0345544........032044.........0320...........0320.......44..0320........4740320.........476320..........4732444.........0326764........0320444.........020.............00..............
 shield 343a4063412659636b8e6035859198b9854cddaf73b9c4c7e8ece9 ..000000000000...08777777777740..07665165165140..07553153153140..07553153153140..07553153153140..07553153153140..07553153153140..07553153153140..07553153153140...045315315340....045315315340.....0431531340.......04313140.........042240...........0000......
 bucket 343b42525e6874838f94a4aeb8c5cbe1e9eb .....000000........0054444300.....040......030...03000000000030..00555555555500..05111111111130..04222222222220..04555555555420...043333333220....054433332210....054433332210.....0433333220......0433333220......0322222110.......00000000....................
 water_bucket 343b422364b3525e6874838f438edb94a4aeb8c5cb92d4fae1e9eb .....000000........0086666500.....060......050...05000000000050..00888888888800..08774444444450..06444411111130..06888888888630...065555555330....086655553320....086655553320.....0655555330......0655555330......0533333220.......00000000....................
 lava_bucket 343b42525e68c5421774838ff47b1d94a4aeb8c5cbffda5ce1e9eb .....000000........0086666500.....060......050...05000000000050..00888888888800..08774477447450..06442444422430..06888888888630...065555555330....086655553310....086655553310.....0655555330......0655555330......0533333110.......00000000....................
 milk_bucket 343b42525e6874838f94a4aeb8c5cbd8d6c7e1e9ebeeeadefffef5 .....000000........0064444300.....040......030...03000000000030..00666666666600..06888888887730..04777777775520..04666666666420...043333333220....064433332210....064433332210.....0433333220......0433333220......0322222110.......00000000....................
-shears 3e4246742b30a63d40656e74d359528e9ba1f58a70b9c5c9edf1ef ............00........00...080........080.0870........08708750.........0757530.........075530.........008500.........040350.........04600350.......04610.0250.....04610..04210...046110.040210...041.10.041210...041110..0210.....0110....00....................
+shears 392932657380aebbc0f1f8f2842933c43f43eb6c5b ............00.......00....030.......030..0320.......032003210........0210210..........01210..........000100.........06002000.......06500.0560.....0650...04560...0650....0.050..06500....00550..050050....040...055540.....0.....0000..........................
 fishing_rod 45301f515d65916331ba874887969ddfb271bdcbd0 ............000............0536...........053.6..........053..6.........053...6........053....6.......053.....6......053......6.....053.......6....05300......6...0536410.....6..05364110..4..6.053014410..4..4.0320.000....44...00.............................
-flint_and_steel 2c3038454c58697683eb8a2994a3acc0cbd0ffcc4efff2a2edf1ee .....................00000.........008888500......0854444450.....08521000120.....05410...00..6...0540......7.3...0540....6.36....05410....3000....054200.004520....054410542210.....00005422110........0422110.........021110...........0000....................
+flint_and_steel 2628353e45516976829cabb6d5e0dff7dc82f29333 ....................00000.........004444300......0432111230......0320...010......030.....0..5....030......6.5....030....5..6.5...0320....6.00.....03200...0320.....03210003210......0000032110.........032110..........02110............000.....................
 book 4d272071382a944b35b66445d88c62c7b28be1b85ce5d4b1fff0d1 ....................00000000.......0444444430.....043333333230...04333333332230..04336666332220..04336336332220..04336666332220..04333333332220..04333333332220..03222222221110..0588888888750...057777777750....02555555550......000000000.....................
 egg 827668a79987c4b6a1d9cdb9ebdfcbf7efddfffdf2 .......00.............0650...........065540.........06555430........06554430.......0655444430......0554444330.....055444443320....054444333320....044443333220....043333332210....033333222210.....0322222110.......02111110.........000000.....................
 sugar 87929ca1acb5bbc5ced0d9e0e2e9edf4f7f8ffffff .........................................00.............0650........00...00........0650.000.........00006540.........06555430.......0654654430.....065554354430...0654655433320..065554343332210.04333332222110...011111111100.....000000000....................
@@ -380,7 +380,34 @@ cookie 4b3026603a2375473580502ca16b38bf894ddba75fefc784ffe0a5 ..................
 sweet_berries 63203489263c365d2db2374dd8495d5e8f39ed667391bb54ff9a98 .......................77.........777..75..77......755.25.752.......52222552........0022200........086002860......08643086430.....06431064310......031003310........008600..........086430..........064310...........0310.............00........................
 bed 49301f88283270492cb6384098663bdf504fc28b50d4d8d5fffdf2 .........................................00000.........00888870......0088888770....005577777330..00555553333310.055555333331160.053333333116640.031111116644200.066666664420.0..0444444220......020000.40.......00.....20..............00.......................
 oak_door 402c1d634126865c347a817da87943c59555e1b878c7ccbf ...0000000000......0666666650......0541141450......051..1..20......051..1..20......0545555450......051..1..20......051..1..20......0545555450......0541111450......0545445730......0545445400......0545445450......0542222450......0422222240......0000000000...
-oak_boat 402b1b603e2480552fa16e3cbd8b50d9aa6befc789 ...................................00..............0540.....00......0430...0430......043000430....000054554300...06554433235550.065433222223454005432211111234300434555555554320.03244444444320...032222222210.....0111111110.......00000000....................`
+oak_boat 402b1b603e2480552fa16e3cbd8b50d9aa6befc789 ...................................00..............0540.....00......0430...0430......043000430....000054554300...06554433235550.065433222223454005432211111234300434555555554320.03244444444320...032222222210.....0111111110.......00000000....................
+elytra 302d4248465d61617983859ca5abc0d0d7e0f0edf9 .....................000000.........06511560.......0654224560.....065430034560....054320023450...05443200234450..054320..023450..043320..023340..043210..012340..03210....01230..03210....01230..0210......0120..010........010..00..........00.................
+spear 49311d795333ba8549e3bc7d404040848484c8c8c8f7f7f7 .............444............4764...........47654..........47654..........44554..........03244..........0320...........0320...........0320...........0320...........0320...........0320...........0320...........0320............020.............00..............
+trident 174144286c6b409b917dd7bec7ffeb .........00.............040..00........040..040.......040..040........030.040..0......020040..40......03230..40......032122230......0320.0000......0320...........0320...........0320...........0320............020.............00..............................
+sugar_cane 2846223e722b5d9b3382be49acda65e2f498 .............00.........00..0530.......053005320......043005310.....0003200430.....0530120430.....05304501320.....0430430410......021042430.......043021320......053043210.......04304300........0310210.........010430...........0000..........................
+firework_rocket 54242aa53337d54e43f787638d7159d3c5acfff5da ...........................0000..........003320.........0322220.........0222110........0601110........06650110.......02665000.......062220.........0665210.........056510.........040000.........040.............00.............................................
+beetroot_seeds 49291f703e30996145cc9572f2c897ead7bc .........................00........00...0430......0430..0420......0320..020..00....00.00....0430.....0430...0320.00..0320....00.0430..00.00.....0320....0540.....00.00..0420.......0430..00........0320.............00..........................................
+bamboo 36431e55812e77a537aed152e2e78d ...........................00.............0430........00.0430.........030130...........0210............043000.........0430230........0430000........0120...........0430...........0430...........0430............010..............0.............................
+crossbow 422e20704325aa7440d5a4674f5b6196a3acd5dedd ......................00....00........030..030........02300320........0020320.........540650..........543200..........50312300.......0304542230.....0320.454000....0320...454.....0320.....44....0320............020..............0.............................
+totem_of_undying 61431d976622c69430e8bc51ffe59728684d61dc9a .....................000000.........04444330........04322220........04633620........03313220.....00002222220000.0433334443333320.02223333322220...000032230000.......032230..........032220.........04333320........02100110.........00..00.....................
+potion 38304d797a9cabbed1f1fcff925738e3ad637838aba15ce3d59bff .....000000..........055540..........000000..........033320...........0201............0201...........030010.........03000010.......0388888710.....038377777610....038777776610....027777766610.....0166666610.......01111110.........000000.....................
+splash_potion 38304d797a9cabbed1f1fcff925738e3ad637838aba15ce3d59bff ...................0000...........055540...........044030...........032010...........02010...........02010..........0300010........0388888710.....038377777610....038777776610....027777766610.....0166666610.......01111110.........000000.....................
+glass_bottle 37404964798ca2c6d6e1f6ff .....................000000..........033320..........022210...........0..0............0..0...........03..10.........03....10.......03......10.....03........10....032.......10....022......210.....012....210.......01111110.........000000.....................
+bundle 4529216c4029915132b87545dca462f4cc7c ....................00....00.......0430000330......0323333320.......01111110........05444440.......0321111220.....043315512220...04333344222210..04333222222210..04332222221210..03222222221110...021111111110.....0000000000...................................
+torch_item 4b301b825128c28c4deab970b2451bef7723ffc13efff6a3 ...........6..............656............65765...........67765...........56654..........03444..........0320...........0320...........0320...........0320...........0320...........0320...........0320............020..............0.............................
+bowl 452c1969452893613cb88453e4b06b ....................................................00000000......004443333300...04321111111230..03211111111120..03443333333220...023333332210.....0222222110.......01111110.........000000.....................................................................
+mace 36323f504c60766d879c9cb0c1c9d7f1f3f9684e38b4854d .........000...........0054400........054333340.......043222230.......032343320.......043232230.......03211110.......07102200.......0760.00........0760...........0760...........0760...........0760............010.............00..............................
+name_tag 584331957856c9a879e4c690fff2c7787d80c7d1d5 ..........................0000...........06..50..........050.50........0006500........0443030........04443030.......044433320......044331320......044331320......044331320.......04333320.........032220...........0000.........................................
+beetroot_soup 4b2b1d724124955c31c085439f3041ca4950ec7761f2c67b ....................................................00000000......003332233300...03655576555430..03557555575420..03333333333220...023333332210.....0222222110.......01111110.........000000.....................................................................
+shulker_shell 372040532c5d7b49849b61a7c989cdeeb6ea .....................................................000000........0055444400.....054444333330...05443333332220..04333333222210..04332222211110..03222211112210...011113333210.....0022221100........000000.....................................................
+spyglass 48301d925338c57e50f4b76e37515d71adbdcefafa .........................................0000...........065540.........0365540.........023440.........043220.........043220.........043220.........043220.........043220.........043220..........02210............000...........................................
+saddle 462b1c7542269c5c33bd8044e6ab67666f7ac0cbd0 ..................................000......000...04430000003330..04334444433220..03333333332220...022222221110.....011331110.......05032050........06021060.......0660000660......0500..0050......000....000....................................................
+experience_bottle 38304d797a9cabbed1f1fcff925738e3ad63549145b5df51fff689 .....000000..........055540..........000000..........033320...........0201............0201...........030010.........03000010.......0377787710.....037378887610....037777876610....027887766610.....0167666610.......01111110.........000000.....................
+bell_item 5b41179d671dc89027f0be48ffe89487532cc19054 .................00000000000000..06666666666650..05555500555550...00..0330..00.......043330.........04333220........04333220........04333220........04333220.......0433333220......0222222110.......00011000...........00.......................................
+lead 50341f815633b58150deb080f5ca86 ...................00000..........04433300.......0430000320......030....030......030....030......0320..0320.......03200320.........03333000.........00004320...........03030..........032030.........0220030.........010..00..........0.........................
+ender_eye 1b463533704b559b558dbe62cbda7426364b448c9481cfca .....................................000000........0044433300.....043222222210...04322555522110..03225677652110..03256755765210..03256655665210..03256655665210..02225666652110...022255552210.....0122222110........000000.....................................
+ender_chest_item 19272a203d3d305c564786796cb197b38937f5ce61 ......................0000..........00443300......004433332200...04333333222210..03222221222110..02222211221110..01111561111110..03222561222110..03222211222110..03222211221110..01222211111110...001111111100......00111100..........0000......................
+honey_bottle 5e4227a26c27dd9623ffc84bfff0a491512ebd8657cce7e7ffffff .....................000000..........066650..........000000..........088770...........0770...........077770.........08333320.......0834333220......0843333220......0733322220......0722222110.......07111170.........000000.....................................`
 const album=text=>new Map(text.split('\n').filter(Boolean).map(l=>{const [k,c,d]=l.split(' ');return [k,{c:c.match(/.{6}/g).map(h=>rgb(parseInt(h,16))),d}]}))
 const PICS=album(PIX),THINGS=album(ITEMS)
 const LEAF=0x77ab2f,TURF=0x91bd59,hex6=c=>c.toString(16).padStart(6,'0')
@@ -900,20 +927,32 @@ function faced(f,front,t){f[{s:1,n:2,e:3,w:4}[t]||1]=[front,WHITE];return f}
 // 지금 쓰는 그림 꾸러미. 입체 화면과 가방 그림이 함께 씁니다. tile은 16×16 점들, faces는 여섯 면의 무늬 이름입니다.
 const OURS={tile:draw,faces:coat,item:thing}
 const ALLOY={wooden:0xb58a52,stone:0xa2a2a2,copper:0xe08a62,iron:0xf4f4f4,golden:0xffe25a,diamond:0x62f0e4,netherite:0x6a5f64,leather:0xb0693f,chainmail:0xb4b4bc,turtle:0x62c058}
-const ALIAS={golden_carrot:['carrot',0xffd84a],enchanted_golden_apple:['golden_apple'],netherite_ingot:['iron_ingot',0x5a5054],netherite_scrap:['raw_iron',0x6e4f45],brick:['iron_ingot',0xb05a45],netherbrick:['iron_ingot',0x4a242a],rabbit:['porkchop'],cooked_rabbit:['cooked_porkchop'],bow_pulling:['bow'],muttonraw:['mutton'],muttoncooked:['cooked_mutton'],nether_quartz:['quartz'],amethyst_shard:['quartz',0xb48af0],prismarine_shard:['quartz',0x7ac8b8],iron_nugget:['iron_ingot'],gold_nugget:['gold_ingot'],blaze_rod:['stick',0xffb52e],breeze_rod:['stick',0xa8c0f0],sugar_cane:null,pumpkin_seeds:['wheat_seeds',0xe8dcb0],melon_seeds:['wheat_seeds',0x4a3a2c],beetroot_seeds:['wheat_seeds',0xa88858],torchflower_seeds:['wheat_seeds',0x7aa6a0],poisonous_potato:['potato',0xb0c050],tropical_fish:['cod',0xff9a3c],firework_rocket:null,snowball:['clay_ball',0xf4fafb],fire_charge:['coal',0xe06a28],dried_kelp:['paper',0x4f5a34],glow_ink_sac:['coal',0x3fb8b0],ink_sac:['coal'],writable_book:['book'],enchanted_book:['book'],written_book:['book'],filled_map:['map'],empty_map:['map'],recovery_compass:['compass'],lodestone_compass:['compass']}
+const ALIAS={bell:['bell_item'],ender_chest:['ender_chest_item'],lingering_potion:['splash_potion'],tipped_arrow:['arrow',0xa1d374],spectral_arrow:['arrow',0xffdd6a],broken_elytra:['elytra',0x676278],wooden_spear:['spear'],golden_carrot:['carrot',0xffd84a],enchanted_golden_apple:['golden_apple'],netherite_ingot:['iron_ingot',0x5a5054],netherite_scrap:['raw_iron',0x6e4f45],brick:['iron_ingot',0xb05a45],netherbrick:['iron_ingot',0x4a242a],rabbit:['porkchop'],cooked_rabbit:['cooked_porkchop'],bow_pulling:['bow'],muttonraw:['mutton'],muttoncooked:['cooked_mutton'],nether_quartz:['quartz'],amethyst_shard:['quartz',0xb48af0],prismarine_shard:['quartz',0x7ac8b8],iron_nugget:['iron_ingot'],gold_nugget:['gold_ingot'],blaze_rod:['stick',0xffb52e],breeze_rod:['stick',0xa8c0f0],pumpkin_seeds:['wheat_seeds',0xe8dcb0],melon_seeds:['wheat_seeds',0x4a3a2c],torchflower_seeds:['wheat_seeds',0x7aa6a0],poisonous_potato:['potato',0xb0c050],tropical_fish:['cod',0xff9a3c],snowball:['clay_ball',0xf4fafb],fire_charge:['coal',0xe06a28],dried_kelp:['paper',0x4f5a34],glow_ink_sac:['coal',0x3fb8b0],ink_sac:['coal'],writable_book:['book'],enchanted_book:['book'],written_book:['book'],filled_map:['map'],empty_map:['map'],recovery_compass:['compass'],lodestone_compass:['compass']}
 // 물건 이름 → 16×16 점들. 없는 물건은 null입니다.
 function thing(name){
-  const [metal,type]=name.split(/_(?=[a-z]+$)/),tool=THINGS.has(type)&&ALLOY[metal]!==undefined&&/^(pickaxe|axe|shovel|hoe|sword|helmet|chestplate|leggings|boots)$/.test(type)
+  const [metal,type]=name.split(/_(?=[a-z]+$)/),tool=THINGS.has(type)&&ALLOY[metal]!==undefined&&/^(pickaxe|axe|shovel|hoe|sword|spear|helmet|chestplate|leggings|boots)$/.test(type)
   const as=ALIAS[name],wood=name.match(/^(\w+?)_(boat|chest_boat|door)$/);let key=name,by=null,paint=null
   if(tool){key=type;by=rgb(ALLOY[metal])}else if(as)[key,paint]=as
   else if(wood&&!THINGS.has(name)&&!/trap/.test(name)&&WOOD[wood[1]]){key='oak_'+wood[2].replace('chest_','');paint=WOOD[wood[1]][0]}
   else if(/(^|_)bed$/.test(name)){key='bed';by=null}
-  if(/torch$/.test(name)&&!/colored/.test(name))return draw(/soul/.test(name)?'torch%a0ffff':/redstone/.test(name)?'torch%ff7a5a':'torch')
+  if(name==='torch'){key='torch_item'}
+  else if(/torch$/.test(name)&&!/colored/.test(name))return draw(/soul/.test(name)?'torch%a0ffff':/redstone/.test(name)?'torch%ff7a5a':'torch')
   const p=THINGS.get(key);if(!p)return null
   const out=new Uint8Array(N*N*4),lum=c=>c[0]*.3+c[1]*.59+c[2]*.11,on=[...p.d].filter(c=>c!=='.').map(c=>lum(p.c[parseInt(c,36)])),mean=on.reduce((a,b)=>a+b,0)/on.length
   const bed=key==='bed'&&dye(name),ink=p.c.map(c=>{const grey=Math.max(...c)-Math.min(...c)<4;if(by&&grey)return c.map((v,i)=>Math.round(v*by[i]/255));if(bed&&c[0]>c[1]*1.6&&c[0]>c[2]*1.6)return rgb(bed).map(v=>Math.min(255,Math.round(v*c[0]/170)));return paint?rgb(paint).map(v=>Math.min(255,Math.round(v*(1+(lum(c)/mean-1)*.9)))):c})
   for(let i=0;i<N*N;i++)if(p.d[i]!=='.'){out.set(ink[parseInt(p.d[i],36)],i*4);out[i*4+3]=255}
   return out
+}
+// 봇 명령에는 받은 이름을 그대로 두고, 그림과 표시 이름만 정규화합니다.
+export function pictureKey(id){
+  const n=String(id).replace(/^minecraft:/,'')
+  return ({reeds:'sugar_cane',sugar_canes:'sugar_cane',beef_raw:'beef',raw_beef:'beef',elytra_wings:'elytra',
+    fireworks:'firework_rocket',fireworks_rocket:'firework_rocket',apple_golden:'golden_apple',
+    totem:'totem_of_undying',wooden_door:'oak_door',flintandsteel:'flint_and_steel',
+    wooden_planks:'oak_planks',speckled_melon:'glistering_melon_slice',brick_block:'bricks',
+    slimeball:'slime_ball',fish:'cod',salmon_raw:'salmon',spider_eye_fermented:'fermented_spider_eye'})[n]
+    ||n.replace(/^gold_(?=(?:pickaxe|axe|hoe|sword|spear|shovel|helmet|chestplate|leggings|boots)$)/,'golden_')
+      .replace(/^wood_(?=(?:pickaxe|axe|hoe|sword|spear|shovel)$)/,'wooden_')
 }
 let now=OURS
 export const art=()=>now
@@ -928,10 +967,11 @@ export const useArt=a=>{now=a||OURS;stamps.clear()}
 const LOOSE=/(boat|sign|ball|bucket|_dye|_seeds|nugget|shard|(?<!concrete_)powder|dust|_ingot|scrap|template|horse_armor|sherd|banner|spawn_egg|_arrow|bottle|potion|minecart|_book|_rod|_smithing.*|disc.*)$/
 const thin=n=>{const b=look(n);return /^(cross|rows|plate)$/.test(b?.shape)||b?.link==='pane'||/(^|_)(ladder|torch|lever|waterlily|vine|web|chain|door)$|_door$|^(vine|web)$/.test(n)&&!/trapdoor/.test(n)}
 // 블록으로 보일 물건인지. 납작한 것과 이름을 모르는 것은 아닙니다.
-export const isBlock=n=>!now.item(n)&&!LOOSE.test(n)&&!thin(n)&&!!look(n)&&!!(now.faces(n)||hue(n))
+export const isBlock=id=>{const n=pictureKey(id);return !now.item(n)&&!LOOSE.test(n)&&!thin(n)&&!!look(n)&&!!(now.faces(n)||hue(n))}
 // 납작하게 보이는 물건의 점 목록: 입체로 세울 때와 가방에 그릴 때 함께 씁니다.
 const stamps=new Map()
 export function stamp(name){
+  name=pictureKey(name)
   if(stamps.has(name))return stamps.get(name)
   let p=now.item(name),by=[255,255,255],out=null
   if(!p&&!LOOSE.test(name)&&thin(name)){const f=now.faces(name)?.[0];if(f){p=now.tile(f[0]);by=f[1]}}
@@ -940,6 +980,7 @@ export function stamp(name){
 }
 // 가방에 그릴 그림. 모르는 물건은 null입니다.
 export function itemIcon(name,size){
+  name=pictureKey(name)
   const p=stamp(name);if(!p)return isBlock(name)?blockIcon(name,size):null
   const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=N
   for(const [x,y,q] of p.dots){g.fillStyle='rgb('+q.join()+')';g.fillRect(x,y,1,1)}
@@ -1017,25 +1058,37 @@ function fit16({w,h,d}){ // 움직이는 그림은 첫 장면만 쓰고, 큰 그
 }
 const loosely=t=>JSON.parse(t.replace(/^\uFEFF/,'').replace(/^\s*\/\/.*$/gm,'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/,(\s*[}\]])/g,'$1'))
 export async function readPack(file,step=()=>{},inner=false){
-  const zip=await unzip(file),pic=/^(.*?)(?:assets\/[^/]+\/)?textures\/(blocks?|items?)\/(.+)\.(png|tga)$/i,roots=new Map()
-  for(const f of zip.list){const m=f.name.match(pic);if(m&&f.size<4e6){const r=roots.get(m[1])||[];r.push([(/^b/i.test(m[2])?'b/':'i/')+m[3].toLowerCase(),f]);roots.set(m[1],r)}}
+  const zip=await unzip(file),pic=/^(.*?)(?:assets\/[^/]+\/)?textures\/(blocks?|items?|gui)\/(.+)\.(png|tga)$/i,roots=new Map()
+  for(const f of zip.list){const m=f.name.match(pic);if(m&&f.size<4e6&&(!/^gui$/i.test(m[2])||m[3]==='container/inventory')){const r=roots.get(m[1])||[];r.push([(m[2][0].toLowerCase()+'/')+m[3].toLowerCase(),f]);roots.set(m[1],r)}}
   const [root,list]=[...roots].sort((a,b)=>b[1].length-a[1].length)[0]||[]
-  if(!list){const f=!inner&&zip.list.find(f=>/\.(mcpack|zip)$/i.test(f.name));if(f)return readPack(new Blob([zip.open(f,await zip.near(f))]),step,true);throw Error('이 파일에는 블록 그림이 없습니다. 마인크래프트 리소스팩인지 확인해 주세요')}
+  if(!list){const f=!inner&&zip.list.find(f=>/\.(mcpack|zip)$/i.test(f.name));if(f)return readPack(new Blob([zip.open(f,await zip.near(f))]),step,true);throw Error('이 파일에는 블록, 아이템 또는 인벤토리 그림이 없습니다. 마인크래프트 리소스팩인지 확인해 주세요')}
   const text=async n=>{const f=zip.list.find(f=>f.name===root+n);if(f)try{return loosely(new TextDecoder().decode(zip.open(f,await zip.near(f))))}catch{}return null}
+  let inventoryUI
+  const items=(await text('textures/item_texture.json'))?.texture_data
   const blocks=await text('blocks.json'),terrain=(await text('textures/terrain_texture.json'))?.texture_data,seen=new Set(),todo=list.filter(([k])=>!seen.has(k)&&seen.add(k)).slice(0,6000).sort((a,b)=>a[1].at-b[1].at),names=[],tiles=[]
   for(let i=0;i<todo.length;){ // 붙어 있는 파일은 4MB씩 한 번에 읽습니다.
     const from=todo[i][1].at;let j=i,to=from;while(j<todo.length&&todo[j][1].at-from<4e6&&todo[j][1].at-to<3e5)to=Math.max(to,todo[j][1].at+todo[j++][1].packed)
     const chunk=await zip.read(from,to+70000)
-    for(;i<j;i++){try{const b=zip.open(todo[i][1],chunk),t=/tga$/i.test(todo[i][1].name)?tga(b):png(b);if(t){names.push(todo[i][0]);tiles.push(fit16(t))}}catch{}if(i%150===149){step(i,todo.length);await new Promise(r=>setTimeout(r))}}
+    for(;i<j;i++){try{const b=zip.open(todo[i][1],chunk),t=/tga$/i.test(todo[i][1].name)?tga(b):png(b);if(!t||!t.w||!t.h)continue
+      if(todo[i][0]==='g/container/inventory'){
+        // 사용자가 제공한 Java 인벤토리 시트에서 기본 패널 범위만 남깁니다.
+        const scale=t.w%256===0?t.w/256:t.w/176
+        if(Number.isInteger(scale)&&scale>=1&&scale<=8&&t.h>=166*scale){
+          const w=176*scale,h=166*scale,d=new Uint8ClampedArray(w*h*4)
+          for(let y=0;y<h;y++)d.set(t.d.subarray(y*t.w*4,(y*t.w+w)*4),y*w*4)
+          inventoryUI={w,h,d}
+        }
+      }else{names.push(todo[i][0]);tiles.push(fit16(t))}}catch{}if(i%150===149){step(i,todo.length);await new Promise(r=>setTimeout(r))}}
   }
-  if(!tiles.some((_,i)=>names[i][0]==='b'))throw Error('이 파일의 그림을 읽지 못했습니다')
+  if(!tiles.length&&!inventoryUI)throw Error('이 파일의 그림을 읽지 못했습니다')
   const px=new Uint8Array(tiles.length*1024);tiles.forEach((t,i)=>px.set(t,i*1024))
   const path=e=>{const x=e?.textures??e;return (Array.isArray(x)?x:[x]).map(v=>String(v?.path??v??'').toLowerCase().replace(/^textures\/(blocks|items)\//,(_,k)=>k[0]+'/')).filter(Boolean)}
-  return {names,px,blocks:blocks&&Object.fromEntries(Object.entries(blocks).filter(([,v])=>v?.textures).map(([k,v])=>[k.replace('minecraft:',''),v.textures])),terrain:terrain&&Object.fromEntries(Object.entries(terrain).map(([k,v])=>[k,path(v)]))}
+  const itemPaths=items&&Object.fromEntries(Object.entries(items).map(([k,v])=>[k.replace(/^minecraft:/,''),path(v)]))
+  return {names,px,inventoryUI,itemPaths,blocks:blocks&&Object.fromEntries(Object.entries(blocks).filter(([,v])=>v?.textures).map(([k,v])=>[k.replace('minecraft:',''),v.textures])),terrain:terrain&&Object.fromEntries(Object.entries(terrain).map(([k,v])=>[k,path(v)]))}
 }
 const RENAMED={grass_block:'grass',sugar_cane:'reeds',bricks:'brick_block',oak_door:'wooden_door',lily_pad:'waterlily',dirt_path:'grass_path',cobweb:'web',terracotta:'hardened_clay',note_block:'noteblock',melon:'melon_block',stone_brick_wall:'stone_bricks'}
 const JAVA={brick_block:'bricks',web:'cobweb',melon_block:'melon',reeds:'sugar_cane',waterlily:'lily_pad',noteblock:'note_block',deadbush:'dead_bush',hardened_clay:'terracotta',stone_stairs:'cobblestone',grass_path:'dirt_path',lit_pumpkin:'jack_o_lantern',snow_layer:'snow',golden_rail:'powered_rail',magma:'magma_block',normal_stone_stairs:'stone'}
-const ODD={lapis_lazuli:'dye_powder_blue',bone_meal:'dye_powder_white',cocoa_beans:'dye_powder_brown',ink_sac:'dye_powder_black',slime_ball:'slimeball',melon_slice:'melon',glistering_melon_slice:'melon_speckled',cod:'fish_raw',salmon:'fish_salmon_raw',tropical_fish:'fish_clownfish_raw',pufferfish:'fish_pufferfish_raw',cooked_cod:'fish_cooked',cooked_salmon:'fish_salmon_cooked',oak_door:'door_wood',wooden_door:'door_wood',sugar_cane:'reeds',glass_bottle:'potion_bottle_empty',firework_rocket:'fireworks',nautilus_shell:'nautilus',totem_of_undying:'totem',fishing_rod:'fishing_rod_uncast',oak_sign:'sign',dark_oak_boat:'boat_darkoak',enchanted_golden_apple:'apple_golden',muttonraw:'mutton_raw',filled_map:'map_filled'}
+const ODD={bow:'bow_standby',crossbow:'crossbow_standby',beetroot_seeds:'seeds_beetroot',wheat_seeds:'seeds_wheat',flint_and_steel:'flint_and_steel',lapis_lazuli:'dye_powder_blue',bone_meal:'dye_powder_white',cocoa_beans:'dye_powder_brown',ink_sac:'dye_powder_black',slime_ball:'slimeball',melon_slice:'melon',glistering_melon_slice:'melon_speckled',cod:'fish_raw',salmon:'fish_salmon_raw',tropical_fish:'fish_clownfish_raw',pufferfish:'fish_pufferfish_raw',cooked_cod:'fish_cooked',cooked_salmon:'fish_salmon_cooked',oak_door:'door_wood',wooden_door:'door_wood',sugar_cane:'reeds',glass_bottle:'potion_bottle_empty',firework_rocket:'fireworks',nautilus_shell:'nautilus',totem_of_undying:'totem',fishing_rod:'fishing_rod_uncast',oak_sign:'sign',dark_oak_boat:'boat_darkoak',enchanted_golden_apple:'apple_golden',muttonraw:'mutton_raw',filled_map:'map_filled'}
 export class Pack{
   constructor(p){Object.assign(this,p);this.at=new Map(p.names.map((n,i)=>[n,i]));this.faced=new Map();this.held=new Map()}
   key(...names){for(const n of names)if(n&&this.at.has(n))return '>'+this.at.get(n);return null}
@@ -1090,7 +1143,9 @@ export class Pack{
   }
   item(name){
     if(!this.held.has(name)){
-      const n=name.replace(/^wooden_(?=.*(axe|shovel|hoe|sword)$)/,'wood_').replace(/^golden_(?=.*(axe|shovel|hoe|sword|helmet|chestplate|leggings|boots)$)/,'gold_').replace('light_gray','silver'),a=n.split('_'),k=this.key(...[name,n,ODD[name],a.length>1&&[a.at(-1),...a.slice(0,-1)].join('_'),a.length>1&&[...a.slice(1),a[0]].join('_'),n+'_raw',n+'_item',n+'_standby',n+'_normal',n+'_empty',n+'_dust',n+'_00'].filter(Boolean).map(v=>'i/'+v))
+      const n=name.replace(/^wooden_(?=.*(axe|shovel|hoe|sword|spear)$)/,'wood_').replace(/^golden_(?=.*(axe|shovel|hoe|sword|spear|helmet|chestplate|leggings|boots)$)/,'gold_').replace('light_gray','silver'),a=n.split('_')
+      const variants=[name,n,ODD[name],name==='enchanted_golden_apple'&&'golden_apple',name==='elytra'&&'elytra_normal',n==='clock'&&'clock_00',n==='compass'&&'compass_16',a.length>1&&[a.at(-1),...a.slice(0,-1)].join('_'),a.length>1&&[...a.slice(1),a[0]].join('_'),n+'_raw',n+'_item',n+'_standby',n+'_normal',n+'_empty',n+'_dust',n+'_00'].filter(Boolean)
+      const k=this.key('i/'+name,...variants.flatMap(v=>this.itemPaths?.[v]||[]),...variants.map(v=>'i/'+v))
       this.held.set(name,k?this.tile(k):thing(name))
     }
     return this.held.get(name)

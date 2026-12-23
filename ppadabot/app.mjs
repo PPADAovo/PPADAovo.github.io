@@ -1,8 +1,9 @@
-import {Scene,unpack} from './world.mjs?v=6ed97c9d43'
-import {blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6ed97c9d43'
+import {Scene,unpack} from './world.mjs?v=a812f47bd1'
+import {portrait} from './portrait.mjs?v=a812f47bd1'
+import {art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a812f47bd1'
 import {icon} from './icons.mjs?v=6ed97c9d43'
 import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6ed97c9d43'
-import {Demo} from './demo.mjs?v=6ed97c9d43'
+import {Demo} from './demo.mjs?v=a812f47bd1'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
 import {doors} from './doors.mjs?v=6ed97c9d43'
 const $=id=>document.getElementById(id)
@@ -34,18 +35,30 @@ addEventListener('resize',fit);new ResizeObserver(fit).observe($('hud'))
 
 // 아래쪽 자원 칸 ---------------------------------------------------------------
 const GOODS=[['나무','oak_log',0],['돌','cobblestone',1],['석탄','coal',1],['철','iron',2],['다이아','gem',3],['구리','copper_ore',2],['금','gold_ore',3],['레드스톤','redstone_ore',3],['청금석','lapis_ore',2],['에메랄드','emerald_ore',3]],GRADE={wooden:1,golden:1,stone:2,copper:2,iron:3,diamond:4,netherite:5},NEED=['','나무 곡괭이','돌 곡괭이','철 곡괭이']
-const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금',diamond:'다이아',netherite:'네더라이트'}
-// 핫바와 가방은 확인 전용입니다. 열거나 칸을 눌러도 게임 명령을 보내지 않습니다.
+const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금',diamond:'다이아몬드',netherite:'네더라이트',leather:'가죽',chainmail:'사슬',turtle:'거북'}
+// 가방을 여는 동작은 표시만 바꾸고, 이동과 제작은 기존 봇 명령으로 요청합니다.
 const bag=$('inventory'),gearNames=['투구','흉갑','각반','장화','보조손']
 const labels={
+  elytra:'겉날개',spear:'창',trident:'삼지창',mace:'철퇴',spyglass:'망원경',firework_rocket:'폭죽 로켓',crossbow:'쇠뇌',totem_of_undying:'불사의 토템',
+  sugar_cane:'사탕수수',bamboo:'대나무',wheat:'밀',wheat_seeds:'밀 씨앗',potato:'감자',baked_potato:'구운 감자',beetroot:'사탕무',beetroot_seeds:'사탕무 씨앗',
+  spider_eye:'거미 눈',rotten_flesh:'썩은 살점',shears:'가위',flint_and_steel:'부싯돌과 부시',stone_bricks:'석재 벽돌',spruce_planks:'가문비나무 판자',
+  birch_planks:'자작나무 판자',bowl:'그릇',bundle:'꾸러미',glass_bottle:'유리병',potion:'물약',splash_potion:'투척용 물약',honey_bottle:'꿀이 든 병',saddle:'안장',
+  salmon:'생연어',cooked_salmon:'익힌 연어',cod:'생대구',cooked_cod:'익힌 대구',gold_ingot:'금 주괴',copper_ingot:'구리 주괴',raw_gold:'금 원석',raw_copper:'구리 원석',
+  leather:'가죽',string:'실',bone:'뼈',bone_meal:'뼛가루',redstone:'레드스톤 가루',lapis_lazuli:'청금석',emerald:'에메랄드',quartz:'네더 석영',flint:'부싯돌',egg:'달걀',
+  compass:'나침반',clock:'시계',map:'지도',book:'책',paper:'종이',ender_pearl:'엔더 진주',ender_eye:'엔더의 눈',experience_bottle:'경험치 병',shulker_shell:'셜커 껍데기',
+  gunpowder:'화약',fishing_rod:'낚싯대',lava_bucket:'용암 양동이',milk_bucket:'우유 양동이',feather:'깃털',sugar:'설탕',slime_ball:'슬라임볼',porkchop:'익히지 않은 돼지고기',
+  chicken:'익히지 않은 닭고기',cooked_chicken:'익힌 닭고기',mutton:'익히지 않은 양고기',cooked_mutton:'익힌 양고기',cookie:'쿠키',sweet_berries:'달콤한 열매',melon_slice:'수박 조각',
+  snowball:'눈덩이',lead:'끈',name_tag:'이름표',bedrock:'기반암',ender_chest:'엔더 상자',glowstone_dust:'발광석 가루',bell:'종',clay_ball:'점토 덩이',
   golden_apple:'황금 사과',enchanted_golden_apple:'마법이 부여된 황금 사과',golden_carrot:'황금 당근',beef:'익히지 않은 소고기',
   oak_log:'참나무 원목',birch_log:'자작나무 원목',spruce_log:'가문비나무 원목',oak_planks:'참나무 판자',cobblestone:'조약돌',cobbled_deepslate:'심층암 조약돌',stone:'돌',coal:'석탄',charcoal:'목탄',raw_iron:'철 원석',iron_ingot:'철 주괴',diamond:'다이아몬드',apple:'사과',bread:'빵',dirt:'흙',grass_block:'잔디 블록',torch:'횃불',stick:'막대기',shield:'방패',sand:'모래',gravel:'자갈',crafting_table:'제작대',chest:'상자',furnace:'화로',cooked_beef:'스테이크',cooked_porkchop:'익힌 돼지고기',carrot:'당근',arrow:'화살',bow:'활',water_bucket:'물 양동이',bucket:'양동이'}
-const tools={pickaxe:'곡괭이',axe:'도끼',sword:'검',shovel:'삽',hoe:'괭이',helmet:'투구',boots:'장화',leggings:'각반',chestplate:'흉갑'}
+const tools={spear:'창',pickaxe:'곡괭이',axe:'도끼',sword:'검',shovel:'삽',hoe:'괭이',helmet:'투구',boots:'장화',leggings:'각반',chestplate:'흉갑'}
 function itemName(name){
+  name=pictureKey(name)
   const [metal,type]=name.split('_')
   return labels[name]||(METAL[metal]&&tools[type]?METAL[metal]+' '+tools[type]:name.replaceAll('_',' '))
 }
 function itemImage(name){
+  name=pictureKey(name)
   const own=itemIcon(name,40);if(own)return own
   const [metal,type]=name.split('_')
   if(['shield','apple','golden_apple','enchanted_golden_apple','carrot','golden_carrot','beef','cooked_beef','bread','stick','torch'].includes(name))return icon(name)
@@ -53,7 +66,7 @@ function itemImage(name){
     ||({pickaxe:'pick',sword:'sword',axe:'axe',chestplate:'chest',helmet:'helmet',leggings:'leggings',boots:'boots',shovel:'shovel'})[type]
   if(pic)return icon(pic,{metal})
   if(/(_log|_wood|_planks|stone|slate|_ore|_block|_leaves|sand|dirt|gravel|granite|andesite|diorite|chest|furnace|_table|wool|glass|bricks)$/.test(name))return blockIcon(name,40)
-  return h('span',{className:'abbr'},itemName(name).split(' ').at(-1).slice(0,2).toUpperCase())
+  return itemIcon('bundle',40)
 }
 let inspected=null,inventoryKey='',bagReady=false,liveAt=0
 // 가방 만지기. 고른 칸(carry)을 다른 칸에 놓으면 봇이 똑같이 옮깁니다. 제작 칸(grid)은 재료 모양만 정하고, 결과를 누르면 봇이 만듭니다.
@@ -65,11 +78,12 @@ function lift(b,how='all'){
   document.querySelector('#inventory .picked')?.classList.remove('picked')
   const item=itemAt(b);carry=b&&item&&b.java?{b,from:b.java,name:item.name,how}:null
   if(carry)b.classList.add('picked')
+  floatItem()
 }
 function paintGrid(){
-  groups.craft.forEach((b,i)=>{const g=grid[i];if(b.gridKey===(g?.name||''))return;b.gridKey=g?.name||'';b.replaceChildren(...(g?[itemImage(g.name)]:[]));b.dataset.description=g?itemName(g.name)+' · 누르면 뺍니다':'제작 칸 '+(i+1)+' · 재료를 고른 다음 누르세요';b.title=b.dataset.description;b.setAttribute('aria-label',b.title)})
+  groups.craft.forEach((b,i)=>{const g=grid[i];if(b.gridKey===(g?.name||''))return;b.gridKey=g?.name||'';b.replaceChildren(...(g?[itemImage(g.name)]:[]));b.dataset.description=g?itemName(g.name)+' · 누르면 뺍니다':'제작 칸 '+(i+1)+' · 재료를 고른 다음 누르세요';b.setAttribute('aria-label',b.dataset.description)})
   const p=state.inventory?.preview,ok=grid.some(Boolean)&&p?.key===gridText()&&p.name,made=$('made'),key=ok?p.name+p.count:''
-  if(made.key!==key){made.key=key;made.classList.toggle('ready',!!ok);made.replaceChildren(...(ok?[itemImage(p.name),...(p.count>1?[h('b',{className:'qty'},p.count)]:[])]:[]));made.dataset.description=ok?itemName(p.name)+' × '+p.count+' · 누르면 만듭니다. Shift를 누른 채면 되는 만큼 만듭니다':'제작 결과 없음';made.title=made.dataset.description;made.setAttribute('aria-label',made.title)}
+  if(made.key!==key){made.key=key;made.classList.toggle('ready',!!ok);made.replaceChildren(...(ok?[itemImage(p.name),...(p.count>1?[h('b',{className:'qty'},p.count)]:[])]:[]));made.dataset.description=ok?itemName(p.name)+' × '+p.count+' · 누르면 만듭니다. Shift를 누른 채면 되는 만큼 만듭니다':'제작 결과 없음';made.setAttribute('aria-label',made.dataset.description)}
 }
 function setGrid(i,v){grid[i]=v;paintGrid();clearTimeout(asking);if(grid.some(Boolean))asking=setTimeout(()=>bagSay('look '+gridText()),250)}
 function touchCell(id,i,b,{right=false,shift=false}={}){
@@ -89,19 +103,86 @@ function drop(b,whole=false){
   if(!dropping){const d=dropping={b,name:item.name,n:0,go(){clearTimeout(d.t);if(dropping===d)dropping=null;bagSay('drop '+b.java+' '+d.n+' '+d.name)}}}
   dropping.n=Math.min(item.count,dropping.n+1);clearTimeout(dropping.t);dropping.t=setTimeout(dropping.go,450);toast(itemName(item.name)+' '+dropping.n+'개 버리기')
 }
+const tip=$('detail'),ghost=$('drag-icon')
+let mouse=null,pressed=null
+function placeTip(){
+  if(!bag.open||!inspected||!tip.textContent||!tip.offsetWidth)return
+  const box=inspected.getBoundingClientRect()
+  const x=mouse?.x??box.right,y=mouse?.y??box.top
+  const gap=Math.max(12,box.width*.42)
+  const left=x+gap+tip.offsetWidth>innerWidth-6?x-tip.offsetWidth-gap:x+gap
+  tip.style.left=Math.max(6,Math.min(left,innerWidth-tip.offsetWidth-6))+'px'
+  tip.style.top=Math.max(6,Math.min(y-gap,innerHeight-tip.offsetHeight-6))+'px'
+}
+function floatItem(){
+  const on=!!(carry&&mouse&&bag.open)
+  ghost.hidden=!on;bag.classList.toggle('carrying',on)
+  if(!on){ghost.replaceChildren();return}
+  ghost.style.left=mouse.x+'px';ghost.style.top=mouse.y+'px'
+  const n=itemAt(carry.b)?.count||1,count=carry.how==='half'?Math.ceil(n/2):n
+  if(ghost.key!==carry.name||!ghost.childElementCount){
+    ghost.key=carry.name;ghost.replaceChildren(itemImage(carry.name),h('b'))
+  }
+  ghost.lastChild.textContent=count>1?count:''
+}
+bag.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return
+  mouse={x:e.clientX,y:e.clientY}
+  const b=e.target.closest('.cell')
+  if(b!==inspected)inspect(b)
+  else placeTip()
+  floatItem()
+})
+bag.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.cell')
+  if(e.pointerType!=='mouse'){mouse=null;return}
+  mouse={x:e.clientX,y:e.clientY}
+  pressed=e.button===0&&!carry&&!e.shiftKey&&b?.java&&itemAt(b)?b:null
+})
+bag.addEventListener('pointerup',e=>{
+  const b=e.target.closest('.cell'),from=pressed
+  pressed=null
+  if(from&&b&&from!==b&&b!==$('made')&&e.button===0&&!carry){
+    lift(from)
+    b.click()
+  }
+})
+bag.addEventListener('pointercancel',()=>{pressed=null})
+bag.addEventListener('pointerleave',()=>{if(mouse){inspect(null);mouse=null;floatItem()}})
+bag.addEventListener('keydown',e=>{
+  if(e.key==='Tab')mouse=null
+  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-9]$/.test(e.key)){
+    e.preventDefault()
+    if(!e.repeat)bagSay('hold '+(35+Number(e.key)))
+  }
+})
+$('made').onfocus=()=>inspect($('made'))
 function inspect(b){
   inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
-  const has=!!(b?.java&&itemAt(b));$('drop-one').disabled=$('drop-all').disabled=!has;$('hold-it').disabled=!(b?.java>=36&&b.java<=44)
-  $('detail').textContent=b?.dataset.description||''
+  const item=itemAt(b),has=!!(b?.java&&item)
+  $('drop-one').disabled=$('drop-all').disabled=!has
+  $('hold-it').disabled=!(b?.java>=36&&b.java<=44)
+  tip.classList.toggle('magic',!!b?.classList.contains('glint'))
+  tip.textContent=item?itemName(item.name):b?.gridKey||b?.classList.contains('ready')?b.dataset.description.split(' · ')[0]:''
+  placeTip()
+}
+const dress=portrait($('portrait'),()=>scene?.pixels)
+function panelArt(){
+  const c=$('panel-art'),p=art().inventoryUI
+  c.hidden=!p;c.parentElement.classList.toggle('custom',!!p)
+  if(!p)return
+  c.width=p.w;c.height=p.h
+  c.getContext('2d').putImageData(new ImageData(p.d,p.w,p.h),0,0)
 }
 function openBag(i){
   if(!state.connected||!online)return toast('렐름에 연결하면 가방을 볼 수 있습니다')
   close();sheet(null);document.body.classList.remove('big')
-  inspect(Number.isInteger(i)?$('belt').children[i]:null)
-  bag.showModal()
+  bag.showModal();bag.focus({preventScroll:true});mouse=null
+  inspect(matchMedia('(pointer:coarse)').matches&&Number.isInteger(i)?$('belt').children[i]:null)
+  dress(state.inventory?.gear||[])
 }
 $('inv-title').prepend(icon('bag'))
-$('portrait').prepend(icon('miner'))
+
 $('recipe-book').append(icon('book'))
 $('bag-open').onclick=()=>openBag(state.inventory?.selected)
 $('bag-close').onclick=()=>bag.close()
@@ -109,7 +190,7 @@ $('drop-one').onclick=()=>drop(inspected)
 $('drop-all').onclick=()=>drop(inspected,true)
 $('hold-it').onclick=()=>inspected&&bagSay('hold '+inspected.java)
 $('made').onclick=e=>{if($('made').classList.contains('ready'))bagSay('craft '+gridText()+' '+(e.shiftKey?'all':1))}
-bag.addEventListener('close',()=>{lift(null);grid=[null,null,null,null];paintGrid()})
+bag.addEventListener('close',()=>{pressed=mouse=null;inspect(null);lift(null);grid=[null,null,null,null];paintGrid()})
 bag.addEventListener('click',e=>{if(e.target===bag){const r=bag.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){if(carry){const b=carry.b;drop(b,true)}else bag.close()}}})
 function cells(id,n){
   return Array.from({length:n},(_,i)=>{
@@ -119,7 +200,7 @@ function cells(id,n){
       b.java=id==='storage'?9+i:id==='belt'?36+i:id==='gear'?[5,6,7,8,45][i]:0
       b.oncontextmenu=e=>{e.preventDefault();touchCell(id,i,b,{right:true})}
       b.onfocus=()=>inspect(b)
-      b.onpointermove=e=>{if(e.pointerType==='mouse'&&inspected!==b)inspect(b)}
+
     }
     $(id).append(b)
     return b
@@ -143,16 +224,17 @@ function paintInventory(ok){
       b.dataset.description=item?description:pos+' · '+description
       b.title=pos+' · '+description+(holding?' · 선택 중':'')
       b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
-      if(hot)b.dataset.number=i+1
+      if(id!=='hotbar')b.removeAttribute('title')
       const k=JSON.stringify(item||null)
       if(b.itemKey===k)return
       b.itemKey=k;b.replaceChildren()
       b.classList.toggle('glint',!!item?.glint||item?.name==='enchanted_golden_apple')
       if(item){
         b.append(itemImage(item.name))
-        if(Number.isFinite(item.wear)){
-          const line=h('i',{className:'wear'});line.style.setProperty('--left',item.wear+'%')
-          line.style.setProperty('--ink','hsl('+Math.round(item.wear*1.2)+' 95% 50%)')
+        if(Number.isFinite(item.wear)&&item.wear<100){
+          const wear=Math.max(0,Math.min(100,item.wear))
+          const line=h('i',{className:'wear'});line.style.setProperty('--left',Math.round(13*wear/100)/13*100+'%')
+          line.style.setProperty('--ink','hsl('+Math.round(wear*1.2)+' 95% 50%)')
           b.append(line)
         }
         if(item.count>1)b.append(h('b',{className:'qty'},item.count))
@@ -163,7 +245,11 @@ function paintInventory(ok){
   $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
   const hand=inv?.hotbar?.[selected]
   $('in-hand').replaceChildren(...(hand?[itemImage(hand.name)]:[]))
+  const off=inv?.gear?.[4]
+  $('off-hand').replaceChildren(...(off?[itemImage(off.name)]:[]))
+  if(bag.open)dress(inv?.gear||[])
   if(carry&&itemAt(carry.b)?.name!==carry.name)lift(null)
+  else if(carry)floatItem()
   paintGrid()
   if(inspected)inspect(inspected)
 }
@@ -174,7 +260,7 @@ const slots=GOODS.map(([kind,pic,grade],i)=>{
 const resources=h('div',{id:'slots'},slots)
 // 게임 그림 바꾸기: 고른 파일은 이 브라우저에만 저장하고 밖으로 보내지 않습니다.
 let packing=''
-if(scene)scene.onart=()=>{inventoryKey='';for(const b of document.querySelectorAll('.cell'))b.itemKey='';paintInventory(bagReady);slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)));if(page==='more')refresh(true)}
+if(scene)scene.onart=()=>{panelArt();ghost.key='';$('made').key=null;for(const b of groups.craft)b.gridKey=null;inventoryKey='';for(const b of document.querySelectorAll('.cell'))b.itemKey='';paintInventory(bagReady);slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)));if(page==='more')refresh(true)}
 async function takePack(file){
   if(!file||packing)return
   packing='파일을 여는 중입니다';refresh(true)
@@ -451,9 +537,9 @@ const pages={
     if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
     if(scene){
       const file=h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,application/zip',hidden:true,on:{change:e=>takePack(e.target.files[0])}})
-      out.push(h('h3',{},'블록과 물건 그림'),h('p',{},scene.pack?'지금은 “'+scene.pack+'”의 그림으로 보고 있습니다.':'지금은 빠다봇용으로 새로 그린 그림입니다.'),
-        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},file,btn(scene.pack?'다른 파일 고르기':'게임 그림 파일 고르기',()=>file.click(),scene.pack?'small':'go'),scene.pack&&btn('새로 그린 그림으로 되돌리기',async()=>{try{await keepPack(null)}catch{}scene.wearPack(null);toast('새로 그린 그림으로 되돌렸습니다')},'small')),
-        h('details',{},h('summary',{},'게임 그림 파일은 어디서 받나요?'),h('p',{},'모장이 공개한 공식 견본에 게임 그림이 모두 들어 있습니다. 아래 페이지의 Assets에서 이름이 full.zip으로 끝나는 파일(약 160MB)을 받은 뒤, 압축을 풀지 말고 그대로 고르세요. 가지고 있는 리소스팩(.mcpack, .zip)도 됩니다.'),h('a',{className:'button small',href:'https://github.com/Mojang/bedrock-samples/releases/latest',target:'_blank',rel:'noopener noreferrer'},'모장 공식 페이지 열기')),
+      out.push(h('h3',{},'인벤토리 · 아이템 · 블록'),h('p',{},scene.pack?'지금은 “'+scene.pack+'”의 그림으로 보고 있습니다.':'지금은 빠다봇용으로 새로 그린 그림입니다.'),
+        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},file,btn(scene.pack?'다른 파일 고르기':'리소스팩 불러오기',()=>file.click(),scene.pack?'small':'go'),scene.pack&&btn('새로 그린 그림으로 되돌리기',async()=>{try{await keepPack(null)}catch{}scene.wearPack(null);toast('새로 그린 그림으로 되돌렸습니다')},'small')),
+        h('details',{},h('summary',{},'지원하는 리소스팩'),h('p',{},'Java ZIP 또는 Bedrock MCPACK에서 아이템과 블록을 읽습니다. Java의 gui/container/inventory.png가 들어 있으면 인벤토리 배경에도 적용됩니다. 그림이 없는 항목은 빠다봇 기본 그림을 사용합니다.')),
         h('p',{},'고른 파일은 이 브라우저에만 저장되고 밖으로 보내지 않습니다.'))
     }
     if(remote){
