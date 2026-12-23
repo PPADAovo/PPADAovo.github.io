@@ -1,5 +1,5 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N} from './blocks.mjs?v=d2dd4768c2'
+import {look,sheet,LAYERS,N} from './blocks.mjs?v=3944f3e5b5'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -255,6 +255,32 @@ export class Scene{
       M.quad()
     }
   }
+  // 게임과 같은 64×64 스킨. 점 하나를 작은 네모 하나로 그려 원본 그대로 보입니다.
+  async wear(s){
+    if(!s?.png||s.png===this.skinKey)return
+    this.skinKey=s.png
+    try{
+      const img=await createImageBitmap(await (await fetch('data:image/png;base64,'+s.png)).blob()),cv=document.createElement('canvas');cv.width=cv.height=64
+      const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);this.pixels={d:g.getImageData(0,0,64,64).data,slim:!!s.slim};this.wake(300)
+    }catch{this.skinKey=''}
+  }
+  // 상자 하나를 스킨 그림의 (u,v) 자리로 덮습니다. w,h,d는 그림 점 수, grow는 겉옷이 떠 있는 두께입니다.
+  cloth(mat,cx,cy,cz,w,h,d,u,v,grow=0){
+    const M=this.m.moving,P=this.pixels.d,U=.0586,gw=w+grow*2,gh=h+grow*2,gd=d+grow*2
+    const sides=[[0,u+d,v,w,d,(i,j)=>[1-i/w,0,1-j/d]],[5,u+d+w,v,w,d,(i,j)=>[1-i/w,0,1-j/d]],[3,u,v+d,d,h,(i,j)=>[0,1-j/h,1-i/d]],[1,u+d,v+d,w,h,(i,j)=>[1-i/w,1-j/h,0]],[4,u+d+w,v+d,d,h,(i,j)=>[0,1-j/h,i/d]],[2,u+d*2+w,v+d,w,h,(i,j)=>[i/w,1-j/h,0]]]
+    for(const [name,su,sv,nw,nh,at] of sides){
+      const f=this.faceOf[name],ax=f.n[0]?0:f.n[1]?1:2
+      for(let j=0;j<nh;j++)for(let i=0;i<nw;i++){
+        const o=((sv+j)*64+su+i)*4;if(P[o+3]<128)continue
+        const a=at(i,j),b=at(i+1,j+1),lo=[0,1,2].map(k=>Math.min(a[k],b[k])),hi=[0,1,2].map(k=>Math.max(a[k],b[k])),c=[P[o],P[o+1],P[o+2]]
+        M.room(4,6)
+        f.v.forEach(q=>{const r=[0,1,2].map(k=>k===ax?q[k]:q[k]?hi[k]:lo[k]),px=(cx+(r[0]-.5)*gw)*U,py=(cy+(r[1]-.5)*gh)*U,pz=(cz+(r[2]-.5)*gd)*U
+          M.vertex(mat[0]*px+mat[4]*py+mat[8]*pz+mat[12],mat[1]*px+mat[5]*py+mat[9]*pz+mat[13],mat[2]*px+mat[6]*py+mat[10]*pz+mat[14],.5,.5,FLAT,lerp(f.l,1,.35),c,0,c,0)})
+        M.quad()
+      }
+    }
+  }
+  get faceOf(){return this._faces??=[FACES.find(f=>f.n[1]>0),FACES.find(f=>f.n[2]<0),FACES.find(f=>f.n[2]>0),FACES.find(f=>f.n[0]>0),FACES.find(f=>f.n[0]<0),FACES.find(f=>f.n[1]<0)]}
   person(p,now){
     const [x,y,z]=p.at,sneak=p.flags&1,Tr=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1])
     const Ry=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])},Rx=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])}
@@ -288,6 +314,17 @@ export class Scene{
     if(foe&&/spider|slime|silverfish|phantom|magma/.test(p.name)){this.box(root,0,.42,0,.9,.6,1,skin);this.box(root,0,.5,-.6,.5,.42,.4,skin.map(v=>v*1.1));this.box(root,-.12,.55,-.81,.08,.08,.02,[210,60,50]);this.box(root,.12,.55,-.81,.08,.08,.02,[210,60,50]);return}
     const shirt=bot?hex(0x2f78c4):foe?skin.map(v=>v*.78):hex([0x3f8f7c,0x9a4d6a,0x5a62b8,0xb07a35,0x5c8a3f,0x8a5bb0][h%6]),pants=bot?hex(0x33435c):foe?skin.map(v=>v*.62):hex([0x3a3f58,0x54463c,0x2f4a4a][h%3]),lean=sneak?.5:0,low=sneak?-.2:0,thin=/skeleton|stray|bogged/.test(p.name),aw=(thin?2:4)*U
     const leg=(k,ang)=>part(root,k*1.95*U,12*U,sneak?.22:0,ang,m=>{this.box(m,0,-4.5*U,0,aw,9*U,aw,pants);this.box(m,0,-10.5*U,0,aw+.004,3*U,aw+.004,foe?skin.map(v=>v*.7):[54,50,50])})
+    if(bot&&this.pixels){
+      const aw=this.pixels.slim?3:4,dig=p.dig?1.1+Math.sin(now/90)*.75:-swing*.9,limb=(k,ang)=>part(root,k*2*U,12*U,sneak?.22:0,ang,m=>{this.cloth(m,0,-6,0,4,12,4,k>0?0:16,k>0?16:48);this.cloth(m,0,-6,0,4,12,4,0,k>0?32:48,.25)})
+      limb(-1,swing);limb(1,-swing)
+      part(root,0,12*U,sneak?.22:0,-lean,m=>{
+        this.cloth(m,0,6,0,8,12,4,16,16);this.cloth(m,0,6,0,8,12,4,16,32,.25)
+        const arm=(k,ang,fn)=>part(m,k*(4+aw/2)*U,10*U,0,ang,q=>{this.cloth(q,0,-4,0,aw,12,4,k>0?40:32,k>0?16:48);this.cloth(q,0,-4,0,aw,12,4,k>0?40:48,k>0?32:48,.25);fn?.(q)})
+        arm(-1,swing*.9);arm(1,dig,q=>part(q,0,-9*U,0,.45,t=>part(t,0,10*U,0,0,k=>this.hold(k,this.held,U))))
+      })
+      const hm=mul(mul(Tr(x,y+24*U+low,z),Ry(p.yaw)),Rx(p.pitch)),off=sneak?-.1/U:0
+      this.cloth(hm,0,4,off,8,8,8,0,0);this.cloth(hm,0,4,off,8,8,8,32,0,.5);return
+    }
     leg(-1,swing);leg(1,-swing)
     const chop=p.dig?1.1+Math.sin(now/90)*.75:foe&&/zombie|husk|drowned/.test(p.name)?1.5:-swing*.9
     part(root,0,12*U,sneak?.22:0,-lean,m=>{
@@ -315,6 +352,7 @@ export class Scene{
     const Rx=v=>{const c=Math.cos(v),s=Math.sin(v);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])},Ry=v=>{const c=Math.cos(v),s=Math.sin(v);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])}
     const q=mul(mul(mul(cam,T((m.w>m.h?.44:.2)-sw*.1,-.46+bob-sw*.05,-.85-sw*.08)),Ry(.25)),Rx(1.15-sw*.7))
     if(this.held)this.hold(mul(mul(q,T(0,.24,.1)),Rx(.35)),this.held,U*.72)
+    if(this.pixels){const w=this.pixels.slim?3:4;this.cloth(q,0,-4,0,w,12,4,40,16);this.cloth(q,0,-4,0,w,12,4,40,32,.25);return}
     this.box(q,0,-.12,0,4*U,.3,4*U,hex(0xc98d62));this.box(q,0,-.42,0,4*U+.004,.32,4*U+.004,hex(0x2f6fb0))
   }
   // 손에 든 것

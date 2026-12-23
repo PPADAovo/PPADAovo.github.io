@@ -1,10 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=d2dd4768c2'
-import {blockIcon} from './blocks.mjs?v=d2dd4768c2'
-import {icon} from './icons.mjs?v=d2dd4768c2'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=d2dd4768c2'
-import {Demo} from './demo.mjs?v=d2dd4768c2'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=d2dd4768c2'
-import {doors} from './doors.mjs?v=d2dd4768c2'
+import {Scene,unpack} from './world.mjs?v=3944f3e5b5'
+import {blockIcon} from './blocks.mjs?v=3944f3e5b5'
+import {icon} from './icons.mjs?v=3944f3e5b5'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3944f3e5b5'
+import {Demo} from './demo.mjs?v=3944f3e5b5'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=3944f3e5b5'
+import {doors} from './doors.mjs?v=3944f3e5b5'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -137,7 +137,7 @@ const act=(name,text,run,needOwner)=>{const b=h('button',{type:'button',on:{clic
 const mineButton=act('pick','채굴',b=>opened===b?close():pop(b,h('h2',{},'채굴할 자원'),resources))
 mineButton.id='mine'
 const farmButton=act('farm','농사',b=>opened===b?close():pop(b,h('h2',{},'농사'),h('div',{className:'stack'},btn('거두고 다시 심기',()=>{close();send('농사해')},'go'),btn('계속 돌보기',()=>{close();send('알아서 농사해')}),btn('물 옆에 밭 만들기',()=>{close();send('밭 만들어')}))))
-const acts=[mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','기지',b=>opened===b?close():basePop(b)),act('give','건네줘',()=>send('줘'),true)]
+const acts=[mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b)),act('give','건네줘',()=>send('줘'),true)]
 // 전원. 컴퓨터, 휴대폰, 다른 기기의 조작실이 모두 이 버튼 하나로 켜고 끕니다. -----------------
 // 예전 빠다봇은 power를 보내지 않으므로 짐작하고, 그때 쓰던 말로 전합니다.
 const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'
@@ -159,7 +159,8 @@ function nextView(){const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try
 $('menu').insertBefore(viewButton,$('b-people'))
 $('acts').append(...acts);$('stop').append(icon('stop'),h('span',{},'멈춰'));$('stop').onclick=()=>$('stop').why?toast($('stop').why):send('멈춰')
 function basePop(anchor){
-  pop(anchor,h('h2',{},state.base?'기지 '+state.base.join(', '):'아직 기지가 없습니다'),h('div',{className:'stack'},state.base&&btn('기지로 돌아가기',()=>{close();send('복귀')},'go'),btn('지금 있는 곳을 기지로',()=>{close();send('기지')},state.base?'':'go')))
+  pop(anchor,h('h2',{},state.base?'집 '+state.base.join(', '):'아직 집이 없습니다'),h('div',{className:'stack'},state.base&&btn('집으로 돌아가기',()=>{close();send('복귀')},'go'),btn('봇이 있는 곳을 집으로',()=>{close();send('집 지정')},state.base?'':'go')),
+    h('h2',{},state.quarry?'채굴장 '+state.quarry.join(', '):'아직 채굴장이 없습니다'),h('div',{className:'stack'},state.quarry&&btn('채굴장으로 가기',()=>{close();send('채굴장 가')}),btn('봇이 있는 곳을 채굴장으로',()=>{close();send('채굴장 지정')})))
 }
 // 지형을 눌렀을 때 --------------------------------------------------------------
 function picked(hit,x,y){
@@ -271,24 +272,25 @@ async function olderChat(e){
     const p=await src.archive(before)
     if(!p||p.session!==chatSession||before!==chatRows[0]?.id)return
     chatMore=p.more;chatRows.unshift(...p.rows);chatVersion++
-    if(tab==='채팅'){logs();el.scrollTop=el.scrollHeight-height}
+    if(tab==='채팅'||tab==='서버'){logs();el.scrollTop=el.scrollHeight-height}
   }catch{toast('이전 채팅을 불러오지 못했습니다')}
   finally{chatLoading=false}
 }
-for(const t of ['전체','채팅','명령','입퇴장','활동'])$('tabs').append(btn(t,()=>{tab=t;scrollNew=true;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===t);logKey='';logs()},'',{'aria-pressed':String(t===tab)}))
+for(const t of ['전체','채팅','서버','명령','활동'])$('tabs').append(btn(t,()=>{tab=t;scrollNew=true;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===t);logKey='';logs()},'',{'aria-pressed':String(t===tab)}))
 $('log').onclick=()=>{if(phone.matches&&!document.body.classList.contains('big')){document.body.classList.add('big');logKey='';logs();fit()}}
 const two=n=>String(n).padStart(2,'0'),when=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())}
 let scrollNew=true
 function logs(){
-  const kindOf={명령:'command',입퇴장:'presence',활동:'activity'}[tab],rows=tab==='채팅'?chatRows.map(r=>({...r,type:'chat'})):[...(state.history||[]).map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
+  const kindOf={명령:'command',활동:'activity'}[tab],told=chatRows.some(r=>r.channel==='서버'),talk=chatRows.map(r=>({...r,type:r.channel==='서버'?'server':'chat'})),rows=tab==='채팅'?talk.filter(r=>r.type==='chat'):tab==='서버'?[...talk.filter(r=>r.type==='server'),...(state.history||[]).filter(r=>r.type==='presence'&&(!told||r.message==='접속 중 확인'))].sort((a,b)=>a.time.localeCompare(b.time)):[...(kindOf?[]:talk),...(state.history||[]).filter(r=>kindOf||r.type!=='presence'||!told||r.message==='접속 중 확인').map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
     .filter(r=>!kindOf||r.type===kindOf).sort((a,b)=>a.time.localeCompare(b.time)).slice(-120)
-  const key=tab+(tab==='채팅'?chatVersion:'')+rows.length+(rows[rows.length-1]?.time||'')+(rows[0]?.time||'');if(key===logKey)return
+  const key=tab+chatVersion+rows.length+(rows[rows.length-1]?.time||'')+(rows[0]?.time||'');if(key===logKey)return
   logKey=key
   const log=$('log'),stick=scrollNew||log.scrollHeight-log.scrollTop-log.clientHeight<40||!log.childElementCount,today=new Date().toDateString()
   scrollNew=false
-  log.replaceChildren(...(tab==='채팅'&&chatMore?[h('li',{},btn('이전 채팅 보기',olderChat,'small'))]:[]),...rows.map(r=>{
+  log.replaceChildren(...((tab==='채팅'||tab==='서버')&&chatMore?[h('li',{},btn('이전 채팅 보기',olderChat,'small'))]:[]),...rows.map(r=>{
     const d=new Date(r.time),clock=two(d.getHours())+':'+two(d.getMinutes()),t=h('time',{dateTime:r.time,title:d.toLocaleString('ko-KR')},d.toDateString()===today?clock:d.getMonth()+1+'/'+d.getDate()+' '+clock)
     const text=r.type==='presence'?({입장:'님이 들어왔습니다',퇴장:'님이 나갔습니다','접속 중 확인':'님이 접속해 있습니다'}[r.message]||' '+r.message):r.message
+    if(r.type==='server')return h('li',{className:r.name==='참여'?'presence':r.name==='사망'?'death':'server'},t,text)
     return h('li',{className:r.type},t,r.type==='activity'?null:r.type==='presence'?r.name:h('b',{},(r.channel&&r.channel!=='게임'?'['+r.channel+'] ':'')+r.name),text)
   }),...(rows.length?[]:[h('li',{className:'none'},'아직 기록이 없습니다')]))
   if(stick)log.scrollTop=log.scrollHeight
@@ -345,7 +347,7 @@ const sink={
   },
   state(s){
     mergeChat(s.chat)
-    const fresh=!state.phase;state=s;online=true;if(!s.connected)liveAt=0
+    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
     const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
