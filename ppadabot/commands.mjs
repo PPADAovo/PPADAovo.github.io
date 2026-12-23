@@ -14,9 +14,14 @@ const plain = x=>String(x??'').replace(/[0-9#*]\ufe0f?\u20e3/gu,'')
   .replace(/\((?:\^[_.]?\^;?|>[_.]?<|[ㅠㅜ]{2,}|T[_.]?T|-_+-)\)/g,'')
   .replace(/(?:\^[_.]?\^;?|[ㅠㅜ]{2,}|[:;=]-?[)(])+(?=\s|[!?.~,;]|$)/g,'')
   .replace(/(?<![A-Za-z0-9])(?:[:;=]-?[DPp]|T[_.]?T|>[_.]?<|-_+-)+(?=\s|[!?.~,;]|$)/g,'').replace(/ {2,}/g,' ').replace(/ +([!?.,])/g,'$1').trim()
+// 외부 채팅은 여기서만 명령으로 전환합니다. 호출명만으로는 작동하지 않습니다.
 function addressed(input){
   const t=clean(input)
-  if(/^[>＞]/.test(t))return t.slice(1).trim()
+  if(/^>>\s*[^.>＞\s]/.test(t))return t
+  return /^[.>]\s*[^.>＞\s]/.test(t)?t.slice(1).trim():null
+}
+function named(input){
+  const t=clean(input)
   const direct=t.match(/^!?(?:빠다\s*봇|ppadabot|봇|광부)(?:아|야)[\s,:!~.，：]*(.+)$/i)
   if(direct)return direct[1].trim()
   const m=t.match(/^!?\s*(?:빠다\s*봇(?:아|야)?|PPADABOT(?:아|야)?|광부(?:야)?|봇(?:아|야)?)(?:$|[\s,:!~.，：]+)([\s\S]*)$/i)
@@ -85,8 +90,8 @@ const amountFirst=new RegExp(start+'(?<amount>'+mineAmount+')(?:개|블록)(?:�
 const shortOrder=new RegExp('^(?:가서|근처에서)?'+resource+'(?:'+count+')?(?:좀)?(?:줘|주세요|주라|부탁해)?$')
 const verbFirst=new RegExp(start+resource+'(?:좀)?'+mineVerb+mineEnding+count+'$')
 function commandBody(input){
-  const text=clean(input).replace(/^[>＞]\s*/,'')
-  return addressed(text)??text
+  const text=addressed(input)??clean(input)
+  return named(text)??text
 }
 function parse(input){
   const body=commandBody(input)
@@ -98,6 +103,14 @@ function parse(input){
   const pal=befriend(body.replace(/？+$/,''))
   if(pal&&(!question||pal.how==='list'))return {action:'friend',...pal}
   if(question)return {action:'talk'}
+  if(/안해|않|하지마|지마|지말|말고|말아|아니|취소|싫|하지않/.test(s))return {action:'talk'}
+  if(/^(?:네가|니가|직접|가서|저기|옆에있는)*(?:침대|리스폰|스폰|부활지점)(?:를|을|에서|에|로)?(?:한번|한번만|좀|직접|가서|우클릭|눌러서|클릭해서|리스폰|스폰|부활|재생성|지점|포인트|위치|설정|지정|등록|눌러|클릭|잡아|해|줘|라|주세요|해라|하라고)+$/.test(s))return {action:'bed'}
+  const craft=s.replace(/^(?:너가|네가|니가|직접|좀|가서|그럼|괭이빼고)+/,'')
+  const make=craft.match(/^(침대(?:바로)?옆(?:에|으로)?)?(상자|체스트|돌도구|돌도구세트|돌검|돌칼|돌곡괭이|돌도끼|돌삽)(?:을|를|한개|1개|하나|한세트|세트|4종|네가지|4가지|전부|다|만|좀|괭이빼고)*(만들어|만들고|만들어서|만들라(?:고)?|제작해|제작|조합해|설치해|놓아|놔|둬)(?:서|줘|라|줘라|주세요|와|주고|놓고|침대(?:바로)?옆에?|설치해|놔|둬|놓아|갖다놔|놓으라고|놓아줘|하라고|달라고)*$/)
+  if(make){
+    const item=({체스트:'상자',돌도구세트:'돌도구',돌칼:'돌검'})[make[2]]||make[2]
+    return {action:'craft',item,place:item==='상자'&&craft.includes('침대')}
+  }
   const xyz=body.match(/^(?:이동|좌표|가줘|가)?\s*(-?\d{1,8})[ ,]+(-?\d{1,4})[ ,]+(-?\d{1,8})\s*(?:으로|로|까지)?\s*(?:이동(?:해|해줘|해주세요)?|가|가줘|가봐|가주세요|와|와줘)?[!.]*$/)
   if(xyz)return {action:'move',x:+xyz[1],y:+xyz[2],z:+xyz[3]}
   if(/^(이동|좌표)/.test(body))return {action:'coords'}
@@ -112,6 +125,13 @@ function parse(input){
 
 // 관람실은 일치하는 동작 이름만 보냅니다. 게임 명령 문자열은 보내지 않습니다.
 function visitorAction(input){
+  const body=addressed(input)
+  if(body?.startsWith('>>'))return 'restricted'
+  if(!body)return classifyVisit(input)==='chat'?'chat':'prefix'
+  const kind=classifyVisit(body)
+  return kind==='chat'?'help':kind
+}
+function classifyVisit(input){
   const body=commandBody(input)
   const s=body.replace(/[\s!,.~，。]+/g,'')
   if(/^(?:좀|한번|나한테|다시)?(?:인사|인사하자|웅크려인사)(?:좀|한번)?(?:해)?(?:줘|줘요|주세요|줄래|봐|라)?$/.test(s))return 'wave'
@@ -120,7 +140,6 @@ function visitorAction(input){
   const {action}=parse(input)
   if(action==='help'||action==='status')return action
   if(action!=='talk'||/^(?:전원|봇|원격|GPT)?(?:켜기|끄기|켜|꺼|종료|로그아웃|설정|재시작)$/i.test(s))return 'restricted'
-  if(/^[>＞]/.test(clean(input)))return 'help'
   return 'chat'
 }
 export {visitorAction}

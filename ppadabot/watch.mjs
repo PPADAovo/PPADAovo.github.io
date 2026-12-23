@@ -1,8 +1,8 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=90f3bf2618'
-import {visitorAction} from './commands.mjs?v=90f3bf2618'
-import {Scene,unpack} from './world.mjs?v=90f3bf2618'
-import {icon} from './icons.mjs?v=90f3bf2618'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=90f3bf2618'
+import {Pipe,RELAYS,hex} from './link.mjs?v=23f42ec410'
+import {visitorAction} from './commands.mjs?v=23f42ec410'
+import {Scene,unpack} from './world.mjs?v=23f42ec410'
+import {icon} from './icons.mjs?v=23f42ec410'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=23f42ec410'
 if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
@@ -67,8 +67,9 @@ $('ask').onsubmit=async e=>{
   const text=$('question').value.trim()
   if(!text||!latest||Date.now()-seen>8500)return
   const action=visitorAction(text)
+  if(action==='prefix')return notice('명령은 . 또는 >로 시작해 주세요. 예: .인사해 줘')
   if(action==='restricted')return notice('조작 권한이 필요해요. 관람실에서는 인사, 둘러보기, 상태 확인이 가능해요.')
-  if(action==='help')return notice('“인사해 줘”, “주변 둘러봐”, “지금 뭐해?”라고 해 보세요.')
+  if(action==='help')return notice('“.인사해 줘”, “>주변 둘러봐”, “.지금 뭐해?”라고 해 보세요.')
   if(action==='status'){
     $('question').value=''
     const {hp,food}=latest.live

@@ -1,8 +1,8 @@
-import {Scene,unpack} from './world.mjs?v=90f3bf2618'
-import {blockIcon} from './blocks.mjs?v=90f3bf2618'
-import {icon} from './icons.mjs?v=90f3bf2618'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=90f3bf2618'
-import {Demo} from './demo.mjs?v=90f3bf2618'
+import {Scene,unpack} from './world.mjs?v=23f42ec410'
+import {blockIcon} from './blocks.mjs?v=23f42ec410'
+import {icon} from './icons.mjs?v=23f42ec410'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=23f42ec410'
+import {Demo} from './demo.mjs?v=23f42ec410'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -183,8 +183,15 @@ let toastTimer
 function toast(text){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
   $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3800)}
-async function send(text){try{await src.command(text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');return false}}
-$('say').onsubmit=async e=>{e.preventDefault();const t=$('msg').value.trim().replace(/^[>＞]\s*/,'');if(t&&await send(t))$('msg').value=''}
+async function send(text,typed=false){try{await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');return false}}
+$('say').onsubmit=async e=>{
+  e.preventDefault()
+  const t=$('msg').value.trim()
+  if(!t)return
+  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)
+  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('명령 앞에 . 또는 >를 한 번 붙여 주세요')
+  if(await send(marked?t:'대화:'+t,true))$('msg').value=''
+}
 addEventListener('keydown',e=>{
   if(e.isComposing)return
   const toggle=/^(e|E|ㄷ)$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey
@@ -196,19 +203,86 @@ addEventListener('keydown',e=>{
   else if(e.key==='t'||e.key==='T'||e.key==='ㅅ'){e.preventDefault();$('msg').focus()}
 })
 // 기록 -------------------------------------------------------------------------
-for(const t of ['전체','명령','입퇴장','활동'])$('tabs').append(btn(t,()=>{tab=t;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===t);logKey='';logs()},'',{'aria-pressed':String(t===tab)}))
+let chatSession='',chatRows=[],chatMore=false,chatLoading=false,chatVersion=0
+let lastSlice,lastMore,chatDb,chatWrites=Promise.resolve(),chatSaved=''
+function database(){
+  return chatDb??=new Promise((resolve,reject)=>{
+    const r=indexedDB.open('ppadabot-chat-v1',1)
+    r.onupgradeneeded=()=>r.result.createObjectStore('lines',{keyPath:['scope','id']})
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+  })
+}
+async function persistChat(page,first,source){
+  const db=await database()
+  const write=rows=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('lines','readwrite')
+    for(const row of rows)tx.objectStore('lines').put({...row,scope:page.scope})
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+  })
+  if(first){
+    const old=await new Promise((resolve,reject)=>{
+      const r=db.transaction('lines').objectStore('lines').getAll(IDBKeyRange.bound([page.scope,''],[page.scope,'\uffff']))
+      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+    })
+    for(let i=0;i<old.length;i+=40){
+      if(chatSession!==page.session||source!==src)return
+      if(!await source.restoreChat({scope:page.scope,rows:old.slice(i,i+40)}))throw Error()
+    }
+  }
+  let p=page
+  while(p?.rows.length&&p.session===chatSession&&source===src){
+    await write(p.rows)
+    if(!p.more||p.rows.some(r=>r.id===chatSaved)||!p.rows[0].id.startsWith(page.session))break
+    p=await source.archive(p.rows[0].id)
+  }
+  chatSaved=page.rows.at(-1)?.id||chatSaved
+}
+function mergeChat(p){
+  if(!p)return
+  const first=chatSession!==p.session
+  if(first){chatSession=p.session;chatRows=[];chatSaved='';chatMore=false}
+  const latest=p.rows.at(-1)?.id
+  if(!first&&latest===chatRows.at(-1)?.id&&p.rows[0]?.id===lastSlice&&p.more===lastMore)return
+  lastSlice=p.rows[0]?.id;lastMore=p.more
+  if(mode==='local'&&src?.restoreChat){
+    const source=src
+    chatWrites=chatWrites.then(()=>persistChat(p,first,source)).catch(()=>toast('기기 브라우저의 채팅 저장 공간을 확인해 주세요'))
+  }
+  const overlap=p.rows.some(v=>v.id===chatRows.at(-1)?.id)
+  if(!overlap){chatRows=[];chatMore=p.more}
+  else if(p.more&&chatRows.length<=p.rows.length)chatMore=true
+  const existing=new Set(chatRows.map(r=>r.id))
+  chatRows.push(...p.rows.filter(v=>!existing.has(v.id)))
+  chatRows.sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));chatVersion++
+}
+async function olderChat(e){
+  e.stopPropagation()
+  if(chatLoading||!chatRows.length)return
+  const before=chatRows[0].id,el=$('log'),height=el.scrollHeight
+  chatLoading=true
+  try{
+    const p=await src.archive(before)
+    if(!p||p.session!==chatSession||before!==chatRows[0]?.id)return
+    chatMore=p.more;chatRows.unshift(...p.rows);chatVersion++
+    if(tab==='채팅'){logs();el.scrollTop=el.scrollHeight-height}
+  }catch{toast('이전 채팅을 불러오지 못했습니다')}
+  finally{chatLoading=false}
+}
+for(const t of ['전체','채팅','명령','입퇴장','활동'])$('tabs').append(btn(t,()=>{tab=t;scrollNew=true;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===t);logKey='';logs()},'',{'aria-pressed':String(t===tab)}))
 $('log').onclick=()=>{if(phone.matches&&!document.body.classList.contains('big')){document.body.classList.add('big');logKey='';logs();fit()}}
 const two=n=>String(n).padStart(2,'0'),when=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())}
+let scrollNew=true
 function logs(){
-  const kindOf={명령:'command',입퇴장:'presence',활동:'activity'}[tab],rows=[...(state.history||[]).map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
+  const kindOf={명령:'command',입퇴장:'presence',활동:'activity'}[tab],rows=tab==='채팅'?chatRows.map(r=>({...r,type:'chat'})):[...(state.history||[]).map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
     .filter(r=>!kindOf||r.type===kindOf).sort((a,b)=>a.time.localeCompare(b.time)).slice(-120)
-  const key=tab+rows.length+(rows[rows.length-1]?.time||'')+(rows[0]?.time||'');if(key===logKey)return
+  const key=tab+(tab==='채팅'?chatVersion:'')+rows.length+(rows[rows.length-1]?.time||'')+(rows[0]?.time||'');if(key===logKey)return
   logKey=key
-  const log=$('log'),stick=log.scrollHeight-log.scrollTop-log.clientHeight<40||!log.childElementCount,today=new Date().toDateString()
-  log.replaceChildren(...rows.map(r=>{
+  const log=$('log'),stick=scrollNew||log.scrollHeight-log.scrollTop-log.clientHeight<40||!log.childElementCount,today=new Date().toDateString()
+  scrollNew=false
+  log.replaceChildren(...(tab==='채팅'&&chatMore?[h('li',{},btn('이전 채팅 보기',olderChat,'small'))]:[]),...rows.map(r=>{
     const d=new Date(r.time),clock=two(d.getHours())+':'+two(d.getMinutes()),t=h('time',{dateTime:r.time,title:d.toLocaleString('ko-KR')},d.toDateString()===today?clock:d.getMonth()+1+'/'+d.getDate()+' '+clock)
     const text=r.type==='presence'?({입장:'님이 들어왔습니다',퇴장:'님이 나갔습니다','접속 중 확인':'님이 접속해 있습니다'}[r.message]||' '+r.message):r.message
-    return h('li',{className:r.type},t,r.type==='activity'?null:r.type==='presence'?r.name:h('b',{},r.name),text)
+    return h('li',{className:r.type},t,r.type==='activity'?null:r.type==='presence'?r.name:h('b',{},(r.channel&&r.channel!=='게임'?'['+r.channel+'] ':'')+r.name),text)
   }),...(rows.length?[]:[h('li',{className:'none'},'아직 기록이 없습니다')]))
   if(stick)log.scrollTop=log.scrollHeight
 }
@@ -262,6 +336,7 @@ const sink={
     paint()
   },
   state(s){
+    mergeChat(s.chat)
     const fresh=!state.phase;state=s;online=true;if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
@@ -320,7 +395,7 @@ const pages={
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
     }
     if(mode==='remote')out.push(h('h3',{},'이 브라우저'),h('div',{className:'row'},btn('잠그기',()=>leave()),stored()&&btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();leave()}})))
-    out.push(h('h3',{},'쓰는 법'),h('p',{},'지형을 누르면 그곳으로 보냅니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'핫바를 누르거나 E를 누르면 인벤토리가 열립니다. 채굴 버튼이나 숫자 1~5로 자원을 고르세요. T로 명령을 입력합니다.'),btn('시점 처음으로',()=>{scene?.home();if(phone.matches)sheet(null)},'small'))
+    out.push(h('h3',{},'쓰는 법'),h('p',{},'지형을 누르면 그곳으로 보냅니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'핫바를 누르거나 E를 누르면 인벤토리가 열립니다. 채굴 버튼이나 숫자 1~5로 자원을 고르세요. T로 입력창을 엽니다. . 또는 >는 명령, >>는 관리자 수정입니다. 채팅 탭에서 대화 전체를 확인하세요.'),btn('시점 처음으로',()=>{scene?.home();if(phone.matches)sheet(null)},'small'))
     return out.filter(Boolean)
   }
 }
@@ -430,7 +505,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
       sink.state(snapshot);misses=0
     }catch{if(++misses>1)sink.status(false,'프로그램 꺼짐')}
   }
-  src={command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
+  src={archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
   poll();setInterval(()=>{if(!document.hidden)poll()},1000)
   const beat=async()=>{
     if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live)sink.live(r.live,now-at);at=now}catch{}
@@ -448,10 +523,10 @@ function connect(keys){ // 다른 곳에서 연 화면
   mode='remote';state={};let at=0
   const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlive:l=>{const now=performance.now();sink.live(l,now-at);at=now},onworld:async w=>sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
-  src={command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
+  src={archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
-function leave(){document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
+function leave(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
 // 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------
 const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...b)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n))

@@ -230,7 +230,7 @@ export class Viewer{
       if(m.live)await this.display(this.onlive,m.live)
     }
     else if(m.t==='death')await this.display(this.ondeath,m.death)
-    else if(m.t==='ack'&&m.sid===this.sid){const w=this.waiting.get(m.seq);if(w){this.waiting.delete(m.seq);clearTimeout(w.timer);m.ok?w.yes():w.no(Error(m.why||'거절됨'))}}
+    else if(m.t==='ack'&&m.sid===this.sid){const w=this.waiting.get(m.seq);if(w){this.waiting.delete(m.seq);clearTimeout(w.timer);m.ok?w.yes(m.page):w.no(Error(m.why||'거절됨'))}}
   }
   ask(value){
     if(!this.live)return Promise.reject(Error('빠다봇과 연결되지 않았습니다'))
@@ -244,6 +244,7 @@ export class Viewer{
   }
   command(text){return this.ask({t:'cmd',text})}
   answer(step,value){return this.ask({t:'answer',step,value})}
+  archive(before){return this.ask({t:'archive',before})}
   death(){return this.ask({t:'death'})}
   stop(){
     this.stopped=true;clearInterval(this.timer);clearTimeout(this.redial);this.pipe?.close()
