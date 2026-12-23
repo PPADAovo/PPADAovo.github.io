@@ -1,8 +1,8 @@
-import {Scene,unpack} from './world.mjs?v=e42916b467'
-import {blockIcon} from './blocks.mjs?v=e42916b467'
-import {icon} from './icons.mjs?v=e42916b467'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e42916b467'
-import {Demo} from './demo.mjs?v=e42916b467'
+import {Scene,unpack} from './world.mjs?v=c50470ddf4'
+import {blockIcon} from './blocks.mjs?v=c50470ddf4'
+import {icon} from './icons.mjs?v=c50470ddf4'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c50470ddf4'
+import {Demo} from './demo.mjs?v=c50470ddf4'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -404,6 +404,22 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
   }
   const post=async(p,body,fail,wait=6000)=>{let r;try{r=await fetch(p,{method:'POST',headers,body,signal:limit(wait)})}catch{throw Error('빠다봇 프로그램이 응답하지 않습니다')}if(!r.ok)throw Error((await r.json().catch(()=>({}))).why||fail);return r.json()}
   let version=-1,at=0,misses=0
+  let saving=false,saved='',warned=false
+  const syncMemory=async()=>{
+    if(saving)return
+    saving=true
+    try{
+      let m=await get('/memory')
+      if(!m)return
+      if(!m.ready)m=await post('/memory',JSON.stringify({box:m.box,session:m.session,data:JSON.parse(localStorage.getItem(m.box)||'null')}),'경험 복구 실패')
+      if(m?.ready&&saved!==m.session+':'+m.revision){
+        localStorage.setItem(m.box,JSON.stringify(m.data))
+        saved=m.session+':'+m.revision
+      }
+    }catch{if(!warned){warned=true;toast('이 브라우저에 학습 기록을 저장하지 못했어요')}}
+    finally{saving=false}
+  }
+  syncMemory();setInterval(syncMemory,1600);document.addEventListener('visibilitychange',syncMemory)
   const poll=async()=>{
     try{
       const snapshot=await get('/state')
@@ -443,13 +459,14 @@ const stored=()=>{try{return JSON.parse(localStorage.getItem(BOX))}catch{return 
 const lockKey=async(pass,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 function lock(){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
+  const watch=h('a',{className:'button go',href:'watch.html'},'공개 관람실 · 빠다봇과 대화하기')
   const hint=h('p',{className:'warn',role:'alert'}),box=stored(),try1=btn('연습용으로 써 보기',demo)
   if(!crypto.subtle)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{},'이 브라우저에서는 안전한 연결을 만들 수 없습니다.'),try1))
   if(box){
     const pass=h('input',{type:'password',autocomplete:'current-password',required:true})
     const f=h('form',{className:'card',on:{submit:async e=>{e.preventDefault();hint.textContent='';try{const key=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(box.iv)},await lockKey(pass.value,un(box.salt)),un(box.data)));connect(await derive(key))}catch{hint.textContent='암호가 맞지 않습니다';pass.select()}}}},
       h('h1',{},'빠다봇 조작실'),h('label',{},'암호',pass),hint,h('button',{className:'go'},'열기'),h('div',{className:'more'},btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();lock()}},'small'),btn('연습용으로 써 보기',demo,'small')))
-    $('gate').replaceChildren(f);pass.focus();return
+    f.append(watch);$('gate').replaceChildren(f);pass.focus();return
   }
   const key=h('input',{autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:40,placeholder:'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX',required:true}),pass=h('input',{type:'password',autocomplete:'new-password',minLength:10,required:true}),keep=h('input',{type:'checkbox',checked:true})
   const passBox=h('label',{},'다음에 열 때 쓸 암호 (10자 이상)',pass);keep.onchange=()=>{passBox.hidden=!keep.checked;pass.required=keep.checked}
@@ -458,7 +475,7 @@ function lock(){
     if(!k)return hint.textContent='연결 키가 맞지 않습니다. 25자를 다시 확인하세요'
     if(keep.checked)try{const salt=rand(16),iv=rand(12),data=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await lockKey(pass.value,salt),te.encode(k)));localStorage.setItem(BOX,JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(data)}))}catch{return hint.textContent='이 브라우저에 저장하지 못했습니다. 저장 표시를 끄고 다시 해 보세요'}
     connect(await derive(k))
-  }}},h('h1',{},'빠다봇 조작실'),h('p',{},'연결 키가 있어야 볼 수 있습니다. 키는 빠다봇이 도는 기기의 조작실, 설정에서 켭니다.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결'),try1))
+  }}},h('h1',{},'빠다봇 조작실'),watch,h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결'),try1))
 }
 if(top===self){
   if(localPanel){
