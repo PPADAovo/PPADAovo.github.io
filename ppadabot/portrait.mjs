@@ -22,7 +22,7 @@ export function portrait(host,player){
       const angle=head?x*.8:a,pitch=head?y*.47:b
       const co=Math.cos(angle),si=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch)
       const cx=X*Math.cos(a),cy=Y*Math.cos(b)+X*Math.sin(a)*Math.sin(b)
-      const metal=tones[gear?.split('_')[0]]
+      const metal=tones[gear?.replace(/^minecraft:/,'').split('_')[0]]
       function face(dx,dy,dz,xx,xy,xz,yx,yy,yz,W,H,s,t,shadow){
         const point=(i,j,k)=>[i*co+k*si,j*cp+(i*si-k*co)*sp]
         g.save();g.translate(cx,cy);g.transform(...point(xx,xy,xz),...point(yx,yy,yz),...point(dx,dy,dz))
@@ -55,7 +55,7 @@ export function portrait(host,player){
           else if(kind==='leg')plate(metal,0,10)
           else{plate(metal,0,H);rect(metal[3],2,0,4,1);rect(metal[2],3,1,2,1)}
         }
-        const boots=tones[armor[3]?.name.split('_')[0]]
+        const boots=tones[armor[3]?.name.replace(/^minecraft:/,'').split('_')[0]]
         if(kind==='leg'&&boots)plate(boots,7,5)
         if(shadow)rect('rgba(10,13,25,.30)')
         g.restore()
@@ -65,6 +65,15 @@ export function portrait(host,player){
       if(sp>0)face(-w/2,-h/2,-d/2,1,0,0,0,0,1,w,d,d,0,true)
       else if(sp<0)face(-w/2,h/2,d/2,1,0,0,0,0,-1,w,d,d+w,0,true)
       face(-w/2,-h/2,d/2,1,0,0,0,1,0,w,h,d,d,false)
+    }
+    if(armor[1]?.name.endsWith('elytra')){
+      for(const sign of [-1,1]){
+        g.save();g.translate(sign*3,-7);g.rotate(-sign*.29)
+        for(const [base,w,len] of [['#504b62',6,19],['#878399',5,17],['#c6c3d3',1,15]]){
+          g.fillStyle=base;g.fillRect(sign>0?0:-w,0,w,len)
+        }
+        g.restore()
+      }
     }
     const limb=s=>part('arm',s*(4+aw/2),-2,aw,12,4,...(s<0?[40,16,40,32]:[32,48,48,48]),armor[1]?.name)
     const side=a>=0?1:-1

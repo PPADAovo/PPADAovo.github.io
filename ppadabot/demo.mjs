@@ -1,3 +1,5 @@
+import {practice,insert,ingredients} from './inventory.mjs?v=ca4f31f2b6'
+const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
 const noise=(x,z,s)=>{const h=(a,b)=>{let v=(a*374761393+b*668265263+s*69069)|0;v=Math.imul(v^v>>>13,1274126177);return ((v^v>>>16)>>>0)/4294967296},x0=Math.floor(x),z0=Math.floor(z),fx=x-x0,fz=z-z0,e=t=>t*t*(3-2*t)
@@ -6,6 +8,7 @@ const rnd=(x,z,s)=>noise(x*17.31+.5,z*23.17+.5,s)
 export class Demo{
   constructor(on){
     this.on=on;this.changed=new Map();this.pos=[.5,0,.5];this.pos[1]=this.ground(0,0);this.yaw=.6;this.pitch=0;this.bag={나무:3,돌:12,석탄:4,철:2,다이아:0};this.history=[];this.events=[];this.t=2400
+    this.inventory=this.startBag();this.floor=[];this.serial=0
     this.friend={name:'나',at:[4.5,this.ground(4,3),3.5],yaw:2.4};this.cow={at:[-6.5,this.ground(-7,5),5.5],yaw:1,wait:0};this.base=null;this.pending=['민들레 상점']
     this.presence('빠다봇','입장');this.presence('나','접속 중 확인');this.log('연습용 세계입니다. 마음껏 눌러 보세요')
     this.a=setInterval(()=>this.tick(.1),100);this.b=setInterval(()=>this.emit(),250);this.c=setInterval(()=>this.state(),500);this.land();this.emit();this.state()
@@ -40,9 +43,9 @@ export class Demo{
   emit(){
     const path=this.route?[...this.route]:[],f=this.friend,c=this.cow
     if(this.off)return
-    this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0]],path,day:this.t%24000,dim:'overworld',dig:!!this.digging,hp:18,food:15,level:7,xp:.42,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
+    this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0],...this.floor.map(v=>[v.id,'item',v.it.name,...v.xyz,0,0])],path,day:this.t%24000,dim:'overworld',dig:!!this.digging,hp:18,food:15,level:7,xp:.42,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
   }
-  state(){
+  startBag(){
     const item=(name,count=1)=>count?{name,count}:null,bag=this.bag
     const inventory={
       hotbar:[item('iron_pickaxe'),item('stone_sword'),item('oak_log',bag.나무),item('cobblestone',bag.돌),item('torch',16),null,item('apple',3),null,item('bread',5)],
@@ -53,6 +56,24 @@ export class Demo{
     inventory.main.splice(6,3,item('chest'),item('sugar_cane',64),item('arrow',23))
     inventory.main.splice(9,6,{...item('bow'),wear:76},item('shield'),{...item('elytra'),wear:92},item('firework_rocket',12),item('golden_apple',5),item('water_bucket'))
     inventory.main.splice(18,4,item('wheat',2),item('potato'),item('beetroot_seeds',6),item('stone_bricks',32))
+    inventory.main.splice(15,3,item('iron_helmet'),item('diamond_leggings'),item('leather_boots'))
+    inventory.main.splice(22,3,item('golden_chestplate'),item('iron_ingot',4),item('flint'))
+    return inventory
+  }
+  putDown(it){
+    const x=this.pos[0]-Math.sin(this.yaw)*1.6,z=this.pos[2]-Math.cos(this.yaw)*1.6
+    this.floor.push({id:'loose'+ ++this.serial,it,xyz:[x,this.ground(Math.floor(x),Math.floor(z)),z],born:this.t})
+  }
+  inventoryCommand(cmd){
+    if(this.off)throw Error('빠다봇이 꺼져 있습니다')
+    const report=practice(this.inventory,cmd)
+    if(report.dropped)this.putDown(report.dropped)
+    this.state()
+    return report
+  }
+  state(){
+    const inventory=this.inventory,counts=ingredients(inventory)
+    for(const [name,id] of Object.entries(drops))this.bag[name]=counts.get(id)||0
     this.on.state({phase:'live',connected:!this.off,power:this.off?'off':'on',canEnter:!!this.off,realm:'연습용 세계',state:this.off?'빠다봇을 껐습니다':'접속 중',owner:'나',name:'빠다봇',tag:'연습용 봇',base:this.base,tool:'iron_pickaxe',bag:{...this.bag},players:[{name:'나',owner:true,near:true}],access:'나',active:'나',
       inventory,history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null})
   }
@@ -67,6 +88,13 @@ export class Demo{
   face(x,y,z){this.look=[Math.atan2(this.pos[0]-x,this.pos[2]-z),Math.atan2(y-this.pos[1]-1.62,Math.hypot(x-this.pos[0],z-this.pos[2]))]}
   tick(dt){
     this.t+=dt*20
+    if(!this.off&&this.floor.length)this.floor=this.floor.filter(v=>{
+      if(this.t-v.born>6000)return false
+      if(this.t-v.born<20||Math.hypot(...v.xyz.map((n,i)=>n-this.pos[i]))>1.1)return true
+      const left=insert(this.inventory,v.it)
+      v.it.count=left
+      return left>0
+    })
     if(this.route){const n=this.route[0],d=Math.hypot(n[0]-this.pos[0],n[2]-this.pos[2]),s=4.3*dt;this.look=[Math.atan2(this.pos[0]-n[0],this.pos[2]-n[2]),-.1]
       if(d<=s){this.pos=[...n];this.route.shift();if(!this.route.length){this.route=null;const f=this.then;this.then=null;f?.()}}
       else{this.pos[0]+=(n[0]-this.pos[0])/d*s;this.pos[2]+=(n[2]-this.pos[2])/d*s;this.pos[1]+=(this.ground(Math.floor(this.pos[0]),Math.floor(this.pos[2]))-this.pos[1])*.6}
@@ -74,7 +102,7 @@ export class Demo{
     if(this.look){this.yaw+=Math.atan2(Math.sin(this.look[0]-this.yaw),Math.cos(this.look[0]-this.yaw))*.3;this.pitch+=(this.look[1]-this.pitch)*.3}
     const f=this.friend;f.yaw+=Math.atan2(Math.sin(Math.atan2(f.at[0]-this.pos[0],f.at[2]-this.pos[2])-f.yaw),Math.cos(Math.atan2(f.at[0]-this.pos[0],f.at[2]-this.pos[2])-f.yaw))*.2
     const c=this.cow;if((c.wait-=dt)<0){c.wait=2+Math.random()*4;const a=Math.random()*6.28,x=c.at[0]+Math.sin(a)*2,z=c.at[2]+Math.cos(a)*2,y=this.ground(Math.floor(x),Math.floor(z));if(Math.abs(y-c.at[1])<=1&&this.block(Math.floor(x),y,Math.floor(z))!=='water'&&Math.hypot(x+6,z-5)<6){c.at=[x,y,z];c.yaw=Math.atan2(-Math.sin(a),-Math.cos(a))}}
-    if(this.digging&&(this.digging.left-=dt)<0){const d=this.digging,j=this.job;this.digging=null;this.changed.set(d.at.join(','),'air');this.bag[j.kind]++;j.have++;this.land();j.have>=j.n?this.done('목표 달성'):this.seek()}
+    if(this.digging&&(this.digging.left-=dt)<0){const d=this.digging,j=this.job;this.digging=null;this.changed.set(d.at.join(','),'air');if(insert(this.inventory,{name:drops[j.kind],count:1}))this.putDown({name:drops[j.kind],count:1});j.have++;this.land();j.have>=j.n?this.done('목표 달성'):this.seek()}
     if(this.follow&&!this.route&&Math.hypot(f.at[0]-this.pos[0],f.at[2]-this.pos[2])>3.4)this.walk(Math.floor(f.at[0])-2,Math.floor(f.at[2]))
     if(Math.hypot(this.pos[0]-(this.origin[0]+R+.5),this.pos[2]-(this.origin[2]+R+.5))>2.5)this.land()
   }

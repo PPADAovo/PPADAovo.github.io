@@ -1,9 +1,10 @@
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=ca4f31f2b6'
 import {Scene,unpack} from './world.mjs?v=bc4e1a94f0'
-import {portrait} from './portrait.mjs?v=bf7dd7614b'
+import {portrait} from './portrait.mjs?v=ca4f31f2b6'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=bc4e1a94f0'
 import {icon} from './icons.mjs?v=6ed97c9d43'
 import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6ed97c9d43'
-import {Demo} from './demo.mjs?v=a812f47bd1'
+import {Demo} from './demo.mjs?v=ca4f31f2b6'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
 import {doors} from './doors.mjs?v=6ed97c9d43'
 const $=id=>document.getElementById(id)
@@ -39,6 +40,9 @@ const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금'
 // 가방을 여는 동작은 표시만 바꾸고, 이동과 제작은 기존 봇 명령으로 요청합니다.
 const bag=$('inventory'),gearNames=['투구','흉갑','각반','장화','보조손']
 const labels={
+  oak_button:'참나무 버튼',oak_pressure_plate:'참나무 압력판',oak_wood:'참나무',stone_pressure_plate:'돌 압력판',lever:'레버',redstone_torch:'레드스톤 횃불',
+  iron_nugget:'철 조각',gold_nugget:'금 조각',melon_seeds:'수박씨',red_sandstone:'붉은 사암',brick:'벽돌',bricks:'벽돌 블록',nether_bricks:'네더 벽돌',quartz_block:'석영 블록',
+  pumpkin_pie:'호박 파이',jack_o_lantern:'잭 오 랜턴',snow_block:'눈 블록',clay:'점토',prismarine:'프리즈머린',glowstone:'발광석',red_dye:'빨간색 염료',yellow_dye:'노란색 염료',
   sandstone:'사암',white_wool:'하얀색 양털',pumpkin_seeds:'호박씨',pumpkin:'호박',
   elytra:'겉날개',spear:'창',trident:'삼지창',mace:'철퇴',spyglass:'망원경',firework_rocket:'폭죽 로켓',crossbow:'쇠뇌',totem_of_undying:'불사의 토템',
   sugar_cane:'사탕수수',bamboo:'대나무',wheat:'밀',wheat_seeds:'밀 씨앗',potato:'감자',baked_potato:'구운 감자',beetroot:'사탕무',beetroot_seeds:'사탕무 씨앗',
@@ -71,41 +75,127 @@ function itemImage(name){
 }
 let inspected=null,inventoryKey='',bagReady=false,liveAt=0
 // 가방 만지기. 고른 칸(carry)을 다른 칸에 놓으면 봇이 똑같이 옮깁니다. 제작 칸(grid)은 재료 모양만 정하고, 결과를 누르면 봇이 만듭니다.
-let carry=null,grid=[null,null,null,null],asking,dropping=null
+let carry=null,grid=[null,null,null,null],asking,dropping=null,noticeTimer
 const itemAt=b=>b?.itemKey&&b.itemKey!=='null'?JSON.parse(b.itemKey):null
 const gridText=()=>grid.map(g=>g?.name||'-').join(' ')
-const bagSay=t=>mode==='demo'?toast('연습 화면에서는 가방을 만질 수 없습니다'):send('가방칸 '+t)
+const tip=$('detail'),ghost=$('drag-icon'),notice=$('bag-notice')
+function feedback(text){
+  if(!bag.open)return toast(text)
+  clearTimeout(noticeTimer);notice.textContent=text
+  noticeTimer=setTimeout(()=>notice.textContent='',1900)
+}
+async function bagSay(t){
+  if(!online||!state.connected||!bagReady)return feedback('가방 연결을 확인하세요')
+  try{
+    if(mode==='demo'){
+      const report=src.inventory(t)
+      const it=report.dropped||report.crafted
+      if(it)feedback(itemName(it.name)+' × '+it.count+(report.dropped?' 버림':' 제작'))
+    }else await src.command('>가방칸 '+t)
+  }catch(e){feedback(e.message||'가방 동작을 처리하지 못했습니다')}
+}
 function lift(b,how='all'){
-  document.querySelector('#inventory .picked')?.classList.remove('picked')
-  const item=itemAt(b);carry=b&&item&&b.java?{b,from:b.java,name:item.name,how}:null
+  carry?.b.classList.remove('picked')
+  const item=itemAt(b)
+  carry=b?.java&&item?{b,from:b.java,name:item.name,key:b.itemKey,how}:null
   if(carry)b.classList.add('picked')
   floatItem()
 }
 function paintGrid(){
-  groups.craft.forEach((b,i)=>{const g=grid[i];if(b.gridKey===(g?.name||''))return;b.gridKey=g?.name||'';b.replaceChildren(...(g?[itemImage(g.name)]:[]));b.dataset.description=g?itemName(g.name)+' · 누르면 뺍니다':'제작 칸 '+(i+1)+' · 재료를 고른 다음 누르세요';b.setAttribute('aria-label',b.dataset.description)})
+  groups.craft.forEach((b,i)=>{
+    const g=grid[i]
+    if(b.gridKey===(g?.name||''))return
+    b.gridKey=g?.name||'';b.replaceChildren(...(g?[itemImage(g.name)]:[]))
+    b.dataset.description=g?itemName(g.name)+' · 누르면 뺍니다':'제작 칸 '+(i+1)+' · 재료를 놓으세요'
+    b.setAttribute('aria-label',b.dataset.description)
+  })
   const p=state.inventory?.preview,ok=grid.some(Boolean)&&p?.key===gridText()&&p.name,made=$('made'),key=ok?p.name+p.count:''
-  if(made.key!==key){made.key=key;made.classList.toggle('ready',!!ok);made.replaceChildren(...(ok?[itemImage(p.name),...(p.count>1?[h('b',{className:'qty'},p.count)]:[])]:[]));made.dataset.description=ok?itemName(p.name)+' × '+p.count+' · 누르면 만듭니다. Shift를 누른 채면 되는 만큼 만듭니다':'제작 결과 없음';made.setAttribute('aria-label',made.dataset.description)}
+  if(made.key!==key){
+    made.key=key;made.classList.toggle('ready',!!ok)
+    made.replaceChildren(...(ok?[itemImage(p.name),...(p.count>1?[h('b',{className:'qty'},p.count)]:[])]:[]))
+    made.dataset.description=ok?itemName(p.name)+' × '+p.count+' · 클릭해서 제작, Shift로 최대 수량 제작':'제작 결과 없음'
+    made.setAttribute('aria-label',made.dataset.description)
+  }
+  if(inspected===made||groups.craft.includes(inspected))inspect(inspected)
 }
-function setGrid(i,v){grid[i]=v;paintGrid();clearTimeout(asking);if(grid.some(Boolean))asking=setTimeout(()=>bagSay('look '+gridText()),250)}
+function preview(){
+  clearTimeout(asking);paintGrid()
+  if(!grid.some(Boolean))return
+  const key=gridText()
+  const request=()=>{if(bag.open&&gridText()===key)bagSay('look '+key)}
+  if(mode==='demo')request()
+  else asking=setTimeout(request,150)
+}
+function setGrid(i,name){
+  if(name){
+    const have=ingredients(state.inventory).get(name)||0
+    if(grid.filter((it,k)=>k!==i&&it?.name===name).length>=have)return feedback('재료가 부족합니다')
+  }
+  grid[i]=name?{name}:null
+  preview()
+}
+function equip(b){
+  const item=itemAt(b)
+  if(!item)return
+  lift(null)
+  if(b.parentElement=== $('gear')){
+    const empty=[...groups.storage,...groups.belt].find(v=>!itemAt(v))
+    return bagSay(empty?'move '+b.java+' '+empty.java+' all '+item.name:'quick '+b.java+' '+item.name)
+  }
+  const id=gearSlot(item.name)
+  if(id)return moveItem(b,groups.gear.find(v=>v.java===id),id<9&&item.count>1?'one':'all')
+}
+function moveItem(from,to,how){
+  const it=itemAt(from),target=itemAt(to)
+  if(!it||!to?.java||from===to)return
+  if(!accepts(to.java,it.name)||target&&!accepts(from.java,target.name))return feedback('이 칸에는 장착할 수 없습니다')
+  if(target&&it.name!==target.name&&how!=='all'&&it.count>1)return feedback('묶음 전체를 들어야 교환할 수 있습니다')
+  bagSay('move '+from.java+' '+to.java+' '+how+' '+it.name)
+}
 function touchCell(id,i,b,{right=false,shift=false}={}){
   inspect(b)
-  if(id==='craft'){hideRecipes();if(carry)setGrid(i,{name:carry.name});else if(grid[i])setGrid(i,null);return}
+  if(id==='craft'){
+    hideRecipes()
+    if(carry)setGrid(i,carry.name)
+    else if(grid[i])setGrid(i,null)
+    return
+  }
   const item=itemAt(b)
-  if(shift&&item){lift(null);return bagSay('quick '+b.java+' '+item.name)}
+  if(item&&!carry&&(right||shift)&&(gearSlot(item.name)||id==='gear'))return equip(b)
+  if(shift&&item&&!carry)return bagSay('quick '+b.java+' '+item.name)
   if(!carry)return lift(b,right?'half':'all')
   if(carry.b===b)return lift(null)
-  bagSay('move '+carry.from+' '+b.java+' '+(right?'one':carry.how)+' '+carry.name);if(!right)lift(null)
+  const held=carry
+  lift(null)
+  if(held.key===held.b.itemKey)moveItem(held.b,b,right?'one':held.how)
 }
-// 연달아 누른 Q는 모아서 한 번에 보냅니다.
+// Q 연타를 한 번으로 모으되 수량이나 아이템이 바뀌면 이전 예약은 취소합니다.
 function drop(b,whole=false){
-  const item=itemAt(b);if(!item||!b.java)return toast('버릴 물건을 먼저 고르세요')
-  if(whole){lift(null);return bagSay('drop '+b.java+' all '+item.name)}
-  if(dropping&&(dropping.b!==b||dropping.name!==item.name))dropping.go()
-  if(!dropping){const d=dropping={b,name:item.name,n:0,go(){clearTimeout(d.t);if(dropping===d)dropping=null;bagSay('drop '+b.java+' '+d.n+' '+d.name)}}}
-  dropping.n=Math.min(item.count,dropping.n+1);clearTimeout(dropping.t);dropping.t=setTimeout(dropping.go,450);toast(itemName(item.name)+' '+dropping.n+'개 버리기')
+  const item=itemAt(b);if(!item||!b.java)return feedback('버릴 물건을 먼저 고르세요')
+  if(whole){cancelDrop();lift(null);return bagSay('drop '+b.java+' all '+item.name)}
+  if(dropping&&(dropping.b!==b||dropping.key!==b.itemKey))dropping.go()
+  if(!dropping){
+    const d=dropping={b,key:b.itemKey,n:0,go(){
+      clearTimeout(d.t);if(dropping===d)dropping=null
+      if(b.itemKey===d.key)bagSay('drop '+b.java+' '+d.n+' '+item.name)
+    }}
+  }
+  dropping.n=Math.min(item.count,dropping.n+1)
+  clearTimeout(dropping.t);dropping.t=setTimeout(dropping.go,300)
 }
-const tip=$('detail'),ghost=$('drag-icon')
+function cancelDrop(){if(dropping)clearTimeout(dropping.t);dropping=null}
 let mouse=null,pressed=null
+function heldCount(){
+  const n=itemAt(carry?.b)?.count||0
+  return carry?.how==='half'?Math.ceil(n/2):n
+}
+function discard(right=false){
+  if(!carry)return
+  const held=carry,n=right?1:heldCount()
+  cancelDrop();lift(null)
+  if(held.b.itemKey!==held.key||!n)return
+  bagSay('drop '+held.from+' '+n+' '+held.name)
+}
 function placeTip(){
   if(!bag.open||!inspected||!tip.textContent||!tip.offsetWidth)return
   const box=inspected.getBoundingClientRect()
@@ -115,46 +205,123 @@ function placeTip(){
   tip.style.left=Math.max(6,Math.min(left,innerWidth-tip.offsetWidth-6))+'px'
   tip.style.top=Math.max(6,Math.min(y-gap,innerHeight-tip.offsetHeight-6))+'px'
 }
+function outside(x,y){
+  const r=bag.getBoundingClientRect()
+  return x<r.left||x>=r.right||y<r.top||y>=r.bottom
+}
 function floatItem(){
   const on=!!(carry&&mouse&&bag.open)
   ghost.hidden=!on;bag.classList.toggle('carrying',on)
   if(!on){ghost.replaceChildren();return}
+  const count=heldCount(),out=outside(mouse.x,mouse.y)
   ghost.style.left=mouse.x+'px';ghost.style.top=mouse.y+'px'
-  const n=itemAt(carry.b)?.count||1,count=carry.how==='half'?Math.ceil(n/2):n
   if(ghost.key!==carry.name||!ghost.childElementCount){
-    ghost.key=carry.name;ghost.replaceChildren(itemImage(carry.name),h('b'))
+    ghost.key=carry.name
+    ghost.replaceChildren(itemImage(carry.name),h('b'),h('span'))
   }
-  ghost.lastChild.textContent=count>1?count:''
+  ghost.children[1].textContent=count>1?count:''
+  ghost.lastChild.textContent=out?'버리기 × '+count:''
+  ghost.classList.toggle('above',mouse.y>innerHeight*.6)
+  ghost.classList.toggle('out',out)
 }
-bag.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse')return
+function point(e){
+  return document.elementFromPoint(e.clientX,e.clientY)
+}
+function resetGesture(){
+  const p=pressed;pressed=null
+  for(const c of groups.craft)c.classList.remove('painting')
+  if(p?.b.hasPointerCapture(p.id))p.b.releasePointerCapture(p.id)
+  mouse=null;lift(null);inspect(null)
+}
+function targetAt(e){
+  if(outside(e.clientX,e.clientY))return null
+  const target=point(e)
+  return target?.closest('.cell')||(target?.closest('#portrait')&&carry?groups.gear.find(b=>b.java===gearSlot(carry.name)):null)
+}
+function track(e){
+  if(pressed&&pressed.id!==e.pointerId)return
+  if(!pressed&&e.pointerType!=='mouse')return
   mouse={x:e.clientX,y:e.clientY}
-  const b=e.target.closest('.cell')
+  const p=pressed
+  if(p&&!p.moved&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>(e.pointerType==='mouse'?4:9)){
+    p.moved=true
+    if(!carry&&p.b.java&&p.key===p.b.itemKey)lift(p.b,p.right?'half':'all')
+  }
+  const b=targetAt(e)
   if(b!==inspected)inspect(b)
   else placeTip()
-  floatItem()
-})
-bag.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('.cell')
-  if(e.pointerType!=='mouse'){mouse=null;return}
-  mouse={x:e.clientX,y:e.clientY}
-  pressed=e.button===0&&!carry&&!e.shiftKey&&b?.java&&itemAt(b)?b:null
-})
-bag.addEventListener('pointerup',e=>{
-  const b=e.target.closest('.cell'),from=pressed
-  pressed=null
-  if(from&&b&&from!==b&&b!==$('made')&&e.button===0&&!carry){
-    lift(from)
-    b.click()
+  if(p?.moved&&p.b.parentElement===$('craft')&&carry&&b?.parentElement===$('craft')){
+    p.pattern.add(p.b.cellIndex);p.pattern.add(b.cellIndex)
+    groups.craft.forEach((c,i)=>c.classList.toggle('painting',p.pattern.has(i)))
   }
+  floatItem()
+}
+bag.addEventListener('pointerdown',e=>{
+  if(pressed||!e.isPrimary||![0,2].includes(e.button))return
+  const b=e.target.closest('.cell')
+  if(e.pointerType!=='mouse')mouse=null
+  if(!b||b===$('made'))return
+  cancelDrop()
+  pressed={id:e.pointerId,b,x:e.clientX,y:e.clientY,key:b.itemKey,right:e.button===2,shift:e.shiftKey,pattern:new Set()}
+  b.setPointerCapture(e.pointerId)
+  inspect(b)
 })
-bag.addEventListener('pointercancel',()=>{pressed=null})
-bag.addEventListener('pointerleave',()=>{if(mouse){inspect(null);mouse=null;floatItem()}})
+bag.addEventListener('pointermove',track)
+bag.addEventListener('pointerup',e=>{
+  const p=pressed
+  if(!p||p.id!==e.pointerId)return
+  track(e)
+  const to=targetAt(e),out=outside(e.clientX,e.clientY)
+  pressed=null
+  if(p.b.hasPointerCapture(e.pointerId))p.b.releasePointerCapture(e.pointerId)
+  if(e.pointerType!=='mouse')mouse=null
+  for(const c of groups.craft)c.classList.remove('painting')
+  if(e.clientX<0||e.clientX>=innerWidth||e.clientY<0||e.clientY>=innerHeight)return resetGesture()
+  if(p.b.java&&p.key!==p.b.itemKey||carry&&carry.key!==carry.b.itemKey)return resetGesture()
+  if(!p.moved){
+    if(to!==p.b)return
+    touchCell(p.b.parentElement.id,p.b.cellIndex,p.b,{right:p.right,shift:p.shift})
+    floatItem();return
+  }
+  if(p.b.parentElement===$('craft')&&!carry){
+    const i=p.b.cellIndex
+    if(to?.parentElement===$('craft')){
+      const j=to.cellIndex;[grid[i],grid[j]]=[grid[j],grid[i]]
+      preview()
+    }else if(out||to?.java)setGrid(i,null)
+    return
+  }
+  if(!carry)return
+  if(out)return discard()
+  const held=carry
+  lift(null)
+  if(to?.parentElement===$('craft')){
+    const cells=p.pattern.size?p.pattern:new Set([to.cellIndex])
+    const next=grid.slice()
+    for(const i of cells)next[i]={name:held.name}
+    if(!batches(state.inventory,next.map(v=>v?.name)))return feedback('재료가 부족합니다')
+    hideRecipes();grid=next;preview()
+  }else if(to?.java)moveItem(held.b,to,held.how)
+})
+bag.addEventListener('contextmenu',e=>{
+  if(e.target.closest('.cell')||e.target===bag)e.preventDefault()
+})
+bag.addEventListener('pointercancel',resetGesture)
+bag.addEventListener('lostpointercapture',e=>{if(pressed?.id===e.pointerId)resetGesture()})
+bag.addEventListener('pointerleave',()=>{if(!pressed&&mouse){inspect(null);mouse=null;floatItem()}})
+addEventListener('blur',()=>{if(bag.open)resetGesture()})
 bag.addEventListener('keydown',e=>{
   if(e.key==='Tab')mouse=null
-  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-9]$/.test(e.key)){
+  if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(/^[1-9]$/.test(e.key)){
     e.preventDefault()
-    if(!e.repeat)bagSay('hold '+(35+Number(e.key)))
+    if(e.repeat)return
+    const index=Number(e.key)-1
+    if(inspected?.java&&itemAt(inspected)&&inspected!==groups.belt[index]){
+      lift(null);moveItem(inspected,groups.belt[index],'all')
+    }else bagSay('hold '+(36+index))
+  }else if(e.code==='KeyF'&&itemAt(inspected)&&!e.repeat){
+    e.preventDefault();lift(null);moveItem(inspected,groups.gear[4],'all')
   }
 })
 $('made').onfocus=()=>inspect($('made'))
@@ -162,7 +329,10 @@ function inspect(b){
   inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
   const item=itemAt(b),has=!!(b?.java&&item)
   $('drop-one').disabled=$('drop-all').disabled=!has
-  $('hold-it').disabled=!(b?.java>=36&&b.java<=44)
+  const worn=b?.parentElement===$('gear'),target=item&&gearSlot(item.name)
+  const action=$('hold-it')
+  action.textContent=has&&worn?'해제':has&&target?'장착':'손에 들기'
+  action.disabled=!(has&&(worn||target||b.java>=36&&b.java<=44))
   tip.classList.toggle('magic',!!b?.classList.contains('glint'))
   tip.textContent=item?itemName(item.name):b?.gridKey||b?.classList.contains('ready')?b.dataset.description.split(' · ')[0]:''
   placeTip()
@@ -173,43 +343,22 @@ function hideRecipes(){
   recipes.hidden=true;cookbook.setAttribute('aria-expanded','false')
 }
 function showRecipes(){
-  const inv=state.inventory
-  const owned=new Map()
-  for(const it of [...(inv?.main||[]),...(inv?.hotbar||[])])if(it){
-    const id=pictureKey(it.name),entry=owned.get(id)||{raw:it.name,n:0}
-    entry.n+=it.count;owned.set(id,entry)
-  }
-  const ids=[...owned.keys()]
-  const log=ids.find(n=>/_(log|stem)$/.test(n))||'oak_log'
-  const plank=ids.find(n=>n.endsWith('_planks')&&owned.get(n).n>=4)||ids.find(n=>n.endsWith('_planks'))||'oak_planks'
-  const square=n=>[n,n,n,n],pair=n=>[n,null,n,null]
-  const list=[
-    [log.replace(/^(stripped_)?(.+)_(log|stem)$/,'$2_planks'),[log]],
-    ['stick',pair(plank)],['crafting_table',square(plank)],
-    ['torch',[owned.has('coal')?'coal':'charcoal',null,'stick']],
-    ['sugar',['sugar_cane']],['bone_meal',['bone']],['stone_bricks',square('stone')],
-    ['sandstone',square('sand')],['white_wool',square('string')],
-    ['flint_and_steel',['iron_ingot',null,null,'flint']],
-    ['shears',[null,'iron_ingot','iron_ingot']],['pumpkin_seeds',['pumpkin']]
-  ]
-  const options=list.map(([name,pattern])=>{
-    const inputs=pattern.filter(Boolean)
-    const possible=inputs.every(n=>owned.get(n)?.n>=inputs.filter(m=>m===n).length)
-    const label=itemName(name)+' · '+[...new Set(inputs)].map(n=>itemName(n)+' × '+inputs.filter(m=>m===n).length).join(', ')
-    const b=btn(itemImage(name),()=>{
+  if(!state.inventory){hideRecipes();return feedback('가방 연결을 확인하세요')}
+  const options=recipeChoices(state.inventory).map(({name,pattern,count,times})=>{
+    const inputs=pattern.filter(Boolean),possible=times>0
+    const label=itemName(name)+(count>1?' × '+count:'')+' · '+[...new Set(inputs)].map(n=>itemName(n)+' × '+inputs.filter(m=>m===n).length).join(', ')
+    return btn(itemImage(name),()=>{
       if(!possible)return
       lift(null);hideRecipes();inspect(null)
-      grid=Array.from({length:4},(_,i)=>pattern[i]?{name:owned.get(pattern[i]).raw}:null)
-      paintGrid();clearTimeout(asking)
-      if(mode!=='demo')bagSay('look '+gridText())
+      grid=pattern.map(name=>name?{name}:null)
+      preview()
     },'formula',{title:label,'aria-label':label,disabled:!possible})
-    return b
   })
-  recipes.replaceChildren(...options.sort((a,b)=>Number(a.disabled)-Number(b.disabled)))
+  recipes.replaceChildren(...options)
   recipes.hidden=false;cookbook.setAttribute('aria-expanded','true')
 }
-cookbook.onclick=()=>recipes.hidden?showRecipes():hideRecipes()
-bag.addEventListener('cancel',e=>{if(!recipes.hidden){e.preventDefault();hideRecipes()}})
+cookbook.onclick=()=>{lift(null);recipes.hidden?showRecipes():hideRecipes()}
+bag.addEventListener('cancel',e=>{if(pressed||carry){e.preventDefault();resetGesture()}else if(!recipes.hidden){e.preventDefault();hideRecipes()}})
 bag.addEventListener('close',hideRecipes)
 const dress=portrait($('portrait'),()=>scene?.pixels)
 function panelArt(){
@@ -233,17 +382,34 @@ $('bag-open').onclick=()=>openBag(state.inventory?.selected)
 $('bag-close').onclick=()=>bag.close()
 $('drop-one').onclick=()=>drop(inspected)
 $('drop-all').onclick=()=>drop(inspected,true)
-$('hold-it').onclick=()=>inspected&&bagSay('hold '+inspected.java)
-$('made').onclick=e=>{if($('made').classList.contains('ready'))bagSay('craft '+gridText()+' '+(e.shiftKey?'all':1))}
-bag.addEventListener('close',()=>{pressed=mouse=null;inspect(null);lift(null);grid=[null,null,null,null];paintGrid()})
-bag.addEventListener('click',e=>{if(e.target===bag){const r=bag.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){if(carry){const b=carry.b;drop(b,true)}else bag.close()}}})
+$('hold-it').onclick=()=>{
+  const b=inspected,it=itemAt(b)
+  if(!it)return
+  if(b.parentElement===$('gear')||gearSlot(it.name))equip(b)
+  else if(b.java>=36&&b.java<=44){lift(null);bagSay('hold '+b.java)}
+}
+$('made').onclick=e=>{
+  if(!$('made').classList.contains('ready'))return
+  lift(null);clearTimeout(asking)
+  bagSay('craft '+gridText()+' '+(e.shiftKey?'all':1))
+}
+bag.addEventListener('close',()=>{
+  resetGesture();clearTimeout(asking);notice.textContent=''
+  grid=Array(4).fill(null);paintGrid()
+})
+bag.addEventListener('click',e=>{
+  if(e.target===bag&&!pressed&&outside(e.clientX,e.clientY)){
+    if(carry)discard()
+    else bag.close()
+  }
+})
 function cells(id,n){
   return Array.from({length:n},(_,i)=>{
-    const hud=id==='hotbar',b=btn('',e=>hud?openBag(i):touchCell(id,i,b,{shift:!!e?.shiftKey}),'cell')
+    const hud=id==='hotbar',b=btn('',e=>{if(hud)openBag(i);else if(!e.detail&&!e.pointerType)touchCell(id,i,b,{shift:e.shiftKey})},'cell')
     if(hud){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','inventory')}
     else{
       b.java=id==='storage'?9+i:id==='belt'?36+i:id==='gear'?[5,6,7,8,45][i]:0
-      b.oncontextmenu=e=>{e.preventDefault();touchCell(id,i,b,{right:true})}
+      b.cellIndex=i
       b.onfocus=()=>inspect(b)
 
     }
@@ -293,7 +459,7 @@ function paintInventory(ok){
   const off=inv?.gear?.[4]
   $('off-hand').replaceChildren(...(off?[itemImage(off.name)]:[]))
   if(bag.open)dress(inv?.gear||[])
-  if(carry&&itemAt(carry.b)?.name!==carry.name)lift(null)
+  if(carry&&carry.b.itemKey!==carry.key)lift(null)
   else if(carry)floatItem()
   paintGrid()
   if(!recipes.hidden)showRecipes()
@@ -437,7 +603,11 @@ addEventListener('keydown',e=>{
   if(e.isComposing)return
   const toggle=/^(e|E|ㄷ)$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey
   const toss=/^[qQㅂㅃ]$/.test(e.key)&&!e.metaKey&&!e.altKey
-  if(bag.open){if(toggle&&!e.repeat)bag.close();else if(toss){e.preventDefault();drop(inspected,e.ctrlKey)}return}
+  if(bag.open){
+    if(toggle&&!e.repeat)bag.close()
+    else if(toss&&!pressed){e.preventDefault();if(carry)discard(!e.ctrlKey);else drop(inspected,e.ctrlKey)}
+    return
+  }
   if(toss&&!$('room').hidden&&!e.target.closest('input')&&state.inventory?.selected!=null){e.preventDefault();return drop(groups.belt[state.inventory.selected],e.ctrlKey)} // 가방을 닫은 채면 손에 든 것을 버립니다.
   if(e.key==='Escape'){if(!$('pop').hidden)close();else if(!$('sheet').hidden)sheet(null);else{document.body.classList.remove('big');document.activeElement?.blur()}return}
   if($('room').hidden||e.target.closest('input')||e.ctrlKey||e.metaKey||e.altKey)return
@@ -794,7 +964,7 @@ function connect(keys){ // 다른 곳에서 연 화면
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
   src={archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }
-function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
+function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 function leave(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
 // 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------
