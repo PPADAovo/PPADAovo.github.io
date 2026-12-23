@@ -1,5 +1,5 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N} from './blocks.mjs?v=5adf8a334c'
+import {look,sheet,LAYERS,N} from './blocks.mjs?v=90310bac8e'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -65,6 +65,16 @@ const FACES=[
 // 울타리와 담, 유리판은 이웃과 이어지는 쪽으로만 뻗습니다.
 const LINK={fence:{post:[.375,0,.375,.625,1,.625],arm:[[.4375,.375,.5625],[.4375,.75,.9375]]},wall:{post:[.25,0,.25,.75,1,.75],arm:[[.3125,0,.8125]]},pane:{post:[.4375,0,.4375,.5625,1,.5625],arm:[[.4375,0,1]]}}
 const DIRS=[[0,-1,'n'],[0,1,'s'],[1,0,'e'],[-1,0,'w']]
+// 블록의 쓰임. 봇의 길 찾기와 같은 기준입니다: 지나갈 수 있음, 딛고 설 수 있음, 물, 뜨거움, 막힘(잎, 울타리, 문, 포털).
+const OPEN=0,FLOOR=1,WET=2,HOT=3,SHUT=4
+export function usage(name){
+  const n=name.split('#')[0],b=look(name)
+  if(/^((flowing_)?lava|(soul_)?(fire|campfire)|magma(_block)?|powder_snow|cactus)$/.test(n))return HOT
+  if(b?.water)return WET
+  if(!b&&!/^(barrier|unknown)$/.test(n)||/^(cross|rows|plate)$/.test(b?.shape)&&!/bamboo$|azalea$|pitcher_crop$|shelf_mushroom$/.test(n)||
+    /torch$|^(ladder|snow_layer|lever|(glow_)?frame|(crimson|warped)_(roots|fungus)|nether_sprouts|leaf_litter)$|(?<!hanging)_sign$|(pressure_plate|button)$/.test(n))return OPEN
+  return !b||b.leaf||b.link||/^(post|small)$/.test(b.shape)||/door$|gate$|portal|^web$/.test(n)?SHUT:FLOOR
+}
 const BOX={low:[0,0,0,1,.94,1],half:[0,0,0,1,.5,1],thin:[0,0,0,1,.1,1],post:[.36,0,.36,.64,1,.64],small:[.25,0,.25,.75,.6,.75],inset:[.06,0,.06,.94,.9,.94]}
 class Mesh{
   constructor(){this.f=new Float32Array(1<<16);this.b=new Uint8Array(this.f.buffer);this.i=new Uint32Array(1<<14);this.nv=0;this.ni=0}
@@ -122,7 +132,7 @@ export class Scene{
   }
   upload(o,m,usage){const gl=this.gl;gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bufferData(gl.ARRAY_BUFFER,m.b.subarray(0,m.nv*STRIDE),usage);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i.subarray(0,m.ni),usage);o.n=m.ni}
   // 지형 -----------------------------------------------------------------------
-  setLand(land){this.land=land;this.looks=land.p.map(look);this.mesh();this.wake(300)}
+  setLand(land){this.land=land;this.looks=land.p.map(look);this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.mesh();this.wake(300)}
   roof(){ // 봇 머리 위가 막혀 있으면 지붕과 천장을 걷어 냅니다.
     const L=this.land,m=this.focus||this.spot
     if(!L||!m||this.mode!=='top')return null
@@ -260,7 +270,7 @@ export class Scene{
     if(!s?.png||s.png===this.skinKey)return
     this.skinKey=s.png
     try{
-      const img=await createImageBitmap(await (await fetch('data:image/png;base64,'+s.png)).blob()),cv=document.createElement('canvas');cv.width=cv.height=64
+      const img=await createImageBitmap(new Blob([Uint8Array.from(atob(s.png),c=>c.charCodeAt(0))],{type:'image/png'})),cv=document.createElement('canvas');cv.width=cv.height=64
       const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);this.pixels={d:g.getImageData(0,0,64,64).data,slim:!!s.slim};this.wake(300)
     }catch{this.skinKey=''}
   }
@@ -484,49 +494,89 @@ export class Scene{
   }
   // 손가락과 마우스 -------------------------------------------------------------
   input(){
-    const c=this.canvas,pts=new Map();let moved=0,gap=0,start=0
-    c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){moved=0;start=performance.now()}gap=0;this.spin=0;this.wake(400)})
+    const c=this.canvas,pts=new Map();let moved=0,gap=0,from=[0,0]
+    const loose=e=>e.pointerType==='mouse'?6:12 // 손가락은 누르는 동안에도 조금 움직입니다.
+    c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){moved=0;from=[e.clientX,e.clientY]}gap=0;this.spin=0;this.wake(400)})
     c.addEventListener('pointermove',e=>{
       const p=pts.get(e.pointerId);if(!p)return
-      const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);this.wake(400)
+      const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved=Math.max(moved,Math.hypot(p[0]-from[0],p[1]-from[1]));this.wake(400)
       if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)this.zoom(gap/d);gap=d;moved=99;return}
-      if(moved>6&&this.mode!=='first'){this.touched=performance.now();if(this.mode==='back')this.off-=dx*.0065;else this.goal.yaw-=dx*.0065;this.goal.pitch=clamp(this.goal.pitch+dy*.005,this.mode==='back'?-.35:.32,1.5)}
+      if(moved>loose(e)&&this.mode!=='first'){this.touched=performance.now();if(this.mode==='back')this.off-=dx*.0065;else this.goal.yaw-=dx*.0065;this.goal.pitch=clamp(this.goal.pitch+dy*.005,this.mode==='back'?-.35:.32,1.5)}
     })
-    const up=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&moved<=6&&performance.now()-start<600&&!pts.size)this.pick(e.clientX,e.clientY)}
+    const up=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&moved<=loose(e)&&!pts.size)this.pick(e.clientX,e.clientY)}
     c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(clamp(e.deltaY,-120,120)*.0016));this.wake(500)},{passive:false})
     c.addEventListener('contextmenu',e=>e.preventDefault())
   }
   zoom(k){this.goal.dist=this.mode==='top'?clamp(this.goal.dist*k,7,34):clamp(this.goal.dist*k,2,14)}
   home(){this.show(this.mode)}
+  // 누른 쪽에서 봇이 갈 자리를 고릅니다. 땅은 그 자리, 벽은 그 앞, 물은 물가, 하늘은 그 방향으로 스무 칸 앞입니다.
   pick(cx,cy){
-    const m=this.view,L=this.land;if(!m)return
+    const m=this.view,L=this.land,me=this.spot;if(!m||!L||!me)return this.onpick(null,cx,cy)
     const r=this.canvas.getBoundingClientRect(),nx=(cx-r.left)/m.w*2-1-m.ox,ny=1-(cy-r.top)/m.h*2-m.oy,ax=nx*m.w/m.h/m.fl,ay=ny/m.fl
     const d=[0,1,2].map(i=>m.Rt[i]*ax+m.Up[i]*ay-m.dir[i]),n=Math.hypot(...d);d.forEach((v,i)=>d[i]=v/n)
-    let hit=null,best=99
-    for(const [key,p] of this.people){ // 사람을 먼저 찾습니다.
-      if(p.kind!=='player'&&p.kind!=='bot')continue
-      const lo=[p.at[0]-.5,p.at[1],p.at[2]-.5],hi=[p.at[0]+.5,p.at[1]+2,p.at[2]+.5];let a=0,b=99
+    let who=null,best=99,spot,wall=false
+    for(const p of this.people.values()){
+      // 1인칭과 뒤에서 볼 때 봇은 앞을 가릴 뿐이고, 바로 앞에 선 사람도 화면을 거의 다 가리므로 지나칩니다.
+      if(p.kind==='bot'?this.mode!=='top':p.kind!=='player'||Math.hypot(p.at[0]-me[0],p.at[2]-me[2])<2.4)continue
+      const lo=[p.at[0]-.4,p.at[1],p.at[2]-.4],hi=[p.at[0]+.4,p.at[1]+1.9,p.at[2]+.4];let a=0,b=99
       for(let i=0;i<3;i++){const t1=(lo[i]-m.eye[i])/d[i],t2=(hi[i]-m.eye[i])/d[i];a=Math.max(a,Math.min(t1,t2));b=Math.min(b,Math.max(t1,t2))}
-      if(a<=b&&a<best){best=a;hit={kind:p.kind,key,name:p.name}}
+      if(a<=b&&a<best){best=a;who=p}
     }
-    if(L){ // 빛줄기가 처음 닿는 블록
-      const [W,H,D]=L.s,q=m.eye.map((v,i)=>v-L.o[i]),cell=q.map(Math.floor),st=d.map(Math.sign),dt=d.map(v=>Math.abs(1/v)),t=q.map((v,i)=>(st[i]>0?cell[i]+1-v:v-cell[i])*dt[i]),top=this.cut===null?H-1:this.cut
-      let T=0
-      for(let i=0;i<220&&T<90;i++){
-        const [x,y,z]=cell
-        if(y<0)break
-        if(x>=0&&z>=0&&x<W&&z<D&&y<=top){
-          const b=this.looks[L.v[x+z*W+y*W*D]],near=this.mode==='top'&&b&&this.focus&&T<best&&y+L.o[1]>this.focus[1]+1.2&&this.covers(m,x+L.o[0]+.5,y+L.o[1]+.5,z+L.o[2]+.5)
-          if(b&&b.shape!=='cross'&&b.shape!=='rows'&&b.shape!=='plate'&&b.shape!=='thin'&&!near){
-            if(T<best){let j=y+1;while(j<=top&&this.looks[L.v[x+z*W+j*W*D]]?.solid)j++;hit={kind:b.water?'water':'block',name:L.p[L.v[x+z*W+y*W*D]].split('#')[0],at:[x+L.o[0],y+1+L.o[1],z+L.o[2]],blocked:j!==y+1}}
-            break
-          }
-        }
-        const k=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);cell[k]+=st[k];T=t[k];t[k]+=dt[k]
+    // 빛줄기가 처음 닿는 블록과 그 면
+    const [W,H,D]=L.s,q=m.eye.map((v,i)=>v-L.o[i]),cell=q.map(Math.floor),st=d.map(Math.sign),dt=d.map(v=>Math.abs(1/v)),t=q.map((v,i)=>(st[i]>0?cell[i]+1-v:v-cell[i])*dt[i]),top=this.cut===null?H-1:this.cut
+    for(let i=0,T=0,side=-1;i<220&&T<best;i++){
+      const [x,y,z]=cell
+      if(y<0)break
+      if(side>=0&&x>=0&&z>=0&&x<W&&z<D&&y<=top){ // 눈이 들어 있는 첫 칸은 보지 않고, 울타리와 작은 장식은 살 사이로 뒤를 봅니다.
+        const at=[x+L.o[0],y+L.o[1],z+L.o[2]],b=this.looks[L.v[x+z*W+y*W*D]]
+        if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);break}
       }
+      const k=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);cell[k]+=st[k];T=t[k];t[k]+=dt[k];side=k
     }
-    this.onpick(hit,cx,cy)
+    if(who?.kind==='bot')return this.onpick({kind:'bot'},cx,cy)
+    if(who)spot=this.reach(who.at[0],who.at[2],who.at[1],false,1.3)
+    // 벽 바로 앞에 서서 그 벽을 누르면 벽 너머 그쪽으로 돌아갑니다.
+    if(!who&&(spot===undefined||wall&&spot&&Math.hypot(spot[0]+.5-me[0],spot[2]+.5-me[2])<1.6))spot=this.toward(d,m.eye)||spot||null
+    this.onpick({kind:'go',at:spot,name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
+  }
+  use(x,y,z){const L=this.land,[W,H,D]=L.s;x-=L.o[0];y-=L.o[1];z-=L.o[2];return x<0||y<0||z<0||x>=W||y>=H||z>=D?SHUT:this.uses[L.v[x+z*W+y*W*D]]}
+  // 봇이 설 수 있는 칸: 발밑은 단단하고 발과 머리는 비었으며, 둘레 한 칸에 용암이나 불, 선인장, 아직 받지 못한 땅이 없습니다.
+  stand(x,y,z){
+    if(this.use(x,y-1,z)!==FLOOR||this.use(x,y,z)!==OPEN||this.use(x,y+1,z)!==OPEN)return false
+    const {o,s:[W,,D]}=this.land
+    for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){
+      const i=x+a-o[0],k=z+c-o[2];if(i>=0&&k>=0&&i<W&&k<D&&this.bare[i+k*W])return false
+      for(let b=-1;b<=1;b++)if(this.use(x+a,y+b,z+c)===HOT)return false
+    }
+    return true
+  }
+  // 누른 블록에서 갈 자리. way는 시선이 그 면을 지난 방향입니다.
+  beside([x,y,z],side,way,b){
+    const f=[x,y,z];f[side]-=way
+    if(side===1&&way<0&&this.stand(...f))return f
+    if(b?.water||b?.leaf||side===1&&way<0)return this.reach(x+.5,z+.5,this.spot[1],true) // 물, 나뭇잎, 울타리 위
+    let low=f[1];while(low>f[1]-12&&!this.stand(f[0],low,f[2]))low=this.use(f[0],low,f[2])===OPEN?low-1:-1e9
+    const step=side!==1&&this.stand(x,y+1,z) // 낮은 턱의 옆면을 누르면 턱 위로 갑니다.
+    if(step&&(low<=f[1]-12||y+1-low<=1))return [x,y+1,z]
+    return low>f[1]-12?[f[0],low,f[2]]:this.reach(f[0]+.5,f[2]+.5,f[1],false)
+  }
+  // 하늘이나 지도 밖을 누르면 그 방향으로. 아래를 향한 시선은 봇 높이의 바닥과 만나는 쪽을 봅니다.
+  toward(d,eye){
+    const m=this.spot,t=(m[1]-eye[1])/d[1],low=t>0&&t<400,x=low?eye[0]+d[0]*t-m[0]:d[0],z=low?eye[2]+d[2]*t-m[2]:d[2],far=Math.hypot(x,z)
+    return far?this.reach(m[0]+x/far*20,m[2]+z/far*20,m[1],true):null
+  }
+  // 그 자리에서 봇 쪽으로 물러나며 설 수 있는 첫 칸을 찾습니다. gap은 그 자리에서 띄울 거리입니다.
+  reach(x,z,y,open,gap=0){
+    const m=this.spot,dx=x-m[0],dz=z-m[2],far=Math.hypot(dx,dz)
+    for(let t=far-gap;t>=.9;t-=.7){const a=Math.floor(m[0]+dx/far*t),c=Math.floor(m[2]+dz/far*t),b=this.foot(a,c,Math.floor(y+.01),open);if(b!==null)return [a,b,c]}
+    return null
+  }
+  // 세로 한 줄에서 설 높이. open이면 땅 겉면을, 아니면 y에 가장 가까운 칸을 여섯 칸 안에서 고릅니다.
+  foot(x,z,y,open){
+    if(open){const L=this.land;let j=L.o[1]+L.s[1]-1;while(j>=L.o[1]&&this.use(x,j,z)!==FLOOR)j--;return Math.abs(j+1-y)<=6&&this.stand(x,j+1,z)?j+1:null}
+    for(let k=0;k<=6;k++)for(const s of k?[k,-k]:[0])if(this.stand(x,y+s,z))return y+s
+    return null
   }
   covers(m,x,y,z){const a=this.project(m,x,y,z),b=this.project(m,this.focus[0],this.focus[1]+1,this.focus[2]);return a.d<b.d&&Math.hypot(a.x-b.x,a.y-b.y)<m.fl*m.h/2/Math.max(1,b.w)*1.7}
 }

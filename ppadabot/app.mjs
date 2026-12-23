@@ -1,10 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=5adf8a334c'
-import {blockIcon} from './blocks.mjs?v=5adf8a334c'
-import {icon} from './icons.mjs?v=5adf8a334c'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=5adf8a334c'
-import {Demo} from './demo.mjs?v=5adf8a334c'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=5adf8a334c'
-import {doors} from './doors.mjs?v=5adf8a334c'
+import {Scene,unpack} from './world.mjs?v=90310bac8e'
+import {blockIcon} from './blocks.mjs?v=90310bac8e'
+import {icon} from './icons.mjs?v=90310bac8e'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=90310bac8e'
+import {Demo} from './demo.mjs?v=90310bac8e'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=90310bac8e'
+import {doors} from './doors.mjs?v=90310bac8e'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -162,18 +162,26 @@ function basePop(anchor){
   pop(anchor,h('h2',{},state.base?'집 '+state.base.join(', '):'아직 집이 없습니다'),h('div',{className:'stack'},state.base&&btn('집으로 돌아가기',()=>{close();send('복귀')},'go'),btn('봇이 있는 곳을 집으로',()=>{close();send('집 지정')},state.base?'':'go')),
     h('h2',{},state.quarry?'채굴장 '+state.quarry.join(', '):'아직 채굴장이 없습니다'),h('div',{className:'stack'},state.quarry&&btn('채굴장으로 가기',()=>{close();send('채굴장 가')}),btn('봇이 있는 곳을 채굴장으로',()=>{close();send('채굴장 지정')})))
 }
-// 지형을 눌렀을 때 --------------------------------------------------------------
+// 화면을 눌렀을 때 --------------------------------------------------------------
+// 누른 쪽으로 바로 걷습니다. 캐던 중이면 하던 일이 끊기므로 한 번 물어봅니다.
+let steer,steered=0,marked
+function walk(at){
+  if(scene){scene.chosen=at;scene.wake(2600);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===at)scene.chosen=null},2500)}
+  // 연달아 누르면 마지막에 누른 곳만 보냅니다. 원격 조작은 10초에 15번까지 받습니다.
+  clearTimeout(steer);const go=()=>{steered=Date.now();send('이동 '+at.join(' '))},wait=steered+700-Date.now()
+  if(wait>0)steer=setTimeout(go,wait);else go()
+}
 function picked(hit,x,y){
   if($('room').hidden)return
-  document.body.classList.remove('big')
-  if(!hit||opened&&opened!=='map'){close();if(!hit)return}
-  const why=$('stop').why,at={left:x,right:x,top:y,bottom:y}
-  if(hit.kind==='player')return pop(at,h('h2',{},hit.name),h('div',{className:'stack'},btn('이 사람 쪽으로 가기',()=>{const p=live.e?.find(e=>String(e[0])===hit.key);close();if(p)send('이동 '+[p[3],p[4],p[5]].map(Math.floor).join(' '))},'go'),btn('친구 추가',()=>{close();send('친추 '+hit.name)})))
+  if(opened||document.body.classList.contains('big')){document.body.classList.remove('big');return close()} // 열린 것이 있으면 닫기만 합니다.
+  if(!hit)return
+  const at={left:x,right:x,top:y,bottom:y},why=$('stop').why
   if(hit.kind==='bot')return basePop(at)
-  const [a,b,c]=hit.at,d=live.me?Math.round(Math.hypot(a+.5-live.me[0],c+.5-live.me[2])):0
-  if(scene)scene.chosen=hit.at
-  if(hit.kind==='water'||hit.blocked)return pop(at,h('p',{},hit.blocked?'위가 막혀 있어 설 수 없는 곳입니다':'물 위로는 가지 않습니다'))
-  pop(at,h('h2',{},hit.at.join(', ')+' ('+d+'칸)'),btn('여기로 이동',()=>{close();send('이동 '+hit.at.join(' '))},'go',why?{'aria-disabled':'true'}:{}));opened='map'
+  if(why)return toast(why)
+  if(!hit.at||hit.here)return toast(hit.here?'여기서 더 갈 곳이 없습니다. 조금 옆을 눌러 보세요':'그쪽에는 걸어갈 수 있는 땅이 없습니다')
+  const go=()=>{walk(hit.at);if(hit.name)toast(hit.name+'님 쪽으로 갑니다')},j=live.prog
+  if(j)return pop(at,h('p',{},j[0]+' '+j[1]+'/'+j[2]+' 캐는 중입니다'),btn('멈추고 이쪽으로 가기',()=>{close();go()},'go'))
+  go()
 }
 function pop(anchor,...kids){
   const p=$('pop');close();p.replaceChildren(...kids.filter(Boolean));p.hidden=false;opened=anchor;anchor.classList?.add('open')
@@ -280,12 +288,13 @@ for(const t of ['전체','채팅','서버','명령','활동'])$('tabs').append(b
 $('log').onclick=()=>{if(phone.matches&&!document.body.classList.contains('big')){document.body.classList.add('big');logKey='';logs();fit()}}
 const two=n=>String(n).padStart(2,'0'),when=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())}
 let scrollNew=true
+const strolling=r=>/^(?:[.>]?\s*이동(?: -?\d+){2,3}|\(-?\d+, -?\d+, -?\d+\) 이동 중|이동 완료)$/.test(r.message) // 화면을 누를 때마다 쌓이는 기록
 function logs(){
   // 전체 탭에서는 채팅에 이미 나온 말을 명령·활동 기록으로 한 번 더 보여 주지 않습니다.
   const said=new Map();if(tab==='전체')for(const r of chatRows){const k=String(r.message).replace(/\s+/g,'');said.set(k,[...(said.get(k)||[]),+new Date(r.time)])}
   const twin=r=>tab==='전체'&&(r.type==='command'&&r.message==='대화'||(r.type==='command'||r.type==='activity')&&(said.get(String(r.message).replace(/\s+/g,''))||[]).some(t=>Math.abs(t-new Date(r.time))<5000))
   const kindOf={명령:'command',활동:'activity'}[tab],told=chatRows.some(r=>r.channel==='서버'),talk=chatRows.map(r=>({...r,type:r.channel==='서버'?'server':'chat'})),rows=tab==='채팅'?talk.filter(r=>r.type==='chat'):tab==='서버'?[...talk.filter(r=>r.type==='server'),...(state.history||[]).filter(r=>r.type==='presence'&&(!told||r.message==='접속 중 확인'))].sort((a,b)=>a.time.localeCompare(b.time)):[...(kindOf?[]:talk),...(state.history||[]).filter(r=>kindOf||r.type!=='presence'||!told||r.message==='접속 중 확인').map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
-    .filter(r=>(!kindOf||r.type===kindOf)&&!twin(r)).sort((a,b)=>a.time.localeCompare(b.time)).slice(-120)
+    .filter(r=>(!kindOf||r.type===kindOf)&&!twin(r)).sort((a,b)=>a.time.localeCompare(b.time)).filter((r,i,all)=>tab!=='전체'||!strolling(r)||!all[i+1]||!strolling(all[i+1])).slice(-120) // 전체 탭은 이어진 이동 기록 가운데 마지막만 보입니다.
   const key=tab+chatVersion+rows.length+(rows[rows.length-1]?.time||'')+(rows[0]?.time||'');if(key===logKey)return
   logKey=key
   const log=$('log'),stick=scrollNew||log.scrollHeight-log.scrollTop-log.clientHeight<40||!log.childElementCount,today=new Date().toDateString()
@@ -411,7 +420,7 @@ const pages={
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
     }
     if(mode==='remote')out.push(h('h3',{},'이 브라우저'),h('p',{},'다음에는 주소만 열면 바로 들어옵니다. 다른 사람과 같이 쓰는 기기라면 잠그기를 누르세요.'),h('div',{className:'row'},btn('잠그기',()=>{unstay();leave()}),stored()&&btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();leave()}})))
-    out.push(h('h3',{},'쓰는 법'),h('p',{},'지형을 누르면 그곳으로 보냅니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'핫바를 누르거나 E를 누르면 인벤토리가 열립니다. 채굴 버튼이나 숫자 1~5로 자원을 고르세요. T로 입력창을 엽니다. . 또는 >는 명령, >>는 관리자 수정입니다. 채팅 탭에서 대화 전체를 확인하세요.'),btn('시점 바꾸기',()=>{nextView();if(phone.matches)sheet(null)},'small'))
+    out.push(h('h3',{},'쓰는 법'),h('p',{},'화면에서 가고 싶은 쪽을 누르면 바로 걸어갑니다. 땅은 누른 자리까지, 벽과 물은 그 앞까지, 하늘은 그 방향으로 스무 칸쯤 갑니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'핫바를 누르거나 E를 누르면 인벤토리가 열립니다. 채굴 버튼이나 숫자 1~5로 자원을 고르세요. T로 입력창을 엽니다. . 또는 >는 명령, >>는 관리자 수정입니다. 채팅 탭에서 대화 전체를 확인하세요.'),btn('시점 바꾸기',()=>{nextView();if(phone.matches)sheet(null)},'small'))
     return out.filter(Boolean)
   }
 }
