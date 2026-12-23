@@ -1,8 +1,8 @@
-import {Scene,unpack} from './world.mjs?v=471ef83f67'
-import {blockIcon} from './blocks.mjs?v=471ef83f67'
-import {icon} from './icons.mjs?v=471ef83f67'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=471ef83f67'
-import {Demo} from './demo.mjs?v=471ef83f67'
+import {Scene,unpack} from './world.mjs?v=3bbfd5020b'
+import {blockIcon} from './blocks.mjs?v=3bbfd5020b'
+import {icon} from './icons.mjs?v=3bbfd5020b'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3bbfd5020b'
+import {Demo} from './demo.mjs?v=3bbfd5020b'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -35,7 +35,9 @@ const GOODS=[['나무','oak_log',0],['돌','cobblestone',1],['석탄','coal',1],
 const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금',diamond:'다이아',netherite:'네더라이트'}
 // 핫바와 가방은 확인 전용입니다. 열거나 칸을 눌러도 게임 명령을 보내지 않습니다.
 const bag=$('inventory'),gearNames=['투구','흉갑','각반','장화','보조손']
-const labels={oak_log:'참나무 원목',birch_log:'자작나무 원목',spruce_log:'가문비나무 원목',oak_planks:'참나무 판자',cobblestone:'조약돌',cobbled_deepslate:'심층암 조약돌',stone:'돌',coal:'석탄',charcoal:'목탄',raw_iron:'철 원석',iron_ingot:'철 주괴',diamond:'다이아몬드',apple:'사과',bread:'빵',dirt:'흙',grass_block:'잔디 블록',torch:'횃불',stick:'막대기',shield:'방패',sand:'모래',gravel:'자갈',crafting_table:'제작대',chest:'상자',furnace:'화로',cooked_beef:'스테이크',cooked_porkchop:'익힌 돼지고기',carrot:'당근',arrow:'화살',bow:'활',water_bucket:'물 양동이',bucket:'양동이'}
+const labels={
+  golden_apple:'황금 사과',enchanted_golden_apple:'마법이 부여된 황금 사과',golden_carrot:'황금 당근',beef:'익히지 않은 소고기',
+  oak_log:'참나무 원목',birch_log:'자작나무 원목',spruce_log:'가문비나무 원목',oak_planks:'참나무 판자',cobblestone:'조약돌',cobbled_deepslate:'심층암 조약돌',stone:'돌',coal:'석탄',charcoal:'목탄',raw_iron:'철 원석',iron_ingot:'철 주괴',diamond:'다이아몬드',apple:'사과',bread:'빵',dirt:'흙',grass_block:'잔디 블록',torch:'횃불',stick:'막대기',shield:'방패',sand:'모래',gravel:'자갈',crafting_table:'제작대',chest:'상자',furnace:'화로',cooked_beef:'스테이크',cooked_porkchop:'익힌 돼지고기',carrot:'당근',arrow:'화살',bow:'활',water_bucket:'물 양동이',bucket:'양동이'}
 const tools={pickaxe:'곡괭이',axe:'도끼',sword:'검',shovel:'삽',hoe:'괭이',helmet:'투구',boots:'장화',leggings:'각반',chestplate:'흉갑'}
 function itemName(name){
   const [metal,type]=name.split('_')
@@ -43,8 +45,9 @@ function itemName(name){
 }
 function itemImage(name){
   const [metal,type]=name.split('_')
-  const pic=({coal:'coal',charcoal:'coal',raw_iron:'iron',iron_ingot:'iron',diamond:'gem',apple:'apple',bread:'bread',stick:'stick',torch:'torch'})[name]
-    ||({pickaxe:'pick',sword:'sword',axe:'axe',chestplate:'chest'})[type]
+  if(['shield','apple','golden_apple','enchanted_golden_apple','carrot','golden_carrot','beef','cooked_beef','bread','stick','torch'].includes(name))return icon(name)
+  const pic=({coal:'coal',charcoal:'coal',raw_iron:'iron',iron_ingot:'iron',diamond:'gem'})[name]
+    ||({pickaxe:'pick',sword:'sword',axe:'axe',chestplate:'chest',helmet:'helmet',leggings:'leggings',boots:'boots',shovel:'shovel'})[type]
   if(pic)return icon(pic,{metal})
   if(/(_log|_wood|_planks|stone|slate|_ore|_block|_leaves|sand|dirt|gravel|granite|andesite|diorite|chest|furnace|_table|wool|glass|bricks)$/.test(name))return blockIcon(name,40)
   return h('span',{className:'abbr'},itemName(name).split(' ').at(-1).slice(0,2).toUpperCase())
@@ -52,7 +55,7 @@ function itemImage(name){
 let inspected=null,inventoryKey='',liveAt=0
 function inspect(b){
   inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
-  $('detail').textContent=b?.title||'칸을 눌러 아이템을 확인하세요'
+  $('detail').textContent=b?.title||''
 }
 function openBag(i){
   if(!state.connected||!online)return toast('렐름에 연결하면 가방을 볼 수 있습니다')
@@ -61,7 +64,8 @@ function openBag(i){
   bag.showModal()
 }
 $('inv-title').prepend(icon('bag'))
-$('bag-open').prepend(icon('bag'))
+$('portrait').prepend(icon('miner'))
+$('recipe-book').append(icon('book'))
 $('bag-open').onclick=()=>openBag(state.inventory?.selected)
 $('bag-close').onclick=()=>bag.close()
 bag.addEventListener('click',e=>{if(e.target===bag){const r=bag.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)bag.close()}})
@@ -69,12 +73,15 @@ function cells(id,n){
   return Array.from({length:n},(_,i)=>{
     const hud=id==='hotbar',b=btn('',()=>hud?openBag(i):inspect(b),'cell')
     if(hud){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','inventory')}
-    else b.onfocus=()=>inspect(b)
+    else{
+      b.onfocus=()=>inspect(b)
+      b.onpointermove=e=>{if(e.pointerType==='mouse'&&inspected!==b)inspect(b)}
+    }
     $(id).append(b)
     return b
   })
 }
-const groups={hotbar:cells('hotbar',9),belt:cells('belt',9),storage:cells('storage',27),gear:cells('gear',5)}
+const groups={hotbar:cells('hotbar',9),belt:cells('belt',9),storage:cells('storage',27),gear:cells('gear',5),craft:cells('craft',4)}
 function paintInventory(ok){
   const inv=ok?state.inventory:null,key=JSON.stringify(inv||null)
   if(!ok&&bag.open)bag.close()
@@ -82,25 +89,33 @@ function paintInventory(ok){
   inventoryKey=key
   const selected=inv?.selected
   for(const [id,list] of Object.entries(groups)){
-    const hot=id==='hotbar'||id==='belt',items=inv?.[hot?'hotbar':id==='gear'?'gear':'main']
+    const hot=id==='hotbar'||id==='belt',items=inv?.[hot?'hotbar':id==='storage'?'main':id]
     list.forEach((b,i)=>{
       const item=items?.[i],holding=hot&&i===selected
       b.classList.toggle('held',holding)
-      const pos=id==='gear'?gearNames[i]:(hot?'핫바 ':'보관 칸 ')+(i+1)
+      const pos=id==='gear'?gearNames[i]:id==='craft'?'제작 칸 '+(i+1):(hot?'핫바 ':'보관 칸 ')+(i+1)
       b.title=pos+' · '+(!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸')+(holding?' · 선택 중':'')
       b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
+      if(hot)b.dataset.number=i+1
       const k=JSON.stringify(item||null)
       if(b.itemKey===k)return
       b.itemKey=k;b.replaceChildren()
+      b.classList.toggle('glint',!!item?.glint||item?.name==='enchanted_golden_apple')
       if(item){
         b.append(itemImage(item.name))
+        if(Number.isFinite(item.wear)){
+          const line=h('i',{className:'wear'});line.style.setProperty('--left',item.wear+'%')
+          line.style.setProperty('--ink','hsl('+Math.round(item.wear*1.2)+' 95% 50%)')
+          b.append(line)
+        }
         if(item.count>1)b.append(h('b',{className:'qty'},item.count))
-      }else if(id==='gear')b.append(h('span',{className:'ghost'},pos))
+      }else if(id==='gear')b.append(icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}))
     })
   }
   const used=inv?[...inv.main,...inv.hotbar].filter(Boolean).length:0
   $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
-  $('held').textContent=Number.isInteger(selected)?(selected+1)+'번 선택 중':''
+  const hand=inv?.hotbar?.[selected]
+  $('in-hand').replaceChildren(...(hand?[itemImage(hand.name)]:[]))
   if(inspected)inspect(inspected)
 }
 const slots=GOODS.map(([kind,pic,grade],i)=>{
@@ -199,6 +214,7 @@ function logs(){
 function bars(id,name,label,v){
   const n=Number.isFinite(v)?Math.max(0,Math.min(20,Math.ceil(v))):-1,b=$(id);if(b.n===n)return
   $(id+'-value').textContent=n<0?'– / 20':n+' / 20'
+  b.parentElement.title=label+' '+$(id+'-value').textContent
   b.parentElement.classList.toggle('low',n>=0&&n<=6)
   b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
 }
@@ -212,6 +228,12 @@ function paint(){
   $('meter').hidden=!ok||!live.prog;if(live.prog)$('meter').firstChild.style.width=Math.min(100,live.prog[1]/live.prog[2]*100)+'%'
   const fresh=ok&&Date.now()-liveAt<6500
   bars('health','heart','체력',fresh?live.hp:NaN);bars('food','meat','허기',fresh?live.food:NaN)
+  const progress=fresh&&Number.isFinite(live.xp)?Math.round(100*Math.max(0,Math.min(1,live.xp))):null
+  const level=fresh&&Number.isFinite(live.level)?live.level:null
+  $('bag-open').textContent=level>0?level:''
+  $('xp').firstChild.style.width=(progress??0)+'%'
+  $('xp').title=progress===null?'경험치 확인 중':'레벨 '+level+' · '+progress+'%'
+  $('xp').setAttribute('aria-label',$('xp').title)
   paintInventory(ok)
   for(const s of slots){s.count.textContent=state.bag?.[s.kind]??0;why(s,off)}
   for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
