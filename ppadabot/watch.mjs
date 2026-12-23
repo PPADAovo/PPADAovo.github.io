@@ -1,7 +1,8 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=1b0092f6fb'
-import {Scene,unpack} from './world.mjs?v=1b0092f6fb'
-import {icon} from './icons.mjs?v=1b0092f6fb'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=1b0092f6fb'
+import {Pipe,RELAYS,hex} from './link.mjs?v=90f3bf2618'
+import {visitorAction} from './commands.mjs?v=90f3bf2618'
+import {Scene,unpack} from './world.mjs?v=90f3bf2618'
+import {icon} from './icons.mjs?v=90f3bf2618'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=90f3bf2618'
 if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
@@ -50,7 +51,7 @@ function update(){
   $('brain').textContent=active&&latest?.gpt?'연결됨':'대기'
   if(!active)$('activity').textContent=stats.steps!=null?'마지막 학습 기록':'빠다봇을 기다리는 중'
   for(const b of document.querySelectorAll('[data-kind]'))b.disabled=!active
-  $('ask').querySelector('button').disabled=!active||!latest?.gpt||!!waiting
+  $('ask').querySelector('button').disabled=!active
 }
 function submit(type,data,key,text){
   const id=hex(crypto.getRandomValues(new Uint8Array(16)))
@@ -64,7 +65,18 @@ for(const b of document.querySelectorAll('[data-kind]'))b.onclick=()=>submit(b.d
 $('ask').onsubmit=async e=>{
   e.preventDefault()
   const text=$('question').value.trim()
-  if(!text||waiting||!latest?.gpt||Date.now()-seen>8500)return
+  if(!text||!latest||Date.now()-seen>8500)return
+  const action=visitorAction(text)
+  if(action==='restricted')return notice('조작 권한이 필요해요. 관람실에서는 인사, 둘러보기, 상태 확인이 가능해요.')
+  if(action==='help')return notice('“인사해 줘”, “주변 둘러봐”, “지금 뭐해?”라고 해 보세요.')
+  if(action==='status'){
+    $('question').value=''
+    const {hp,food}=latest.live
+    return notice(latest.action+' · 체력 '+hp+'/20 · 허기 '+food+'/20')
+  }
+  if(action==='wave'||action==='look')return submit(action,undefined,null,text)
+  if(!latest.gpt)return notice('GPT 대화는 연결 대기 중이에요. 인사, 둘러보기, 상태 확인은 가능해요.')
+  if(waiting)return notice('앞선 질문의 답변을 기다리고 있어요.')
   if(/https?:|[<>@/\\]|\d{5}|비번|비밀|토큰|주소|전화|좌표/.test(text))return notice('개인 정보나 좌표 없이 질문해 주세요.')
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['decrypt'])
   const previous=history[0]?.text.slice(0,50)
@@ -85,8 +97,9 @@ async function receive(data){
     if(m.status==='answer'&&p.key){
       const reply=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(m.iv)},p.key,bytes(m.data)))
       history=[{at:m.time,text:'나  '+p.text+'\n빠다봇  '+reply},...history].slice(0,30)
-      save('chat',history);chat=true;draw();$('question').value='';notice('답변이 도착했어요.');scene?.say('me',reply)
-    }else notice(m.status==='accepted'?'빠다봇이 반응하고 있어요!':p.key?'잠시 뒤 다시 질문해 주세요.':'지금은 바빠요. 조금 뒤 다시 눌러 주세요.')
+      save('chat',history);chat=true;draw();notice('답변이 도착했어요.');scene?.say('me',reply)
+    }else notice(m.status==='accepted'?'요청을 받았어요. 실행되면 학습 기록에 표시돼요.':p.key?'잠시 뒤 다시 질문해 주세요.':'작업 중이거나 요청 간격이 짧아요. 잠시 후 다시 시도해 주세요.')
+    if((m.status==='accepted'||m.status==='answer')&&$('question').value.trim()===p.text)$('question').value=''
     return
   }
   if(m.time<=last)return

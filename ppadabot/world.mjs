@@ -1,5 +1,5 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N} from './blocks.mjs?v=1b0092f6fb'
+import {look,sheet,LAYERS,N} from './blocks.mjs?v=90f3bf2618'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
