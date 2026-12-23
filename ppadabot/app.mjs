@@ -1,6 +1,6 @@
 import {Scene,unpack} from './world.mjs?v=a812f47bd1'
-import {portrait} from './portrait.mjs?v=a812f47bd1'
-import {art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a812f47bd1'
+import {portrait} from './portrait.mjs?v=bf7dd7614b'
+import {keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a812f47bd1'
 import {icon} from './icons.mjs?v=6ed97c9d43'
 import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6ed97c9d43'
 import {Demo} from './demo.mjs?v=a812f47bd1'
@@ -39,6 +39,7 @@ const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금'
 // 가방을 여는 동작은 표시만 바꾸고, 이동과 제작은 기존 봇 명령으로 요청합니다.
 const bag=$('inventory'),gearNames=['투구','흉갑','각반','장화','보조손']
 const labels={
+  sandstone:'사암',white_wool:'하얀색 양털',pumpkin_seeds:'호박씨',pumpkin:'호박',
   elytra:'겉날개',spear:'창',trident:'삼지창',mace:'철퇴',spyglass:'망원경',firework_rocket:'폭죽 로켓',crossbow:'쇠뇌',totem_of_undying:'불사의 토템',
   sugar_cane:'사탕수수',bamboo:'대나무',wheat:'밀',wheat_seeds:'밀 씨앗',potato:'감자',baked_potato:'구운 감자',beetroot:'사탕무',beetroot_seeds:'사탕무 씨앗',
   spider_eye:'거미 눈',rotten_flesh:'썩은 살점',shears:'가위',flint_and_steel:'부싯돌과 부시',stone_bricks:'석재 벽돌',spruce_planks:'가문비나무 판자',
@@ -88,7 +89,7 @@ function paintGrid(){
 function setGrid(i,v){grid[i]=v;paintGrid();clearTimeout(asking);if(grid.some(Boolean))asking=setTimeout(()=>bagSay('look '+gridText()),250)}
 function touchCell(id,i,b,{right=false,shift=false}={}){
   inspect(b)
-  if(id==='craft'){if(carry)setGrid(i,{name:carry.name});else if(grid[i])setGrid(i,null);return}
+  if(id==='craft'){hideRecipes();if(carry)setGrid(i,{name:carry.name});else if(grid[i])setGrid(i,null);return}
   const item=itemAt(b)
   if(shift&&item){lift(null);return bagSay('quick '+b.java+' '+item.name)}
   if(!carry)return lift(b,right?'half':'all')
@@ -166,6 +167,50 @@ function inspect(b){
   tip.textContent=item?itemName(item.name):b?.gridKey||b?.classList.contains('ready')?b.dataset.description.split(' · ')[0]:''
   placeTip()
 }
+// 제작법은 재료의 배치만 돕습니다. 실제 결과와 제작 가능 여부는 봇의 응답을 사용합니다.
+const cookbook=$('recipe-book'),recipes=$('recipes')
+function hideRecipes(){
+  recipes.hidden=true;cookbook.setAttribute('aria-expanded','false')
+}
+function showRecipes(){
+  const inv=state.inventory
+  const owned=new Map()
+  for(const it of [...(inv?.main||[]),...(inv?.hotbar||[])])if(it){
+    const id=pictureKey(it.name),entry=owned.get(id)||{raw:it.name,n:0}
+    entry.n+=it.count;owned.set(id,entry)
+  }
+  const ids=[...owned.keys()]
+  const log=ids.find(n=>/_(log|stem)$/.test(n))||'oak_log'
+  const plank=ids.find(n=>n.endsWith('_planks')&&owned.get(n).n>=4)||ids.find(n=>n.endsWith('_planks'))||'oak_planks'
+  const square=n=>[n,n,n,n],pair=n=>[n,null,n,null]
+  const list=[
+    [log.replace(/^(stripped_)?(.+)_(log|stem)$/,'$2_planks'),[log]],
+    ['stick',pair(plank)],['crafting_table',square(plank)],
+    ['torch',[owned.has('coal')?'coal':'charcoal',null,'stick']],
+    ['sugar',['sugar_cane']],['bone_meal',['bone']],['stone_bricks',square('stone')],
+    ['sandstone',square('sand')],['white_wool',square('string')],
+    ['flint_and_steel',['iron_ingot',null,null,'flint']],
+    ['shears',[null,'iron_ingot','iron_ingot']],['pumpkin_seeds',['pumpkin']]
+  ]
+  const options=list.map(([name,pattern])=>{
+    const inputs=pattern.filter(Boolean)
+    const possible=inputs.every(n=>owned.get(n)?.n>=inputs.filter(m=>m===n).length)
+    const label=itemName(name)+' · '+[...new Set(inputs)].map(n=>itemName(n)+' × '+inputs.filter(m=>m===n).length).join(', ')
+    const b=btn(itemImage(name),()=>{
+      if(!possible)return
+      lift(null);hideRecipes();inspect(null)
+      grid=Array.from({length:4},(_,i)=>pattern[i]?{name:owned.get(pattern[i]).raw}:null)
+      paintGrid();clearTimeout(asking)
+      if(mode!=='demo')bagSay('look '+gridText())
+    },'formula',{title:label,'aria-label':label,disabled:!possible})
+    return b
+  })
+  recipes.replaceChildren(...options.sort((a,b)=>Number(a.disabled)-Number(b.disabled)))
+  recipes.hidden=false;cookbook.setAttribute('aria-expanded','true')
+}
+cookbook.onclick=()=>recipes.hidden?showRecipes():hideRecipes()
+bag.addEventListener('cancel',e=>{if(!recipes.hidden){e.preventDefault();hideRecipes()}})
+bag.addEventListener('close',hideRecipes)
 const dress=portrait($('portrait'),()=>scene?.pixels)
 function panelArt(){
   const c=$('panel-art'),p=art().inventoryUI
@@ -251,6 +296,7 @@ function paintInventory(ok){
   if(carry&&itemAt(carry.b)?.name!==carry.name)lift(null)
   else if(carry)floatItem()
   paintGrid()
+  if(!recipes.hidden)showRecipes()
   if(inspected)inspect(inspected)
 }
 const slots=GOODS.map(([kind,pic,grade],i)=>{
@@ -260,12 +306,26 @@ const slots=GOODS.map(([kind,pic,grade],i)=>{
 const resources=h('div',{id:'slots'},slots)
 // 게임 그림 바꾸기: 고른 파일은 이 브라우저에만 저장하고 밖으로 보내지 않습니다.
 let packing=''
-if(scene)scene.onart=()=>{panelArt();ghost.key='';$('made').key=null;for(const b of groups.craft)b.gridKey=null;inventoryKey='';for(const b of document.querySelectorAll('.cell'))b.itemKey='';paintInventory(bagReady);slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)));if(page==='more')refresh(true)}
+// WebGL이 없어도 인벤토리와 핫바는 2D 캔버스로 동작합니다.
+const pictures=scene||{
+  pack:'',
+  wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.onart()}
+}
+pictures.onart=()=>{
+  panelArt();ghost.key='';$('made').key=null
+  for(const b of groups.craft)b.gridKey=null
+  inventoryKey=''
+  for(const b of document.querySelectorAll('.cell'))b.itemKey=''
+  paintInventory(bagReady)
+  slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)))
+  if(page==='more')refresh(true)
+}
+if(!scene)keptPack().then(p=>{if(p&&!pictures.pack&&!packing)pictures.wearPack(p)})
 async function takePack(file){
   if(!file||packing)return
   packing='파일을 여는 중입니다';refresh(true)
   try{
-    const p=await readPack(file,(a,b)=>{packing='그림을 읽는 중입니다 · '+Math.round(a/b*100)+'%';const e=$('sheet').querySelector('#packing');if(e)e.textContent=packing});p.name=file.name;packing='';scene.wearPack(p)
+    const p=await readPack(file,(a,b)=>{packing='그림을 읽는 중입니다 · '+Math.round(a/b*100)+'%';const e=$('sheet').querySelector('#packing');if(e)e.textContent=packing});p.name=file.name;packing='';pictures.wearPack(p)
     try{await keepPack(p);toast('게임 그림으로 바꿨습니다')}catch{toast('게임 그림으로 바꿨습니다. 이 브라우저에는 저장하지 못해 다음에 다시 골라야 합니다')}
   }catch(e){packing='';refresh(true);toast(e.message||'이 파일은 읽지 못했습니다')}
 }
@@ -535,10 +595,10 @@ const pages={
   more(){
     const a=state.ai,out=['설정']
     if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
-    if(scene){
+    {
       const file=h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,application/zip',hidden:true,on:{change:e=>takePack(e.target.files[0])}})
-      out.push(h('h3',{},'인벤토리 · 아이템 · 블록'),h('p',{},scene.pack?'지금은 “'+scene.pack+'”의 그림으로 보고 있습니다.':'지금은 빠다봇용으로 새로 그린 그림입니다.'),
-        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},file,btn(scene.pack?'다른 파일 고르기':'리소스팩 불러오기',()=>file.click(),scene.pack?'small':'go'),scene.pack&&btn('새로 그린 그림으로 되돌리기',async()=>{try{await keepPack(null)}catch{}scene.wearPack(null);toast('새로 그린 그림으로 되돌렸습니다')},'small')),
+      out.push(h('h3',{},'인벤토리 · 아이템 · 블록'),h('p',{},pictures.pack?'지금은 “'+pictures.pack+'”의 그림으로 보고 있습니다.':'지금은 빠다봇용으로 새로 그린 그림입니다.'),
+        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},file,btn(pictures.pack?'다른 파일 고르기':'리소스팩 불러오기',()=>file.click(),pictures.pack?'small':'go'),pictures.pack&&btn('새로 그린 그림으로 되돌리기',async()=>{try{await keepPack(null)}catch{}pictures.wearPack(null);toast('새로 그린 그림으로 되돌렸습니다')},'small')),
         h('details',{},h('summary',{},'지원하는 리소스팩'),h('p',{},'Java ZIP 또는 Bedrock MCPACK에서 아이템과 블록을 읽습니다. Java의 gui/container/inventory.png가 들어 있으면 인벤토리 배경에도 적용됩니다. 그림이 없는 항목은 빠다봇 기본 그림을 사용합니다.')),
         h('p',{},'고른 파일은 이 브라우저에만 저장되고 밖으로 보내지 않습니다.'))
     }

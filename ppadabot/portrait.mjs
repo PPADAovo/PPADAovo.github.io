@@ -72,7 +72,7 @@ export function portrait(host,player){
     for(const s of [side,-side])part('leg',2*s,10,4,12,4,...(s<0?[0,16,0,32]:[16,48,0,48]),armor[2]?.name)
     part('body',0,-2,8,12,4,16,16,16,32,armor[1]?.name)
     limb(-side)
-    part('head',0,-12,8,8,8,0,0,32,0,armor[0]?.name,true)
+    part('head',0,-11.45,8,8,8,0,0,32,0,armor[0]?.name,true)
   }
   function update(gear){if(gear)armor=gear;if(!frame)frame=requestAnimationFrame(render)}
   host.closest('dialog').addEventListener('pointermove',e=>{
