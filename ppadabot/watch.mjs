@@ -1,7 +1,8 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=c50470ddf4'
-import {Scene,unpack} from './world.mjs?v=c50470ddf4'
-import {icon} from './icons.mjs?v=c50470ddf4'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=c50470ddf4'
+import {Pipe,RELAYS,hex} from './link.mjs?v=1b0092f6fb'
+import {Scene,unpack} from './world.mjs?v=1b0092f6fb'
+import {icon} from './icons.mjs?v=1b0092f6fb'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=1b0092f6fb'
+if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const verifier=await crypto.subtle.importKey('spki',bytes(verifyKey),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
@@ -66,7 +67,7 @@ $('ask').onsubmit=async e=>{
   if(!text||waiting||!latest?.gpt||Date.now()-seen>8500)return
   if(/https?:|[<>@/\\]|\d{5}|비번|비밀|토큰|주소|전화|좌표/.test(text))return notice('개인 정보나 좌표 없이 질문해 주세요.')
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['decrypt'])
-  const previous=history[0]?.text.slice(0,24)
+  const previous=history[0]?.text.slice(0,50)
   let message={key:b64(await crypto.subtle.exportKey('raw',key)),text,previous}
   if(enc.encode(JSON.stringify(message)).length>314)delete message.previous
   const data=await crypto.subtle.encrypt({name:'RSA-OAEP'},box,enc.encode(JSON.stringify(message)))
