@@ -1,10 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=429c897f11'
-import {blockIcon,itemIcon} from './blocks.mjs?v=429c897f11'
-import {icon} from './icons.mjs?v=429c897f11'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=429c897f11'
-import {Demo} from './demo.mjs?v=429c897f11'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=429c897f11'
-import {doors} from './doors.mjs?v=429c897f11'
+import {Scene,unpack} from './world.mjs?v=899c653743'
+import {blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=899c653743'
+import {icon} from './icons.mjs?v=899c653743'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=899c653743'
+import {Demo} from './demo.mjs?v=899c653743'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=899c653743'
+import {doors} from './doors.mjs?v=899c653743'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -55,7 +55,7 @@ function itemImage(name){
   if(/(_log|_wood|_planks|stone|slate|_ore|_block|_leaves|sand|dirt|gravel|granite|andesite|diorite|chest|furnace|_table|wool|glass|bricks)$/.test(name))return blockIcon(name,40)
   return h('span',{className:'abbr'},itemName(name).split(' ').at(-1).slice(0,2).toUpperCase())
 }
-let inspected=null,inventoryKey='',liveAt=0
+let inspected=null,inventoryKey='',bagReady=false,liveAt=0
 function inspect(b){
   inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
   $('detail').textContent=b?.dataset.description||''
@@ -86,7 +86,7 @@ function cells(id,n){
 }
 const groups={hotbar:cells('hotbar',9),belt:cells('belt',9),storage:cells('storage',27),gear:cells('gear',5),craft:cells('craft',4)}
 function paintInventory(ok){
-  const inv=ok?state.inventory:null,key=JSON.stringify(inv||null)
+  bagReady=ok;const inv=ok?state.inventory:null,key=JSON.stringify(inv||null)
   if(!ok&&bag.open)bag.close()
   if(inventoryKey===key)return
   inventoryKey=key
@@ -128,6 +128,17 @@ const slots=GOODS.map(([kind,pic,grade],i)=>{
   b.kind=kind;b.count=n;return b
 })
 const resources=h('div',{id:'slots'},slots)
+// 게임 그림 바꾸기: 고른 파일은 이 브라우저에만 저장하고 밖으로 보내지 않습니다.
+let packing=''
+if(scene)scene.onart=()=>{inventoryKey='';for(const b of document.querySelectorAll('.cell'))b.itemKey='';paintInventory(bagReady);slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)));if(page==='more')refresh(true)}
+async function takePack(file){
+  if(!file||packing)return
+  packing='파일을 여는 중입니다';refresh(true)
+  try{
+    const p=await readPack(file,(a,b)=>{packing='그림을 읽는 중입니다 · '+Math.round(a/b*100)+'%';const e=$('sheet').querySelector('#packing');if(e)e.textContent=packing});p.name=file.name;packing='';scene.wearPack(p)
+    try{await keepPack(p);toast('게임 그림으로 바꿨습니다')}catch{toast('게임 그림으로 바꿨습니다. 이 브라우저에는 저장하지 못해 다음에 다시 골라야 합니다')}
+  }catch(e){packing='';refresh(true);toast(e.message||'이 파일은 읽지 못했습니다')}
+}
 const grade=()=>GRADE[(state.tool||'').split('_')[0]]||0
 function digPop(anchor,kind,need){
   const ask=n=>()=>{close();send(kind+' '+n+'개 캐와')},short=grade()<need
@@ -391,6 +402,13 @@ const pages={
   more(){
     const a=state.ai,out=['설정']
     if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
+    if(scene){
+      const file=h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,application/zip',hidden:true,on:{change:e=>takePack(e.target.files[0])}})
+      out.push(h('h3',{},'블록과 물건 그림'),h('p',{},scene.pack?'지금은 “'+scene.pack+'”의 그림으로 보고 있습니다.':'지금은 빠다봇용으로 새로 그린 그림입니다.'),
+        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},file,btn(scene.pack?'다른 파일 고르기':'게임 그림 파일 고르기',()=>file.click(),scene.pack?'small':'go'),scene.pack&&btn('새로 그린 그림으로 되돌리기',async()=>{try{await keepPack(null)}catch{}scene.wearPack(null);toast('새로 그린 그림으로 되돌렸습니다')},'small')),
+        h('details',{},h('summary',{},'게임 그림 파일은 어디서 받나요?'),h('p',{},'모장이 공개한 공식 견본에 게임 그림이 모두 들어 있습니다. 아래 페이지의 Assets에서 이름이 full.zip으로 끝나는 파일(약 160MB)을 받은 뒤, 압축을 풀지 말고 그대로 고르세요. 가지고 있는 리소스팩(.mcpack, .zip)도 됩니다.'),h('a',{className:'button small',href:'https://github.com/Mojang/bedrock-samples/releases/latest',target:'_blank',rel:'noopener noreferrer'},'모장 공식 페이지 열기')),
+        h('p',{},'고른 파일은 이 브라우저에만 저장되고 밖으로 보내지 않습니다.'))
+    }
     if(remote){
       out.push(h('h3',{},'다른 기기에서 조작'),h('p',{},remote.on?(remote.relays?'켜져 있습니다. 보고 있는 브라우저 '+remote.viewers+'개':'중계 서버에 연결하는 중입니다'):'켜면 컴퓨터나 다른 휴대폰의 브라우저에서도 조작할 수 있습니다. 연결 키를 아는 사람만 열 수 있고 내용은 암호로 바뀌어 오갑니다.'))
       if(remote.on)out.push(h('p',{},'ppadaovo.github.io/ppadabot 에서 아래 키를 넣으세요.'),remote.shown?h('output',{className:'key'},remote.key):null)

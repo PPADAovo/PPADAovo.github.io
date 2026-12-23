@@ -888,6 +888,7 @@ function coat(name){
   if(/_door$|^wooden_door$/.test(n)&&!/trap|copper/.test(n)){const k=t.includes('2')?'oak_door_top':'oak_door_bottom',w=n==='wooden_door'?'oak':kind(n);return one(n.startsWith('iron')?k+'@d2d2d2*.8':w==='oak'?k:k+'@'+hex6(WOOD[w][0]))}
   if(/trapdoor$/.test(n)&&!/copper/.test(n)){const w=n==='trapdoor'?'oak':kind(n);return one(n.startsWith('iron')?'oak_trapdoor@d2d2d2*.8':w==='oak'?'oak_trapdoor':'oak_trapdoor@'+hex6(WOOD[w][0]))}
   if(/sandstone/.test(n)&&!/smooth|stairs|slab|wall/.test(n)){const k=stuff(n);return cap(n.includes('red')?'sand@b56220*.7':'sand@e0d6aa*.7',k)}
+  if(/_nylium$/.test(n))return cap('dirt@'+(n[0]==='c'?'831f20':'2b7265')+'*.8','netherrack@'+(n[0]==='c'?'6b1b1b':'493e3c'),'netherrack')
   const k=stuff(n);return k?one(k):null
 }
 // 누운 통나무는 나뭇결도 함께 눕힙니다.
@@ -944,6 +945,161 @@ export function itemIcon(name,size){
   for(const [x,y,q] of p.dots){g.fillStyle='rgb('+q.join()+')';g.fillRect(x,y,1,1)}
   return c
 }
+// 내 게임 그림 ------------------------------------------------------------------
+// 사용자가 고른 리소스팩(.mcpack, .zip)에서 블록과 물건 그림만 꺼내 16×16으로 맞춥니다. 이 브라우저 안(IndexedDB)에만 두고 어디로도 보내지 않습니다.
+const le=(b,i,n)=>{let v=0;for(let k=n-1;k>=0;k--)v=v*256+b[i+k];return v}
+// 작은 파일이 수천 개라서 하나씩 스트림을 열지 않고 그 자리에서 풉니다(RFC 1951). 풀린 크기는 미리 압니다.
+const ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],DX=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
+const branch=lens=>{const n=new Uint16Array(16),at=new Uint16Array(17),sym=new Uint16Array(lens.length);for(const l of lens)n[l]++;n[0]=0;for(let i=1;i<16;i++)at[i+1]=at[i]+n[i];lens.forEach((l,i)=>{if(l)sym[at[l]++]=i});return {n,sym}}
+let plainTrees
+function inflate(b,size){
+  const o=new Uint8Array(size),broken=()=>{throw Error('압축이 손상되었습니다')};let p=0,bit=0,hold=0,w=0,last=0
+  const take=n=>{while(bit<n){if(p>=b.length)broken();hold|=b[p++]<<bit;bit+=8}const v=hold&(1<<n)-1;hold>>>=n;bit-=n;return v}
+  const read=t=>{let code=0,first=0,index=0;for(let l=1;l<16;l++){if(!bit){if(p>=b.length)broken();hold=b[p++];bit=8}code|=hold&1;hold>>>=1;bit--;const c=t.n[l];if(code-c<first)return t.sym[index+code-first];index+=c;first=first+c<<1;code<<=1}broken()}
+  while(!last){
+    last=take(1);const kind=take(2);let lit,dist
+    if(kind===0){hold=bit=0;const n=b[p]|b[p+1]<<8;p+=4;o.set(b.subarray(p,p+n),w);p+=n;w+=n;continue}
+    if(kind===1)[lit,dist]=plainTrees??=[branch(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8)),branch(Array(30).fill(5))]
+    else if(kind===2){
+      const a=take(5)+257,d=take(5)+1,c=take(4)+4,l=Array(19).fill(0),q=[];for(let i=0;i<c;i++)l[ORDER[i]]=take(3);const t=branch(l)
+      while(q.length<a+d){const s=read(t);if(s<16)q.push(s);else{const v=s===16?q.at(-1):0,n=s===16?3+take(2):s===17?3+take(3):11+take(7);for(let i=0;i<n;i++)q.push(v)}}
+      lit=branch(q.slice(0,a));dist=branch(q.slice(a,a+d))
+    }else broken()
+    for(;;){const s=read(lit);if(s<256)o[w++]=s;else if(s===256)break;else{const n=LB[s-257]+take(LX[s-257]),k=read(dist),d=DB[k]+take(DX[k]);if(w+n>size)broken();for(let i=0;i<n;i++,w++)o[w]=o[w-d]}}
+  }
+  return o
+}
+async function unzip(file){
+  const cut=async(a,n)=>new Uint8Array(await file.slice(a,a+n).arrayBuffer()),far=Math.max(0,file.size-66000),tail=await cut(far,66000);let e=tail.length-22
+  while(e>=0&&le(tail,e,4)!==0x06054b50)e--
+  if(e<0)throw Error('압축 파일을 읽지 못했습니다. .mcpack 또는 .zip 파일을 골라 주세요')
+  let size=le(tail,e+12,4),at=le(tail,e+16,4)
+  if(at===0xffffffff&&e>=20&&le(tail,e-20,4)===0x07064b50){const r=await cut(le(tail,e-12,6),56);size=le(r,40,6);at=le(r,48,6)} // 아주 큰 압축 파일
+  const dir=await cut(at,size),list=[],text=new TextDecoder()
+  for(let p=0;p+46<=dir.length&&le(dir,p,4)===0x02014b50;){const n=le(dir,p+28,2);list.push({name:text.decode(dir.subarray(p+46,p+46+n)).replaceAll('\\','/'),way:le(dir,p+10,2),packed:le(dir,p+20,4),size:le(dir,p+24,4),at:le(dir,p+42,4)});p+=46+n+le(dir,p+30,2)+le(dir,p+32,2)}
+  // from은 이미 읽어 둔 조각과 그 시작 자리입니다. 없으면 그 파일만 읽습니다.
+  const open=(f,[b,at])=>{const p=f.at-at,d=b.subarray(p+30+le(b,p+26,2)+le(b,p+28,2)).subarray(0,f.packed);if(f.way===0)return d;if(f.way!==8)throw Error('풀 수 없는 압축 방식입니다');return inflate(d,f.size)}
+  return {list,open,near:async f=>[await cut(f.at,f.packed+70000),f.at],read:async(a,b)=>[await cut(a,b-a),a]}
+}
+function png(b){
+  const be=i=>(b[i]<<24|b[i+1]<<16|b[i+2]<<8|b[i+3])>>>0;if(be(0)!==0x89504e47)return null
+  const w=be(16),h=be(20),deep=b[24],type=b[25],n={0:1,2:3,3:1,4:2,6:4}[type],parts=[];let pal,clear;if(b[28]||!n||w*h>2**24)return null
+  for(let p=8;p+12<=b.length;){const m=be(p),k=be(p+4),d=b.subarray(p+8,p+8+m);if(k===0x504c5445)pal=d;else if(k===0x74524e53)clear=d;else if(k===0x49444154)parts.push(d);p+=12+m}
+  const bits=n*deep,step=Math.max(1,bits>>3),row=Math.ceil(w*bits/8),all=new Uint8Array(parts.reduce((a,d)=>a+d.length,0));let end=0;for(const d of parts){all.set(d,end);end+=d.length}
+  const raw=inflate(all.subarray(2),h*(row+1)),o=new Uint8Array(w*h*4),line=new Uint8Array(row),old=new Uint8Array(row),top=(1<<Math.min(deep,8))-1
+  for(let y=0;y<h;y++){
+    const f=raw[y*(row+1)];for(let i=0;i<row;i++){const v=raw[y*(row+1)+1+i],a=i>=step?line[i-step]:0,u=old[i],c=i>=step?old[i-step]:0;let q=0
+      if(f===1)q=a;else if(f===2)q=u;else if(f===3)q=a+u>>1;else if(f===4){const t=a+u-c,x=Math.abs(t-a),z=Math.abs(t-u),r=Math.abs(t-c);q=x<=z&&x<=r?a:z<=r?u:c}
+      line[i]=v+q&255}
+    old.set(line)
+    const get=(x,j)=>deep===8?line[x*n+j]:deep===16?line[(x*n+j)*2]:line[x*bits>>3]>>8-deep-(x*bits&7)&top
+    for(let x=0;x<w;x++){const k=(y*w+x)*4,v=get(x,0)
+      if(type===3){o[k]=pal[v*3];o[k+1]=pal[v*3+1];o[k+2]=pal[v*3+2];o[k+3]=clear&&v<clear.length?clear[v]:255}
+      else if(n<3){o[k]=o[k+1]=o[k+2]=deep<8?v*255/top:v;o[k+3]=n===2?get(x,1):clear&&clear[deep===16?0:1]===v?0:255}
+      else{o[k]=v;o[k+1]=get(x,1);o[k+2]=get(x,2);o[k+3]=n===4?get(x,3):clear&&clear[1]===v&&clear[3]===o[k+1]&&clear[5]===o[k+2]?0:255}}
+  }
+  return {w,h,d:o}
+}
+function tga(b){
+  const kind=b[2],w=le(b,12,2),h=le(b,14,2),n=b[16]>>3,flip=!(b[17]&32),d=new Uint8Array(w*h*4);if(![2,3,10,11].includes(kind)||!w||!h||!n)return null
+  let p=18+b[0]+(b[1]?le(b,5,2)*(b[7]+7>>3):0),i=0;const put=()=>{if(i>=w*h)return;const y=i/w|0,o=((flip?h-1-y:y)*w+i%w)*4,m=n>=3;d[o]=b[p+(m?2:0)];d[o+1]=b[p+(m?1:0)];d[o+2]=b[p];d[o+3]=n===4?b[p+3]:n===2?b[p+1]:255;i++}
+  while(i<w*h&&p<b.length)if(kind<8){put();p+=n}else{const q=b[p++],m=(q&127)+1;for(let k=0;k<m;k++){put();if(!(q&128))p+=n}if(q&128)p+=n}
+  return {w,h,d}
+}
+function fit16({w,h,d}){ // 움직이는 그림은 첫 장면만 쓰고, 큰 그림은 줄입니다.
+  const s=Math.min(w,h),o=new Uint8Array(1024),k=s/16
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    const c=[0,0,0,0,0,0,0],x0=Math.floor(x*k),y0=Math.floor(y*k),x1=Math.max(x0+1,Math.floor((x+1)*k)),y1=Math.max(y0+1,Math.floor((y+1)*k));let m=0
+    for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){const q=(j*w+i)*4,a=d[q+3];for(let r=0;r<3;r++){c[r]+=d[q+r]*a;c[r+4]+=d[q+r]}c[3]+=a;m++}
+    const q=(y*16+x)*4;for(let r=0;r<3;r++)o[q+r]=c[3]?c[r]/c[3]:c[r+4]/m;o[q+3]=c[3]/m
+  }
+  return o
+}
+const loosely=t=>JSON.parse(t.replace(/^\uFEFF/,'').replace(/^\s*\/\/.*$/gm,'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/,(\s*[}\]])/g,'$1'))
+export async function readPack(file,step=()=>{},inner=false){
+  const zip=await unzip(file),pic=/^(.*?)(?:assets\/[^/]+\/)?textures\/(blocks?|items?)\/(.+)\.(png|tga)$/i,roots=new Map()
+  for(const f of zip.list){const m=f.name.match(pic);if(m&&f.size<4e6){const r=roots.get(m[1])||[];r.push([(/^b/i.test(m[2])?'b/':'i/')+m[3].toLowerCase(),f]);roots.set(m[1],r)}}
+  const [root,list]=[...roots].sort((a,b)=>b[1].length-a[1].length)[0]||[]
+  if(!list){const f=!inner&&zip.list.find(f=>/\.(mcpack|zip)$/i.test(f.name));if(f)return readPack(new Blob([zip.open(f,await zip.near(f))]),step,true);throw Error('이 파일에는 블록 그림이 없습니다. 마인크래프트 리소스팩인지 확인해 주세요')}
+  const text=async n=>{const f=zip.list.find(f=>f.name===root+n);if(f)try{return loosely(new TextDecoder().decode(zip.open(f,await zip.near(f))))}catch{}return null}
+  const blocks=await text('blocks.json'),terrain=(await text('textures/terrain_texture.json'))?.texture_data,seen=new Set(),todo=list.filter(([k])=>!seen.has(k)&&seen.add(k)).slice(0,6000).sort((a,b)=>a[1].at-b[1].at),names=[],tiles=[]
+  for(let i=0;i<todo.length;){ // 붙어 있는 파일은 4MB씩 한 번에 읽습니다.
+    const from=todo[i][1].at;let j=i,to=from;while(j<todo.length&&todo[j][1].at-from<4e6&&todo[j][1].at-to<3e5)to=Math.max(to,todo[j][1].at+todo[j++][1].packed)
+    const chunk=await zip.read(from,to+70000)
+    for(;i<j;i++){try{const b=zip.open(todo[i][1],chunk),t=/tga$/i.test(todo[i][1].name)?tga(b):png(b);if(t){names.push(todo[i][0]);tiles.push(fit16(t))}}catch{}if(i%150===149){step(i,todo.length);await new Promise(r=>setTimeout(r))}}
+  }
+  if(!tiles.some((_,i)=>names[i][0]==='b'))throw Error('이 파일의 그림을 읽지 못했습니다')
+  const px=new Uint8Array(tiles.length*1024);tiles.forEach((t,i)=>px.set(t,i*1024))
+  const path=e=>{const x=e?.textures??e;return (Array.isArray(x)?x:[x]).map(v=>String(v?.path??v??'').toLowerCase().replace(/^textures\/(blocks|items)\//,(_,k)=>k[0]+'/')).filter(Boolean)}
+  return {names,px,blocks:blocks&&Object.fromEntries(Object.entries(blocks).filter(([,v])=>v?.textures).map(([k,v])=>[k.replace('minecraft:',''),v.textures])),terrain:terrain&&Object.fromEntries(Object.entries(terrain).map(([k,v])=>[k,path(v)]))}
+}
+const RENAMED={grass_block:'grass',sugar_cane:'reeds',bricks:'brick_block',oak_door:'wooden_door',lily_pad:'waterlily',dirt_path:'grass_path',cobweb:'web',terracotta:'hardened_clay',note_block:'noteblock',melon:'melon_block',stone_brick_wall:'stone_bricks'}
+const JAVA={brick_block:'bricks',web:'cobweb',melon_block:'melon',reeds:'sugar_cane',waterlily:'lily_pad',noteblock:'note_block',deadbush:'dead_bush',hardened_clay:'terracotta',stone_stairs:'cobblestone',grass_path:'dirt_path',lit_pumpkin:'jack_o_lantern',snow_layer:'snow',golden_rail:'powered_rail',magma:'magma_block',normal_stone_stairs:'stone'}
+const ODD={lapis_lazuli:'dye_powder_blue',bone_meal:'dye_powder_white',cocoa_beans:'dye_powder_brown',ink_sac:'dye_powder_black',slime_ball:'slimeball',melon_slice:'melon',glistering_melon_slice:'melon_speckled',cod:'fish_raw',salmon:'fish_salmon_raw',tropical_fish:'fish_clownfish_raw',pufferfish:'fish_pufferfish_raw',cooked_cod:'fish_cooked',cooked_salmon:'fish_salmon_cooked',oak_door:'door_wood',wooden_door:'door_wood',sugar_cane:'reeds',glass_bottle:'potion_bottle_empty',firework_rocket:'fireworks',nautilus_shell:'nautilus',totem_of_undying:'totem',fishing_rod:'fishing_rod_uncast',oak_sign:'sign',dark_oak_boat:'boat_darkoak',enchanted_golden_apple:'apple_golden',muttonraw:'mutton_raw',filled_map:'map_filled'}
+export class Pack{
+  constructor(p){Object.assign(this,p);this.at=new Map(p.names.map((n,i)=>[n,i]));this.faced=new Map();this.held=new Map()}
+  key(...names){for(const n of names)if(n&&this.at.has(n))return '>'+this.at.get(n);return null}
+  // >번호 는 꾸러미의 그림, ~색 은 투명도를 가림막 삼아 색 입히기(잔디 옆면), 나머지는 우리 그림
+  tile(k){
+    if(k[0]!=='>')return draw(k)
+    const [,i,by,over]=k.match(/^>(\d+)(?:~([0-9a-f]{6}))?(?:&(\d+))?$/),t=this.px.slice(i*1024,i*1024+1024);if(!by)return t
+    const c=rgb(parseInt(by,16)),top=over&&this.px.subarray(over*1024,over*1024+1024)
+    for(let q=0;q<1024;q+=4){const a=(top||t)[q+3]/255;for(let j=0;j<3;j++)t[q+j]=top?t[q+j]*(1-a)+top[q+j]*c[j]/255*a:t[q+j]*(1-a+a*c[j]/255);t[q+3]=255}
+    return t
+  }
+  grey(k){let v=0,n=0;const i=k.slice(1)*1024;for(let q=i;q<i+1024;q+=4)if(this.px[q+3]>127){v+=Math.max(this.px[q],this.px[q+1],this.px[q+2])-Math.min(this.px[q],this.px[q+1],this.px[q+2]);n++}return n>0&&v/n<16}
+  // 침대와 랜턴처럼 모양을 따로 만든 것은 우리 그림을 씁니다.
+  faces(full){
+    if(!this.faced.has(full)){const [n,t='']=full.split('#');let f=null;try{f=/(^|_)bed$|lantern$|campfire$|candle/.test(n)?null:this.find(n,t)}catch{}this.faced.set(full,f)}
+    return this.faced.get(full)||coat(full)
+  }
+  // 이름표가 가리키는 그림이 여러 장이면 자란 정도, 젖은 정도, 나무 종류로 고릅니다.
+  path(k,n,t){
+    const l=this.terrain[k];if(!l?.length)return null
+    const w=/^(wooden|oak)_door$/.test(n)?'wood':n.match(/^(.+?)_(door|planks|log|leaves|sapling|fence|slab|stairs)/)?.[1],byWood=w&&l.length>1&&l.findIndex(p=>new RegExp('(^|[/_])'+w+'(_|$)').test(p)&&(w!=='oak'||!/dark_|pale_/.test(p)))
+    const i=n==='wheat'?+t||0:/^(carrots|potatoes|beetroot)$/.test(n)?[0,0,1,1,2,2,2,3][+t]||0:n==='farmland'?t==='w'?0:1:byWood>0?byWood:0
+    return this.key(l[Math.min(i,l.length-1)])
+  }
+  find(n,t){
+    const turf=rgb(TURF),e=this.blocks&&this.terrain&&(this.blocks[n]??this.blocks[RENAMED[n]])
+    const P=s=>e===undefined||e===null||!this.terrain?null:this.path(typeof e==='string'?e:e[s]??(/north|south|east|west/.test(s)?e.side??e.south:null)??e.side??e.up,n,t)
+    const g=(...a)=>this.key(...a.map(k=>'b/'+k)),w=WOODS.find(w=>n.includes(w))||'oak',ow=w==='dark_oak'?'big_oak':w
+    if(n==='flame'||/torch$/.test(n)){const soul=n==='flame'?t==='soul':/soul/.test(n),red=n==='flame'?t==='red':/redstone/.test(n),k=soul?g('soul_torch'):red?g('redstone_torch_on','redstone_torch'):g('torch_on','torch');return k&&one(k)}
+    let up=P('up'),side=P('side'),down=P('down')
+    if(/^(grass_block|grass)$/.test(n)){up=up||g('grass_block_top','grass_top');side=side||g('grass_block_side','grass_side');down=down||g('dirt');const over=g('grass_block_side_overlay');if(!up||!side||!down)return null
+      return [[up,this.grey(up)?turf:WHITE],...Array(4).fill([side+'~'+hex6(TURF)+(over?'&'+over.slice(1):''),WHITE]),[down,WHITE]]}
+    if(/^(tall_grass|large_fern)$/.test(n)){const low=e?.down&&this.path(e.down,n,t)||g(n+'_bottom'),high=e?.up&&this.path(e.up,n,t)||g(n+'_top');return low&&high?[[low,turf],...Array(5).fill([high,turf])]:null}
+    if(/_door$|^wooden_door$/.test(n)&&!/trap/.test(n)){const m=n==='wooden_door'?'oak_door':n,k=t.includes('2')?e?.side&&this.path(e.side,n,t)||g(m+'_top'):e?.down&&this.path(e.down,n,t)||g(m+'_bottom');return k&&one(k)}
+    if(!up){ // 이름표가 없는 꾸러미는 파일 이름으로 짐작합니다.
+      const m=JAVA[n]||RENAMED[n]||n.replace(/^lit_/,''),base=n.replace(/_(double_slab|slab|stairs|wall|fence_gate|fence|pressure_plate|button)$/,''),wood=base!==n&&WOODS.includes(base)||/^(fence_gate|wooden_)/.test(n)
+      const all=wood||/_planks$/.test(n)?[w+'_planks','planks_'+ow]:/_leaves$/.test(n)?[n,'leaves_'+ow]:/_(wood|hyphae)$/.test(n)?[n.replace(/_(wood|hyphae)$/,/hyphae/.test(n)?'_stem':'_log'),'log_'+ow]:[]
+      const flat={short_grass:['short_grass','grass','tallgrass'],wheat:['wheat_stage'+(+t||0),'wheat_stage_'+(+t||0)],carrots:['carrots_stage'+([0,0,1,1,2,2,2,3][+t]||0)],potatoes:['potatoes_stage'+([0,0,1,1,2,2,2,3][+t]||0)],farmland:[t==='w'?'farmland_moist':'farmland','farmland_'+(t==='w'?'wet':'dry')]}[n]||[]
+      side=g(...all,...flat,...(JAVA[n]?[m]:[]),n+'_side',n,m+'_side',m,base,base+'s',/_log$/.test(n)?'log_'+ow:'',/_wool$/.test(n)?'wool_colored_'+n.replace('_wool',''):'')
+      if(!side)return null
+      up=g(...all,...flat,n+'_top',n+'_end',m+'_top',base+'_top',/_log$/.test(n)?'log_'+ow+'_top':'')||side;down=g(...all,n+'_bottom',m+'_bottom')||(n==='farmland'?g('dirt'):up)
+      if(n==='farmland')side=g('dirt')||side
+    }
+    side=side||up;down=down||up
+    if(/_(log|stem)$|^log|^hay_block$/.test(n)&&!/^(melon|pumpkin)/.test(n))return axis(up,side,t)
+    if(/rail$/.test(n))return one(side)
+    const front=typeof e==='object'&&e?Object.values(e).find(k=>/front|face/.test(k)):null,fk=front&&this.path(front,n,t)||(/furnace|smoker|chest|observer|dispenser|dropper|carved_pumpkin|beehive|bee_nest/.test(n)?g(n.replace(/^lit_/,'')+'_front'+(/^lit_/.test(n)?'_on':''),n+'_front'):null)
+    if(fk){const plain=typeof e==='object'&&e?this.path(['north','west','east','south','side'].map(d=>e[d]).find(k=>k&&k!==front),n,t)||side:side;return faced(cap(up,plain,down),fk,t)}
+    const tint=/_leaves$/.test(n)?this.grey(side)&&rgb({spruce:0x619961,birch:0x80a755,mangrove:0x92c648}[w]||LEAF):/^(short_grass|fern|bush)$/.test(n)?turf:/^vine/.test(n)?rgb(LEAF):/^(waterlily|lily_pad)$/.test(n)?rgb(0x208030):/^(flowing_)?water$/.test(n)?rgb(0x3f76e4):null,c=tint||WHITE
+    const S=d=>typeof e==='object'&&e&&e[d]?P(d)||side:side
+    return [[up,c],[S('south'),c],[S('north'),c],[S('east'),c],[S('west'),c],[down,c]]
+  }
+  item(name){
+    if(!this.held.has(name)){
+      const n=name.replace(/^wooden_(?=.*(axe|shovel|hoe|sword)$)/,'wood_').replace(/^golden_(?=.*(axe|shovel|hoe|sword|helmet|chestplate|leggings|boots)$)/,'gold_').replace('light_gray','silver'),a=n.split('_'),k=this.key(...[name,n,ODD[name],a.length>1&&[a.at(-1),...a.slice(0,-1)].join('_'),a.length>1&&[...a.slice(1),a[0]].join('_'),n+'_raw',n+'_item',n+'_standby',n+'_normal',n+'_empty',n+'_dust',n+'_00'].filter(Boolean).map(v=>'i/'+v))
+      this.held.set(name,k?this.tile(k):thing(name))
+    }
+    return this.held.get(name)
+  }
+}
+// 고른 그림은 이 브라우저에만 남습니다.
+const shelf=(mode,work)=>new Promise((ok,no)=>{const r=indexedDB.open('ppadabot-art',1);r.onupgradeneeded=()=>r.result.createObjectStore('art');r.onerror=()=>no(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('art',mode),q=work(t.objectStore('art'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}})
+export const keptPack=async()=>{try{return await shelf('readonly',s=>s.get('pack'))}catch{return null}}
+export const keepPack=p=>shelf('readwrite',s=>p?s.put(p,'pack'):s.delete('pack'))
 // 가방과 자원 칸에 쓰는 비스듬한 블록 그림. 풀, 꽃, 문처럼 납작한 것은 앞에서 본 그림 그대로입니다.
 let tiles
 export function blockIcon(name,size=32){

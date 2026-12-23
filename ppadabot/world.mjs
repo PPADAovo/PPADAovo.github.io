@@ -1,11 +1,12 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,shade,isBlock,stamp} from './blocks.mjs?v=429c897f11'
-const FLAT=LAYERS.indexOf('flat'),STRIDE=24,ROOM=256 // 무늬는 256장까지. 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=899c653743'
+const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
 in vec3 p;in vec4 a;in vec4 c1;in vec4 c2;
 out vec2 uv;out vec3 w;flat out int layer;out float sky;out vec3 k1;out vec3 k2;out float torch;flat out float glow;
-void main(){w=p;uv=a.xy*255./240.;layer=int(a.z*255.+.5);sky=a.w;k1=c1.rgb;k2=c2.rgb;torch=c1.a;glow=c2.a;
+// 무늬 번호가 255를 넘으면 가로 좌표의 맨 윗자리에 표시합니다. 좌표는 한 점이 7눈금입니다.
+void main(){w=p;float far=step(.5,a.x);uv=vec2(a.x*255.-far*128.,a.y*255.)/112.;layer=int(a.z*255.+.5)+int(far)*256;sky=a.w;k1=c1.rgb;k2=c2.rgb;torch=c1.a;glow=c2.a;
  vec3 q=p;q.y+=wave*sin(time*1.7+p.x*.9+p.z*.7)*.035;gl_Position=vp*vec4(q,1.);}`
 const FS=`#version 300 es
 precision highp float;precision highp int;precision mediump sampler2DArray;
@@ -91,7 +92,7 @@ class Mesh{
   vertex(x,y,z,u,v,layer,sky,c1,torch,c2,glow){
     const k=this.nv*6,q=this.nv*STRIDE,b=this.b
     this.f[k]=x;this.f[k+1]=y;this.f[k+2]=z
-    b[q+12]=u*240;b[q+13]=v*240;b[q+14]=layer;b[q+15]=clamp(sky,0,1)*255
+    b[q+12]=Math.round(u*112)+(layer>255?128:0);b[q+13]=Math.round(v*112);b[q+14]=layer&255;b[q+15]=clamp(sky,0,1)*255
     b[q+16]=c1[0];b[q+17]=c1[1];b[q+18]=c1[2];b[q+19]=clamp(torch,0,1)*255
     b[q+20]=c2[0];b[q+21]=c2[1];b[q+22]=c2[2];b[q+23]=clamp(glow,0,1)*255
     return this.nv++
@@ -112,6 +113,7 @@ export class Scene{
     this.build();this.input()
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true})
     canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.build();if(this.land)this.setLand(this.land)})
+    keptPack().then(p=>{if(p)this.wearPack(p)})
     this.last=performance.now()
     const loop=now=>{this.raf=requestAnimationFrame(loop);if(!this.lost&&!document.hidden)this.frame(now)}
     this.raf=requestAnimationFrame(loop)
@@ -126,9 +128,9 @@ export class Scene{
     const q=this.skyProg=gl.createProgram();gl.attachShader(q,sh(gl.VERTEX_SHADER,SKYV));gl.attachShader(q,sh(gl.FRAGMENT_SHADER,SKYF));gl.linkProgram(q)
     if(!gl.getProgramParameter(q,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(q))
     this.su=Object.fromEntries(['fog','top','rt','up','dir','lens','eye','ang','night','time','open'].map(n=>[n,gl.getUniformLocation(q,n)]));this.blank=gl.createVertexArray()
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex=gl.createTexture());gl.texStorage3D(gl.TEXTURE_2D_ARRAY,4,gl.RGBA8,N,N,ROOM)
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex=gl.createTexture());this.room=Math.min(512,gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS));gl.texStorage3D(gl.TEXTURE_2D_ARRAY,4,gl.RGBA8,N,N,this.room)
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,0,N,N,LAYERS.length,gl.RGBA,gl.UNSIGNED_BYTE,sheet());gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-    this.slots=new Map() // 그림 이름 → 무늬 번호
+    this.slots=new Map();this.known=null // 그림 이름 → 무늬 번호
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAX_LEVEL,3)
     const vao=()=>{const o={vao:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer(),n:0};gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib)
@@ -139,11 +141,13 @@ export class Scene{
   upload(o,m,usage){const gl=this.gl;gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bufferData(gl.ARRAY_BUFFER,m.b.subarray(0,m.nv*STRIDE),usage);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i.subarray(0,m.ni),usage);o.n=m.ni}
   // 지형 -----------------------------------------------------------------------
   // 그림 꾸러미를 바꿉니다. 없으면 계산해 그린 무늬를 씁니다.
+  // 이 브라우저에 넣어 둔 게임 그림이 있으면 그것으로 바꿉니다.
+  wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.repaint();this.onart?.()}
   repaint(){this.slots.clear();this.known=null;if(this.land)this.setLand(this.land);this.wake(300)}
   slot(key){ // 처음 쓰는 그림은 무늬 묶음에 올립니다. 멀리서 볼 작은 그림도 함께 만들되, 풀과 잎이 사라지지 않게 채운 비율을 지킵니다.
     if(this.slots.has(key))return this.slots.get(key)
     let px=art().tile(key);const i=LAYERS.length+this.slots.size,gl=this.gl;let at=-1
-    if(px&&i<ROOM){
+    if(px&&i<this.room){
       let n=N,hole=false;for(let k=3;k<px.length;k+=4)if(px[k]<250){hole=true;break}
       if(hole){ // 투명한 점에도 둘레 색을 넣어 검은 테가 생기지 않게 합니다.
         px=px.slice();const m=[0,0,0,0];for(let k=0;k<px.length;k+=4)if(px[k+3]>127){m[0]+=px[k];m[1]+=px[k+1];m[2]+=px[k+2];m[3]++}
@@ -177,7 +181,8 @@ export class Scene{
     }
     m.set(name,out);return out
   }
-  setLand(land){this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.mesh();this.wake(300)}
+  setLand(land){if(this.slots.size>this.room-LAYERS.length-90){this.slots.clear();this.known=null} // 오래 걸으면 안 쓰는 그림을 비웁니다.
+    this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.mesh();this.wake(300)}
   roof(){ // 봇 머리 위가 막혀 있으면 지붕과 천장을 걷어 냅니다.
     const L=this.land,m=this.focus||this.spot
     if(!L||!m||this.mode!=='top')return null

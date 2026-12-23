@@ -1,9 +1,9 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=429c897f11'
-import {visitorAction} from './commands.mjs?v=429c897f11'
-import {Scene,unpack} from './world.mjs?v=429c897f11'
-import {icon} from './icons.mjs?v=429c897f11'
-import {stayed} from './google.mjs?v=429c897f11'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=429c897f11'
+import {Pipe,RELAYS,hex} from './link.mjs?v=899c653743'
+import {visitorAction} from './commands.mjs?v=899c653743'
+import {Scene,unpack} from './world.mjs?v=899c653743'
+import {icon} from './icons.mjs?v=899c653743'
+import {stayed} from './google.mjs?v=899c653743'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=899c653743'
 if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
 // 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
 if(!location.hash&&await stayed())location.replace('control.html')
