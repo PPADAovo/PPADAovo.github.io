@@ -1,6 +1,6 @@
-import {Scene,unpack} from './world.mjs?v=a812f47bd1'
+import {Scene,unpack} from './world.mjs?v=bc4e1a94f0'
 import {portrait} from './portrait.mjs?v=bf7dd7614b'
-import {keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a812f47bd1'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=bc4e1a94f0'
 import {icon} from './icons.mjs?v=6ed97c9d43'
 import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6ed97c9d43'
 import {Demo} from './demo.mjs?v=a812f47bd1'
@@ -321,13 +321,37 @@ pictures.onart=()=>{
   if(page==='more')refresh(true)
 }
 if(!scene)keptPack().then(p=>{if(p&&!pictures.pack&&!packing)pictures.wearPack(p)})
-async function takePack(file){
-  if(!file||packing)return
+async function takePack(files,base=false){
+  if(!files.length||packing)return
+  const file=files[0]
   packing='파일을 여는 중입니다';refresh(true)
   try{
-    const p=await readPack(file,(a,b)=>{packing='그림을 읽는 중입니다 · '+Math.round(a/b*100)+'%';const e=$('sheet').querySelector('#packing');if(e)e.textContent=packing});p.name=file.name;packing='';pictures.wearPack(p)
-    try{await keepPack(p);toast('게임 그림으로 바꿨습니다')}catch{toast('게임 그림으로 바꿨습니다. 이 브라우저에는 저장하지 못해 다음에 다시 골라야 합니다')}
+    const progress=(a,b)=>{
+      packing='그림을 읽는 중입니다 · '+Math.round(a/b*100)+'%'
+      const e=$('sheet').querySelector('#packing');if(e)e.textContent=packing
+    }
+    const pngs=files.every(f=>/\.png$/i.test(f.name))
+    if(!pngs&&files.length!==1)throw Error('압축 파일은 하나만 선택해 주세요.')
+    const p=pngs?await readItemPngs(files):await readPack(file,progress)
+    p.name=files.length>1?'아이템 PNG '+files.length+'개':file.name
+    p.base=base
+    let saved=true
+    try{await keepPack(p)}catch{saved=false}
+    packing='';pictures.wearPack(p)
+    toast(saved?'선택한 그림을 적용했습니다':'저장할 수 없어 이번 화면에만 적용했습니다')
   }catch(e){packing='';refresh(true);toast(e.message||'이 파일은 읽지 못했습니다')}
+}
+async function restorePack(){
+  if(packing)return
+  packing='기본 그림으로 변경 중입니다';refresh(true)
+  try{
+    const reset=!!art().base
+    const original=reset?null:await basePack()
+    if(reset)await clearBase()
+    else await keepPack(null)
+    packing='';pictures.wearPack(original||null)
+    toast(original?'저장한 기본 그림으로 돌아왔습니다':'빠다봇 기본 그림으로 돌아왔습니다')
+  }catch{packing='';refresh(true);toast('저장한 그림을 변경하지 못했습니다.')}
 }
 const grade=()=>GRADE[(state.tool||'').split('_')[0]]||0
 function digPop(anchor,kind,need){
@@ -596,11 +620,18 @@ const pages={
     const a=state.ai,out=['설정']
     if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
     {
-      const file=h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,application/zip',hidden:true,on:{change:e=>takePack(e.target.files[0])}})
-      out.push(h('h3',{},'인벤토리 · 아이템 · 블록'),h('p',{},pictures.pack?'지금은 “'+pictures.pack+'”의 그림으로 보고 있습니다.':'지금은 빠다봇용으로 새로 그린 그림입니다.'),
-        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},file,btn(pictures.pack?'다른 파일 고르기':'리소스팩 불러오기',()=>file.click(),pictures.pack?'small':'go'),pictures.pack&&btn('새로 그린 그림으로 되돌리기',async()=>{try{await keepPack(null)}catch{}pictures.wearPack(null);toast('새로 그린 그림으로 되돌렸습니다')},'small')),
-        h('details',{},h('summary',{},'지원하는 리소스팩'),h('p',{},'Java ZIP 또는 Bedrock MCPACK에서 아이템과 블록을 읽습니다. Java의 gui/container/inventory.png가 들어 있으면 인벤토리 배경에도 적용됩니다. 그림이 없는 항목은 빠다봇 기본 그림을 사용합니다.')),
-        h('p',{},'고른 파일은 이 브라우저에만 저장되고 밖으로 보내지 않습니다.'))
+      const choose=base=>h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,.png,application/zip,image/png',multiple:true,hidden:true,on:{change:e=>takePack([...e.target.files],base)}})
+      const basic=choose(true),custom=choose(false),p=art()
+      const status=pictures.pack?(p.base?'내 기본 그림 · ':'사용 중인 팩 · ')+pictures.pack:'빠다봇 기본 그림'
+      out.push(h('h3',{},'인벤토리 · 아이템 · 블록'),h('p',{},status),
+        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},basic,custom,
+          btn('바닐라 파일 선택',()=>basic.click(),'go'),
+          btn('다른 팩 적용',()=>custom.click(),'small'),
+          pictures.pack&&btn(p.base?'빠다봇 기본값으로':'기본 그림으로 돌아가기',restorePack,'small')),
+        h('details',{},h('summary',{},'그림 파일 안내'),
+          h('p',{},'보유한 ZIP, MCPACK 또는 아이템 PNG를 선택하세요. PNG는 apple.png처럼 아이템 이름으로 저장된 파일을 여러 개 고를 수 있습니다.'),
+          h('p',{},'바닐라 파일 선택으로 지정한 그림은 이 브라우저의 기본값으로 저장됩니다. 다른 팩을 적용한 뒤 기본 그림으로 돌아가기를 누르면 다시 쓸 수 있습니다.'),
+          h('p',{},'파일은 외부로 전송되지 않습니다. 빠진 그림은 빠다봇 기본 그림으로 표시합니다.')))
     }
     if(remote){
       out.push(h('h3',{},'다른 기기에서 조작'),h('p',{},remote.on?(remote.relays?'켜져 있습니다. 보고 있는 브라우저 '+remote.viewers+'개':'중계 서버에 연결하는 중입니다'):'켜면 컴퓨터나 다른 휴대폰의 브라우저에서도 조작할 수 있습니다. 연결 키를 아는 사람만 열 수 있고 내용은 암호로 바뀌어 오갑니다.'))
