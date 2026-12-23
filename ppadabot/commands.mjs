@@ -4,6 +4,11 @@ const types = {
   돌: {block:/^(stone|deepslate)$/, drop:/^(cobblestone|cobbled_deepslate|stone|deepslate)$/, tier:1},
   석탄: {block:/^(deepslate_)?coal_ore$/, drop:/^coal$/, tier:1},
   철: {block:/^(deepslate_)?iron_ore$/, drop:/^raw_iron$/, tier:2},
+  구리: {block:/^(deepslate_)?copper_ore$/, drop:/^raw_copper$/, tier:2},
+  청금석: {block:/^(deepslate_)?lapis_ore$/, drop:/^lapis_lazuli$/, tier:2},
+  금: {block:/^(deepslate_)?gold_ore$/, drop:/^raw_gold$/, tier:3},
+  레드스톤: {block:/^(lit_)?(deepslate_)?redstone_ore$/, drop:/^redstone$/, tier:3},
+  에메랄드: {block:/^(deepslate_)?emerald_ore$/, drop:/^emerald$/, tier:3},
   다이아: {block:/^(deepslate_)?diamond_ore$/, drop:/^diamond$/, tier:3}
 }
 const isDrop = (k,s)=>types[k].block.test(s)||!!types[k].drop?.test(s)
@@ -56,6 +61,7 @@ const TAIL='(?:줘|라|봐|요|고|니까|니깐|구|주세요|세요|렴|줄래
 const ways=[
   [/^(?:이제|좀|당장)?(?:그만(?:캐|캐라|캐줘|파|가|움직여)|(?:채굴|이동|작업|따라가기)(?:을|를)?그만해줘|잠깐만|기다려줘|스탑)$/,'stop'],
   [/^(?:지금|하던거|하던|작업|이동|채굴|캐는거|따라오기|일|전부|다|좀|빨리|당장)*(?:취소|중단|중지|정지|멈춰|그만|대기)(?:해|해줘|해주세요|해라|해봐|해줄래|줘|라)?$/,'stop'],
+  [/^(?:농사|밭일|수확|채굴|땅파기|굴파기|캐기)(?:을|를|은|는)?(?:이제|좀)?(?:그만|멈춰|멈추|중지|중단|취소|정지)(?:해|하고|줘|라|두고|둬)*$/,'stop'],
   [/^(?:그자리에|거기서|여기서|거기|여기|가만히|잠깐만?)(?:가만히|잠깐|좀)?(?:기다려|있어|멈춰|대기해|서있어)(?:줘|라|주세요)?$/,'stop'],
   [/^(?:이제)?(?:다시)?(?:일해|움직여|정지해제|대기해제|쉬는거그만|일어나)(?:줘|라)?$/,'resume'],
   [/^(?:지금|다시|이제|빨리|어서)?(?:기지|집|베이스)(?:에|로|으로)?(?:복귀해?|돌아가|돌아와|가|와)(?:줘|라|세요|주세요|봐)?$/,'back'],
@@ -69,7 +75,7 @@ const ways=[
   [RegExp('^'+HEY+'(?:나|날|저|절|나를|저를|나만|내뒤|내뒤를)?'+HEY+'(?:잘|쭉)?따라(?:와|오|다녀|다니|붙어)'+TAIL+'$'),'follow'],
   [RegExp('^'+HEY+'(?:이리|이리로|일루|일로|여기|여기로|이쪽|이쪽으로|나한테|나한테로|내쪽으로|내옆으로|내앞으로|내게|나에게|내위치로|내앞에|내옆에|나있는곳으로|이쪽으로좀)'+HEY+'(?:와|오)'+TAIL+'$|^'+HEY+'(?:와줘|와봐|오라고|오라니까|와라)$'),'come']
 ]
-const mineAliases={원목:'나무',통나무:'나무',조약돌:'돌',돌멩이:'돌',철광석:'철',철원석:'철',석탄광석:'석탄',다이아몬드:'다이아',다이아광석:'다이아',다이아몬드광석:'다이아'}
+const mineAliases={원목:'나무',통나무:'나무',조약돌:'돌',돌멩이:'돌',철광석:'철',철원석:'철',석탄광석:'석탄',구리광석:'구리',구리원석:'구리',금광석:'금',금원석:'금',황금:'금',레드스톤광석:'레드스톤',청금석광석:'청금석',에메랄드광석:'에메랄드',다이아몬드:'다이아',다이아광석:'다이아',다이아몬드광석:'다이아'}
 const mineNumbers={한:1,하나:1,두:2,둘:2,세:3,셋:3,네:4,넷:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10}
 for(const [i,ten] of ['','열','스물','서른','마흔','쉰','예순'].entries()){
   if(!i)continue
@@ -89,6 +95,15 @@ const kindFirst=new RegExp(start+resource+'(?:좀)?(?:'+count+')?'+end)
 const amountFirst=new RegExp(start+'(?<amount>'+mineAmount+')(?:개|블록)(?:만)?'+resource+end)
 const shortOrder=new RegExp('^(?:가서|근처에서)?'+resource+'(?:'+count+')?(?:좀)?(?:줘|주세요|주라|부탁해)?$')
 const verbFirst=new RegExp(start+resource+'(?:좀)?'+mineVerb+mineEnding+count+'$')
+// 농사 말투. 작물 이름이 있으면 그 작물만 돌봅니다.
+const crop={밀:'밀',당근:'당근',감자:'감자',비트:'비트',비트루트:'비트',사탕무:'비트'}
+function field(s){
+  const DO='(?:해|하|지어|짓|시작|좀|계속|줘|라|봐|요|고|주세요|자|기|와|서)*',forever=/계속|알아서|자동|쭉|맨날|매일/.test(s)
+  if(/^(?:물옆에|여기|여기에|근처에|좀|이제|새)*밭(?:을|를|도|좀|하나|한개|더|크게|작게)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|줘|라|봐|요|주세요|고|서)*$/.test(s))return {action:'farm',crop:null,forever:false,make:true,size:s.includes('크게')?24:s.includes('작게')?6:12}
+  if(RegExp('^(?:이제|좀|계속|알아서|자동으로|가서|여기서|근처에서|쭉|매일|맨날|너가|네가|니가)*(?:농사|밭일|밭농사|농장일)(?:을|를|좀|일)?'+DO+'$').test(s))return {action:'farm',crop:null,forever,make:false}
+  const m=s.match(RegExp('^(?:이제|좀|계속|알아서|자동으로|가서|근처에서|다자란|다익은|익은|쭉)*('+Object.keys(crop).join('|')+'|농작물|작물|곡식|밭|씨앗|씨)(?:들)?(?:을|를|좀|전부|다|모두|계속|에)*(?:다자란거|익은거|씨앗)?(?:만|을|를|좀|전부|다)*(?:수확|거둬|거두|따|캐|심|키워|키우|재배|농사|돌봐|돌보|가꿔|가져)(?:어|해|하|지어|와|다|줘|라|봐|요|고|주세요|자|기|서|계속)*$'))
+  return m&&{action:'farm',crop:crop[m[1]]||null,forever,make:false}
+}
 function commandBody(input){
   const text=addressed(input)??clean(input)
   return named(text)??text
@@ -106,6 +121,9 @@ function parse(input){
   if(/^(?:탈출|갇힌곳에서나와|머리위흙한칸파고나와)(?:해|해줘|해라)?$/.test(s))return {action:'escape'}
   if(/안해|않|하지마|지마|지말|말고|말아|아니|취소|싫|하지않/.test(s))return {action:'talk'}
   if(/^(?:네가|니가|직접|가서|저기|옆에있는)*(?:침대|리스폰|스폰|부활지점)(?:를|을|에서|에|로)?(?:한번|한번만|좀|직접|가서|우클릭|눌러서|클릭해서|리스폰|스폰|부활|재생성|지점|포인트|위치|설정|지정|등록|눌러|클릭|잡아|해|줘|라|주세요|해라|하라고)+$/.test(s))return {action:'bed'}
+  if(/^(?:알아서|직접|좀)*(?:생)?(?:고기|생선)(?:를|을)?(?:좀)?구워(?:서)?(?:먹어|먹자|먹으라고|먹기)?(?:줘|라|주세요)?$/.test(s))return {action:'cook',eat:s.includes('먹')}
+  if(/^(?:내가|네가|니가|너가|내|네|니|여기|거기|주변|근처|바닥|떨어진|떨어뜨린|죽어서|죽고|죽은곳|죽은자리|에|있는|던진|준|거|것|템|아이템|물건|짐|드롭|좀|이거|저거|전부|모두|다|을|를)*(?:주워|줍기|주워와|주워라|주워봐|주우라고|주어|줏어|줍자|회수해|챙겨)(?:줘|와|라|봐|주세요|줘라|달라고)?$/.test(s))return {action:'collect'}
+  const farm=field(s);if(farm)return farm
   const craft=s.replace(/^(?:너가|네가|니가|직접|좀|가서|그럼|괭이빼고)+/,'')
   const make=craft.match(/^(침대(?:바로)?옆(?:에|으로)?)?(상자|체스트|돌도구|돌도구세트|돌검|돌칼|돌곡괭이|돌도끼|돌삽)(?:을|를|한개|1개|하나|한세트|세트|4종|네가지|4가지|전부|다|만|좀|괭이빼고)*(만들어|만들고|만들어서|만들라(?:고)?|제작해|제작|조합해|설치해|놓아|놔|둬)(?:서|줘|라|줘라|주세요|와|주고|놓고|침대(?:바로)?옆에?|설치해|놔|둬|놓아|갖다놔|놓으라고|놓아줘|하라고|달라고)*$/)
   if(make){

@@ -1,6 +1,6 @@
 // 구글 로그인. 브라우저와 Node.js가 같은 파일을 씁니다. 서버가 없으므로 구글이 준 증명서는 빠다봇이 직접 확인합니다.
 // 화면은 매번 새 열쇠 쌍을 만들고 그 지문을 nonce로 구글 증명서에 넣습니다. 증명서를 가로채도 다른 화면에서는 쓸 수 없습니다.
-import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=d62d07edd3'
+import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=d2dd4768c2'
 export const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com'
 const enc=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'},sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b))
 export const b64u=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -36,6 +36,10 @@ export async function backFromGoogle(hash){
   if(q.get('error'))throw Error(q.get('error')==='access_denied'?'구글 로그인을 취소했습니다':'구글이 로그인을 받아 주지 않았습니다 ('+q.get('error').slice(0,40)+')')
   return {token:q.get('id_token'),pair:trip.pair}
 }
+// 들어온 연결을 이 브라우저에 기억합니다. 열쇠는 꺼내 볼 수 없는 형태라 이 사이트의 화면만 쓸 수 있고, 잠그기를 누르면 지웁니다.
+export const stay=keys=>shelf('readwrite',s=>s.put({keys,at:Date.now()},'stay')).catch(()=>{})
+export const unstay=()=>shelf('readwrite',s=>s.delete('stay')).catch(()=>{})
+export const stayed=()=>shelf('readonly',s=>s.get('stay')).then(v=>v?.keys?.up?.key&&v.keys.down?.key?v.keys:null).catch(()=>null)
 export const emailOf=token=>{try{return JSON.parse(new TextDecoder().decode(un64u(token.split('.')[1]))).email||''}catch{return ''}}
 // 증명서를 빠다봇에게만 보이게 보내고, 연결 키를 이 화면만 읽을 수 있게 돌려받습니다.
 export async function knock({token,pair},{doors,relays=RELAYS,wait=20000}){

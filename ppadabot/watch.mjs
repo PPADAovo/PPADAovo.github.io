@@ -1,9 +1,12 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=d62d07edd3'
-import {visitorAction} from './commands.mjs?v=d62d07edd3'
-import {Scene,unpack} from './world.mjs?v=d62d07edd3'
-import {icon} from './icons.mjs?v=d62d07edd3'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=d62d07edd3'
+import {Pipe,RELAYS,hex} from './link.mjs?v=d2dd4768c2'
+import {visitorAction} from './commands.mjs?v=d2dd4768c2'
+import {Scene,unpack} from './world.mjs?v=d2dd4768c2'
+import {icon} from './icons.mjs?v=d2dd4768c2'
+import {stayed} from './google.mjs?v=d2dd4768c2'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=d2dd4768c2'
 if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
+// 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
+if(!location.hash&&await stayed())location.replace('control.html')
 const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder()
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const verifier=await crypto.subtle.importKey('spki',bytes(verifyKey),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
@@ -12,7 +15,7 @@ const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch
 function save(name,value){try{localStorage.setItem('pb.watch.'+name,JSON.stringify(value))}catch{notice('이 브라우저의 저장 공간을 확인해 주세요.')}}
 const notice=text=>$('notice').textContent=text
 let scene,boot='',last=0,seen=0,version,chat=false,latest,waiting,stats=get('stats',{}),history=get('chat',[])
-try{scene=new Scene($('view'),{tags:$('tags')});scene.cam.dist=scene.goal.dist=17}catch{$('hint').textContent='입체 화면을 지원하지 않는 브라우저입니다'}
+try{scene=new Scene($('view'),{tags:$('tags')});scene.show('back')}catch{$('hint').textContent='입체 화면을 지원하지 않는 브라우저입니다'}
 const pipes=new Set(),pending=new Map()
 function draw(){
   const feed=chat?history:stats.feed||[]
