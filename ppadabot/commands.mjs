@@ -1,6 +1,6 @@
 'use strict'
 const types = {
-  나무: {block:/^(?:oak|dark_oak|pale_oak|birch|spruce|jungle|acacia|mangrove|cherry)_log$/, tier:0},
+  나무: {block:/^(?!stripped_)[a-z_]+_log$|^(?:crimson|warped)_stem$/, tier:0},
   돌: {block:/^(stone|deepslate)$/, drop:/^(cobblestone|cobbled_deepslate|stone|deepslate)$/, tier:1},
   석탄: {block:/^(deepslate_)?coal_ore$/, drop:/^coal$/, tier:1},
   철: {block:/^(deepslate_)?iron_ore$/, drop:/^raw_iron$/, tier:2},
@@ -18,7 +18,7 @@ const plain = x=>String(x??'').replace(/[0-9#*]\ufe0f?\u20e3/gu,'')
   .replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3\u{e0020}-\u{e007f}]/gu,'')
   .replace(/\((?:\^[_.]?\^;?|>[_.]?<|[ㅠㅜ]{2,}|T[_.]?T|-_+-)\)/g,'')
   .replace(/(?:\^[_.]?\^;?|[ㅠㅜ]{2,}|[:;=]-?[)(])+(?=\s|[!?.~,;]|$)/g,'')
-  .replace(/(?<![A-Za-z0-9])(?:[:;=]-?[DPp]|T[_.]?T|>[_.]?<|-_+-)+(?=\s|[!?.~,;]|$)/g,'').replace(/ {2,}/g,' ').replace(/ +([!?.,])/g,'$1').trim()
+  .replace(/(?<![A-Za-z0-9])(?:[:;=]-?[DPp]|T[_.]?T|>[_.]?<|-_+-)+(?=\s|[!?.~,;]|$)/g,'').replace(/ {2,}/g,' ').replace(/ +([!?.,])(?![가-힣A-Za-z0-9])/g,'$1').trim()
 // 외부 채팅은 여기서만 명령으로 전환합니다. 호출명만으로는 작동하지 않습니다.
 function addressed(input){
   const t=clean(input)
@@ -102,12 +102,14 @@ const verbFirst=new RegExp(start+resource+'(?:좀)?'+mineVerb+mineEnding+count+'
 // 농사 말투. 작물 이름이 있으면 그 작물만 돌봅니다.
 const crop={밀:'밀',당근:'당근',감자:'감자',비트:'비트',비트루트:'비트',사탕무:'비트',사탕수수:'사탕수수',수수:'사탕수수',선인장:'선인장',대나무:'대나무',호박:'호박',수박:'수박',코코아콩:'코코아',코코아:'코코아',스위트베리:'스위트베리',달콤한열매:'스위트베리',베리:'스위트베리',발광열매:'발광열매',글로우베리:'발광열매',버섯:'버섯',토치플라워:'토치플라워',횃불꽃:'토치플라워',피처플랜트:'피처플랜트',네더사마귀:'네더사마귀',네더와트:'네더사마귀'}
 function field(s){
-  const DO='(?:해|하|지어|짓|시작|좀|계속|줘|라|봐|요|고|주세요|자|기|와|서)*',forever=/계속|알아서|자동|쭉|맨날|매일/.test(s)
+  const DO='(?:해|하|지어|짓|시작|좀|계속|줘|라|봐|요|고|주세요|자|기|와|서)*',once=/한번|한바퀴|1번|이번만|거두기만|수확만|까지만/.test(s),forever=!once&&/계속|알아서|자동|쭉|맨날|매일/.test(s) // “농사해”는 그만하라고 할 때까지 이어서 합니다. 한 번만 하라고 하면 한 바퀴만 돕니다.
   if(/^(?:물옆에|여기|여기에|여기다|근처에|좀|이제|새|가서)*밭(?:을|를|좀)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|고|서|가지고)*(?:농사|씨|씨앗)[가-힣]*$/.test(s))return {action:'farm',crop:null,forever,make:true,size:12}
   if(/^(?:물옆에|여기|여기에|여기다|근처에|좀|이제|새)*밭(?:을|를|도|좀|하나|한개|더|크게|작게)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|줘|라|봐|요|주세요|고|서)*$/.test(s))return {action:'farm',crop:null,forever:false,make:true,size:s.includes('크게')?24:s.includes('작게')?6:12}
-  if(RegExp('^(?:이제|좀|계속|알아서|자동으로|가서|여기서|근처에서|쭉|매일|맨날|너가|네가|니가)*(?:농사|밭일|밭농사|농장일)(?:을|를|좀|일)?'+DO+'$').test(s))return {action:'farm',crop:null,forever,make:false}
+  if(RegExp('^(?:이제|좀|계속|알아서|자동으로|가서|여기서|근처에서|쭉|매일|맨날|너가|네가|니가)*(?:농사|밭일|밭농사|농장일)(?:을|를|좀|일)?'+DO+'$').test(s.replace(/한번만?|한바퀴만?|이번만/,'')))return {action:'farm',crop:null,forever:!once,make:false}
+  // “씨앗 캐서 심어”, “빈 밭 채워”, “밭에 빈칸 다 심어”
+  if(/^(?:그럼|이제|좀|빨리|가서|풀에서|풀캐서|너가|네가|직접)*(?:밀|밭)?씨앗?(?:을|를|도|좀|더|부터)*(?:캐|구해|찾아|모아|얻어|주워|따|만들어)(?:와|가지고|고|서|다가|와서|온다음에?)*(?:좀|다|다시|밭에|빈칸에|빈밭에|빈데에?|거기에?)*(?:심|뿌려|채워)[가-힣]*$/.test(s)||/^(?:이제|좀|빨리|가서|저|이|여기)*(?:빈|비어있는|비어진|안심은|남은)?(?:밭|농장|밭고랑|경작지)(?:에|의)?(?:있는)?(?:빈|비어있는)?(?:칸|데|곳|자리|밭)?(?:을|를|에|도|좀|다|전부|모두|싹)*(?:씨앗|작물)?(?:을|를|좀|다)*(?:심|채워|메꿔|메워|채우)[가-힣]*$/.test(s)&&!/물|흙/.test(s))return {action:'farm',crop:null,forever:!once,make:false,seeds:true}
   const m=s.match(RegExp('^(?:이제|좀|계속|알아서|자동으로|가서|근처에서|다자란|다익은|익은|쭉)*('+Object.keys(crop).join('|')+'|농작물|작물|곡식|밭|씨앗|씨)(?:들)?(?:을|를|좀|전부|다|모두|계속|에)*(?:다자란거|익은거|씨앗)?(?:만|을|를|좀|전부|다)*(?:수확|거둬|거두|따|캐|심|키워|키우|재배|농사|돌봐|돌보|가꿔|가져)(?:어|해|하|지어|와|다|줘|라|봐|요|고|주세요|자|기|서|계속)*$'))
-  return m&&{action:'farm',crop:crop[m[1]]||null,forever,make:false}
+  return m&&{action:'farm',crop:crop[m[1]]||null,forever:forever||!once&&/농사|키워|키우|재배|돌봐|돌보|가꿔/.test(s),make:false}
 }
 // 싸우기, 부수기, 포털, 도구 만들기. 짧은 반말과 부탁하는 말을 함께 알아듣습니다.
 const ASK='(?:줘|주라|주세요|라|라고|봐|버려|버리|봐줘|달라고|요|고|와|자|좀)*'

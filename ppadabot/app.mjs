@@ -1,10 +1,10 @@
-import {Scene,unpack} from './world.mjs?v=899c653743'
-import {blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=899c653743'
-import {icon} from './icons.mjs?v=899c653743'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=899c653743'
-import {Demo} from './demo.mjs?v=899c653743'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=899c653743'
-import {doors} from './doors.mjs?v=899c653743'
+import {Scene,unpack} from './world.mjs?v=6ed97c9d43'
+import {blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6ed97c9d43'
+import {icon} from './icons.mjs?v=6ed97c9d43'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6ed97c9d43'
+import {Demo} from './demo.mjs?v=6ed97c9d43'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
+import {doors} from './doors.mjs?v=6ed97c9d43'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -56,8 +56,42 @@ function itemImage(name){
   return h('span',{className:'abbr'},itemName(name).split(' ').at(-1).slice(0,2).toUpperCase())
 }
 let inspected=null,inventoryKey='',bagReady=false,liveAt=0
+// 가방 만지기. 고른 칸(carry)을 다른 칸에 놓으면 봇이 똑같이 옮깁니다. 제작 칸(grid)은 재료 모양만 정하고, 결과를 누르면 봇이 만듭니다.
+let carry=null,grid=[null,null,null,null],asking,dropping=null
+const itemAt=b=>b?.itemKey&&b.itemKey!=='null'?JSON.parse(b.itemKey):null
+const gridText=()=>grid.map(g=>g?.name||'-').join(' ')
+const bagSay=t=>mode==='demo'?toast('연습 화면에서는 가방을 만질 수 없습니다'):send('가방칸 '+t)
+function lift(b,how='all'){
+  document.querySelector('#inventory .picked')?.classList.remove('picked')
+  const item=itemAt(b);carry=b&&item&&b.java?{b,from:b.java,name:item.name,how}:null
+  if(carry)b.classList.add('picked')
+}
+function paintGrid(){
+  groups.craft.forEach((b,i)=>{const g=grid[i];if(b.gridKey===(g?.name||''))return;b.gridKey=g?.name||'';b.replaceChildren(...(g?[itemImage(g.name)]:[]));b.dataset.description=g?itemName(g.name)+' · 누르면 뺍니다':'제작 칸 '+(i+1)+' · 재료를 고른 다음 누르세요';b.title=b.dataset.description;b.setAttribute('aria-label',b.title)})
+  const p=state.inventory?.preview,ok=grid.some(Boolean)&&p?.key===gridText()&&p.name,made=$('made'),key=ok?p.name+p.count:''
+  if(made.key!==key){made.key=key;made.classList.toggle('ready',!!ok);made.replaceChildren(...(ok?[itemImage(p.name),...(p.count>1?[h('b',{className:'qty'},p.count)]:[])]:[]));made.dataset.description=ok?itemName(p.name)+' × '+p.count+' · 누르면 만듭니다. Shift를 누른 채면 되는 만큼 만듭니다':'제작 결과 없음';made.title=made.dataset.description;made.setAttribute('aria-label',made.title)}
+}
+function setGrid(i,v){grid[i]=v;paintGrid();clearTimeout(asking);if(grid.some(Boolean))asking=setTimeout(()=>bagSay('look '+gridText()),250)}
+function touchCell(id,i,b,{right=false,shift=false}={}){
+  inspect(b)
+  if(id==='craft'){if(carry)setGrid(i,{name:carry.name});else if(grid[i])setGrid(i,null);return}
+  const item=itemAt(b)
+  if(shift&&item){lift(null);return bagSay('quick '+b.java+' '+item.name)}
+  if(!carry)return lift(b,right?'half':'all')
+  if(carry.b===b)return lift(null)
+  bagSay('move '+carry.from+' '+b.java+' '+(right?'one':carry.how)+' '+carry.name);if(!right)lift(null)
+}
+// 연달아 누른 Q는 모아서 한 번에 보냅니다.
+function drop(b,whole=false){
+  const item=itemAt(b);if(!item||!b.java)return toast('버릴 물건을 먼저 고르세요')
+  if(whole){lift(null);return bagSay('drop '+b.java+' all '+item.name)}
+  if(dropping&&(dropping.b!==b||dropping.name!==item.name))dropping.go()
+  if(!dropping){const d=dropping={b,name:item.name,n:0,go(){clearTimeout(d.t);if(dropping===d)dropping=null;bagSay('drop '+b.java+' '+d.n+' '+d.name)}}}
+  dropping.n=Math.min(item.count,dropping.n+1);clearTimeout(dropping.t);dropping.t=setTimeout(dropping.go,450);toast(itemName(item.name)+' '+dropping.n+'개 버리기')
+}
 function inspect(b){
   inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
+  const has=!!(b?.java&&itemAt(b));$('drop-one').disabled=$('drop-all').disabled=!has;$('hold-it').disabled=!(b?.java>=36&&b.java<=44)
   $('detail').textContent=b?.dataset.description||''
 }
 function openBag(i){
@@ -71,12 +105,19 @@ $('portrait').prepend(icon('miner'))
 $('recipe-book').append(icon('book'))
 $('bag-open').onclick=()=>openBag(state.inventory?.selected)
 $('bag-close').onclick=()=>bag.close()
-bag.addEventListener('click',e=>{if(e.target===bag){const r=bag.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)bag.close()}})
+$('drop-one').onclick=()=>drop(inspected)
+$('drop-all').onclick=()=>drop(inspected,true)
+$('hold-it').onclick=()=>inspected&&bagSay('hold '+inspected.java)
+$('made').onclick=e=>{if($('made').classList.contains('ready'))bagSay('craft '+gridText()+' '+(e.shiftKey?'all':1))}
+bag.addEventListener('close',()=>{lift(null);grid=[null,null,null,null];paintGrid()})
+bag.addEventListener('click',e=>{if(e.target===bag){const r=bag.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){if(carry){const b=carry.b;drop(b,true)}else bag.close()}}})
 function cells(id,n){
   return Array.from({length:n},(_,i)=>{
-    const hud=id==='hotbar',b=btn('',()=>hud?openBag(i):inspect(b),'cell')
+    const hud=id==='hotbar',b=btn('',e=>hud?openBag(i):touchCell(id,i,b,{shift:!!e?.shiftKey}),'cell')
     if(hud){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','inventory')}
     else{
+      b.java=id==='storage'?9+i:id==='belt'?36+i:id==='gear'?[5,6,7,8,45][i]:0
+      b.oncontextmenu=e=>{e.preventDefault();touchCell(id,i,b,{right:true})}
       b.onfocus=()=>inspect(b)
       b.onpointermove=e=>{if(e.pointerType==='mouse'&&inspected!==b)inspect(b)}
     }
@@ -92,6 +133,7 @@ function paintInventory(ok){
   inventoryKey=key
   const selected=inv?.selected
   for(const [id,list] of Object.entries(groups)){
+    if(id==='craft')continue
     const hot=id==='hotbar'||id==='belt',items=inv?.[hot?'hotbar':id==='storage'?'main':id]
     list.forEach((b,i)=>{
       const item=items?.[i],holding=hot&&i===selected
@@ -121,6 +163,8 @@ function paintInventory(ok){
   $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
   const hand=inv?.hotbar?.[selected]
   $('in-hand').replaceChildren(...(hand?[itemImage(hand.name)]:[]))
+  if(carry&&itemAt(carry.b)?.name!==carry.name)lift(null)
+  paintGrid()
   if(inspected)inspect(inspected)
 }
 const slots=GOODS.map(([kind,pic,grade],i)=>{
@@ -222,7 +266,9 @@ $('say').onsubmit=async e=>{
 addEventListener('keydown',e=>{
   if(e.isComposing)return
   const toggle=/^(e|E|ㄷ)$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey
-  if(bag.open){if(toggle&&!e.repeat)bag.close();return}
+  const toss=/^[qQㅂㅃ]$/.test(e.key)&&!e.metaKey&&!e.altKey
+  if(bag.open){if(toggle&&!e.repeat)bag.close();else if(toss){e.preventDefault();drop(inspected,e.ctrlKey)}return}
+  if(toss&&!$('room').hidden&&!e.target.closest('input')&&state.inventory?.selected!=null){e.preventDefault();return drop(groups.belt[state.inventory.selected],e.ctrlKey)} // 가방을 닫은 채면 손에 든 것을 버립니다.
   if(e.key==='Escape'){if(!$('pop').hidden)close();else if(!$('sheet').hidden)sheet(null);else{document.body.classList.remove('big');document.activeElement?.blur()}return}
   if($('room').hidden||e.target.closest('input')||e.ctrlKey||e.metaKey||e.altKey)return
   if(toggle&&!e.repeat){e.preventDefault();openBag(state.inventory?.selected)}
@@ -393,8 +439,9 @@ const num=n=>Number(n||0).toLocaleString('ko-KR')
 const pages={
   people(){
     const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
-    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
-      state.connected&&h('p',{},state.access?'지금은 '+state.access+'님의 채팅만 듣습니다.':'관리자가 없어서 접속한 사람 모두의 채팅을 듣습니다.'),
+    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
+      state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
+      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령만 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
       h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
       f?.can&&h('form',{on:{submit:async e=>{e.preventDefault();const v=name.value.trim();if(v&&await send('친추 '+v))name.value=''}}},name,h('button',{className:'go'},'요청')),
       f?.can&&h('h3',{},'받은 친구 요청'),f?.can&&(f.pending?f.pending.length?h('ul',{},f.pending.map(n=>h('li',{},h('span',{},n),btn('수락',()=>send('친추 수락 '+n),'small go')))):h('p',{},'받은 요청이 없습니다'):null),f?.can&&btn(f.pending?'다시 확인':'확인하기',()=>send('친추 목록'),'small'),f?.note&&h('p',{},f.note)]
