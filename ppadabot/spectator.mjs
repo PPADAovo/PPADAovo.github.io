@@ -38,7 +38,7 @@ export class Spectator{
     if(m.offline||!m.state){if(m.offline){this.seen=0;this.sink.status(false)}return}
     const fresh=!this.live;this.boot=m.boot;this.seen=Date.now();this.view=m.state
     const {room,live,action,feed}=m.state
-    if(room?.skin)this.skin=room.skin
+    const skin=room?.skin||m.world?.skin;if(skin&&skin.png!==this.skin?.png){this.skin=skin;if(!room&&this.room)this.show()}
     // 봇이 예전 판이면 방 정보가 없습니다. 그때는 받은 것만으로 채웁니다.
     if(room)this.room=room;else if(!this.room||this.room.old)this.room={old:true,connected:true,phase:'live',power:'on',name:'빠다봇',state:action,players:[],bag:{},inventory:null,history:[],events:(feed||[]).map(e=>({time:new Date(e.at).toISOString(),text:e.text})),chat:{session:'watch',rows:[],more:false}}
     if(room||fresh||this.room.old)this.show()
