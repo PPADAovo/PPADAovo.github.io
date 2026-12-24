@@ -831,6 +831,9 @@ const pages={
     if(mode!=='watch'&&mode!=='demo'){
       const selected=g?.accounts?.find(a=>a.id===g.profile)
       group.append(row('GPT 계정',selected?.label||'계정 연결 확인',btn('계정 변경',()=>sheet('accounts'),'',{id:'b-gpt'})))
+      if(online && state.phase && ['local','remote'].includes(mode)){
+        group.append(row('빠다 건축실','영상 분석과 층별 도면 검토',h('a',{className:'button small',href:'/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')))
+      }
     }
     out.push(group)
     if(mode==='watch')return [...out,btn('관리자 로그인',()=>location.assign('control.html'),'wide')]
