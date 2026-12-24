@@ -7,7 +7,7 @@ import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelK
 import {Demo} from './demo.mjs?v=ca4f31f2b6'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
 import {doors} from './doors.mjs?v=6ed97c9d43'
-import {Spectator,LOCKED} from './spectator.mjs?v=9aa3493895'
+import {Spectator,LOCKED} from './spectator.mjs?v=0b0b98fb31'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
