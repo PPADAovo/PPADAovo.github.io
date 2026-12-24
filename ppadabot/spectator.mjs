@@ -1,0 +1,73 @@
+import {Pipe,RELAYS,hex} from './link.mjs?v=6ed97c9d43'
+import {visitorAction} from './commands.mjs?v=6ed97c9d43'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=6ed97c9d43'
+// 관람실의 연결. 조작실과 같은 화면을 그리지만 명령은 보내지 않습니다. 인사, 둘러보기, 말 걸기만 전합니다.
+const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
+const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
+const put=(name,value)=>{try{localStorage.setItem('pb.watch.'+name,JSON.stringify(value))}catch{}}
+export const LOCKED='명령은 관리자만 할 수 있어요. 관람실에서는 인사, 둘러보기, 말 걸기가 돼요'
+export class Spectator{
+  constructor(sink,unpack){
+    Object.assign(this,{sink,unpack,pipes:new Set(),pending:new Map(),boot:'',last:0,seen:0,at:0,version:null,room:null,view:null,skin:null,mine:get('talk',[])})
+    this.ready=(async()=>{
+      this.verifier=await crypto.subtle.importKey('spki',bytes(verifyKey),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
+      this.box=await crypto.subtle.importKey('spki',bytes(boxKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+      for(const url of RELAYS)this.dial(url)
+    })()
+    this.beat=setInterval(()=>{if(!document.hidden)this.send({type:'watch'});if(this.seen&&Date.now()-this.seen>9000){this.seen=0;sink.status(false)}},5000)
+    this.first=setTimeout(()=>{if(!this.live)sink.status(false)},4000)
+    this.wake=()=>{if(!document.hidden)this.send({type:'watch'})};document.addEventListener('visibilitychange',this.wake)
+  }
+  dial(url){if(this.done)return;const p=new Pipe(url,topic+'out',{onopen:()=>this.send({type:'watch'}),onmessage:b=>this.receive(b).catch(()=>{}),onclose:()=>{this.pipes.delete(p);if(!this.done)setTimeout(()=>this.dial(url),5000)}});this.pipes.add(p)}
+  stop(){this.done=true;clearInterval(this.beat);document.removeEventListener('visibilitychange',this.wake);for(const p of [...this.pipes])p.close?.()}
+  send(m){const data=enc.encode(JSON.stringify(m));let ok=false;for(const p of this.pipes)if(p.send(topic+'in',data))ok=true;return ok}
+  get live(){return !!this.seen&&Date.now()-this.seen<9000}
+  // 내가 관람실에서 나눈 말은 이 브라우저에만 둡니다.
+  keep(name,message){this.mine.push({id:'mine-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),time:new Date().toISOString(),name,message,channel:'관람실'});this.mine=this.mine.slice(-30);put('talk',this.mine);this.show()}
+  show(){
+    if(!this.room)return
+    const chat=this.room.chat||{session:'watch',rows:[],more:false},rows=[...chat.rows,...this.mine].sort((a,b)=>a.time.localeCompare(b.time))
+    this.sink.state({...this.room,skin:this.skin,chat:{...chat,rows}})
+  }
+  async receive(data){
+    const envelope=JSON.parse(dec.decode(data))
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},this.verifier,bytes(envelope.sig),enc.encode(envelope.text)))return
+    const m=JSON.parse(envelope.text);if(Math.abs(Date.now()-m.time)>30000)return
+    if(m.id)return this.answer(m)
+    if(m.time<=this.last)return;this.last=m.time
+    if(m.offline||!m.state){if(m.offline){this.seen=0;this.sink.status(false)}return}
+    const fresh=!this.live;this.boot=m.boot;this.seen=Date.now();this.view=m.state
+    const {room,live,action,feed}=m.state
+    if(m.world?.skin&&m.world.skin.png!==this.skin?.png){this.skin=m.world.skin;if(this.room)this.show()}
+    // 봇이 예전 판이면 방 정보가 없습니다. 그때는 받은 것만으로 채웁니다.
+    if(room)this.room=room;else if(!this.room||this.room.old)this.room={old:true,connected:true,phase:'live',power:'on',name:'빠다봇',state:action,players:[],bag:{},inventory:null,history:[],events:(feed||[]).map(e=>({time:new Date(e.at).toISOString(),text:e.text})),chat:{session:'watch',rows:[],more:false}}
+    if(room||fresh||this.room.old)this.show()
+    if(m.world&&this.version!==m.world.v){this.version=m.world.v;const land=await this.unpack(m.world);this.sink.land(land)}
+    const now=performance.now();this.sink.live({...live,act:live.act||action},Math.min(1200,now-this.at));this.at=now
+  }
+  async answer(m){
+    const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);clearTimeout(p.timer)
+    if(m.status==='answer'&&p.key){const text=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(m.iv)},p.key,bytes(m.data)));this.keep('빠다봇',text);this.sink.speak?.(text)}
+    else this.sink.note?.(m.status==='accepted'?'빠다봇이 알아들었어요':p.key?'지금은 답하기 어려워요. 잠시 뒤 다시 물어봐 주세요':'지금은 일하는 중이라 못 해요. 조금 뒤에 다시 해 주세요')
+  }
+  submit(type,data,key){
+    const id=hex(crypto.getRandomValues(new Uint8Array(16)));if(!this.send({id,type,data,boot:this.boot,time:Date.now()}))throw Error('관람실이 연결되면 다시 보내 주세요')
+    this.pending.set(id,{key,timer:setTimeout(()=>{if(this.pending.delete(id))this.sink.note?.('응답이 늦어요. 잠시 뒤 다시 해 주세요')},key?23000:8500)})
+  }
+  // 조작실의 버튼과 입력이 모두 이 함수로 옵니다. 허락된 말이 아니면 보내지 않습니다.
+  async command(text,typed=false){
+    if(!typed)throw Error(LOCKED)
+    if(!this.live)throw Error('빠다봇이 쉬는 중이에요')
+    text=text.trim().slice(0,60);const kind=visitorAction(text)
+    if(kind==='wave'||kind==='look'){this.submit(kind);this.keep('나',text);return true}
+    if(kind==='status'){const l=this.view.live;this.keep('나',text);this.keep('빠다봇',(this.view.action||'쉬는 중')+' · 체력 '+l.hp+'/20 · 허기 '+l.food+'/20');return true}
+    if(kind==='help'||kind==='restricted')throw Error(LOCKED)
+    if(kind==='prefix'&&/^[.>＞]/.test(text))throw Error(LOCKED)
+    if(!this.view.gpt)throw Error('지금은 말 걸기가 쉬는 중이에요. “.인사해 줘”나 “.주변 둘러봐”는 돼요')
+    if([...this.pending.values()].some(p=>p.key))throw Error('앞선 말의 답을 기다리고 있어요')
+    if(/https?:|[<>@/\\]|\d{5}|비번|비밀|토큰|주소|전화|좌표/.test(text))throw Error('개인 정보나 좌표 없이 말해 주세요')
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['decrypt']),payload=enc.encode(JSON.stringify({key:b64(await crypto.subtle.exportKey('raw',key)),text}))
+    if(payload.length>314)throw Error('말이 너무 길어요. 조금 줄여 주세요')
+    this.submit('chat',b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},this.box,payload)),key);this.keep('나',text);return true
+  }
+}

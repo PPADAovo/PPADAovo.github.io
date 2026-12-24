@@ -7,6 +7,7 @@ import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelK
 import {Demo} from './demo.mjs?v=ca4f31f2b6'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
 import {doors} from './doors.mjs?v=6ed97c9d43'
+import {Spectator,LOCKED} from './spectator.mjs?v=9aa3493895'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -15,6 +16,7 @@ const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글�
 }
 const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
 const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1'
+const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const localSession='ppadabot.panel'
 const localHash=/^#[0-9a-f]{48}$/
 if(top!==self)document.body.replaceChildren('이 화면은 다른 사이트 안에서 열 수 없습니다.') // 몰래 겹쳐 놓고 누르게 하는 것을 막습니다.
@@ -535,6 +537,7 @@ const acts=[mineButton,farmButton,act('come','이리 와',()=>send('이리와'),
 const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'
 let flipping=0
 async function flip(){
+  if(mode==='watch')return toast(LOCKED)
   if(!online)return toast(mode==='local'?'빠다봇 프로그램이 완전히 꺼져 있습니다':'빠다봇이 도는 기기와 연결되지 않았습니다')
   if(Date.now()-flipping<1200)return // 두 번 눌러 켰다가 바로 끄는 일을 막습니다.
   flipping=Date.now()
@@ -590,11 +593,12 @@ let toastTimer
 function toast(text){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
   $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3800)}
-async function send(text,typed=false){try{await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');return false}}
+async function send(text,typed=false){try{if(mode==='watch'){await src.command(text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
   const t=$('msg').value.trim()
   if(!t)return
+  if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
   const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)
   if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('명령 앞에 . 또는 >를 한 번 붙여 주세요')
   if(await send(marked?t:'대화:'+t,true))$('msg').value=''
@@ -718,7 +722,7 @@ function paint(){
   const sw=$('power'),down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
   sw.className=!online?'lost':down?'off':ok?'on':'busy';if(sw.lastChild.textContent!==label){sw.lastChild.textContent=label;sw.setAttribute('aria-label','빠다봇 전원 '+label+(online?down?', 누르면 켭니다':', 누르면 끕니다':''))}
   sw.setAttribute('aria-pressed',String(online&&!down))
-  $('top').hidden=down;document.body.classList.toggle('off',down);$('where').lastChild.textContent=ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중'
+  $('top').hidden=down;document.body.classList.toggle('off',down);$('where').lastChild.textContent=mode==='watch'?(phone.matches?'위치 비공개':'비공개'):ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중'
   $('action').textContent=(mode==='demo'?'연습용 · ':'')+(ok?(live.act||'쉬는 중')+(live.prog?' '+live.prog[1]+'/'+live.prog[2]:''):online?state.state||'렐름 밖에 있음':'응답을 기다리는 중')
   $('meter').hidden=!ok||!live.prog;if(live.prog)$('meter').firstChild.style.width=Math.min(100,live.prog[1]/live.prog[2]*100)+'%'
   const fresh=ok&&Date.now()-liveAt<6500
@@ -745,6 +749,7 @@ function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
   if(!key)return
   card=h('div',{className:'card',id:'away'},...(down?[...switchCard(state.state||'빠다봇이 꺼져 있습니다',state.realm&&'켜면 “'+state.realm+'”에 들어갑니다.'),state.account&&h('p',{},'지금 봇 계정 · '+state.account),/계정|6015|인증|Xbox/.test(state.state||'')&&btn('봇 계정 바꾸기',swapAccount,'small')]
     :online?[h('p',{},state.state||'렐름 밖에 있습니다'),state.canEnter&&btn('지금 들어가기',()=>send(state.power?'켜기':'들어가'),'go')]
+    :mode==='watch'?[h('p',{className:'say'},'빠다봇이 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
     :mode==='local'?[h('p',{className:'say'},'빠다봇 프로그램이 완전히 꺼져 있습니다'),h('p',{},'갑자기 꺼졌다면 30초쯤 뒤 저절로 다시 켜집니다.'),h('p',{},'직접 켜려면 컴퓨터는 바탕화면의 빠다봇 아이콘을, 휴대폰은 홈 화면의 빠다봇 버튼을 누르세요. 켜지면 이 화면이 이어집니다.')]
     :[h('p',{className:'say'},'빠다봇이 도는 기기를 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')]).filter(Boolean))
   card.key=key;$('room').append(card)
@@ -772,6 +777,7 @@ const sink={
   },
   live(l,gap){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap);paint()},
   land(l){scene?.setLand(l)},
+  note(text){toast(text)},speak(text){scene?.say('me',text)},
   death(d){if(/^[A-Za-z0-9+/=]+$/.test(d?.image||'')){picture='data:image/png;base64,'+d.image;refresh(true)}else toast('저장된 사망 지도가 없습니다')}
 }
 function enter(){$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat)}fit()}
@@ -808,6 +814,7 @@ const pages={
   },
   people(){
     const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
+    if(mode==='watch')return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자'))))):h('p',{},'빠다봇 말고는 아무도 없습니다'),h('p',{},'다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.')]
     return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
       state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
       state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령만 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
@@ -876,7 +883,8 @@ function refresh(force){
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('h2',{},title),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
-$('b-people').onclick=()=>sheet(page==='people'?null:'people');$('b-more').onclick=()=>sheet(page==='more'?null:'more')
+$('b-people').onclick=()=>sheet(page==='people'?null:'people');$('b-more').onclick=()=>watchPage?location.assign('control.html'):sheet(page==='more'?null:'more')
+if(watchPage){$('b-more').textContent='관리자';$('b-more').title='관리자 로그인';$('msg').maxLength=60}
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
@@ -995,6 +1003,11 @@ function connect(keys){ // 다른 곳에서 연 화면
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
   src={archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }
+function watch(){
+  mode='watch';state={};const w=new Spectator(sink,unpack)
+  src={command:(t,typed)=>w.command(t,typed),archive:async()=>null,answer(){},death(){},stop:()=>w.stop()};enter()
+  $('msg').placeholder='말 걸기 또는 .인사해 줘'
+}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 function leave(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
@@ -1037,7 +1050,11 @@ function lock(other=false){
   }}},h('h1',{},'빠다봇 조작실'),watch,h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결'),try1))
 }
 if(top===self){
-  if(localPanel){
+  // 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
+  if(watchPage){
+    if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
+    else (location.hash?Promise.resolve(false):stayed()).then(k=>k?location.replace('control.html'):watch())
+  }else if(localPanel){
     addEventListener('hashchange',()=>{if(localHash.test(location.hash))location.reload()})
     unlockLocal()
   }else if(fromGoogle(location.hash)){const hash=location.hash;history.replaceState(null,'',location.pathname);googleBack(hash)}
