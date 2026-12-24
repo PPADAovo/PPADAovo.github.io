@@ -338,3 +338,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #sheet .crate li{min-height:28px;padding:1px 0;justify-content:flex-start;gap:7px;min-width:0;font-size:14px;line-height:18px}#sheet .crate li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sheet .crate li b{margin-left:auto}
 #sheet .crate li i{flex:none;width:22px;height:22px;display:grid;place-items:center;overflow:hidden}#sheet .crate li i>*{max-width:22px;max-height:22px;width:22px;height:22px;margin:0}
 #sheet .crate p{margin:6px 0 0}
+
+#say #msg{min-width:0;flex:1}#say .design-btn{padding-inline:7px}
+.designer,.designer section{display:grid;gap:10px;min-width:0}
+.designer canvas,.designer img,.designer progress{width:100%;max-height:235px;object-fit:contain;background:#202d39}
+.designer input{min-width:0;width:100%;box-sizing:border-box}.designer small{line-height:1.55;color:#ddd}
+.design-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}.need-row{display:flex;justify-content:space-between;font-size:14px;gap:5px}.need-row b{color:#ffda85}

@@ -768,7 +768,7 @@ const sink={
   },
   state(s){
     mergeChat(s.chat)
-    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;
+    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;designButton.hidden=!s.photo||!['local','remote'].includes(mode);
     if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
@@ -790,6 +790,7 @@ function enter(){$('gate').hidden=true;$('gate').replaceChildren();$('room').hid
 let page=null,pageKey='',remote=null
 const num=n=>Number(n||0).toLocaleString('ko-KR')
 const pages={
+  photo:photoPage,
   depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch'})},
   accounts(){
     const out=['GPT 계정 변경']
@@ -875,13 +876,75 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,state.players,state.friends,state.access,state.ai,state.learning?.linked,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.training?.active,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,page==='photo'?state.photo:null,state.players,state.friends,state.access,state.ai,state.learning?.linked,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.training?.active,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
 $('b-more').onclick=()=>sheet(page?'': 'more')
 $('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
 if(watchPage)$('msg').maxLength=60
+let designImage='',caption='',designX='',designZ='',designSign=1
+const designButton=btn('사진',()=>sheet('photo'),'design-btn',{hidden:true,title:'사진으로 건축'})
+$('msg').before(designButton)
+async function attachDesign(f){
+ try{
+  if(!f||!f.type.startsWith('image/')||f.size>20000000)throw Error()
+  const img=await createImageBitmap(f),c=h('canvas'),scale=Math.min(1,960/Math.max(img.width,img.height))
+  c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale)
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
+  for(let q=.85;q>.2;q-=.1){
+   const value=c.toDataURL('image/jpeg',q).split(',')[1]
+   if(value.length<96000){designImage=value;refresh(true);return}
+  }
+  throw Error()
+ }catch{toast('20MB 이하의 더 작은 사진을 선택해 주세요')}
+}
+document.addEventListener('paste',e=>{if(page==='photo'&&e.clipboardData.files[0]){e.preventDefault();attachDesign(e.clipboardData.files[0])}})
+function modelPreview(p){
+ const c=h('canvas',{width:680,height:420}),ctx=c.getContext('2d'),[w,H,d]=p.size,map=new Map()
+ for(const op of p.ops){
+  const [t,m,...a]=op.trim().split(/\s+/),[x,y,z,X,Y,Z]=a.map(Number)
+  for(let j=y;j<=Y;j++)for(let k=z;k<=Z;k++)for(let i=x;i<=X;i++){
+   if(t==='walls'&&i>x&&i<X&&k>z&&k<Z||t==='gable'&&j-y!==Math.min(i-x,X-i,Y-y))continue
+   const key=[i,j,k].join()
+   if(m==='air')map.delete(key);else map.set(key,[i,j,k,m])
+  }
+ }
+ const s=Math.min(628/(w+.52*d),369/(H+w*.12+d*.33))
+ ctx.setTransform(s,0,0,s,340-s*(w+.52*d)/2,399)
+ const face=(pts,color)=>{ctx.fillStyle=color;ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);ctx.closePath();ctx.fill();ctx.strokeStyle='#172b3525';ctx.lineWidth=.035;ctx.stroke()}
+ for(const [i,j,k,m] of [...map.values()].sort((a,b)=>a[1]-b[1]||b[2]-a[2]||a[0]-b[0])){
+  const x=i+k*.52,y=-j-k*.33-i*.12
+  const color=/light_blue|cyan/.test(m)?'#55cadd':/black|deepslate|gray_stained/.test(m)?'#383841':/glass/.test(m)?'#82abba':/light_gray|stone_bricks|andesite/.test(m)?'#a5a4a2':/gray|stone$/.test(m)?'#66656b':/spruce|dark_oak/.test(m)?'#765238':/oak|planks|bookshelf/.test(m)?'#c19460':/moss|green/.test(m)?'#658540':/brick|red|terracotta/.test(m)?'#bc5740':/lantern|yellow/.test(m)?'#ffda84':'#f8f5ee'
+  ctx.save();ctx.translate(x,y)
+  const front=[[0,0],[1,-.12],[1,-1.12],[0,-1]],side=[[0,0],[.52,-.33],[.52,-1.33],[0,-1]]
+  face(front,color);face(front,'#1b14251c');face(side,color);face(side,'#161e414a')
+  face([[0,-1],[1,-1.12],[1.52,-1.45],[.52,-1.33]],color);ctx.restore()
+ }
+ return c
+}
+function photoPage(){
+ const p=state.photo||{},run=async v=>{try{await src.photo(v);if(v.action==='design'){designImage='';caption=''}refresh(true)}catch(e){toast(e.message)}}
+ const file=h('input',{type:'file',hidden:true,accept:'image/*',on:{change:e=>attachDesign(e.target.files[0])}})
+ const num=(key,value,set)=>h('input',{type:'number',placeholder:key,value,on:{input:e=>set(e.target.value)}})
+ return ['사진 건축',h('div',{className:'designer'},
+ h('p',{},p.status||'봇 연결 대기'),p.running&&h('progress',{value:p.done,max:p.total}),
+ p.running||p.busy?btn('중지',()=>run({action:'stop'}),'stop'):[
+ file,btn(designImage?'사진 바꾸기':'사진 선택 또는 붙여넣기',()=>file.click()),
+ designImage&&h('img',{src:'data:image/jpeg;base64,'+designImage,alt:'건축 참고 사진'}),
+ designImage&&h('input',{placeholder:'예) 가로 35칸, 계단과 수영장 포함',value:caption,maxLength:160,on:{input:e=>caption=e.target.value}}),
+ designImage&&btn('GPT로 도면 만들기',()=>run({action:'design',image:designImage,hint:caption}),'go'),
+ h('small',{},'선택한 GPT 계정에 사진을 전송합니다. 안 보이는 면은 추정하며 물은 유리로 표현합니다. 새 도면은 기존 도면을 대체합니다.')],
+ p.ops&&!p.busy&&h('section',{},modelPreview(p),h('p',{},p.size.join(' × ')+' · 가로 × 높이 × 깊이 · '+p.done+' / '+p.total+'블록'),
+ !p.running&&h('section',{},h('small',{},'정면 왼쪽 모서리 · 높이는 지면에 맞춥니다.'),
+ h('div',{className:'design-row'},num('X',designX,v=>designX=v),num('Z',designZ,v=>designZ=v),btn(designSign===1?'+X +Z':'−X −Z',()=>{designSign*=-1;refresh(true)})),
+ btn('부지 확인',()=>designX&&designZ?run({action:'site',x:Number(designX),z:Number(designZ),sign:designSign}):toast('X와 Z를 입력해 주세요'))),
+ p.origin&&h('p',{},'기준점 '+p.origin.slice(0,3).join(', ')+(p.origin[3]===1?' ↗ +X +Z':' ↙ −X −Z')),
+ p.origin&&!p.running&&p.done<p.total&&btn(p.mode==='creative'?'크리에이티브 건축 시작':'소지품으로 건축 시작',()=>run({action:'start',mode:p.mode}),'go'),
+ h('small',{},p.mode==='creative'?'운영자 권한과 치트 허용 필요 · 빈 곳에만 설치':'필요한 블록을 봇에게 주세요. 부족하면 기다립니다.'),
+ h('h3',{},'남은 재료'),...p.materials.map(([k,n,b])=>h('div',{className:'need-row'},k.replaceAll('_',' '),h('b',{},n+(p.mode!=='creative'&&n>b?' · '+(n-b)+' 부족':'')))))
+ )]
+}
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
@@ -979,7 +1042,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
       sink.state(snapshot);misses=0
     }catch{if(++misses>1)sink.status(false,'프로그램 꺼짐')}
   }
-  src={archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
+  src={photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
   poll();setInterval(()=>{if(!document.hidden)poll()},1000)
   const beat=async()=>{
     if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live)sink.live(r.live,now-at);at=now}catch{}
@@ -998,7 +1061,7 @@ function connect(keys){ // 다른 곳에서 연 화면
   mode='remote';state={};let at=0
   const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlive:l=>{const now=performance.now();sink.live(l,now-at);at=now},onworld:async w=>sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
-  src={archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
+  src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }
 function watch(){
   mode='watch';state={};const w=new Spectator(sink,unpack)
