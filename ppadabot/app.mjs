@@ -918,7 +918,7 @@ function modelPreview(p,layer=-1){
  for(const [i,j,k,token] of [...map.values()].sort((a,b)=>a[1]-b[1]||b[2]-a[2]||b[0]-a[0])){
   if(top&&j!==layer)continue
   const [m,t]=token.split('#'),dye=dyes[m.replace(/_(concrete|terracotta|stained_glass(_pane)?|wool)$/,'')]
-  const color=dye||(/glass/.test(m)?'#93c8db':/blackstone|deepslate|basalt/.test(m)?'#494952':/quartz/.test(m)?m.startsWith('smooth')?'#fff9ef':'#ece4d7':/stone|andesite/.test(m)?'#929397':/spruce|dark_oak/.test(m)?'#70492c':/birch/.test(m)?'#e3c792':/oak|planks|bookshelf/.test(m)?'#b68b5e':/moss|leaves/.test(m)?'#548237':/brick|clay/.test(m)?'#b75842':/lantern|glow|light/.test(m)?'#fff39b':/acacia/.test(m)?'#c36a39':'#dcd9d2')
+  const color=m==="water"?"#45a8c8":/leaves/.test(m)?"#518544":dye||(/glass/.test(m)?'#93c8db':/blackstone|deepslate|basalt/.test(m)?'#494952':/quartz/.test(m)?m.startsWith('smooth')?'#fff9ef':'#ece4d7':/stone|andesite/.test(m)?'#929397':/spruce|dark_oak/.test(m)?'#70492c':/birch/.test(m)?'#e3c792':/oak|planks|bookshelf/.test(m)?'#b68b5e':/moss|leaves/.test(m)?'#548237':/brick|clay/.test(m)?'#b75842':/lantern|glow|light/.test(m)?'#fff39b':/acacia/.test(m)?'#c36a39':'#dcd9d2')
   ctx.save();ctx.translate(top?i:i-k*.35,top?-k:-j-k*.21-i*.055)
   if(top){
    face([[0,0],[1,0],[1,-1],[0,-1]],color,'#20324880')
@@ -926,7 +926,7 @@ function modelPreview(p,layer=-1){
    if(t)ctx.fillText('→←↑↓'[t[0]]||t,.5,-.32)
    ctx.restore();continue
   }
-  if(m.includes('glass'))ctx.globalAlpha=m.includes('light_blue')?.82:.47
+  if(m==='water')ctx.globalAlpha=.7;else if(m.includes('glass'))ctx.globalAlpha=m.includes('light_blue')?.82:.47
   function cube(a,b,g,A,B,G){
    const v=(x,y,z)=>[x-.35*z,-y-.21*z-.055*x]
    const f=[v(a,b,g),v(A,b,g),v(A,B,g),v(a,B,g)],l=[v(a,b,g),v(a,b,G),v(a,B,G),v(a,B,g)]
@@ -946,7 +946,7 @@ function modelPreview(p,layer=-1){
 }
 function materialName(id){
  const [name,t]=id.split('#')
- const ko={polished_deepslate_wall:'윤나는 심층암 담장',jungle_planks:'정글나무 판자',brown_wool:'갈색 양털',cyan_stained_glass:'청록색 색유리',cyan_concrete:'청록색 콘크리트',andesite:'안산암',polished_granite:'윤나는 화강암',acacia:'아카시아나무',birch:'자작나무',dark_oak:'짙은 참나무',smooth_quartz:'매끄러운 석영',quartz_block:'석영 블록',quartz:'석영',quartz_bricks:'석영 벽돌',white_concrete:'흰색 콘크리트',gray_concrete:'회색 콘크리트',black_concrete:'검은색 콘크리트',light_gray_concrete:'회백색 콘크리트',deepslate_tiles:'심층암 타일',deepslate_bricks:'심층암 벽돌',polished_deepslate:'윤나는 심층암',glass:'유리',glass_pane:'유리판',gray_stained_glass_pane:'회색 색유리판',smooth_stone:'매끄러운 돌',polished_andesite:'윤나는 안산암',light_blue_stained_glass:'하늘색 색유리',azalea_leaves:'진달래 잎',sea_lantern:'바다 랜턴',acacia_planks:'아카시아나무 판자',spruce:'가문비나무',spruce_planks:'가문비나무 판자',oak:'참나무'}
+ const ko={water:'물',polished_deepslate_wall:'윤나는 심층암 담장',jungle_planks:'정글나무 판자',brown_wool:'갈색 양털',cyan_stained_glass:'청록색 색유리',cyan_concrete:'청록색 콘크리트',andesite:'안산암',polished_granite:'윤나는 화강암',acacia:'아카시아나무',birch:'자작나무',dark_oak:'짙은 참나무',smooth_quartz:'매끄러운 석영',quartz_block:'석영 블록',quartz:'석영',quartz_bricks:'석영 벽돌',white_concrete:'흰색 콘크리트',gray_concrete:'회색 콘크리트',black_concrete:'검은색 콘크리트',light_gray_concrete:'회백색 콘크리트',deepslate_tiles:'심층암 타일',deepslate_bricks:'심층암 벽돌',polished_deepslate:'윤나는 심층암',glass:'유리',glass_pane:'유리판',gray_stained_glass_pane:'회색 색유리판',smooth_stone:'매끄러운 돌',polished_andesite:'윤나는 안산암',light_blue_stained_glass:'하늘색 색유리',azalea_leaves:'진달래 잎',sea_lantern:'바다 랜턴',acacia_planks:'아카시아나무 판자',spruce:'가문비나무',spruce_planks:'가문비나무 판자',oak:'참나무'}
  const stem=name.replace(/_(slab|stairs)$/,'')
  return (ko[stem]||stem.replaceAll('_',' '))+(name.endsWith('_stairs')?' 계단':name.endsWith('_slab')?' 반 블록':'')+(t?(t==='b'?' · 아래':t==='t'?' · 위':' · '+['+X','−X','+Z','−Z'][t[0]]+(t.endsWith('u')?' 뒤집기':'')):'')
 }
@@ -994,7 +994,7 @@ function photoPage(){
  designImage&&h('input',{placeholder:'예) 가로 35칸, 계단과 수영장 포함',value:caption,maxLength:160,on:{input:e=>caption=e.target.value}}),
  designImage&&h('input',{type:'url',placeholder:'참고 유튜브 링크 (선택)',value:videoURL,maxLength:240,on:{input:e=>videoURL=e.target.value}}),
  designImage&&btn('사진 분석 · Gemini 검토 요청',()=>run({action:'design',image:designImage,video:videoURL,hint:caption}),'go'),
- h('small',{},'사진과 참고 영상 장면을 GPT와 Gemini에 전송합니다. 재료가 모두 있다고 가정해 설계하고 Gemini 검토를 통과해야 확정합니다. 안 보이는 면은 추정하며 물은 유리로 표현합니다. 새 도면은 기존 도면을 대체합니다.')],
+ h('small',{},'사진과 참고 영상 장면을 GPT와 Gemini에 전송합니다. 재료가 모두 있다고 가정해 설계하고 Gemini 검토를 통과해야 확정합니다. 가려진 면은 추정합니다. 물은 밀폐된 수조에만 채웁니다. 새 도면은 기존 도면을 대체합니다.')],
  p.ops&&!p.busy&&h('section',{},p.approval?.pass&&h('details',{},h('summary',{},'Gemini 검토 통과'),h('p',{},p.approval.reason)),blueprints(p),h('p',{},p.size.join(' × ')+' · 가로 × 높이 × 깊이 · '+p.done+' / '+p.total+'블록'),
  !p.running&&h('section',{},p.mode==='creative'&&h('label',{},h('input',{type:'checkbox',id:'allowTerrain'}),' 부지 내 횃불·잔디·흙 정리 허용'),h('small',{},'정면 왼쪽 모서리 · 높이는 지면에 맞춥니다.'),
  h('div',{className:'design-row'},num('X',designX,v=>designX=v),num('Z',designZ,v=>designZ=v),btn(designSign===1?'+X +Z':'−X −Z',()=>{designSign*=-1;refresh(true)})),
