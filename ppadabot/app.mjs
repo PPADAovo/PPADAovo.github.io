@@ -757,7 +757,10 @@ const sink={
   },
   state(s){
     mergeChat(s.chat)
-    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;if(!s.connected)liveAt=0
+    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;
+    switchGPT.hidden=mode==='demo'||!s.learning?.mode
+    switchGPT.title='GPT 계정 변경 · '+(s.learning?.accounts?.find(a=>a.id===s.learning.profile)?.label||'연결 대기')
+    if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
     const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
@@ -776,18 +779,13 @@ function enter(){$('gate').hidden=true;$('gate').replaceChildren();$('room').hid
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null
 const num=n=>Number(n||0).toLocaleString('ko-KR')
+const switchGPT=btn('계정 변경',()=>sheet(page==='accounts'?null:'accounts'),'small',{id:'b-gpt',title:'GPT 계정 변경',hidden:true})
+$('menu').style.position='relative'
+switchGPT.style.cssText='position:absolute;right:0;top:calc(100% + 6px);min-height:34px;padding:6px 12px;font-size:14px'
+$('menu').append(switchGPT)
 const pages={
-  people(){
-    const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
-    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
-      state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
-      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령만 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
-      h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
-      f?.can&&h('form',{on:{submit:async e=>{e.preventDefault();const v=name.value.trim();if(v&&await send('친추 '+v))name.value=''}}},name,h('button',{className:'go'},'요청')),
-      f?.can&&h('h3',{},'받은 친구 요청'),f?.can&&(f.pending?f.pending.length?h('ul',{},f.pending.map(n=>h('li',{},h('span',{},n),btn('수락',()=>send('친추 수락 '+n),'small go')))):h('p',{},'받은 요청이 없습니다'):null),f?.can&&btn(f.pending?'다시 확인':'확인하기',()=>send('친추 목록'),'small'),f?.note&&h('p',{},f.note)]
-  },
-  more(){
-    const a=state.ai,out=['설정']
+  accounts(){
+    const out=['GPT 계정 변경']
     const g=state.learning
     if(mode!=='demo'&&g?.mode){
       const status={live:'실시간 GPT 연결됨',off:'OFF · 자체 AI',waiting:'연결 대기 · 자체 AI',limit:'오늘 한도 도달 · 자체 AI',retry:'재시도 대기 · 자체 AI'}
@@ -799,10 +797,27 @@ const pages={
       if(g.linked&&!list.some(a=>a.id===g.profile))out.push(h('p',{},'선택한 계정이 없습니다. 다른 계정을 선택하세요.'))
       for(const a of list){
         const on=a.id===g.profile
-        out.push(btn((on?'✓ ':'')+a.label+(a.ready?'':' · 로그인 필요'),()=>send('GPT계정 '+a.id),on?'small go':'small',{disabled:!g.linked||!a.ready||on}))
+        const item=btn((on?'✓ ':'')+a.label+(on?' · 선택됨':'')+(a.ready?'':' · 로그인 필요'),()=>send('GPT계정 '+a.id),on?'go':'',{disabled:!online||!g.linked||!a.ready||on})
+        item.style.cssText='width:100%;margin:4px 0;overflow-wrap:anywhere'
+        out.push(item)
       }
       out.push(h('p',{},'봇 PC에서 “GPT 계정 등록”을 열어 추가하세요. 선택한 계정으로 행동 판단과 관람객 GPT 대화를 처리합니다.'))
     }
+    else out.push(h('p',{},'봇 연결을 기다리고 있습니다.'))
+    return out
+  },
+  people(){
+    const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
+    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
+      state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
+      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령만 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
+      h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
+      f?.can&&h('form',{on:{submit:async e=>{e.preventDefault();const v=name.value.trim();if(v&&await send('친추 '+v))name.value=''}}},name,h('button',{className:'go'},'요청')),
+      f?.can&&h('h3',{},'받은 친구 요청'),f?.can&&(f.pending?f.pending.length?h('ul',{},f.pending.map(n=>h('li',{},h('span',{},n),btn('수락',()=>send('친추 수락 '+n),'small go')))):h('p',{},'받은 요청이 없습니다'):null),f?.can&&btn(f.pending?'다시 확인':'확인하기',()=>send('친추 목록'),'small'),f?.note&&h('p',{},f.note)]
+  },
+  more(){
+    const a=state.ai,out=['설정']
+    if(mode!=='demo'&&state.learning?.mode)out.push(...pages.accounts().slice(1))
 
     if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
     {
@@ -857,7 +872,7 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,mode,online,state.players,state.friends,state.access,state.ai,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.used,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,mode,online,state.players,state.friends,state.access,state.ai,state.learning?.linked,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.used,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('h2',{},title),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
