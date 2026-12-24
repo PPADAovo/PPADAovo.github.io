@@ -1,9 +1,9 @@
-import {viewer} from './view.js'
+import {viewer,number,orientation} from './view.js?v=p2'
 const $=id=>document.getElementById(id)
 let doc,flat=false,y=-1,W,H,D,chosen
 const scene=viewer($('scene'),c=>{
  chosen=c
- $('read').textContent=c?'X '+c[0]+' · Y '+c[1]+' · Z '+c[2]+'  /  '+c[3]+' '+c[4]+'  /  '+c[5]+'초 · '+({seen:'근거 있음',checked:'검토 완료',guess:'미확정'}[c[6]]||'미확정')+' · '+c[7]:''
+ $('read').textContent=c?'#'+number(c,W,D)+' '+orientation(c).arrow+' X '+c[0]+' · Y '+c[1]+' · Z '+c[2]+'  /  '+c[3]+' '+c[4]+'  /  '+c[5]+'초 · '+({seen:'근거 있음',checked:'검토 완료',guess:'미확정'}[c[6]]||'미확정')+' · '+c[7]:''
  paint()
 })
 function paint(){
@@ -18,7 +18,7 @@ $('file').onchange=async e=>{
  const f=e.target.files[0]
  if(!f)return
  try{
-  if(f.size>32000000)throw Error()
+  if(f.size>90000000)throw Error()
   const a=JSON.parse(await f.text())
   if(!Array.isArray(a.cells)||!a.cells.length||a.cells.length>65000||typeof a.title!=='string'||a.cells.some(c=>!Array.isArray(c)||c.length!==8||c.slice(0,3).some(n=>!Number.isInteger(n)||n<0||n>=128)||!Number.isFinite(c[5])||[3,4,6,7].some(i=>typeof c[i]!=='string'||c[i].length>240)))throw Error()
   doc=a;W=H=D=1
@@ -31,6 +31,6 @@ $('file').onchange=async e=>{
 }
 $('iso').onclick=()=>{flat=false;paint()}
 $('flat').onclick=()=>{flat=true;if(y<0)y=+$('range').value;paint()}
-$('all').onclick=()=>{y=-1;paint()}
+$('all').onclick=()=>{flat=false;y=-1;paint()}
 $('range').oninput=()=>{y=+$('range').value;chosen=null;$('read').textContent='';paint()}
 $('reset').onclick=scene.reset;$('plus').onclick=()=>scene.scale(1.25);$('minus').onclick=()=>scene.scale(.8)
