@@ -308,3 +308,33 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #sheet header{gap:8px}
 #sheet header button{white-space:nowrap}
 @media(max-width:370px){#sheet{padding:14px}#sheet .setting-list{padding:0 10px}#sheet .setting-line{grid-template-columns:minmax(0,1fr) 96px}#sheet .setting-line small{font-size:13px}}
+/* 큰 작업 계획판 */
+#plan{--t:26px;margin-top:8px;padding:8px 10px 10px;width:min(286px,60vw);pointer-events:auto;max-height:calc(100dvh - 330px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8a8f99 transparent}
+#plan .plan-head{width:100%;min-height:36px;padding:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
+#plan .plan-head b{color:var(--yellow)}
+#plan .plan-state{color:var(--dim)}#plan .plan-state.is-on,#plan .plan-state.is-tidy{color:#8fe39a}#plan .plan-state.is-ask{color:var(--name)}#plan .plan-state.is-stop{color:#ff9a8a}
+#plan .plan-pct{margin-left:auto}
+#plan .plan-bar{height:10px;background:#000;padding:2px}#plan .plan-bar i{display:block;height:100%;background:#7be07f;transition:width .3s}
+#plan .plan-sum{margin-top:6px}
+#plan .plan-map{display:grid;gap:3px;margin:10px 0;justify-content:start;overflow-x:auto}
+#plan .plan-map span{position:relative;background:#6b707b;display:block;overflow:hidden}
+#plan .plan-map i{position:absolute;left:0;right:0;bottom:0;background:#5fbf6a}
+#plan .plan-map .now{outline:2px solid var(--yellow);outline-offset:-2px}#plan .plan-map .now i{background:#c9b338}
+#plan .plan-map .fail{background:#8b3a33}#plan .plan-map .far{box-shadow:inset 0 0 0 2px #8e939c}
+#plan dl{margin:0;gap:2px 12px}#plan dd{overflow-wrap:anywhere}
+#plan .plan-why{color:#ff9a8a;margin-top:6px}
+#plan .plan-acts{display:flex;gap:9px;margin-top:11px;padding:0 2px 3px}
+.off #plan{display:none}
+@media(max-width:860px),(max-height:480px){#plan{--t:20px;width:min(230px,54vw);font-size:14px;line-height:18px;max-height:52dvh}}
+/* 창고 */
+#sheet .kit{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-bottom:10px}
+#sheet .kit li{min-height:30px;padding:3px 0;border-bottom:1px solid #3b3e45}#sheet .kit b{white-space:nowrap;color:#8fe39a}#sheet .kit .lack b{color:#ff9a8a}
+#sheet .jobs{display:grid;gap:12px}
+#sheet .job>b{color:var(--yellow)}#sheet .job small{color:var(--dim);margin-left:9px;font:inherit;font-size:14px}
+#sheet .job p{display:flex;justify-content:space-between;gap:12px;margin:3px 0 0;color:var(--ink)}#sheet .job p span:last-child{text-align:right}#sheet .job .none{color:#8e939c}
+#sheet .crate{background:#1b1d22;border:2px solid var(--line);padding:10px 12px;margin-bottom:10px}
+#sheet .crate header{margin:0}#sheet .crate header b{color:var(--yellow)}#sheet .crate>small{color:var(--dim);display:block;font:inherit;font-size:14px;line-height:19px}
+#sheet .crate ul{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:8px}
+#sheet .crate li{min-height:28px;padding:1px 0;justify-content:flex-start;gap:7px;min-width:0;font-size:14px;line-height:18px}#sheet .crate li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sheet .crate li b{margin-left:auto}
+#sheet .crate li i{flex:none;width:22px;height:22px;display:grid;place-items:center;overflow:hidden}#sheet .crate li i>*{max-width:22px;max-height:22px;width:22px;height:22px;margin:0}
+#sheet .crate p{margin:6px 0 0}
