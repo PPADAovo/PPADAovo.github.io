@@ -329,6 +329,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 /* 창고 */
 #sheet .kit{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-bottom:10px}
 #sheet .kit li{min-height:30px;padding:3px 0;border-bottom:1px solid #3b3e45}#sheet .kit b{white-space:nowrap;color:#8fe39a}#sheet .kit .lack b{color:#ff9a8a}
+#sheet .why{margin:-4px 0 10px;color:#c9ccd3;font-size:.92em}#sheet .why li{padding:2px 0}#sheet .why b{color:#ff9a8a;margin-right:6px}
 #sheet .jobs{display:grid;gap:12px}
 #sheet .job>b{color:var(--yellow)}#sheet .job small{color:var(--dim);margin-left:9px;font:inherit;font-size:14px}
 #sheet .job p{display:flex;justify-content:space-between;gap:12px;margin:3px 0 0;color:var(--ink)}#sheet .job p span:last-child{text-align:right}#sheet .job .none{color:#8e939c}

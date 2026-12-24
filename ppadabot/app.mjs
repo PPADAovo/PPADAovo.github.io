@@ -8,7 +8,7 @@ import {Demo} from './demo.mjs?v=ca4f31f2b6'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
 import {doors} from './doors.mjs?v=6ed97c9d43'
 import {planBoard} from './plan.mjs?v=ae410dd70f'
-import {depotPage} from './depot.mjs?v=a98fb7aa55'
+import {depotPage} from './depot.mjs?v=d98676d49b'
 import {Spectator,LOCKED} from './spectator.mjs?v=291b0341ba'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
