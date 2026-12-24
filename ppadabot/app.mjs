@@ -542,16 +542,18 @@ async function flip(){
   if(Date.now()-flipping<1200)return // 두 번 눌러 켰다가 바로 끄는 일을 막습니다.
   flipping=Date.now()
   const off=isOff(),[on,no]=state.power?['켜기','끄기']:['들어가','나가']
-  if(await send(off?on:no)&&!off)toast('껐습니다. 전원 버튼을 다시 누르면 켜집니다')
+  if(await send(off?on:no)&&!off)toast('껐습니다. 설정에서 전원을 켜세요')
 }
-$('power').append(icon('power'),h('span',{},'연결 중'));$('power').onclick=flip
+const powerControl=btn('',flip,'lost',{id:'power'}),peopleCount=h('b',{id:'n-people'},'0')
+const peopleControl=btn(['사람 ',peopleCount],()=>sheet('people'),'',{id:'b-people'})
+powerControl.replaceChildren(icon('power'),h('span',{},'연결 중'))
 function switchCard(text,hint){return [h('button',{type:'button',className:'power go',on:{click:flip}},icon('power'),h('span',{},'켜기')),h('p',{className:'say'},text),hint&&h('p',{},hint),h('p',{className:'warn'})].filter(Boolean)}
 // 시점. 마크처럼 뒤에서, 봇의 눈으로, 위에서 차례로 바꿉니다.
 const VIEWS={back:'뒤에서',first:'1인칭',top:'위에서'}
 let seat='back';try{const v=localStorage.getItem('pb.view');if(Object.hasOwn(VIEWS,v))seat=v}catch{}
-const viewButton=btn('시점',()=>nextView(),'',{id:'b-view',title:'시점 바꾸기 (V)'})
-function nextView(){const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try{localStorage.setItem('pb.view',seat)}catch{}scene?.show(seat);toast('시점 · '+VIEWS[seat])}
-$('menu').insertBefore(viewButton,$('b-people'))
+const viewButton=btn(VIEWS[seat],()=>nextView(),'',{id:'b-view',title:'시점 바꾸기 (V)'})
+function nextView(){const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try{localStorage.setItem('pb.view',seat)}catch{}scene?.show(seat);viewButton.textContent=VIEWS[seat];toast('시점 · '+VIEWS[seat])}
+
 $('acts').append(...acts);$('stop').append(icon('stop'),h('span',{},'멈춰'));$('stop').onclick=()=>$('stop').why?toast($('stop').why):send('멈춰')
 function basePop(anchor){
   pop(anchor,h('h2',{},state.base?'집 '+state.base.join(', '):'아직 집이 없습니다'),h('div',{className:'stack'},state.base&&btn('집으로 돌아가기',()=>{close();send('복귀')},'go'),btn('봇이 있는 곳을 집으로',()=>{close();send('집 지정')},state.base?'':'go')),
@@ -718,8 +720,8 @@ function bars(id,name,label,v){
   b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
 }
 function paint(){
-  const ok=online&&!!state.connected,here=(state.players||[]).some(p=>p.owner),off=!online?'빠다봇과 연결되지 않았습니다':isOff()?'빠다봇이 꺼져 있습니다. 전원 버튼을 누르면 켜집니다':!state.connected?'빠다봇이 아직 렐름에 없습니다':''
-  const sw=$('power'),down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
+  const ok=online&&!!state.connected,here=(state.players||[]).some(p=>p.owner),off=!online?'빠다봇과 연결되지 않았습니다':isOff()?'빠다봇이 꺼져 있습니다. 설정에서 전원을 켜세요':!state.connected?'빠다봇이 아직 렐름에 없습니다':''
+  const sw=powerControl,down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
   sw.className=!online?'lost':down?'off':ok?'on':'busy';if(sw.lastChild.textContent!==label){sw.lastChild.textContent=label;sw.setAttribute('aria-label','빠다봇 전원 '+label+(online?down?', 누르면 켭니다':', 누르면 끕니다':''))}
   sw.setAttribute('aria-pressed',String(online&&!down))
   $('top').hidden=down;document.body.classList.toggle('off',down);$('where').lastChild.textContent=mode==='watch'?(phone.matches?'위치 비공개':'비공개'):ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중'
@@ -736,7 +738,7 @@ function paint(){
   paintInventory(ok)
   for(const s of slots){s.count.textContent=state.bag?.[s.kind]??0;why(s,off)}
   for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
-  why($('stop'),off);$('n-people').textContent=(state.players||[]).length
+  why($('stop'),off);peopleCount.textContent=(state.players||[]).length
   away(ok)
 }
 function swapAccount(){if(confirm('빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?'))send('로그아웃')}
@@ -763,8 +765,6 @@ const sink={
   state(s){
     mergeChat(s.chat)
     const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;
-    switchGPT.hidden=mode==='demo'||!s.learning?.mode
-    switchGPT.title='GPT 계정 변경 · '+(s.learning?.accounts?.find(a=>a.id===s.learning.profile)?.label||'연결 대기')
     if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
@@ -785,19 +785,12 @@ function enter(){$('gate').hidden=true;$('gate').replaceChildren();$('room').hid
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null
 const num=n=>Number(n||0).toLocaleString('ko-KR')
-const switchGPT=btn('계정 변경',()=>sheet(page==='accounts'?null:'accounts'),'small',{id:'b-gpt',title:'GPT 계정 변경',hidden:true})
-$('menu').style.position='relative'
-switchGPT.style.cssText='position:absolute;right:0;top:calc(100% + 6px);min-height:34px;padding:6px 12px;font-size:14px'
-$('menu').append(switchGPT)
 const pages={
   accounts(){
     const out=['GPT 계정 변경']
     const g=state.learning
     if(mode!=='demo'&&g?.mode){
-      const status={live:'실시간 GPT 연결됨',off:'OFF · 자체 AI',waiting:'연결 대기 · 자체 AI',limit:'오늘 한도 도달 · 자체 AI',retry:'재시도 대기 · 자체 AI'}
-      out.push(h('h3',{},'행동 모드'),h('div',{className:'row'},btn('실시간 GPT',()=>send('GPT ON'),g.enabled?'go':''),btn('OFF',()=>send('GPT OFF'),!g.enabled?'go':'')),
-        h('p',{role:'status'},status[g.mode]+' · 오늘 '+g.used+'/180회'),
-        h('h3',{},'GPT 계정'))
+      out.push(h('p',{},'사용할 계정을 선택하세요.'))
       const list=g.accounts||[]
       if(!g.linked)out.push(h('p',{},'봇 PC에서 GPT 연결을 실행하고 S7을 연결하세요.'))
       if(g.linked&&!list.some(a=>a.id===g.profile))out.push(h('p',{},'선택한 계정이 없습니다. 다른 계정을 선택하세요.'))
@@ -807,7 +800,7 @@ const pages={
         item.style.cssText='width:100%;margin:4px 0;overflow-wrap:anywhere'
         out.push(item)
       }
-      out.push(h('p',{},'봇 PC에서 “GPT 계정 등록”을 열어 추가하세요. 선택한 계정으로 행동 판단과 관람객 GPT 대화를 처리합니다.'))
+      out.push(h('p',{},'추가는 봇 PC의 ‘GPT 계정 등록’에서 하세요. 선택한 계정으로 행동 판단과 관람객 대화를 처리합니다.'))
     }
     else out.push(h('p',{},'봇 연결을 기다리고 있습니다.'))
     return out
@@ -823,55 +816,53 @@ const pages={
       f?.can&&h('h3',{},'받은 친구 요청'),f?.can&&(f.pending?f.pending.length?h('ul',{},f.pending.map(n=>h('li',{},h('span',{},n),btn('수락',()=>send('친추 수락 '+n),'small go')))):h('p',{},'받은 요청이 없습니다'):null),f?.can&&btn(f.pending?'다시 확인':'확인하기',()=>send('친추 목록'),'small'),f?.note&&h('p',{},f.note)]
   },
   more(){
-    const a=state.ai,out=['설정']
-    if(mode!=='demo'&&state.learning?.mode)out.push(...pages.accounts().slice(1))
-
-    if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
-    {
-      const choose=base=>h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,.png,application/zip,image/png',multiple:true,hidden:true,on:{change:e=>takePack([...e.target.files],base)}})
-      const basic=choose(true),custom=choose(false),p=art()
-      const status=pictures.pack?(p.base?'내 기본 그림 · ':'사용 중인 팩 · ')+pictures.pack:'빠다봇 기본 그림'
-      out.push(h('h3',{},'인벤토리 · 아이템 · 블록'),h('p',{},status),
-        packing?h('p',{id:'packing',role:'status'},packing):h('div',{className:'row'},basic,custom,
-          btn('바닐라 파일 선택',()=>basic.click(),'go'),
-          btn('다른 팩 적용',()=>custom.click(),'small'),
-          pictures.pack&&btn(p.base?'빠다봇 기본값으로':'기본 그림으로 돌아가기',restorePack,'small')),
-        h('details',{},h('summary',{},'그림 파일 안내'),
-          h('p',{},'보유한 ZIP, MCPACK 또는 아이템 PNG를 선택하세요. PNG는 apple.png처럼 아이템 이름으로 저장된 파일을 여러 개 고를 수 있습니다.'),
-          h('p',{},'바닐라 파일 선택으로 지정한 그림은 이 브라우저의 기본값으로 저장됩니다. 다른 팩을 적용한 뒤 기본 그림으로 돌아가기를 누르면 다시 쓸 수 있습니다.'),
-          h('p',{},'파일은 외부로 전송되지 않습니다. 빠진 그림은 빠다봇 기본 그림으로 표시합니다.')))
+    const g=state.learning,out=['설정']
+    const row=(name,hint,action)=>h('div',{className:'setting-line'},h('div',{},h('b',{},name),h('small',{},hint)),action)
+    const group=h('div',{className:'setting-list'})
+    if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
+    group.append(row('시점','눌러서 전환 · V',viewButton),
+      row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
+    if(mode!=='watch'&&mode!=='demo'){
+      const selected=g?.accounts?.find(a=>a.id===g.profile)
+      group.append(row('GPT 계정',selected?.label||'계정 연결 확인',btn('계정 변경',()=>sheet('accounts'),'',{id:'b-gpt'})))
     }
-    if(remote){
-      out.push(h('h3',{},'다른 기기에서 조작'),h('p',{},remote.on?(remote.relays?'켜져 있습니다. 보고 있는 브라우저 '+remote.viewers+'개':'중계 서버에 연결하는 중입니다'):'켜면 컴퓨터나 다른 휴대폰의 브라우저에서도 조작할 수 있습니다. 연결 키를 아는 사람만 열 수 있고 내용은 암호로 바뀌어 오갑니다.'))
-      if(remote.on)out.push(h('p',{},'ppadaovo.github.io/ppadabot 에서 아래 키를 넣으세요.'),remote.shown?h('output',{className:'key'},remote.key):null)
-      out.push(h('div',{className:'row'},btn(remote.on?'끄기':'켜기',()=>setRemote(remote.on?'off':'on'),remote.on?'':'go'),remote.on&&btn(remote.shown?'키 숨기기':'키 보기',()=>{remote.shown=!remote.shown;refresh(true)}),remote.on&&btn('새 키로 바꾸기',()=>{if(confirm('지금 연결된 다른 기기가 모두 끊기고 새 키를 넣어야 합니다. 바꿀까요?'))setRemote('new')})))
-      const mail=h('input',{type:'text',inputMode:'email',autocomplete:'off',autocapitalize:'none',spellcheck:false,maxLength:100,required:true,'aria-label':'구글 계정 주소',placeholder:'name@gmail.com'})
-      out.push(h('h3',{},'구글 로그인'),remote.google?h('p',{},remote.google+' 계정만 연결 키 없이 들어올 수 있습니다.'):h('p',{},'계정 하나를 정해 두면 다른 기기에서 연결 키와 암호 없이 구글로 들어올 수 있습니다.'),
-        remote.google?btn('구글 로그인 끄기',()=>{if(confirm('이제 구글로는 들어올 수 없습니다. 끌까요?'))setGoogle('')}):h('form',{on:{submit:e=>{e.preventDefault();setGoogle(mail.value.trim())}}},mail,h('button',{className:'go'},'켜기')))
-    }
-    out.push(h('h3',{},'대화와 요금'))
-    if(mode==='demo')out.push(h('p',{},'연습용 화면은 AI를 쓰지 않습니다.'))
-    else if(a)out.push(h('p',{},a.cloud?a.name+'이 잡담에 답합니다. 결제를 연결하지 않은 구글 키라면 요금이 없습니다.':a.name+'이 '+a.place+'에서 잡담에 답합니다. 인터넷 AI를 부르지 않아 요금이 없습니다.'),
-      h('dl',{},h('dt',{},'오늘 AI 대답'),h('dd',{},num(a.calls)+'번'+(a.limit?' / '+num(a.limit)+'번':'')),h('dt',{},'읽은 토큰'),h('dd',{},num(a.input)+'개'),h('dt',{},'쓴 토큰'),h('dd',{},num(a.output)+'개')))
-    else out.push(h('p',{},'명령은 AI 없이 처리하고 잡담에는 정해진 말로 답합니다. 토큰 0개, 요금 0원입니다.'))
-    if(mode==='local'&&a?.cloud)out.push(btn('AI 잡담 끄기',()=>setAi('off'),'small'))
-    else if(mode==='local'&&!a){
-      const key=h('input',{type:'password',autocomplete:'off',maxLength:200,required:true,'aria-label':'구글 API 키',placeholder:'API 키 붙여넣기'})
-      out.push(h('details',{},h('summary',{},'구글 무료 AI로 잡담하기'),h('p',{},'구글 AI Studio에서 무료로 만든 API 키를 넣으면 잡담에만 Gemini를 씁니다. 하루 200번까지만 부릅니다.'),h('p',{},'켜면 빠다봇에게 건 말과 지금 하는 일이 구글로 가고, 무료 등급에서는 구글이 제품 개선에 쓸 수 있습니다. 결제를 연결한 키는 요금이 나올 수 있습니다.'),
-        h('a',{className:'button small',href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener noreferrer'},'키 만들러 가기'),
-        h('form',{on:{submit:e=>{e.preventDefault();setAi(key.value.trim())}}},key,h('button',{className:'go'},'켜기'))))
+    out.push(group)
+    if(mode==='watch')return [...out,btn('관리자 로그인',()=>location.assign('control.html'),'wide')]
+    if(mode==='demo')out.push(btn('내 빠다봇에 연결',()=>leave(),'wide'))
+    if(mode!=='demo'&&g?.mode){
+      const status={live:'실시간 GPT',off:'OFF · 자체 AI',waiting:'PC 연결 대기',limit:'오늘 한도 도달',retry:'재시도 대기'}
+      out.push(h('h3',{},'행동 모드'),h('div',{className:'mode-pair'},
+        btn('실시간 GPT',()=>send('GPT ON'),g.enabled?'go':'',{'aria-pressed':String(g.enabled)}),
+        btn('OFF',()=>send('GPT OFF'),g.enabled?'':'go',{'aria-pressed':String(!g.enabled)})),
+        h('p',{className:'mode-note',role:'status'},(status[g.mode]||'연결 확인 중')+(g.training?.active?' · 학습 중':'')),
+        h('p',{className:'shortcut-note'},'채팅에 ',h('b',{},'>>학습'),' 입력 · 종료는 ',h('b',{},'>>학습종료')))
     }
     out.push(h('h3',{},'마지막 사망 지도'))
-    if(!state.deathInfo)out.push(h('p',{},'이번 실행에서 죽은 적이 없습니다. 죽으면 그 자리의 지도를 저장하고 다시 태어납니다.'))
-    else{out.push(h('p',{},when(state.deathInfo.time)+'에 죽었습니다. 그때 하던 일: '+state.deathInfo.action));if(picture)out.push(h('img',{src:picture,alt:'사망한 자리의 지형 지도'}),h('a',{className:'button small',href:picture,download:'ppadabot-death.png'},'그림 저장'));else out.push(btn('지도 보기',()=>src.death(),'small'))}
+    if(!state.deathInfo)out.push(h('p',{},'저장된 사망 지도가 없습니다.'))
+    else{
+      out.push(h('p',{},when(state.deathInfo.time)+(state.deathInfo.action?' · '+state.deathInfo.action:'')))
+      if(picture)out.push(h('img',{src:picture,alt:'사망한 자리의 지형 지도'}),h('a',{className:'button small',href:picture,download:'ppadabot-death.png'},'지도 저장'))
+      else out.push(btn('지도 보기',()=>src.death(),'small'))
+    }
+    if(mode!=='demo')out.push(btn('렐름 및 연결 설정',()=>sheet('connection'),'wide'))
+    return out
+  },
+  connection(){
+    const out=['렐름 및 연결 설정']
+    if(remote){
+      out.push(h('h3',{},'다른 기기에서 조작'),h('p',{},remote.on?(remote.relays?'켜져 있습니다. 보고 있는 브라우저 '+remote.viewers+'개':'중계 서버에 연결하는 중입니다'):'다른 기기에서 조작하려면 켜세요.'))
+      if(remote.on)out.push(h('p',{},'관리실에서 연결 키를 입력하세요.'),remote.shown?h('output',{className:'key'},remote.key):null)
+      out.push(h('div',{className:'row'},btn(remote.on?'끄기':'켜기',()=>setRemote(remote.on?'off':'on'),remote.on?'':'go'),remote.on&&btn(remote.shown?'키 숨기기':'키 보기',()=>{remote.shown=!remote.shown;refresh(true)}),remote.on&&btn('새 키로 바꾸기',()=>{if(confirm('지금 연결된 다른 기기가 모두 끊기고 새 키를 넣어야 합니다. 바꿀까요?'))setRemote('new')})))
+      const mail=h('input',{type:'text',inputMode:'email',autocomplete:'off',autocapitalize:'none',spellcheck:false,maxLength:100,required:true,'aria-label':'구글 계정 주소',placeholder:'name@gmail.com'})
+      out.push(h('h3',{},'구글 로그인'),remote.google?h('p',{},remote.google+' 계정만 연결 키 없이 들어올 수 있습니다.'):h('p',{},'등록한 계정으로 연결 키 없이 로그인합니다.'),
+        remote.google?btn('구글 로그인 끄기',()=>{if(confirm('이제 구글로는 들어올 수 없습니다. 끌까요?'))setGoogle('')}):h('form',{on:{submit:e=>{e.preventDefault();setGoogle(mail.value.trim())}}},mail,h('button',{className:'go'},'켜기')))
+    }
     if(mode!=='demo'&&state.phase!=='setup'){
-      out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 고른 렐름은 “'+state.realm+'”입니다. 켜고 끄는 것은 위쪽 전원 버튼으로 합니다.'),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
+      out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 고른 렐름은 “'+state.realm+'”입니다. '),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
         state.power&&btn('다른 렐름 고르기',()=>{if(confirm('하던 일을 멈추고 렐름을 다시 고를까요?'))send('렐름 바꾸기')}),
         state.power&&btn('봇 계정 바꾸기',swapAccount),
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
     }
-    if(mode==='remote')out.push(h('h3',{},'이 브라우저'),h('p',{},'다음에는 주소만 열면 바로 들어옵니다. 다른 사람과 같이 쓰는 기기라면 잠그기를 누르세요.'),h('div',{className:'row'},btn('잠그기',()=>{unstay();leave()}),stored()&&btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();leave()}})))
-    out.push(h('h3',{},'쓰는 법'),h('p',{},'화면에서 가고 싶은 쪽을 누르면 바로 걸어갑니다. 땅은 누른 자리까지, 벽과 물은 그 앞까지, 하늘은 그 방향으로 스무 칸쯤 갑니다. 끌면 돌아가고, 휠이나 두 손가락으로 확대합니다.'),h('p',{},'핫바를 누르거나 E를 누르면 인벤토리가 열립니다. 채굴 버튼이나 숫자 1~5로 자원을 고르세요. T로 입력창을 엽니다. . 또는 >는 명령, >>는 관리자 수정입니다. 채팅 탭에서 대화 전체를 확인하세요.'),btn('시점 바꾸기',()=>{nextView();if(phone.matches)sheet(null)},'small'))
     return out.filter(Boolean)
   }
 }
@@ -879,12 +870,12 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,mode,online,state.players,state.friends,state.access,state.ai,state.learning?.linked,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.used,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,mode,online,state.players,state.friends,state.access,state.ai,state.learning?.linked,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.training?.active,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
-  $('sheet').replaceChildren(h('header',{},h('h2',{},title),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
+  $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
-$('b-people').onclick=()=>sheet(page==='people'?null:'people');$('b-more').onclick=()=>watchPage?location.assign('control.html'):sheet(page==='more'?null:'more')
-if(watchPage){$('b-more').textContent='관리자';$('b-more').title='관리자 로그인';$('msg').maxLength=60}
+$('b-more').onclick=()=>sheet(page?'': 'more')
+if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
@@ -995,7 +986,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
     if(key!=='off')toast('키로 쓸 수 있는 무료 모델을 확인하는 중입니다')
     try{await post('/ai',key,'AI를 켜지 못했습니다',40000);toast(key==='off'?'AI 잡담을 껐습니다':'AI 잡담을 켰습니다');document.activeElement?.blur();await poll();refresh(true)}catch(e){toast(e.message)}
   }
-  show();setInterval(()=>{if(!document.hidden&&page==='more')show()},2500)
+  show();setInterval(()=>{if(!document.hidden&&page==='connection')show()},2500)
 }
 function connect(keys){ // 다른 곳에서 연 화면
   mode='remote';state={};let at=0
