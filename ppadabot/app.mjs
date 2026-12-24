@@ -996,12 +996,12 @@ function photoPage(){
  designImage&&btn('사진 분석 · Gemini 검토 요청',()=>run({action:'design',image:designImage,video:videoURL,hint:caption}),'go'),
  h('small',{},'사진과 참고 영상 장면을 GPT와 Gemini에 전송합니다. 재료가 모두 있다고 가정해 설계하고 Gemini 검토를 통과해야 확정합니다. 가려진 면은 추정합니다. 물은 밀폐된 수조에만 채웁니다. 새 도면은 기존 도면을 대체합니다.')],
  p.ops&&!p.busy&&h('section',{},p.approval?.pass&&h('details',{},h('summary',{},'Gemini 검토 통과'),h('p',{},p.approval.reason)),blueprints(p),h('p',{},p.size.join(' × ')+' · 가로 × 높이 × 깊이 · '+p.done+' / '+p.total+'블록'),
- !p.running&&h('section',{},p.mode==='creative'&&h('label',{},h('input',{type:'checkbox',id:'allowTerrain'}),' 부지 내 횃불·잔디·흙 정리 허용'),h('small',{},'정면 왼쪽 모서리 · 높이는 지면에 맞춥니다.'),
+ !p.running&&h('section',{},h('label',{},h('input',{type:'checkbox',id:'allowTerrain'}),' 부지 내 횃불·잔디·흙 정리 허용'),h('small',{},'정면 왼쪽 모서리 · 높이는 지면에 맞춥니다.'),
  h('div',{className:'design-row'},num('X',designX,v=>designX=v),num('Z',designZ,v=>designZ=v),btn(designSign===1?'+X +Z':'−X −Z',()=>{designSign*=-1;refresh(true)})),
  btn('부지 확인',()=>designX&&designZ?run({action:'site',clear:!!$('allowTerrain')?.checked,x:Number(designX),z:Number(designZ),sign:designSign}):toast('X와 Z를 입력해 주세요'))),
  p.origin&&h('p',{},(p.cleanup?'정리 대상 '+p.cleanup+'칸 · ':'')+'기준점 '+p.origin.slice(0,3).join(', ')+(p.origin[3]===1?' ↗ +X +Z':' ↙ −X −Z')),
- p.origin&&!p.running&&p.done<p.total&&btn(p.mode==='creative'?'크리에이티브 건축 시작':'소지품으로 건축 시작',()=>run({action:'start',mode:p.mode}),'go'),
- h('small',{},p.mode==='creative'?'운영자 권한과 치트 허용 필요 · 시작하면 표시한 정리 대상만 치웁니다.':'필요한 블록을 봇에게 주세요. 부족하면 기다립니다.'),
+ p.origin&&!p.running&&p.done<p.total&&btn(p.mode==='creative'?'재료 자동 공급 · 손으로 짓기':'소지품으로 건축 시작',()=>run({action:'start',mode:p.mode}),'go'),
+ h('small',{},p.mode==='creative'?'재료만 크리에이티브에서 꺼냅니다. 걷기와 점프, 발판을 이용해 한 칸씩 놓습니다.':'필요한 블록을 봇에게 주세요. 부족하면 기다립니다.'),
  shopping(p))
  )]
 }
