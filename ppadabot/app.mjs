@@ -788,6 +788,22 @@ const pages={
   },
   more(){
     const a=state.ai,out=['설정']
+    const g=state.learning
+    if(mode!=='demo'&&g?.mode){
+      const status={live:'실시간 GPT 연결됨',off:'OFF · 자체 AI',waiting:'연결 대기 · 자체 AI',limit:'오늘 한도 도달 · 자체 AI',retry:'재시도 대기 · 자체 AI'}
+      out.push(h('h3',{},'행동 모드'),h('div',{className:'row'},btn('실시간 GPT',()=>send('GPT ON'),g.enabled?'go':''),btn('OFF',()=>send('GPT OFF'),!g.enabled?'go':'')),
+        h('p',{role:'status'},status[g.mode]+' · 오늘 '+g.used+'/180회'),
+        h('h3',{},'GPT 계정'))
+      const list=g.accounts||[]
+      if(!g.linked)out.push(h('p',{},'봇 PC에서 GPT 연결을 실행하고 S7을 연결하세요.'))
+      if(g.linked&&!list.some(a=>a.id===g.profile))out.push(h('p',{},'선택한 계정이 없습니다. 다른 계정을 선택하세요.'))
+      for(const a of list){
+        const on=a.id===g.profile
+        out.push(btn((on?'✓ ':'')+a.label+(a.ready?'':' · 로그인 필요'),()=>send('GPT계정 '+a.id),on?'small go':'small',{disabled:!g.linked||!a.ready||on}))
+      }
+      out.push(h('p',{},'봇 PC에서 “GPT 계정 등록”을 열어 추가하세요. 선택한 계정으로 행동 판단과 관람객 GPT 대화를 처리합니다.'))
+    }
+
     if(mode==='demo')out.push(h('h3',{},'연습용 화면'),h('p',{},'실제 빠다봇과 연결되지 않은 가짜 세계입니다.'),btn('내 빠다봇에 연결',()=>leave(),'go'))
     {
       const choose=base=>h('input',{type:'file',accept:'.mcpack,.zip,.mcaddon,.png,application/zip,image/png',multiple:true,hidden:true,on:{change:e=>takePack([...e.target.files],base)}})
@@ -841,7 +857,7 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,mode,online,state.players,state.friends,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,mode,online,state.players,state.friends,state.access,state.ai,state.learning?.mode,state.learning?.enabled,state.learning?.profile,state.learning?.accounts,state.learning?.used,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('h2',{},title),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
