@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=c7abb5f260'
-import {Figures} from './figures.mjs?v=c7abb5f260'
-import {Clock,Track,untrail} from './motion.mjs?v=c7abb5f260'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=0372f31acd'
+import {Figures} from './figures.mjs?v=0372f31acd'
+import {Clock,Track,untrail} from './motion.mjs?v=0372f31acd'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -107,9 +107,11 @@ export async function unpack(world){
   if(v.length!==size)throw Error('지형 크기가 맞지 않습니다')
   return {o:world.o,s:world.s,p:world.p,v}
 }
+// 관전할 때는 갑옷을 벗겨 스킨을 보여 줍니다. 손에 든 것과 방패, 겉날개, 몬스터의 갑옷은 그대로 둡니다.
+export const shed=gear=>gear?.map((n,i)=>i>1&&/_(?:helmet|chestplate|leggings|boots)$/.test(n||'')?null:n)
 export class Scene{
   constructor(canvas,{onpick=()=>{},tags}={}){
-    Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',off:0,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null})
+    Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',off:0,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null,armor:false})
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'})
     if(!gl)throw Error('이 브라우저는 입체 지도를 그리지 못합니다')
     this.build();this.input()
@@ -145,6 +147,7 @@ export class Scene{
   // 지형 -----------------------------------------------------------------------
   // 그림 꾸러미를 바꿉니다. 없으면 계산해 그린 무늬를 씁니다.
   // 이 브라우저에 넣어 둔 게임 그림이 있으면 그것으로 바꿉니다.
+  dress(on){this.armor=!!on;this.wake(300)}
   wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.repaint();this.onart?.()}
   repaint(){this.slots.clear();this.known=null;if(this.land)this.setLand(this.land);this.wake(300)}
   slot(key){ // 처음 쓰는 그림은 무늬 묶음에 올립니다. 멀리서 볼 작은 그림도 함께 만들되, 풀과 잎이 사라지지 않게 채운 비율을 지킵니다.
@@ -387,7 +390,7 @@ export class Scene{
       if(p.lie>.01)W=chain(W,move(0,p.flags&8?.3*p.lie:.4*p.lie,0),rotX((-Math.PI/2+p.pitch)*p.lie),move(0,-.95*p.lie,0))
       if(asleep)W=chain(W,move(0,.15,.9),rotX(Math.PI/2))
       const bot=p.kind==='bot',worn=bot?this.gear:null,held=bot?this.held:p.gear?.[0],gear=bot?[held,worn?.[4]?.name,...[0,1,2,3].map(i=>worn?.[i]?.name)]:p.gear
-      const q=this.fig.human(chain(W,size(U)),who,{step:p.step,amount:p.amount,age,head,pitch:p.pitch,flags:p.flags,hit:p.hit,fall:Math.max(0,-(p.climb||0)*.06),reach:p.kind==='foe'&&/zombie|husk|drowned/.test(p.name)},gear,style)
+      const q=this.fig.human(chain(W,size(U)),who,{step:p.step,amount:p.amount,age,head,pitch:p.pitch,flags:p.flags,hit:p.hit,fall:Math.max(0,-(p.climb||0)*.06),reach:p.kind==='foe'&&/zombie|husk|drowned/.test(p.name)},this.armor||p.kind==='foe'?gear:shed(gear),style)
       const grip=(m,name,side)=>{if(!name)return;const a=chain(m,size(1/U));if(name==='shield')this.fig.shield(chain(m,move(side*(who.arm-2.6),-7,0),side>0?rotY(Math.PI):move(0,0,0)),style);else this.carry(a,.0586,name)}
       grip(q.right,gear?.[0],1);grip(q.left,gear?.[1],-1);return
     }

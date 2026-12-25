@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c7abb5f260'
-import {Scene,unpack} from './world.mjs?v=c7abb5f260'
-import {portrait} from './portrait.mjs?v=c7abb5f260'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c7abb5f260'
-import {icon} from './icons.mjs?v=c7abb5f260'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c7abb5f260'
-import {Demo} from './demo.mjs?v=c7abb5f260'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=c7abb5f260'
-import {doors} from './doors.mjs?v=c7abb5f260'
-import {planBoard} from './plan.mjs?v=c7abb5f260'
-import {depotPage} from './depot.mjs?v=c7abb5f260'
-import {armorPoints,wearOf} from './wear.mjs?v=c7abb5f260'
-import {Spectator,LOCKED} from './spectator.mjs?v=c7abb5f260'
-import {Here} from './here.mjs?v=c7abb5f260'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=0372f31acd'
+import {Scene,unpack} from './world.mjs?v=0372f31acd'
+import {portrait} from './portrait.mjs?v=0372f31acd'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=0372f31acd'
+import {icon} from './icons.mjs?v=0372f31acd'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=0372f31acd'
+import {Demo} from './demo.mjs?v=0372f31acd'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=0372f31acd'
+import {doors} from './doors.mjs?v=0372f31acd'
+import {planBoard} from './plan.mjs?v=0372f31acd'
+import {depotPage} from './depot.mjs?v=0372f31acd'
+import {armorPoints,wearOf} from './wear.mjs?v=0372f31acd'
+import {Spectator,LOCKED} from './spectator.mjs?v=0372f31acd'
+import {Here} from './here.mjs?v=0372f31acd'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -560,6 +560,10 @@ const VIEWS={back:'뒤에서',first:'1인칭',top:'위에서'}
 let seat='back';try{const v=localStorage.getItem('pb.view');if(Object.hasOwn(VIEWS,v))seat=v}catch{}
 const viewButton=btn(VIEWS[seat],()=>nextView(),'',{id:'b-view',title:'시점 바꾸기 (V)'})
 function nextView(){const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try{localStorage.setItem('pb.view',seat)}catch{}scene?.show(seat);viewButton.textContent=VIEWS[seat];toast('시점 · '+VIEWS[seat])}
+// 갑옷. 관전할 때 스킨이 보이도록 숨기는 것이 기본이고, 설정에서 켜고 끕니다.
+let armored=false;try{armored=localStorage.getItem('pb.armor')==='on'}catch{}
+const armorButton=btn(armored?'켜짐':'꺼짐',()=>wearArmor(),'',{id:'b-armor',title:'갑옷 보이기','aria-pressed':String(armored)})
+function wearArmor(){armored=!armored;try{localStorage.setItem('pb.armor',armored?'on':'off')}catch{}scene?.dress(armored);armorButton.textContent=armored?'켜짐':'꺼짐';armorButton.setAttribute('aria-pressed',String(armored));toast(armored?'갑옷을 보여 줍니다':'갑옷을 숨기고 스킨을 보여 줍니다')}
 
 $('acts').append(...acts);$('stop').append(icon('stop'),h('span',{},'멈춰'));$('stop').onclick=()=>$('stop').why?toast($('stop').why):send('멈춰')
 function basePop(anchor){
@@ -815,7 +819,7 @@ function greetHere(){
     crowd.replaceChildren(h('b',{},all+'명'),' 보는 중',h('small',{},' 조작 '+n.control+' · 관전 '+n.watch));crowd.title='조작실을 연 사람 '+n.control+'명, 관람실에서 보는 사람 '+n.watch+'명'
   })}catch{}
 }
-function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat)}fit()}
+function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat);scene.dress(armored)}fit()}
 
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null
@@ -839,6 +843,7 @@ const pages={
     const group=h('div',{className:'setting-list'})
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
     group.append(row('시점','눌러서 전환 · V',viewButton),
+      row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
     if(mode!=='watch'&&mode!=='demo'){
       if(online && state.phase && ['local','remote'].includes(mode)){
