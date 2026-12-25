@@ -1,3 +1,4 @@
+import {excluded} from './excluded.mjs';
 export const SIDE=5, CAPACITY=SIDE*SIDE, CELL=.82, STEP=.83, BASE=.34, CAP=.13;
 export const WIDTH=STEP*SIDE, HEIGHT=BASE+SIDE*CELL+CAP, DEPTH=.82, bottom=BASE-HEIGHT/2;
 export const COLS=9, SPACING=5.95, ROW_GAP=11.25;
@@ -9,6 +10,7 @@ export function arrange(catalog,products,hidden=[]){
   {art:0,img:'images/cat-badge-a-left.png'},{art:1,img:'images/cat-badge-a-right.png'},...ready.filter(p=>!p.pendant)]
   .filter(p=>!hidden.includes(p.id||p.img)).map(p=>({...p,original:true}));
  const front=[842,840,841,4017,109,6166,6170,6173,209,8717,8718];
+ products=products.filter(p=>!excluded.has(p.n));
  const stock=products.filter(p=>!front.includes(p.n));
  const first=stock.splice(0,Math.max(0,50-prior.length));
  return [...prior,...first,...front.map(n=>products.find(p=>p.n===n)).filter(Boolean),...stock];
