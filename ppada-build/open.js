@@ -1,6 +1,6 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p12'
-import { usable, order, merge, size } from './plans.js?v=p12'
-import { can, open as ask } from './ask.js?v=p12'
+import { viewer, color, name, wear, picture } from './view.js?v=p13'
+import { usable, order, merge, size } from './plans.js?v=p13'
+import { can, open as ask } from './ask.js?v=p13'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
@@ -98,7 +98,7 @@ async function turn(to, id) {
   side = to
   $('houses').classList.toggle('on', to === 'houses')
   $('gear').classList.toggle('on', to === 'gear')
-  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p12')).devices
+  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p13')).devices
   if (side !== to) return
   if (shelf().length) return show(id)
   doc = undefined

@@ -2,11 +2,11 @@
 // 로그인과 암호화 연결은 조작실(ppadabot)의 것을 그대로 쓰고, 연결 키는 여기서 다루지 않습니다.
 import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
-import { convert, pack } from './house.js?v=p12'
+import { convert, pack } from './house.js?v=p13'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
 // 장치는 봇이 회로 도면을 따로 가진 것만 됩니다.
-const GEAR = { 'dev-door3': '3x3 문 지어', 'dev-door7': '피스톤 문 지어' }
+const GEAR = { 'dev-door3': '3x3 문 지어', 'dev-door7': '피스톤 문 지어', 'dev-cobble': '조약돌 생성기 지어' }
 let doc, link, online, state, note = '', from = 0, busy = false, looked = false
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
@@ -124,6 +124,7 @@ function foot() {
   else if (!online || !state) why = '빠다봇을 찾는 중입니다. 휴대폰의 빠다봇이 켜져 있어야 합니다.'
   else if (!state.connected) why = '빠다봇이 렐름 밖에 있습니다. 조작실에서 먼저 들어가게 하세요.'
   else if (!state.house?.can && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 도면을 못 받습니다. 새 판을 설치하세요.'
+  else if (doc.id === 'dev-cobble' && !state.house?.cobble) why = '휴대폰의 빠다봇이 예전 판이라 이 장치를 아직 못 짓습니다. 새 판을 설치하세요.'
   else if (now) {
     const pct = now.all ? Math.floor((now.done / now.all) * 100) : 0
     return el('div', { id: 'ask-foot' }, el('p', { textContent: now.title + ' 짓는 중 ' + pct + '%' + (now.again ? ' (빠진 칸 다시 놓는 중)' : '') }), Object.assign(el('progress', { max: now.all || 1, value: now.done })), el('div', { className: 'go' }, act('멈추기', () => send('멈춰', '멈추는 중입니다.'))), note && el('p', { className: 'note', textContent: note }))
@@ -134,7 +135,7 @@ function foot() {
   return el(
     'div',
     { id: 'ask-foot' },
-    ready ? el('p', { textContent: GEAR[doc.id] ? '빈 평지에서 시키세요.' : '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. 대략 ' + Math.max(1, Math.round(doc.cells.length / 150)) + '분 걸립니다.' }) : el('p', { className: 'why', textContent: why }),
+    ready ? el('p', { textContent: doc.id === 'dev-cobble' ? 'TNT가 터지는 장치입니다. 다른 건물에서 20칸 넘게 떨어진 빈 평지로 정하세요.' : GEAR[doc.id] ? '빈 평지에서 시키세요.' : '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. 대략 ' + Math.max(1, Math.round(doc.cells.length / 150)) + '분 걸립니다.' }) : el('p', { className: 'why', textContent: why }),
     el('div', { className: 'go' }, ...more, link && act('짓기 시작', start, 'main', !ready)),
     note && el('p', { className: 'note', role: 'status', textContent: note }),
   )
