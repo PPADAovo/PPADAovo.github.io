@@ -46,10 +46,10 @@ export class Demo{
     this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0],...this.floor.map(v=>[v.id,'item',v.it.name,...v.xyz,0,0])],path,day:this.t%24000,dim:'overworld',dig:!!this.digging,hp:18,food:15,level:7,xp:.42,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
   }
   startBag(){
-    const item=(name,count=1)=>count?{name,count}:null,bag=this.bag
+    const item=(name,count=1)=>count?{name,count}:null,worn=(name,left,max)=>({name,count:1,left,max,...(left<max&&{wear:Math.round(100*left/max)})}),bag=this.bag
     const inventory={
-      hotbar:[item('iron_pickaxe'),item('stone_sword'),item('oak_log',bag.나무),item('cobblestone',bag.돌),item('torch',16),null,item('apple',3),null,item('bread',5)],
-      main:Array(27).fill(null),gear:[null,item('iron_chestplate'),null,null,null],craft:Array(4).fill(null),selected:0
+      hotbar:[worn('iron_pickaxe',163,250),worn('stone_sword',24,131),item('oak_log',bag.나무),item('cobblestone',bag.돌),item('torch',16),null,item('apple',3),null,item('bread',5)],
+      main:Array(27).fill(null),gear:[null,worn('iron_chestplate',205,240),worn('iron_leggings',71,225),null,worn('shield',336,336)],craft:Array(4).fill(null),selected:0
     }
     inventory.main.splice(0,6,item('coal',bag.석탄),item('raw_iron',bag.철),item('diamond',bag.다이아),item('dirt',18),item('oak_planks',6),item('stick',4))
     // 실제 봇과 연결하지 않고도 장착 상태와 수량, 내구도, 여러 종류의 아이콘을 볼 수 있습니다.

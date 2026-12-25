@@ -2,13 +2,14 @@ import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mj
 import {Scene,unpack} from './world.mjs?v=2e797227a3'
 import {portrait} from './portrait.mjs?v=2e797227a3'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=2e797227a3'
-import {icon} from './icons.mjs?v=2e797227a3'
+import {icon} from './icons.mjs?v=af17720e2e'
 import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=2e797227a3'
-import {Demo} from './demo.mjs?v=2e797227a3'
+import {Demo} from './demo.mjs?v=af17720e2e'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=2e797227a3'
 import {doors} from './doors.mjs?v=2e797227a3'
 import {planBoard} from './plan.mjs?v=2e797227a3'
 import {depotPage} from './depot.mjs?v=2e797227a3'
+import {armorPoints,wearOf} from './wear.mjs?v=af17720e2e'
 import {Spectator,LOCKED} from './spectator.mjs?v=2e797227a3'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
@@ -339,6 +340,7 @@ function inspect(b){
   action.disabled=!(has&&(worn||target||b.java>=36&&b.java<=44))
   tip.classList.toggle('magic',!!b?.classList.contains('glint'))
   tip.textContent=item?itemName(item.name):b?.gridKey||b?.classList.contains('ready')?b.dataset.description.split(' · ')[0]:''
+  const left=wearOf(item);if(left)tip.append(h('small',{},'내구도 '+left.long))
   placeTip()
 }
 // 제작법은 재료의 배치만 돕습니다. 실제 결과와 제작 가능 여부는 봇의 응답을 사용합니다.
@@ -435,9 +437,9 @@ function paintInventory(ok){
       const item=items?.[i],holding=hot&&i===selected
       b.classList.toggle('held',holding)
       const pos=id==='gear'?gearNames[i]:id==='craft'?'제작 칸 '+(i+1):(hot?'핫바 ':'보관 칸 ')+(i+1)
-      const description=!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸'
+      const worn=wearOf(item),description=!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸'
       b.dataset.description=item?description:pos+' · '+description
-      b.title=pos+' · '+description+(holding?' · 선택 중':'')
+      b.title=pos+' · '+description+(worn?' · 내구도 '+worn.long:'')+(holding?' · 선택 중':'')
       b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
       if(id!=='hotbar')b.removeAttribute('title')
       const k=JSON.stringify(item||null)
@@ -453,9 +455,11 @@ function paintInventory(ok){
           b.append(line)
         }
         if(item.count>1)b.append(h('b',{className:'qty'},item.count))
+        else if(worn&&id==='hotbar')b.append(h('b',{className:'left'+(worn.low?' low':'')},worn.text))
       }else if(id==='gear')b.append(icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}))
     })
   }
+  paintWorn(inv?.gear)
   const used=inv?[...inv.main,...inv.hotbar].filter(Boolean).length:0
   $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
   const hand=inv?.hotbar?.[selected]
@@ -485,7 +489,7 @@ pictures.onart=()=>{
   panelArt();ghost.key='';$('made').key=null
   for(const b of groups.craft)b.gridKey=null
   inventoryKey=''
-  for(const b of document.querySelectorAll('.cell'))b.itemKey=''
+  for(const b of document.querySelectorAll('.cell,.worn'))b.itemKey=''
   paintInventory(bagReady)
   slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)))
   if(page==='more')refresh(true)
@@ -714,11 +718,24 @@ function logs(){
   if(stick)log.scrollTop=log.scrollHeight
 }
 // 상태 표시 --------------------------------------------------------------------
-function bars(id,name,label,v){
+// 갑옷 칸은 체력 위, 입은 갑옷과 방패의 내구도는 허기 위에 둡니다. 도구의 내구도는 핫바 칸에 적습니다.
+const worn=Array.from({length:5},(_,i)=>btn('',()=>toast(worn[i].say),'worn'))
+$('bars').prepend(h('div',{className:'vital',tabIndex:0},h('span',{},'방어력 ',h('b',{id:'armor-value'},'–')),h('div',{id:'armor',className:'bar',role:'img','aria-label':'방어력'})),h('i',{}),h('div',{id:'worn',role:'group','aria-label':'입은 갑옷과 방패의 내구도'},worn))
+function paintWorn(gear){
+  $('worn').hidden=!gear
+  if(gear)worn.forEach((b,i)=>{
+    const it=gear[i],w=wearOf(it),key=JSON.stringify(it||null)
+    b.say=gearNames[i]+' · '+(it?itemName(it.name)+(w?' · 내구도 '+w.long:''):i<4?'안 입음':'빈손');b.title=b.say;b.setAttribute('aria-label',b.say)
+    if(b.itemKey===key)return
+    b.itemKey=key;b.classList.toggle('none',!it);b.classList.toggle('low',!!w?.low)
+    b.replaceChildren(it?itemImage(it.name):icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}),h('b',{},w?w.text:'–'))
+  })
+}
+function bars(id,name,label,v,low=6){
   const n=Number.isFinite(v)?Math.max(0,Math.min(20,Math.ceil(v))):-1,b=$(id);if(b.n===n)return
   $(id+'-value').textContent=n<0?'– / 20':n+' / 20'
   b.parentElement.title=label+' '+$(id+'-value').textContent
-  b.parentElement.classList.toggle('low',n>=0&&n<=6)
+  b.parentElement.classList.toggle('low',n>=0&&n<=low)
   b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
 }
 const board=planBoard({h,btn,send,place:$('top')})
@@ -731,6 +748,7 @@ function paint(){
   $('action').textContent=(mode==='demo'?'연습용 · ':'')+(ok?(live.act||'쉬는 중')+(live.prog?' '+live.prog[1]+'/'+live.prog[2]:''):online?state.state||'렐름 밖에 있음':'응답을 기다리는 중')
   $('meter').hidden=!ok||!live.prog;if(live.prog)$('meter').firstChild.style.width=Math.min(100,live.prog[1]/live.prog[2]*100)+'%'
   const fresh=ok&&Date.now()-liveAt<6500
+  bars('armor','armor','방어력',ok?armorPoints(state.inventory?.gear):NaN,-1)
   bars('health','heart','체력',fresh?live.hp:NaN);bars('food','meat','허기',fresh?live.food:NaN)
   const progress=fresh&&Number.isFinite(live.xp)?Math.round(100*Math.max(0,Math.min(1,live.xp))):null
   const level=fresh&&Number.isFinite(live.level)?live.level:null

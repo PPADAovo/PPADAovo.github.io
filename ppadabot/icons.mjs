@@ -229,6 +229,16 @@ oRRRRRRDo
 ..oRRDo..
 ...oDo...
 ....o....`,{o:'#1a0f10',R:'#e2333a',P:'#ff8f8b',W:'#ffd0cc',D:'#a81d2e'},{R:'#3b3436',P:'#3b3436',W:'#3b3436',D:'#2c2729'}],
+armor:[`
+ooo...ooo
+oWMo.oMMo
+oWMMoMMDo
+oMMMMMMDo
+.oMMMMDo.
+.oWMMMDo.
+.oWMMMDo.
+.oMMMDDo.
+..ooooo..`,{o:'#15181c',W:'#f4f7f8',M:'#c3cbd0',D:'#8a949b'},{W:'#3b3f45',M:'#33373d',D:'#2a2d32'}],
 meat:[`
 .....ooo.
 ...ooHHMo
