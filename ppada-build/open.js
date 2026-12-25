@@ -1,6 +1,7 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p13'
-import { usable, order, merge, size } from './plans.js?v=p13'
-import { can, open as ask } from './ask.js?v=p13'
+import { viewer, color, name, wear, picture } from './view.js?v=p14'
+import { usable, order, merge, size } from './plans.js?v=p14'
+import { can, open as ask } from './ask.js?v=p14'
+import { setup, hear } from './add.js?v=p14'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
@@ -98,7 +99,7 @@ async function turn(to, id) {
   side = to
   $('houses').classList.toggle('on', to === 'houses')
   $('gear').classList.toggle('on', to === 'gear')
-  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p13')).devices
+  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p14')).devices
   if (side !== to) return
   if (shelf().length) return show(id)
   doc = undefined
@@ -180,12 +181,13 @@ $('pc').onclick = (e) => {
 addEventListener('message', (e) => {
   if (e.origin !== STUDIO || e.data?.from !== 'ppada-studio') return
   clearTimeout(waiting)
+  hear(e)
   if (e.data.state === 'locked') say('작은 창의 안내대로 「건축실 열기」를 실행하면 바로 넘어옵니다.')
   if (e.data.state !== 'done') return
   const good = (Array.isArray(e.data.plans) ? e.data.plans : []).filter(usable)
   if (!good.length) return say('건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
   plans = order(merge([], good))
-  turn('houses', doc?.id)
+  turn('houses', e.data.fresh || doc?.id)
   keep()
   if (e.data.skin instanceof Blob && e.data.skin.size < 3e6) {
     dressUp(e.data.skin)
@@ -194,6 +196,7 @@ addEventListener('message', (e) => {
 })
 
 $('build').onclick = () => doc && ask(doc)
+setup(STUDIO, $('film-open'))
 $('houses').onclick = () => turn('houses').then(keep)
 $('gear').onclick = () => turn('gear').then(keep)
 $('iso').onclick = () => {

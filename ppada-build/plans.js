@@ -36,6 +36,7 @@ export const order = (plans) =>
       cells: p.cells,
       modelRevision: p.modelRevision || '',
       ground: whole(p.ground) ? p.ground : 0,
+      ...(typeof p.note === 'string' && p.note && { note: p.note.slice(0, 20) }),
       floors: floors(p, size(p.cells)[1]),
     }))
     .sort((a, b) => size(b.cells)[1] - size(a.cells)[1] || b.cells.length - a.cells.length)

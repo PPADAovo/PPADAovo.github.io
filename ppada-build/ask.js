@@ -2,7 +2,7 @@
 // 로그인과 암호화 연결은 조작실(ppadabot)의 것을 그대로 쓰고, 연결 키는 여기서 다루지 않습니다.
 import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
-import { convert, pack } from './house.js?v=p13'
+import { convert, pack } from './house.js?v=p14'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
 // 장치는 봇이 회로 도면을 따로 가진 것만 됩니다.

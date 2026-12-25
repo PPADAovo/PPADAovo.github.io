@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
-<title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=p13">
+<title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=p14">
 <style>
 [hidden]{display:none!important}
 .brand{white-space:nowrap}a{color:#81efcf;text-decoration:none;white-space:nowrap}a:focus-visible,button:focus-visible{outline:2px solid #63e3c1;outline-offset:2px}
@@ -28,9 +28,18 @@ aside .inventory{height:100%}
 #ask-foot p{margin:0 0 14px;color:var(--muted);word-break:keep-all}#ask-foot .why{color:var(--gold)}#ask-foot .note{margin:14px 0 0;color:var(--ink)}
 #ask .go{display:flex;gap:8px;flex-wrap:wrap}#ask .go>*{padding:10px 18px;border-radius:10px}#ask a.button{display:inline-block;background:var(--mint);color:#08291f;font-size:13px;font-weight:600}#ask progress{width:100%;accent-color:var(--mint);margin-bottom:14px}
 #ask button:disabled{opacity:.45;cursor:default}
+#film-open{padding:8px 16px;border-radius:10px;white-space:nowrap;background:var(--mint);color:#08291f;border-color:transparent;font-weight:600}#film-open:hover{background:#96f3d7}
+#film{width:min(460px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+#film::backdrop{background:#060a0ecc}
+#film header{height:auto;padding:16px 18px 12px 20px;background:none;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+#film h2{margin:0;font-size:18px;letter-spacing:-.7px}#film .x{border:0;background:none;font-size:22px;line-height:1;padding:4px 8px}
+#film .fields{display:grid;gap:16px;margin:18px 20px}#film label{display:grid;gap:8px;color:var(--muted)}
+#film input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+#film input::file-selector-button{font:inherit;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;margin-right:12px}
+#film-foot{margin:0 20px 18px}#film-foot p{margin:0 0 14px;word-break:keep-all;line-height:1.7}#film-foot .why{color:var(--gold)}#film .go>*{padding:10px 18px;border-radius:10px}#film button:disabled{opacity:.5;cursor:default}
 @media(max-width:900px){.workspace{height:auto}}
 </style></head><body class="empty">
-<header><div class="brand"><img src="icon.svg" alt="" width="32">빠다 건축실</div><div class="spacer"></div><a id="pc" href="http://127.0.0.1:18427/">내 PC 건축실 열기 ↗</a></header>
+<header><div class="brand"><img src="icon.svg" alt="" width="32">빠다 건축실</div><div class="spacer"></div><button id="film-open" type="button">영상 넣기</button><a id="pc" href="http://127.0.0.1:18427/">내 PC 건축실 열기 ↗</a></header>
 <main><div class="heading"><h1 id="project">집을 입체로 둘러보기</h1><div id="summary" class="summary"></div></div>
 <div class="seg" id="kinds"><button id="houses" class="on">건축</button><button id="gear">장치</button></div>
 <nav id="plans" aria-label="도면 목록" hidden></nav>
@@ -41,4 +50,4 @@ aside .inventory{height:100%}
 <div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
 <footer><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
 <aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div></section></aside></div></main>
-<script type="module" src="open.js?v=p13"></script></body></html>
+<script type="module" src="open.js?v=p14"></script></body></html>
