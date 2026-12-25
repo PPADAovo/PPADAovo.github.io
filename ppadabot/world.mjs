@@ -1,5 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=bc4e1a94f0'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=03cbde4264'
+import {Figures} from './figures.mjs?v=03cbde4264'
+import {Clock,Track,untrail} from './motion.mjs?v=03cbde4264'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -107,7 +109,7 @@ export async function unpack(world){
 }
 export class Scene{
   constructor(canvas,{onpick=()=>{},tags}={}){
-    Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',off:0,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map()})
+    Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',off:0,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null})
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'})
     if(!gl)throw Error('이 브라우저는 입체 지도를 그리지 못합니다')
     this.build();this.input()
@@ -136,6 +138,7 @@ export class Scene{
     const vao=()=>{const o={vao:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer(),n:0};gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib)
       gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE,0);for(let i=1;i<4;i++)gl.vertexAttribPointer(i,4,gl.UNSIGNED_BYTE,true,STRIDE,8+i*4);for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);return o}
     this.solid=vao();this.fluid=vao();this.moving=vao();gl.bindVertexArray(null)
+    this.fig=new Figures(gl);this.suit=null;for(const l of this.given.values())this.learn(l)
     this.m={solid:new Mesh(),fluid:new Mesh(),moving:new Mesh()}
   }
   upload(o,m,usage){const gl=this.gl;gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bufferData(gl.ARRAY_BUFFER,m.b.subarray(0,m.nv*STRIDE),usage);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i.subarray(0,m.ni),usage);o.n=m.ni}
@@ -203,6 +206,8 @@ export class Scene{
     const sky=(x,y,z)=>{if(x<0||z<0||x>=W||z>=D||open)return 1;const i=x+z*W;return y<=cover[i]?.5:y<=leafy[i]?.7:1}
     const torch=(x,y,z)=>{let m=0;for(const l of lights){const d=Math.abs(l[0]-x)+Math.abs(l[1]-y)+Math.abs(l[2]-z);if(d<l[3])m=Math.max(m,1-d/l[3])}return m*m*.4+m*.6}
     const X=o[0],Y=o[1],Z=o[2],shade=[.5,.7,.86,1]
+    // 사람과 동물도 선 자리의 밝기를 받습니다: [하늘빛, 불빛]
+    this.lit=(x,y,z)=>[sky(Math.floor(x)-X,Math.min(H-1,Math.max(0,Math.floor(y)-Y)),Math.floor(z)-Z),torch(x-X,y-Y,z-Z)]
     for(let y=0;y<=top;y++)for(let z=0;z<D;z++)for(let x=0;x<W;x++){
       const b=looks[v[x+z*W+y*WD]],A=coats[v[x+z*W+y*WD]]
       if(!b)continue
@@ -286,22 +291,45 @@ export class Scene{
     this.upload(this.solid,S,this.gl.STATIC_DRAW);this.upload(this.fluid,F,this.gl.STATIC_DRAW)
   }
   // 움직이는 것 -----------------------------------------------------------------
-  setLive(live,gap){
-    const now=performance.now(),seen=new Set(['me'])
-    const put=(key,x,y,z,yaw,pitch,flags,info)=>{
+  // at은 봇이 이 소식을 만든 시각입니다. 없으면 받은 때로 봅니다.
+  setLive(live,gap,at){
+    const now=performance.now(),T=live.tr?.t||at||Date.now(),seen=new Set(['me']);this.clock.heard(T,now)
+    const put=(key,pos,look,flags,info)=>{
       let p=this.people.get(key)
-      const pos=[x,y,z]
-      if(!p)this.people.set(key,p={at:pos,from:pos,to:pos,yaw,pitch,fy:yaw,fp:pitch,body:yaw,phase:0,pace:0,born:now})
-      if(Math.hypot(p.to[0]-x,p.to[1]-y,p.to[2]-z)>9)p.at=pos
-      Object.assign(p,{from:[...p.at],to:pos,fy:p.yaw,ty:yaw,fp:p.pitch,tp:pitch,t0:now,span:clamp(gap||now-(p.t0||now),120,1500)*1.08,flags,...info})
+      if(!p)this.people.set(key,p={at:[...pos],track:new Track(),notes:[],acts:[],yaw:look[0],head:look[2],pitch:look[1],body:look[0],step:0,amount:0,pace:0,born:now,since:T,flags})
+      const v=[...pos,...look],end=p.track.end?.v;if(end&&T>p.track.end.t&&Math.hypot(end[0]-v[0],end[1]-v[1],end[2]-v[2])<.02)for(let i=0;i<3;i++)v[i]=end[i] // 멈춰 있는데 반올림 때문에 떨리지 않게
+      p.last=[T,v];if(p.notes.at(-1)?.[1]!==flags)p.notes.push([T,flags]);p.gone=null
+      return Object.assign(p,info)
     }
-    const m=live.me;put('me',m[0],m[1],m[2],m[3],m[4],m[5]||0,{kind:'bot',name:this.botName||'빠다봇',dig:live.dig})
-    for(const [id,kind,name,x,y,z,yaw,flags] of live.e||[]){seen.add(String(id));put(String(id),x,y,z,yaw,0,flags||0,{kind,name})}
-    for(const [k] of this.people)if(!seen.has(k)){this.people.delete(k);this.labels.get(k)?.remove();this.labels.delete(k)}
+    const m=live.me;put('me',[m[0],m[1],m[2]],[m[3],m[4],m[3]],m[5]||0,{kind:'bot',name:this.botName||'빠다봇',dig:live.dig})
+    for(const [id,kind,name,x,y,z,yaw,flags,head,pitch,look,gear] of live.e||[]){const k=String(id);seen.add(k);put(k,[x,y,z],[yaw,pitch||0,head??yaw],flags||0,{kind,name,look:look||'',gear:gear?gear.split(','):null})}
+    // 지나온 자리를 먼저 넣고, 지금 자리를 끝에 붙입니다.
+    for(const [id,l] of untrail(live.tr)){const p=this.people.get(id);if(p)for(const [t,v] of l)p.track.add(t,v)}
+    for(const [dt,id,w] of live.tr?.a||[]){const p=this.people.get(id),t=live.tr.t+dt;if(p&&!p.acts.some(a=>a[1]===w&&Math.abs(a[0]-t)<30))p.acts.push([t,w])}
+    for(const [k,p] of this.people)if(seen.has(k))p.track.add(...p.last);else p.gone??=T
     this.path=live.path||[];if(Number.isFinite(live.day))this.day=live.day;if(live.dim)this.dim=live.dim
     this.spot=[m[0],m[1],m[2]]
     if(this.land&&this.roof()!==this.cut)this.mesh()
-    this.wake((gap||400)+400)
+    this.wake((gap||400)+this.clock.delay+400)
+  }
+  // 재생 시각에 맞춰 한 사람(동물)의 자리와 걸음을 정합니다.
+  walk(p,T,now,dt){
+    p.track.trim(T-400);const v=p.track.smooth(T);if(!v)return
+    const w=p.track.smooth(T-60),vx=(v[0]-w[0])/.06,vz=(v[2]-w[2])/.06,fast=Math.hypot(vx,vz),jump=fast>45
+    p.at=[v[0],v[1],v[2]];p.yaw=v[3];p.pitch=v[4];p.head=v[5];p.pace=jump?0:fast;p.climb=jump?0:(v[1]-w[1])/.06
+    while(p.notes.length>1&&p.notes[1][0]<=T)p.notes.shift();p.flags=p.notes[0]?.[1]||0
+    while(p.acts.length&&T-p.acts[0][0]>700)p.acts.shift()
+    const act=(k,ms)=>{for(let i=p.acts.length-1;i>=0;i--){const d=T-p.acts[i][0];if(p.acts[i][1]===k&&d>=0&&d<ms)return d/ms}return 0}
+    p.hit=p.kind==='bot'&&p.dig?now/300%1:act('s',300);p.hurt=act('h',500)
+    // 걸음의 크기와 빠르기는 게임과 같은 식입니다(한 틱에 간 거리의 네 배, 최대 1).
+    p.amount+=(Math.min(1,p.pace/5)-p.amount)*(1-Math.pow(.6,dt*20));if(p.amount<.004)p.amount=0;p.step+=p.amount*20*dt
+    // 몸은 가는 쪽으로 돌되 고개와 50도 넘게 벌어지지 않습니다. 뒷걸음이면 앞을 본 채로 갑니다.
+    const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let want=p.body
+    if(p.kind==='animal'||p.kind==='mob4')want=p.yaw
+    else if(p.pace>.35){want=Math.atan2(-vx,-vz);if(Math.abs(wrap(want-p.head))>1.66)want+=Math.PI}
+    if(p.hit>0||p.flags&8)want=p.head
+    p.body=turn(p.body,want,1-Math.exp(-dt*7));const off=wrap(p.head-p.body);if(Math.abs(off)>.87)p.body=turn(p.body,p.head-Math.sign(off)*.87,1-Math.exp(-dt*(p.pace>.35?14:9)))
+    const lit=this.lit?this.lit(v[0],v[1]+.9,v[2]):[1,0],k=1-Math.exp(-dt*8);p.light=p.light?p.light.map((a,i)=>lerp(a,lit[i],k)):lit
   }
   say(key,text){this.bubbles.set(key,{text,until:performance.now()+5200});this.wake(5400)}
   wake(ms){this.busyUntil=Math.max(this.busyUntil,performance.now()+ms)}
@@ -320,32 +348,53 @@ export class Scene{
     this.skinKey=s.png
     try{
       const img=await createImageBitmap(new Blob([Uint8Array.from(atob(s.png),c=>c.charCodeAt(0))],{type:'image/png'})),cv=document.createElement('canvas');cv.width=cv.height=64
-      const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);this.pixels={d:g.getImageData(0,0,64,64).data,slim:!!s.slim};this.wake(300)
+      const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);this.pixels={d:g.getImageData(0,0,64,64).data,slim:!!s.slim};this.outfit='bot-'+s.png.length+s.png.slice(-60,-8);this.learn({id:this.outfit,png:s.png,slim:s.slim,w:64,h:64})
     }catch{this.skinKey=''}
   }
-  // 상자 하나를 스킨 그림의 (u,v) 자리로 덮습니다. w,h,d는 그림 점 수, grow는 겉옷이 떠 있는 두께입니다.
-  cloth(mat,cx,cy,cz,w,h,d,u,v,grow=0){
-    const M=this.m.moving,P=this.pixels.d,U=.0586,gw=w+grow*2,gh=h+grow*2,gd=d+grow*2
-    const sides=[[0,u+d,v,w,d,(i,j)=>[1-i/w,0,1-j/d]],[5,u+d+w,v,w,d,(i,j)=>[1-i/w,0,1-j/d]],[3,u,v+d,d,h,(i,j)=>[0,1-j/h,1-i/d]],[1,u+d,v+d,w,h,(i,j)=>[1-i/w,1-j/h,0]],[4,u+d+w,v+d,d,h,(i,j)=>[0,1-j/h,i/d]],[2,u+d*2+w,v+d,w,h,(i,j)=>[i/w,1-j/h,0]]]
-    for(const [name,su,sv,nw,nh,at] of sides){
-      const f=this.faceOf[name],ax=f.n[0]?0:f.n[1]?1:2
-      for(let j=0;j<nh;j++)for(let i=0;i<nw;i++){
-        const o=((sv+j)*64+su+i)*4;if(P[o+3]<128)continue
-        const a=at(i,j),b=at(i+1,j+1),lo=[0,1,2].map(k=>Math.min(a[k],b[k])),hi=[0,1,2].map(k=>Math.max(a[k],b[k])),c=[P[o],P[o+1],P[o+2]]
-        M.room(4,6)
-        f.v.forEach(q=>{const r=[0,1,2].map(k=>k===ax?q[k]:q[k]?hi[k]:lo[k]),px=(cx+(r[0]-.5)*gw)*U,py=(cy+(r[1]-.5)*gh)*U,pz=(cz+(r[2]-.5)*gd)*U
-          M.vertex(mat[0]*px+mat[4]*py+mat[8]*pz+mat[12],mat[1]*px+mat[5]*py+mat[9]*pz+mat[13],mat[2]*px+mat[6]*py+mat[10]*pz+mat[14],.5,.5,FLAT,lerp(f.l,1,.35),c,0,c,0)})
-        M.quad()
-      }
-    }
+  // 봇이 보내 준 다른 사람의 스킨. 이 화면에만 두고 저장하지 않습니다.
+  async learn(look){
+    if(!look?.id)return;this.given.delete(look.id);this.given.set(look.id,look);if(this.given.size>40)this.given.delete(this.given.keys().next().value)
+    await this.fig.wear(look);this.wake(300)
   }
-  get faceOf(){return this._faces??=[FACES.find(f=>f.n[1]>0),FACES.find(f=>f.n[2]<0),FACES.find(f=>f.n[2]>0),FACES.find(f=>f.n[0]>0),FACES.find(f=>f.n[0]<0),FACES.find(f=>f.n[1]<0)]}
+  // 발밑 그림자. 둘레 칸마다 바닥 높이를 찾아 그 위에만 드리웁니다.
+  shadow(p,r){
+    const L=this.land,[x,y,z]=p.at;if(!L)return
+    const [W,H,D]=L.s,cells=[]
+    for(let i=Math.floor(x-r);i<=Math.floor(x+r);i++)for(let k=Math.floor(z-r);k<=Math.floor(z+r);k++){
+      const a=i-L.o[0],c=k-L.o[2];if(a<0||c<0||a>=W||c>=D)continue
+      for(let j=Math.floor(y+.2);j>y-2.2;j--){const b=j-L.o[1];if(b<0||b>=H)break;const q=this.looks[L.v[a+c*W+b*W*D]];if(!q||q.shape==='cross'||q.shape==='rows'||q.shape==='plate'||q.water)continue
+        const top=j+(q.solid?1:BOX[q.shape]?.[4]??1);if(top>y+.25)continue
+        cells.push([Math.max(x-r,i),Math.max(z-r,k),Math.min(x+r,i+1),Math.min(z+r,k+1),top,Math.max(0,1-(y-top)/2)*.5*(p.light?.[0]??1)]);break}
+    }
+    if(cells.length)this.fig.spot(x,z,r,cells)
+  }
+  // 이 사람에게 입힐 모형. 스킨을 아직 못 받았으면 새로 그린 기본 옷을 입힙니다.
+  model(p){
+    if(p.kind==='foe')return this.fig.man(p.name)
+    const l=this.fig.looks.get(p.kind==='bot'?this.outfit:p.look);return l?.ready?l:this.fig.guest(p.kind==='bot'?0:hue(p.name||''))
+  }
   person(p,now){
-    const [x,y,z]=p.at,sneak=p.flags&1,Tr=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1])
+    const [x,y,z]=p.at,sneak=p.flags&1,style={lit:p.light||[1,0],hurt:p.hurt>0?1:0},age=(now-p.born)/50
+    if(p.kind==='animal'||p.kind==='mob4'||p.kind==='foe'){
+      const it=this.fig.beast(p.name)
+      if(it){const k=(it.scale||1)/16*(p.flags&128?.5:1);this.shadow(p,(it.spider?.9:it.wing?.3:.6)*(p.flags&128?.5:1));this.fig.animal(chain(move(x,y,z),rotY(p.body),size(k)),it,{step:p.step/(p.flags&128?.5:1),amount:p.amount,age,head:clamp(Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),-1.2,1.2),pitch:p.pitch,flags:p.flags},style);return}
+    }
+    const who=p.kind==='item'?null:p.kind==='animal'||p.kind==='mob4'?null:this.model(p)
+    if(who){
+      const U=(p.kind==='foe'?1:.9375)/16*(p.flags&128?.5:1),head=Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),flat=p.flags&12&&!(p.flags&16),asleep=p.flags&32
+      if(!asleep)this.shadow(p,.5)
+      p.lie=lerp(p.lie||0,flat?1:0,.18);let W=chain(move(x,y-(sneak&&!flat?.125:0),z),rotY(asleep?p.head:p.body))
+      if(p.lie>.01)W=chain(W,move(0,p.flags&8?.3*p.lie:.4*p.lie,0),rotX((-Math.PI/2+p.pitch)*p.lie),move(0,-.95*p.lie,0))
+      if(asleep)W=chain(W,move(0,.15,.9),rotX(Math.PI/2))
+      const bot=p.kind==='bot',worn=bot?this.gear:null,held=bot?this.held:p.gear?.[0],gear=bot?[held,worn?.[4]?.name,...[0,1,2,3].map(i=>worn?.[i]?.name)]:p.gear
+      const q=this.fig.human(chain(W,size(U)),who,{step:p.step,amount:p.amount,age,head,pitch:p.pitch,flags:p.flags,hit:p.hit,fall:Math.max(0,-(p.climb||0)*.06),reach:p.kind==='foe'&&/zombie|husk|drowned/.test(p.name)},gear,style)
+      const grip=(m,name,side)=>{if(!name)return;const a=chain(m,size(1/U));if(name==='shield')this.fig.shield(chain(m,move(side*(who.arm-2.6),-7,0),side>0?rotY(Math.PI):move(0,0,0)),style);else this.carry(a,.0586,name)}
+      grip(q.right,gear?.[0],1);grip(q.left,gear?.[1],-1);return
+    }
+    const Tr=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1])
     const Ry=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])},Rx=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])}
-    const root=mul(Tr(x,y,z),Ry(p.body)),swing=Math.sin(p.phase)*Math.min(1,p.pace/3.2)*.75,part=(m,px,py,pz,ang,fn)=>fn(mul(mul(m,Tr(px,py,pz)),Rx(ang)))
-    const h=hue(p.name||p.kind)
-    const U=.0586 // 게임 그림 한 점의 크기. 사람 키 32점이 1.875칸입니다.
+    const root=mul(Tr(x,y,z),Ry(p.body)),swing=Math.cos(p.step*.6662)*p.amount*.9,part=(m,px,py,pz,ang,fn)=>fn(mul(mul(m,Tr(px,py,pz)),Rx(ang)))
+    const h=hue(p.name||p.kind),U=.0586 // 게임 그림 한 점의 크기. 사람 키 32점이 1.875칸입니다.
     if(p.kind==='animal'||p.kind==='mob4'){
       // [몸 폭, 높이, 길이, 다리 길이, 다리 굵기, 머리 폭, 높이, 길이, 머리 올림]
       const D={cow:[12,10,18,12,4,8,8,6,4],mooshroom:[12,10,18,12,4,8,8,6,4],pig:[10,8,16,6,4,8,8,8,2],sheep:[11,11,17,10,4,6,6,8,5],chicken:[6,6,8,5,1,4,6,3,7],wolf:[6,6,14,8,2,6,6,5,3],fox:[6,6,11,5,2,8,6,6,1],cat:[4,6,14,5,2,5,4,5,3],ocelot:[4,6,14,5,2,5,4,5,3],rabbit:[5,5,8,3,2,5,4,5,4],goat:[9,11,16,8,3,5,7,8,6],horse:[10,10,22,13,4,6,5,13,9],donkey:[10,10,20,11,4,6,5,12,8]}[p.name]||[10,9,16,9,4,8,8,7,3]
@@ -373,47 +422,28 @@ export class Scene{
       if(this.sprite(hover,p.name,.5))return
       const c=look(p.name)?.c1||[220,220,220];this.box(hover,0,0,0,.22,.22,.22,c);return
     }
-    const foe=p.kind==='foe',bot=p.kind==='bot'
-    const skin=foe?hex({zombie:0x5f7f4f,husk:0x9a865c,drowned:0x4f8a86,skeleton:0xc9c9c2,stray:0xaebcc0,creeper:0x5aa84f,spider:0x37302e,cave_spider:0x1f3c44,enderman:0x1b1b22,witch:0x8a6f86,pillager:0x8f9a9a,vindicator:0x8f9a9a,phantom:0x4a5690,slime:0x74b85c}[p.name]||0x7d6f6f):hex([0xe8bd97,0xd9a679,0xb98056,0xf0cba8][h%4])
-    if(foe&&/spider|slime|silverfish|phantom|magma/.test(p.name)){this.box(root,0,.42,0,.9,.6,1,skin);this.box(root,0,.5,-.6,.5,.42,.4,skin.map(v=>v*1.1));this.box(root,-.12,.55,-.81,.08,.08,.02,[210,60,50]);this.box(root,.12,.55,-.81,.08,.08,.02,[210,60,50]);return}
-    const shirt=bot?hex(0x2f78c4):foe?skin.map(v=>v*.78):hex([0x3f8f7c,0x9a4d6a,0x5a62b8,0xb07a35,0x5c8a3f,0x8a5bb0][h%6]),pants=bot?hex(0x33435c):foe?skin.map(v=>v*.62):hex([0x3a3f58,0x54463c,0x2f4a4a][h%3]),lean=sneak?.5:0,low=sneak?-.2:0,thin=/skeleton|stray|bogged/.test(p.name),aw=(thin?2:4)*U
-    const leg=(k,ang)=>part(root,k*1.95*U,12*U,sneak?.22:0,ang,m=>{this.box(m,0,-4.5*U,0,aw,9*U,aw,pants);this.box(m,0,-10.5*U,0,aw+.004,3*U,aw+.004,foe?skin.map(v=>v*.7):[54,50,50])})
-    if(bot&&this.pixels){
-      const aw=this.pixels.slim?3:4,dig=p.dig?1.1+Math.sin(now/90)*.75:-swing*.9,limb=(k,ang)=>part(root,k*2*U,12*U,sneak?.22:0,ang,m=>{this.cloth(m,0,-6,0,4,12,4,k>0?0:16,k>0?16:48);this.cloth(m,0,-6,0,4,12,4,0,k>0?32:48,.25)})
-      limb(-1,swing);limb(1,-swing)
-      part(root,0,12*U,sneak?.22:0,-lean,m=>{
-        this.cloth(m,0,6,0,8,12,4,16,16);this.cloth(m,0,6,0,8,12,4,16,32,.25)
-        const arm=(k,ang,fn)=>part(m,k*(4+aw/2)*U,10*U,0,ang,q=>{this.cloth(q,0,-4,0,aw,12,4,k>0?40:32,k>0?16:48);this.cloth(q,0,-4,0,aw,12,4,k>0?40:48,k>0?32:48,.25);fn?.(q)})
-        arm(-1,swing*.9);arm(1,dig,q=>this.carry(q,U))
-      })
-      const hm=mul(mul(Tr(x,y+24*U+low,z),Ry(p.yaw)),Rx(p.pitch)),off=sneak?-.1/U:0
-      this.cloth(hm,0,4,off,8,8,8,0,0);this.cloth(hm,0,4,off,8,8,8,32,0,.5);return
-    }
+    // 여기부터는 따로 그린 모형이 없는 몬스터입니다. 색만 맞춘 상자로 그립니다.
+    const n=p.name,skin=hex({creeper:0x5aa84f,enderman:0x1b1b22,witch:0x8a6f86,pillager:0x8f9a9a,vindicator:0x8f9a9a,phantom:0x4a5690,slime:0x74b85c}[n]||0x7d6f6f)
+    if(/slime|silverfish|phantom|magma/.test(n)){this.box(root,0,.42,0,.9,.6,1,skin);this.box(root,0,.5,-.6,.5,.42,.4,skin.map(v=>v*1.1));this.box(root,-.12,.55,-.81,.08,.08,.02,[210,60,50]);this.box(root,.12,.55,-.81,.08,.08,.02,[210,60,50]);return}
+    const shirt=skin.map(v=>v*.78),pants=skin.map(v=>v*.62),shoe=skin.map(v=>v*.7),aw=4*U
+    const leg=(k,ang)=>part(root,k*1.95*U,12*U,0,ang,m=>{this.box(m,0,-4.5*U,0,aw,9*U,aw,pants);this.box(m,0,-10.5*U,0,aw+.004,3*U,aw+.004,shoe)})
     leg(-1,swing);leg(1,-swing)
-    const chop=p.dig?1.1+Math.sin(now/90)*.75:foe&&/zombie|husk|drowned/.test(p.name)?1.5:-swing*.9
-    part(root,0,12*U,sneak?.22:0,-lean,m=>{
+    part(root,0,12*U,0,0,m=>{
       this.box(m,0,6*U,0,8*U,12*U,4*U,shirt)
-      if(bot){for(const e of [-1,1])this.box(m,e*2.2*U,8.6*U,0,1.3*U,7*U,4.2*U,hex(0xf2c230));this.box(m,0,2.6*U,0,8.15*U,1.4*U,4.2*U,hex(0xf2c230))}
-      const arm=(k,ang,fn)=>part(m,k*(4*U+aw/2),10*U,0,ang,q=>{this.box(q,0,-1*U,0,aw,6*U,4*U,shirt);this.box(q,0,-7*U,0,aw-.004,6*U,4*U-.004,skin);fn?.(q)})
-      arm(-1,foe&&/zombie|husk|drowned/.test(p.name)?1.5:swing*.9);arm(1,chop,q=>{if(bot)this.carry(q,U)})
+      const arm=(k,ang)=>part(m,k*(4*U+aw/2),10*U,0,ang,q=>{this.box(q,0,-1*U,0,aw,6*U,4*U,shirt);this.box(q,0,-7*U,0,aw-.004,6*U,4*U-.004,skin)})
+      arm(-1,swing*.9);arm(1,-swing*.9)
     })
     // 머리는 몸과 따로 돌아서 시선이 보입니다.
-    const hm=mul(mul(Tr(x,y+24*U+low,z),Ry(p.yaw)),Rx(p.pitch)),off=sneak?-.1:0,F=-4*U+off
-    this.box(hm,0,4*U,off,8*U,8*U,8*U,skin)
-    for(const e of [-1,1]){
-      if(foe){this.box(hm,e*2*U,3.6*U,F,2*U,1.2*U,.012,p.name==='enderman'?[220,120,255]:/zombie|husk|drowned|creeper|skeleton|stray/.test(p.name)?[24,26,24]:[150,40,34]);continue}
-      this.box(hm,e*2.5*U,3.5*U,F,U,U,.01,[245,245,248]);this.box(hm,e*1.5*U,3.5*U,F,U,U,.012,bot?hex(0x2f6fb0):[58,46,110])
-    }
-    if(p.name==='creeper'){this.box(hm,0,1.8*U,F,2*U,2.6*U,.012,[24,26,24]);this.box(hm,-1.5*U,.8*U,F,U,2*U,.012,[24,26,24]);this.box(hm,1.5*U,.8*U,F,U,2*U,.012,[24,26,24])}
-    else if(!foe){this.box(hm,0,2.4*U,F-.008,2*U,U,.02,skin.map(v=>v*.86));this.box(hm,0,1.4*U,F,2*U,.6*U,.01,skin.map(v=>v*.66))}
-    if(bot){this.box(hm,0,7.6*U,off,8.9*U,2.6*U,8.9*U,hex(0xf2c230));this.box(hm,0,6.5*U,F-.05,8.4*U,.7*U,2*U,hex(0xd9a81e));this.box(hm,0,7.8*U,F-.04,2.2*U,1.8*U,.05,[255,250,220],1,1)}
-    else if(!foe){const c=hex([0x3a2a1e,0x6a4a2a,0x1f1f24,0x8a5a2f,0xc9a25a][h%5]);this.box(hm,0,7.3*U,off,8.3*U,1.7*U,8.3*U,c);this.box(hm,0,4.6*U,off+3.6*U,8.3*U,5*U,1.4*U,c);for(const e of [-1,1])this.box(hm,e*4*U,5.4*U,off+.8*U,.5*U,3*U,6*U,c)}
+    const hm=mul(mul(Tr(x,y+24*U,z),Ry(p.head)),Rx(p.pitch)),F=-4*U
+    this.box(hm,0,4*U,0,8*U,8*U,8*U,skin)
+    for(const e of [-1,1])this.box(hm,e*2*U,3.6*U,F,2*U,1.2*U,.012,n==='enderman'?[220,120,255]:n==='creeper'?[24,26,24]:[150,40,34])
+    if(n==='creeper'){this.box(hm,0,1.8*U,F,2*U,2.6*U,.012,[24,26,24]);this.box(hm,-1.5*U,.8*U,F,U,2*U,.012,[24,26,24]);this.box(hm,1.5*U,.8*U,F,U,2*U,.012,[24,26,24])}
   }
   // 1인칭에서 보이는 손과 든 물건. 물건을 들면 물건만, 맨손이면 팔이 보입니다. 자리와 각도는 게임의 오른손 구도를 따르고, 좁은 화면에서는 안쪽으로 모읍니다.
   hand(m,me,now){
-    const q=.72*m.w/m.h/m.fl,low=Math.min(.42,this.insets.b/m.h*1.1),x=Math.min(.42,q*.5),k=clamp(x/.42,.5,1)*.84,walk=Math.min(1,me.pace/3.2),rad=Math.PI/180
+    const q=.72*m.w/m.h/m.fl,low=Math.min(.42,this.insets.b/m.h*1.1),x=Math.min(.42,q*.5),k=clamp(x/.42,.5,1)*.84,walk=me.amount,rad=Math.PI/180
     const p=me.dig?now/300%1:0,far=Math.sin(Math.sqrt(p)*Math.PI),near=Math.sin(p*p*Math.PI),cam=new Float32Array([...m.Rt,0,...m.Up,0,...m.dir,0,...m.eye,1])
-    const at=chain(cam,move(x+Math.sin(me.phase)*walk*.02-far*.22*k,-.5+(m.w<m.h?low*.72:0)-Math.abs(Math.cos(me.phase))*walk*.02+Math.sin(Math.sqrt(p)*Math.PI*2)*.12,-.72-Math.sin(p*Math.PI)*.2),size(k))
+    const at=chain(cam,move(x+Math.sin(me.step*.6662)*walk*.02-far*.22*k,-.5+(m.w<m.h?low*.72:0)-Math.abs(Math.cos(me.step*.6662))*walk*.02+Math.sin(Math.sqrt(p)*Math.PI*2)*.12,-.72-Math.sin(p*Math.PI)*.2),size(k))
     if(this.held){
       const dir=chain(at,rotY((45-near*20)*rad),rotZ(-far*20*rad),rotX(-far*80*rad),rotY(-45*rad))
       if(isBlock(this.held)&&this.cube(chain(dir,rotY(45*rad)),this.held,.4))return
@@ -421,12 +451,12 @@ export class Scene{
       return this.hold(chain(dir,move(0,.1,.1),rotX(.9)),this.held,.0586*.72)
     }
     const arm=chain(at,move(.08,-.08,0),rotY((45+far*40)*rad),rotZ(-near*20*rad),move(-1,3.6,3.5),rotZ(120*rad),rotX(200*rad),rotY(-135*rad),move(5.6-5/16,2/16,0),rotZ(.1+Math.PI),move(1/16,0,0),size(1/16/.0586)),U=.0586
-    if(this.pixels){const w=this.pixels.slim?3:4;this.cloth(arm,0,-4,0,w,12,4,40,16);this.cloth(arm,0,-4,0,w,12,4,40,32,.25);return}
-    this.box(arm,0,-U,0,4*U,6*U,4*U,hex(0x2f78c4));this.box(arm,0,-7*U,0,4*U-.004,6*U,4*U-.004,hex(0xc98d62))
+    const who=this.model(me),bones=new Float32Array(16*12);bones.set(chain(arm,size(U),move(-who.arm,-22,0)),16*3) // 다른 관절은 한 점으로 모아 숨기고 오른팔만 보입니다.
+    this.fig.put(who.model,who.tex,bones,{lit:me.light||[1,0]})
   }
   // 3인칭에서 오른손에 든 것. q는 어깨를 원점으로 한 팔입니다.
-  carry(q,U){
-    const n=this.held,rad=Math.PI/180;if(!n)return
+  carry(q,U,n=this.held){
+    const rad=Math.PI/180;if(!n)return
     const palm=chain(q,rotZ(Math.PI),size(U*16),rotX(-90*rad),rotY(Math.PI),move(0,2/16,-10/16))
     if(isBlock(n)&&this.cube(chain(palm,move(0,2.5/16,0),rotX(75*rad),rotY(45*rad)),n,.375))return
     if(this.sprite(chain(palm,move(0,4/16,.5/16),rotY(-90*rad),rotZ(55*rad)),n,.85))return
@@ -515,19 +545,19 @@ export class Scene{
     const gl=this.gl,cv=this.canvas,dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr)
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
     if(!w||!h)return
-    for(const p of this.people.values()){
-      const t=clamp((now-p.t0)/p.span,0,1),old=p.at;p.at=[0,1,2].map(i=>lerp(p.from[i],p.to[i],t));p.yaw=turn(p.fy,p.ty,Math.min(1,t*1.15));p.pitch=lerp(p.fp,p.tp,t)
-      const v=Math.hypot(p.at[0]-old[0],p.at[2]-old[2])/Math.max(dt,.001);p.pace=lerp(p.pace,v>12?0:v,Math.min(1,dt*9));p.phase+=p.pace*dt*2.6
-      const want=p.pace>.4?Math.atan2(-(p.to[0]-p.from[0]),-(p.to[2]-p.from[2])):p.body,diff=Math.atan2(Math.sin(p.yaw-want),Math.cos(p.yaw-want))
-      p.body=turn(p.body,Math.abs(diff)>.7?p.yaw-Math.sign(diff)*.7:want,Math.min(1,dt*10))
+    const T=this.clock.step(now,dt)
+    if(T!==null)for(const [k,p] of this.people){
+      if(p.gone&&T>=p.gone){this.people.delete(k);this.labels.get(k)?.remove();this.labels.delete(k);continue}
+      this.walk(p,T,now,dt)
     }
+    if(this.clock.waiting)this.wake(120)
     const me=this.people.get('me')
-    if(me)this.focus=this.focus&&Math.hypot(...me.at.map((v,i)=>v-this.focus[i]))<14?this.focus.map((v,i)=>lerp(v,me.at[i],1-Math.exp(-dt*7))):[...me.at]
+    if(me)this.focus=this.focus&&Math.hypot(...me.at.map((v,i)=>v-this.focus[i]))<14?this.focus.map((v,i)=>lerp(v,me.at[i],1-Math.exp(-dt*(this.mode==='first'?60:i===1?9:22)))):[...me.at]
     const c=this.cam,g=this.goal,k=1-Math.exp(-dt*12)
     if(me&&this.mode!=='top'){
       if(now-this.touched>6000)this.off*=Math.exp(-dt*1.6)
-      g.yaw=(this.mode==='first'?me.yaw:me.body)+this.off;this.eye=me.flags&1?1.4:1.62
-      if(this.mode==='first'){g.pitch=-me.pitch;c.yaw=turn(c.yaw,g.yaw,1-Math.exp(-dt*10))}
+      g.yaw=(this.mode==='first'?me.head:me.body)+this.off;this.eye=me.flags&1?1.4:1.62
+      if(this.mode==='first'){g.pitch=-me.pitch;c.yaw=turn(c.yaw,g.yaw,1-Math.exp(-dt*24))}
       else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*3.2))
       if(me.pace>.1||Math.abs(Math.sin((c.yaw-g.yaw)/2))>.004)this.wake(200)
     }else c.yaw+=(g.yaw-c.yaw)*k
@@ -536,9 +566,10 @@ export class Scene{
     const mood=this.mood();gl.viewport(0,0,w,h);gl.clearColor(...mood.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     if(!this.focus)return
     const m=this.view=this.matrix(),M=this.m.moving,f=this.focus;M.clear()
-    for(const p of this.people.values())if(p!==me||this.mode!=='first')this.person(p,now)
+    for(const p of this.people.values())if(p!==me||this.mode!=='first')this.person(p,now);else this.shadow(p,.5)
     if(me&&this.mode==='first')this.hand(m,me,now)
     this.marks(now)
+    for(const p of this.people.values())if(p.kind==='item')this.shadow(p,.18)
     this.upload(this.moving,M,gl.DYNAMIC_DRAW)
     if(mood.top){
       const q=this.su,open=this.dim==='overworld'&&this.cut===null;gl.useProgram(this.skyProg);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.bindVertexArray(this.blank)
@@ -552,6 +583,7 @@ export class Scene{
     gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);if(this.mode==='top')gl.uniform4f(u.hole,b.x*dpr,(m.h-b.y)*dpr,unit*2*dpr,b.d-.0006);else gl.uniform4f(u.hole,-999,-999,1,0)
     gl.enable(gl.CULL_FACE);gl.bindVertexArray(this.solid.vao);gl.drawElements(gl.TRIANGLES,this.solid.n,gl.UNSIGNED_INT,0)
     gl.uniform4f(u.hole,-999,-999,1,0);gl.uniform1f(u.lamp,this.cut!==null?1:.35);gl.bindVertexArray(this.moving.vao);gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0)
+    this.fig.render({vp:m.vp,fog:mood.fog,sun:mood.sun,me:f,rim:[f[0],f[2],R-6.5,R-1.5],lamp:this.cut!==null?1:.35});gl.useProgram(this.prog);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
     if(this.fluid.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.alpha,.72);gl.uniform1f(u.wave,1);gl.bindVertexArray(this.fluid.vao);gl.drawElements(gl.TRIANGLES,this.fluid.n,gl.UNSIGNED_INT,0);gl.depthMask(true)}
     gl.bindVertexArray(null);this.names(m,now)
   }

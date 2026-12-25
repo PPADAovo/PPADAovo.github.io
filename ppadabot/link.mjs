@@ -177,8 +177,8 @@ export function requestPanelKey(wait=600,check=()=>true){
 
 // 브라우저 쪽. 봇이 내 무작위 값(nonce)에 답해야만 연결된 것으로 봅니다.
 export class Viewer{
-  constructor(keys,{relays=RELAYS,onstatus=()=>{},onstate=()=>{},onlive=()=>{},onworld=()=>{},ondeath=()=>{}}={}){
-    Object.assign(this,{keys,relays,onstatus,onstate,onlive,onworld,ondeath,have:{s:-1,w:-1},turn:0,sid:id(),seq:0,waiting:new Map(),live:false,stopped:false})
+  constructor(keys,{relays=RELAYS,onstatus=()=>{},onstate=()=>{},onlive=()=>{},onworld=()=>{},ondeath=()=>{},onlook=()=>{}}={}){
+    Object.assign(this,{keys,relays,onstatus,onstate,onlive,onworld,ondeath,onlook,have:{s:-1,w:-1,l:[]},turn:0,sid:id(),seq:0,waiting:new Map(),live:false,stopped:false})
     this.dial()
     this.timer=setInterval(()=>this.pulse(),2500)
   }
@@ -217,7 +217,7 @@ export class Viewer{
     if(m.t==='hi'){
       if(!this.nonce||m.nonce!==this.nonce)return
       this.nonce=null;this.boot=m.boot;this.n=m.n;this.bt=m.bt;this.heard=Date.now();this.live=true
-      this.have={s:-1,w:-1}
+      this.have={s:-1,w:-1,l:this.have.l}
       this.display(this.onstatus,true,'연결됨')
       await this.watch()
       return
@@ -227,7 +227,8 @@ export class Viewer{
     if(m.t==='state'){
       if(m.s&&await this.display(this.onstate,m.s))this.have.s=m.sv
       if(m.world&&await this.display(this.onworld,m.world))this.have.w=m.wv
-      if(m.live)await this.display(this.onlive,m.live)
+      if(m.look?.id&&await this.display(this.onlook,m.look)&&!this.have.l.includes(m.look.id)){this.have.l=[...this.have.l,m.look.id].slice(-60);this.watch()}
+      if(m.live)await this.display(this.onlive,m.live,m.bt)
     }
     else if(m.t==='death')await this.display(this.ondeath,m.death)
     else if(m.t==='ack'&&m.sid===this.sid){const w=this.waiting.get(m.seq);if(w){this.waiting.delete(m.seq);clearTimeout(w.timer);m.ok?w.yes(m.page):w.no(Error(m.why||'거절됨'))}}

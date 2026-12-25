@@ -1,15 +1,15 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=ca4f31f2b6'
-import {Scene,unpack} from './world.mjs?v=bc4e1a94f0'
-import {portrait} from './portrait.mjs?v=ca4f31f2b6'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=bc4e1a94f0'
-import {icon} from './icons.mjs?v=6ed97c9d43'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6ed97c9d43'
-import {Demo} from './demo.mjs?v=ca4f31f2b6'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=6ed97c9d43'
-import {doors} from './doors.mjs?v=6ed97c9d43'
-import {planBoard} from './plan.mjs?v=ae410dd70f'
-import {depotPage} from './depot.mjs?v=d98676d49b'
-import {Spectator,LOCKED} from './spectator.mjs?v=291b0341ba'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=03cbde4264'
+import {Scene,unpack} from './world.mjs?v=03cbde4264'
+import {portrait} from './portrait.mjs?v=03cbde4264'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=03cbde4264'
+import {icon} from './icons.mjs?v=03cbde4264'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=03cbde4264'
+import {Demo} from './demo.mjs?v=03cbde4264'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=03cbde4264'
+import {doors} from './doors.mjs?v=03cbde4264'
+import {planBoard} from './plan.mjs?v=03cbde4264'
+import {depotPage} from './depot.mjs?v=03cbde4264'
+import {Spectator,LOCKED} from './spectator.mjs?v=03cbde4264'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -776,10 +776,11 @@ const sink={
     if(e&&e.time!==lastEvent){if(!fresh&&lastEvent&&e.say)scene?.say('me',e.text);lastEvent=e.time}
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
-    if(scene){scene.botName=s.name;const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null}
+    if(scene){scene.botName=s.name;const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
     logs();paint();refresh()
   },
-  live(l,gap){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap);paint()},
+  live(l,gap,at){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap,at);paint()},
+  look(v){return scene?.learn(v)},
   land(l){scene?.setLand(l)},
   note(text){toast(text)},speak(text){scene?.say('me',text)},
   death(d){if(/^[A-Za-z0-9+/=]+$/.test(d?.image||'')){picture='data:image/png;base64,'+d.image;refresh(true)}else toast('저장된 사망 지도가 없습니다')}
@@ -998,7 +999,7 @@ let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
   if(show||!scene)return
-  const s={status(){},state(){},live:(l,g)=>scene.setLive(l,g),land:l=>scene.setLand(l)};scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear()
+  const s={status(){},state(){},live:(l,g)=>scene.setLive(l,g),look(){},land:l=>scene.setLand(l)};scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear()
   show=new Demo(s);scene.show('top');scene.spin=.05;const jobs=['나무 2개','이동 3 0 -9','돌 3개','이동 -3 0 6'];let i=0
   const go=()=>{if(!show)return;show.command(jobs[i++%4]);setTimeout(go,11000)};setTimeout(go,900)
 }
@@ -1089,8 +1090,9 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
   }
   src={photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
   poll();setInterval(()=>{if(!document.hidden)poll()},1000)
+  const met=new Set() // 이미 받은 스킨
   const beat=async()=>{
-    if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live)sink.live(r.live,now-at);at=now}catch{}
+    if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live){sink.live(r.live,now-at);for(const e of r.live.e||[])if(e[10]&&!met.has(e[10])){met.add(e[10]);get('/look?id='+e[10]).then(v=>sink.look(v.look),()=>met.delete(e[10]))}}at=now}catch{}
     setTimeout(beat,300)
   };beat()
   const show=async()=>{try{const r=await get('/remote');if(r){remote={...r,shown:remote?.shown};refresh()}}catch{}}
@@ -1104,7 +1106,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
 }
 function connect(keys){ // 다른 곳에서 연 화면
   mode='remote';state={};let at=0
-  const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlive:l=>{const now=performance.now();sink.live(l,now-at);at=now},onworld:async w=>sink.land(await unpack(w))})
+  const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlook:sink.look,onlive:(l,made)=>{const now=performance.now();sink.live(l,now-at,made);at=now},onworld:async w=>sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
   src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }

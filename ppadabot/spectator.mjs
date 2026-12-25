@@ -1,6 +1,6 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=6ed97c9d43'
-import {visitorAction} from './commands.mjs?v=6ed97c9d43'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=6ed97c9d43'
+import {Pipe,RELAYS,hex} from './link.mjs?v=03cbde4264'
+import {visitorAction} from './commands.mjs?v=03cbde4264'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=03cbde4264'
 // 관람실의 연결. 조작실과 같은 화면을 그리지만 명령은 보내지 않습니다. 인사, 둘러보기, 말 걸기만 전합니다.
 const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
@@ -37,13 +37,13 @@ export class Spectator{
     if(m.time<=this.last)return;this.last=m.time
     if(m.offline||!m.state){if(m.offline){this.seen=0;this.sink.status(false)}return}
     const fresh=!this.live;this.boot=m.boot;this.seen=Date.now();this.view=m.state
-    const {room,live,action,feed}=m.state
+    const {room,live,action,feed,look}=m.state;if(look?.id&&look.id!==this.face){this.face=look.id;this.sink.look?.(look)}
     const skin=room?.skin||m.world?.skin;if(skin&&skin.png!==this.skin?.png){this.skin=skin;if(!room&&this.room)this.show()}
     // 봇이 예전 판이면 방 정보가 없습니다. 그때는 받은 것만으로 채웁니다.
     if(room)this.room=room;else if(!this.room||this.room.old)this.room={old:true,connected:true,phase:'live',power:'on',name:'빠다봇',state:action,players:[],bag:{},inventory:null,history:[],events:(feed||[]).map(e=>({time:new Date(e.at).toISOString(),text:e.text})),chat:{session:'watch',rows:[],more:false}}
     if(room||fresh||this.room.old)this.show()
     if(m.world?.p&&this.version!==m.world.v){this.version=m.world.v;const land=await this.unpack(m.world);this.sink.land(land)}
-    const now=performance.now();this.sink.live({...live,act:live.act||action},Math.min(1200,now-this.at));this.at=now
+    const now=performance.now();this.sink.live({...live,act:live.act||action},Math.min(1200,now-this.at),m.time);this.at=now
   }
   async answer(m){
     const p=this.pending.get(m.id);if(!p)return;this.pending.delete(m.id);clearTimeout(p.timer)
