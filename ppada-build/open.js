@@ -1,5 +1,5 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p8'
-import { usable, order, merge, size } from './plans.js?v=p8'
+import { viewer, color, name, wear, picture } from './view.js?v=p9'
+import { usable, order, merge, size } from './plans.js?v=p9'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
@@ -59,7 +59,9 @@ function render() {
           code = document.createElement('small'),
           total = document.createElement('b')
         swatch.className = 'swatch'
-        swatch.style.cssText = picture(id) ? 'background:url(' + picture(id) + ') 0/100% 100%;image-rendering:pixelated' : 'background:' + color(id)
+        swatch.style.background = color(id)
+        const art = picture(id)
+        if (art) swatch.append(art)
         code.textContent = id
         words.append(name(id), code)
         total.textContent = num(count)
