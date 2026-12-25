@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=2e797227a3'
-import {Figures} from './figures.mjs?v=2e797227a3'
-import {Clock,Track,untrail} from './motion.mjs?v=2e797227a3'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=5746e5a434'
+import {Figures} from './figures.mjs?v=5746e5a434'
+import {Clock,Track,untrail} from './motion.mjs?v=5746e5a434'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -571,7 +571,7 @@ export class Scene{
     const inside=this.mode==='first'||this.tight
     for(const p of this.people.values()){
       if(p===me&&inside){this.shadow(p,.5);continue}
-      if(p.kind!=='item'&&Math.hypot(p.at[0]-m.eye[0],p.at[2]-m.eye[2])<.42&&m.eye[1]>p.at[1]-.2&&m.eye[1]<p.at[1]+2)continue // 눈이 몸속에 들어간 사람은 그리지 않습니다.
+      if(p.kind!=='item'&&p!==me&&Math.hypot(p.at[0]-m.eye[0],p.at[2]-m.eye[2])<.75&&m.eye[1]>p.at[1]-.3&&m.eye[1]<p.at[1]+2.7)continue // 눈앞을 통째로 가리는 사람은 그리지 않습니다.
       this.person(p,now)
     }
     this.marks(now)
