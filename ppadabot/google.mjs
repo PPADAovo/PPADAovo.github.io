@@ -1,6 +1,6 @@
 // 구글 로그인. 브라우저와 Node.js가 같은 파일을 씁니다. 서버가 없으므로 구글이 준 증명서는 빠다봇이 직접 확인합니다.
 // 화면은 매번 새 열쇠 쌍을 만들고 그 지문을 nonce로 구글 증명서에 넣습니다. 증명서를 가로채도 다른 화면에서는 쓸 수 없습니다.
-import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=685a388dbe'
+import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=22ff373b8e'
 export const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com'
 const enc=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'},sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b))
 export const b64u=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')

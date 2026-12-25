@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=685a388dbe'
-import {Figures,known,CALL} from './figures.mjs?v=685a388dbe'
-import {Clock,Track,untrail} from './motion.mjs?v=685a388dbe'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=22ff373b8e'
+import {Figures,known,CALL} from './figures.mjs?v=22ff373b8e'
+import {Clock,Track,untrail} from './motion.mjs?v=22ff373b8e'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -116,7 +116,7 @@ export async function unpack(world){
 export const shed=gear=>gear?.map((n,i)=>i>1&&/_(?:helmet|chestplate|leggings|boots)$/.test(n||'')?null:n)
 export class Scene{
   constructor(canvas,{onpick=()=>{},tags}={}){
-    Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',off:0,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null,armor:false})
+    Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',set:false,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null,armor:false})
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'})
     if(!gl)throw Error('이 브라우저는 입체 지도를 그리지 못합니다')
     this.build();this.input()
@@ -501,7 +501,7 @@ export class Scene{
   }
   // 시점 고르기: back 뒤에서, first 봇의 눈, top 위에서
   show(mode){
-    const was=this.mode;this.mode=mode;this.canvas.dataset.view=mode;this.off=0;this.touched=-1e9;const me=this.people.get('me')
+    const was=this.mode;this.mode=mode;this.canvas.dataset.view=mode;this.touched=-1e9;const me=this.people.get('me');this.set=!!me
     if(mode==='top')Object.assign(this.goal,{yaw:.72,pitch:.8,dist:this.near||22})
     else{Object.assign(this.goal,{pitch:.3,dist:this.canvas.clientHeight>this.canvas.clientWidth?6.4:4.8,yaw:me?.body??0});Object.assign(this.cam,{yaw:this.goal.yaw,pitch:.3,dist:this.goal.dist})}
     if(was!==mode&&this.land&&this.roof()!==this.cut)this.mesh()
@@ -526,14 +526,14 @@ export class Scene{
     if(me)this.focus=this.focus&&Math.hypot(...me.at.map((v,i)=>v-this.focus[i]))<14?this.focus.map((v,i)=>lerp(v,me.at[i],1-Math.exp(-dt*(this.mode==='first'?60:i===1?9:22)))):[...me.at]
     const c=this.cam,g=this.goal,k=1-Math.exp(-dt*12)
     if(me&&this.mode!=='top'){
-      if(now-this.touched>6000)this.off*=Math.exp(-dt*1.6)
-      g.yaw=(this.mode==='first'||this.tight?me.head:me.body)+this.off;this.eye=me.flags&1?1.4:1.62
+      // 뒤에서 보는 3인칭은 방향을 고정합니다. 봇이 어디를 보든 내가 돌려 둔 쪽 그대로이고, 끌어서 돌리거나 “시점 처음으로”를 눌러야 바뀝니다(빠다씨 지시, 2026-12-26).
+      this.eye=me.flags&1?1.4:1.62;if(this.mode==='first')g.yaw=me.head;else if(!this.set){this.set=true;g.yaw=c.yaw=me.body}
       if(this.mode==='first'){
         if(leap)Object.assign(this,{sway:0,nod:0}),c.yaw=g.yaw,c.pitch=-me.pitch // 처음 보거나 멀리 옮겨졌으면 바로 맞춥니다.
         ;[c.yaw,this.sway]=ease(c.yaw,g.yaw,this.sway||0,dt);[c.pitch,this.nod]=ease(c.pitch,clamp(-me.pitch,-1.25,1.25),this.nod||0,dt,{slack:.1,tau:.45,top:1.1})
         g.pitch=c.pitch;if(Math.abs(this.sway)+Math.abs(this.nod)>.01)this.wake(200)
       }
-      else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*(this.tight?12:3.2)))
+      else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*12))
       if(me.pace>.1||Math.abs(Math.sin((c.yaw-g.yaw)/2))>.004)this.wake(200)
     }else c.yaw+=(g.yaw-c.yaw)*k
     c.pitch+=(g.pitch-c.pitch)*k;c.dist+=(g.dist-c.dist)*k
@@ -610,7 +610,7 @@ export class Scene{
       const p=pts.get(e.pointerId);if(!p)return
       const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved=Math.max(moved,Math.hypot(p[0]-from[0],p[1]-from[1]));this.wake(400)
       if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)this.zoom(gap/d);gap=d;moved=99;return}
-      if(moved>loose(e)&&this.mode!=='first'){this.touched=performance.now();if(this.mode==='back')this.off-=dx*.0065;else this.goal.yaw-=dx*.0065;this.goal.pitch=clamp(this.goal.pitch+dy*.005,this.mode==='back'?-.35:.32,1.5)}
+      if(moved>loose(e)&&this.mode!=='first'){this.touched=performance.now();this.goal.yaw-=dx*.0065;this.goal.pitch=clamp(this.goal.pitch+dy*.005,this.mode==='back'?-.35:.32,1.5)}
     })
     const up=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&moved<=loose(e)&&!pts.size)this.pick(e.clientX,e.clientY)}
     c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up)
