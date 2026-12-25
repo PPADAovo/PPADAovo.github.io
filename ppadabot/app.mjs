@@ -1,16 +1,16 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=365cca07f2'
-import {Scene,unpack} from './world.mjs?v=365cca07f2'
-import {portrait} from './portrait.mjs?v=365cca07f2'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=365cca07f2'
-import {icon} from './icons.mjs?v=365cca07f2'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=365cca07f2'
-import {Demo} from './demo.mjs?v=365cca07f2'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=365cca07f2'
-import {doors} from './doors.mjs?v=365cca07f2'
-import {planBoard} from './plan.mjs?v=365cca07f2'
-import {depotPage} from './depot.mjs?v=365cca07f2'
-import {armorPoints,wearOf} from './wear.mjs?v=365cca07f2'
-import {Spectator,LOCKED} from './spectator.mjs?v=365cca07f2'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=e2ff28a8a0'
+import {Scene,unpack} from './world.mjs?v=e2ff28a8a0'
+import {portrait} from './portrait.mjs?v=e2ff28a8a0'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=e2ff28a8a0'
+import {icon} from './icons.mjs?v=e2ff28a8a0'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e2ff28a8a0'
+import {Demo} from './demo.mjs?v=e2ff28a8a0'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=e2ff28a8a0'
+import {doors} from './doors.mjs?v=e2ff28a8a0'
+import {planBoard} from './plan.mjs?v=e2ff28a8a0'
+import {depotPage} from './depot.mjs?v=e2ff28a8a0'
+import {armorPoints,wearOf} from './wear.mjs?v=e2ff28a8a0'
+import {Spectator,LOCKED} from './spectator.mjs?v=e2ff28a8a0'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -773,7 +773,7 @@ function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
   if(!key)return
   card=h('div',{className:'card',id:'away'},...(down?[...switchCard(state.state||'빠다봇이 꺼져 있습니다',state.realm&&'켜면 “'+state.realm+'”에 들어갑니다.'),state.account&&h('p',{},'지금 봇 계정 · '+state.account),/계정|6015|인증|Xbox/.test(state.state||'')&&btn('봇 계정 바꾸기',swapAccount,'small')]
     :online?[h('p',{},state.state||'렐름 밖에 있습니다'),state.canEnter&&btn('지금 들어가기',()=>send(state.power?'켜기':'들어가'),'go')]
-    :mode==='watch'?[h('p',{className:'say'},'빠다봇이 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
+    :mode==='watch'?[h('p',{className:'say'},'빠다봇이 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),held&&!watchPage?btn('조작 화면으로',()=>unpeek(),'small'):h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
     :mode==='local'?[h('p',{className:'say'},'빠다봇 프로그램이 완전히 꺼져 있습니다'),h('p',{},'갑자기 꺼졌다면 30초쯤 뒤 저절로 다시 켜집니다.'),h('p',{},'직접 켜려면 컴퓨터는 바탕화면의 빠다봇 아이콘을, 휴대폰은 홈 화면의 빠다봇 버튼을 누르세요. 켜지면 이 화면이 이어집니다.')]
     :[h('p',{className:'say'},'빠다봇이 도는 기기를 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')]).filter(Boolean))
   card.key=key;$('room').append(card)
@@ -834,7 +834,7 @@ const pages={
       }
     }
     out.push(group)
-    if(mode==='watch')return [...out,btn('관리자 로그인',()=>location.assign('control.html'),'wide')]
+    if(mode==='watch')return [...out,held&&!watchPage?btn('조작 화면으로 돌아가기',()=>unpeek(),'wide go'):btn('관리자 로그인',()=>location.assign('control.html'),'wide')]
     if(mode==='demo')out.push(btn('내 빠다봇에 연결',()=>leave(),'wide'))
     out.push(h('h3',{},'마지막 사망 지도'))
     if(!state.deathInfo)out.push(h('p',{},'저장된 사망 지도가 없습니다.'))
@@ -1122,8 +1122,9 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
   }
   show();setInterval(()=>{if(!document.hidden&&page==='connection')show()},2500)
 }
+let held=null // 관전자 화면을 보는 동안 간직하는 내 연결
 function connect(keys){ // 다른 곳에서 연 화면
-  mode='remote';state={};let at=0
+  held={keys};mode='remote';state={};let at=0
   const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlook:sink.look,onlive:(l,made)=>{const now=performance.now();sink.live(l,now-at,made);at=now},onworld:async w=>sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
   src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
@@ -1134,7 +1135,18 @@ function watch(){
   $('msg').placeholder='말 걸기 또는 .인사해 줘'
 }
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
-function leave(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
+// 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
+function clearView(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
+const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
+const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
+function peek(){
+  if(mode==='local')return void open('https://ppadaovo.github.io/ppadabot/watch.html#watch','_blank','noopener,noreferrer')
+  if(mode!=='remote'||!held)return toast('내 빠다봇에 연결한 다음 볼 수 있습니다')
+  clearView();peekBar.hidden=false;peekButton.hidden=true;document.body.classList.add('peek');watch()
+}
+function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder='.나무 3개 캐와 또는 >상태';connect(keys)}
+if(!watchPage){$('b-more').before(peekButton);$('room').append(peekBar)}
+function leave(){held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
 // 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------
 const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...b)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n))
