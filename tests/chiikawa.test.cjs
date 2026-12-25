@@ -94,7 +94,7 @@ test('아크릴 키링과 배지의 기존 3D 자료를 보존한다',()=>{
  const keys=catalog.filter(p=>p.ready!==false&&p.type.split(', ').includes('키링'));
  const pins=catalog.filter(p=>p.ready!==false&&!p.type.split(', ').includes('키링'));
  assert.equal(keys.length+2,9);
- assert.equal(pins.length+originals.length,30);
+ assert.equal(pins.length+originals.length,28);
  for(const item of [...keys,...pins]){
   const set=JSON.parse(readFileSync(join(dir,'..','set-'+Math.floor(item.idx/16)+'.json'),'utf8'));
   assert.ok(set[item.idx]);

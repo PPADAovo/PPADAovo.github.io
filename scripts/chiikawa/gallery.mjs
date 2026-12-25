@@ -281,7 +281,7 @@ async function main(){
  const map=new T.TextureLoader().load('chiikawa/cabinet.jpg?v=8a1b2bf4c1',draw);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  material=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.72});
- const data=Promise.all([fetch('active.json?v=39fine').then(r=>r.json()),unpack('shelves.bin')]);
+ const data=Promise.all([fetch('active.json?v=37items').then(r=>r.json()),unpack('shelves.bin')]);
  lights();
  const [catalog,products]=await data;
  let hidden=new Set();
