@@ -36,8 +36,25 @@ function edgePoints(p){
  for(let i=0;i<t.length;i+=2)arr.push([t[i]/4095,t[i+1]/4095]);
  return arr;
 }
+// 뒷면 색은 옆선의 천 색을 안쪽으로 이어 만듭니다. 앞면의 얼굴이나 앞치마 색이 뒤로 비치지 않습니다.
+export function rear(back,field,g=84,s=14){
+ const cell=g/s,inside=new Uint8Array(s*s),out=Float32Array.from(back);
+ for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+  let count=0;
+  for(let v=0;v<cell;v++)for(let u=0;u<cell;u++)if(field[(y*cell+v)*g+x*cell+u]>30)count++;
+  inside[y*s+x]=count>cell*cell*.45;
+ }
+ const at=(x,y)=>x>=0&&y>=0&&x<s&&y<s&&inside[y*s+x],free=[];
+ for(let y=0;y<s;y++)for(let x=0;x<s;x++)if(at(x,y)&&at(x-1,y)&&at(x+1,y)&&at(x,y-1)&&at(x,y+1))free.push(y*s+x);
+ if(free.length===inside.reduce((a,b)=>a+b,0))return out;
+ for(let k=0;k<160;k++)for(const i of free)for(let c=0;c<3;c++){
+  // 위아래보다 좌우를 더 따라가 머리와 몸의 색 경계를 지킵니다.
+  out[3*i+c]=.36*(out[3*i-3+c]+out[3*i+3+c])+.14*(out[3*(i-s)+c]+out[3*(i+s)+c]);
+ }
+ return out;
+}
 function fabric(group,p,w,h){
- const field=bytes(p.field),back=bytes(p.back),g=84;
+ const field=bytes(p.field),back=p.rearPaint?bytes(p.back):rear(bytes(p.back),field),g=84;
  const fitFn=plushFit(p,field,g);
  const coords=[],z=[],uv=[],rgb=[],sample=[],shift=[];
  const sitting=/お座り|おすわり|座る|ちょこん/.test(p.jp);
@@ -65,7 +82,7 @@ function fabric(group,p,w,h){
    return ((1-b)*((1-a)*at(0,0)+a*at(1,0))+b*((1-a)*at(0,1)+a*at(1,1)))/255;
   };
   const a=new T.Color().setRGB(channel(0),channel(1),channel(2),T.SRGBColorSpace);
-  const color=new T.Color(p.second).lerp(a,.51);
+  const color=new T.Color(p.second).lerp(a,p.rearPaint?.51:1);
   rgb.push(color.r,color.g,color.b);sample.push([x,y]);
  }
  // 외곽선의 꺾인 점을 둥글려 봉제선이 매끈한 곡선이 되게 합니다.

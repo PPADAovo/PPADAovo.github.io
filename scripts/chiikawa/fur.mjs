@@ -68,7 +68,7 @@ uniform sampler2D furStrand,furClump;
 uniform vec4 furTile; // 가닥 지도 폭, 뭉치 지도 폭, 모이는 정도, 뿌리 밝기
 uniform vec3 furTone;uniform vec2 furGrain; // 가닥별 밝기 차이, 기울기
 varying float vFurCut;
-varying vec3 vFurPos,vFurDir;varying float vFurLevel;
+varying vec3 vFurPos,vFurDir,vFurBend;varying float vFurLevel;
 vec2 furFace(vec3 p,vec3 n){n=abs(n);return n.z>=n.x&&n.z>=n.y?p.xy:n.x>n.y?p.zy:p.xz;}
 float furLum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 `;
@@ -76,26 +76,26 @@ const vertexHead=`
 uniform mat3 furTo,furBack;uniform vec4 furShape; // 길이, 처짐, 흩어짐, 결의 촘촘함
 uniform float furLayers;
 attribute vec3 furNormal;attribute float furCut;varying float vFurCut;
-varying vec3 vFurPos,vFurDir;varying float vFurLevel;
+varying vec3 vFurPos,vFurDir,vFurBend;varying float vFurLevel;
 `;
-function patch(m,u,shell){
+function patch(m,u,shell,fine){
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u);
   s.vertexShader=vertexHead+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   vec3 furP=furTo*position,furN=normalize(furNormal);
   float furH=${shell?'(float(gl_InstanceID)+1.)/furLayers':'0.'};
   vFurPos=furP;vFurDir=furN;vFurLevel=furH;vFurCut=furCut;
-  #ifdef FUR_SHELL
   {
    float k=furShape.w;
    vec3 drop=vec3(0.,-1.,0.),swirl=vec3(sin(furP.y*k+2.1*sin(furP.x*k*.61)),sin(furP.x*k*.9+furP.z*k*1.2),cos(furP.y*k*1.27-furP.x*k*.8));
    vec3 bend=drop*furShape.y+swirl*furShape.z;
-   bend-=furN*dot(bend,furN);
+   bend-=furN*dot(bend,furN);vFurBend=bend;
    // 휘어도 가닥 길이는 그대로 유지합니다.
+   #ifdef FUR_SHELL
    vec3 path=normalize(furN+bend*furH*1.15);
    transformed+=furBack*(path*furShape.x*furH);
-  }
-  #endif`);
+   #endif
+  }`);
   s.fragmentShader=head+s.fragmentShader.replace('#include <map_fragment>',`
   float furKeep=1.,furMask=1.;
   #ifdef USE_MAP
@@ -105,9 +105,16 @@ function patch(m,u,shell){
    float furDark=furLum(furBase.rgb)/max(.02,furNear),furSpot=furMid/max(.02,furWide);
    // 주변보다 뚜렷하게 어두운 선은 자수입니다. 자수 위와 그 안쪽은 털을 눕힙니다.
    furMask=min(smoothstep(.62,.90,furDark),mix(.05,1.,smoothstep(.70,.88,furSpot)));
-   // 확대했을 때 흐려진 자수 결을 되살립니다.
+   // 확대했을 때 흐려진 자수 결을 되살립니다. 자수 실은 원단보다 볼록하고 매끈합니다.
+   furSew=1.-smoothstep(.12,.62,furMask);
    vec3 furSoft=textureLod(map,vMapUv,1.6).rgb;
-   furBase.rgb=clamp(furBase.rgb+(furBase.rgb-furSoft)*.55,0.,1.);
+   furBase.rgb=clamp(furBase.rgb+(furBase.rgb-furSoft)*mix(.55,1.15,furSew),0.,1.);
+   {
+    float thread=furLum(furBase.rgb);
+    furTilt.xy+=vec2(dFdx(furMask),dFdy(furMask))*1.1*(1.-abs(furSew*2.-1.)*.6)-vec2(dFdx(thread),dFdy(thread))*1.5*furSew;
+    // 봉제선처럼 가늘게 눌린 골
+    furCrease=smoothstep(.965,.80,furDark)*(1.-furSew);
+   }
    diffuseColor*=furBase;
   #endif
   float furPress=furMask;furMask*=vFurCut;
@@ -118,7 +125,17 @@ function patch(m,u,shell){
    float h=vFurLevel;
    vec2 pull=(tuft.rg*2.-1.)*furTile.y/${CLUMPS}.;
    vec4 hair=textureGrad(furStrand,(q+pull*h*h*furTile.z)/furTile.x,gx/furTile.x,gy/furTile.x);
-   float len=mix(.46,1.,hair.g*hair.g)*mix(1.,.62+.38*tuft.b,furTile.z)*furMask;
+   // 결 방향으로 길게 이어진 줄무늬. 짧은 털에서도 빗은 방향이 보이게 합니다.
+   float nap=0.;
+   #ifdef FUR_FINE
+   {
+    vec2 way=furFace(vFurBend,n);way/=max(1e-4,length(way));
+    float gap=furTile.x/${CELLS}.,wide=furTile.x*1.8;
+    for(int i=-3;i<=3;i++)nap+=textureGrad(furStrand,(q+way*float(i)*gap*1.7)/wide,gx/wide,gy/wide).b;
+    nap=clamp((nap/7.-.5)*3.4,-1.,1.)*smoothstep(.5,1.6,gap*1.8/max(1e-6,max(length(gx),length(gy))));
+   }
+   #endif
+   float len=mix(.46,1.,hair.g*hair.g)*mix(1.,.62+.38*tuft.b,furTile.z)*(1.+.22*nap)*furMask*(1.-.45*furCrease);
    #ifdef FUR_SHELL
     float over=hair.r-h/max(.02,len);
     furKeep=smoothstep(-.07,.11,over);
@@ -134,13 +151,15 @@ function patch(m,u,shell){
    // 가닥이 픽셀보다 가늘어지면 평균 밝기로 모아 모래알 같은 잡티를 막습니다.
    float grain=smoothstep(.45,1.7,furTile.x/${CELLS}./max(1e-6,max(length(gx),length(gy))));
    light=mix(mix(furTile.w,1.18,.72),light,.16+.84*grain);
-   light=mix(1.,light,furMask);
+   light*=1.+nap*(.03+furGrain.x*.74);
+   light=mix(1.,light,furMask)*(1.-.24*furCrease);
    // 자수 실이 눌러 놓은 둘레의 옅은 그늘
-   light*=1.-.17*smoothstep(.02,.45,furPress)*(1.-smoothstep(.45,.98,furPress));
+   light*=1.-.26*smoothstep(.02,.45,furPress)*(1.-smoothstep(.45,.98,furPress));
    diffuseColor.rgb*=light;furLight=light;
-   float a=hair.a*6.2832;furTilt=vec3(cos(a),sin(a),0.)*furGrain.y*furMask*(.35+.65*tip)*grain;
+   float a=hair.a*6.2832;furTilt+=vec3(cos(a),sin(a),0.)*furGrain.y*furMask*(.35+.65*tip)*grain;
   }`)
-  .replace('void main() {','float furLight=1.;vec3 furTilt=vec3(0.);\nvoid main() {')
+  .replace('void main() {','float furLight=1.,furSew=0.,furCrease=0.;vec3 furTilt=vec3(0.);\nvoid main() {')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.44,furSew);')
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   normal=normalize(normal+furTilt);`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -153,8 +172,8 @@ function patch(m,u,shell){
   #include <opaque_fragment>`)
   .replace('#include <dithering_fragment>',shell?'gl_FragColor.a=furKeep;\n#include <dithering_fragment>':'#include <dithering_fragment>');
  };
- if(shell)m.defines={...m.defines,FUR_SHELL:''};
- m.customProgramCacheKey=()=>'fur-9'+(shell?'s':'b');
+ m.defines={...m.defines,...shell&&{FUR_SHELL:''},...fine&&{FUR_FINE:''}};
+ m.customProgramCacheKey=()=>'fur-13'+(shell?'s':'b')+(fine?'f':'');
  m.needsUpdate=true;
 }
 
@@ -248,7 +267,7 @@ export function coat(root,p){
  if(!panels.length)return;
  const box=new T.Box3();for(const m of panels)box.expandByObject(m,true);
  const units=(box.max.y-box.min.y)/root.matrixWorld.getMaxScaleOnAxis();
- const mm=units/Math.min(150,Math.max(72,p.mm?.[1]||height(p.n)));
+ const mm=units/Math.min(150,Math.max(72,p.mm?.[1]||height(p.pile||p.n)));
  const trim=multiview(p.n)?patches(root,inverse,panels,mm*1.6):null;
  const [strand,clump]=strands(),all=[];
  let longest=0;
@@ -261,13 +280,13 @@ export function coat(root,p){
 
   const g=m.geometry;g.setAttribute('furNormal',normals(m,new T.Matrix3().getNormalMatrix(to)));g.setAttribute('furCut',clearing(m,to,trim,mm));
   const shell=m.material.clone();
-  patch(m.material,u,false);patch(shell,u,true);
+  patch(m.material,u,false,p.viewer);patch(shell,u,true,p.viewer);
   shell.alphaToCoverage=true;shell.side=T.FrontSide;
   const layered=new T.InstancedBufferGeometry();
   layered.index=g.index;for(const [name,a] of Object.entries(g.attributes))layered.setAttribute(name,a);
   layered.instanceCount=layers.value;layered.boundingSphere=null;
   const pile=new T.Mesh(layered,shell);
-  pile.name='pile • '+kind;pile.userData={shell:true,layers,length};pile.frustumCulled=false;
+  pile.name='pile • '+kind;pile.userData={shell:true,layers,length};pile.frustumCulled=false;pile.receiveShadow=m.receiveShadow=!!p.viewer;
   m.add(pile);all.push(pile);
   if(p.viewer)flyaway(m,to,back,k,mm,Math.round(34000/panels.length),p.n+all.length*7919);
  }

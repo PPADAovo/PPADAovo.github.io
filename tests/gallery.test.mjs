@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {arrange,layout,SIDE,SPACING,ROW_GAP,adjacent,WIDTH,HEIGHT,DEPTH,slot,itemAt,neighbour,verticalMove,itemId,removedIds,updateRemoved,storageKey} from '../scripts/chiikawa/layout.mjs';
 import {excluded,groups} from '../scripts/chiikawa/excluded.mjs';
+import {twins,pair,shape} from '../scripts/chiikawa/twins.mjs';
+import {rear} from '../scripts/chiikawa/create.mjs';
 import {pileKind} from '../scripts/chiikawa/fur.mjs';
 import {height,acrylic} from '../scripts/chiikawa/pile-data.mjs';
 import {CabinetCamera,framing,inView} from '../scripts/chiikawa/cameras.mjs';
@@ -162,4 +164,22 @@ test('봉제 상품에만 원단에 맞는 털을 심고 실제 크기를 찾는
  assert.equal(pileKind(by.get(10445)),null);
  assert.ok(shown.every(p=>height(p.n)>=60&&height(p.n)<=400));
  assert.ok(acrylic(4349)&&!acrylic(2321));
+});
+
+test('흐리거나 잘린 세트 상품은 같은 디자인의 낱개 자료로 만들고 상품 정보는 유지한다',()=>{
+ const rows=pair(shelf.map(p=>({...p}))),by=new Map(rows.map(p=>[p.n,p]));
+ for(const [n,m] of Object.entries(twins)){
+  const p=by.get(Number(n)),q=shape(p);
+  assert.equal(p.twin,by.get(m));assert.ok(!twins[m]);
+  assert.equal(q.slot,p.twin.slot);assert.equal(q.outline,p.twin.outline);assert.equal(q.kind,p.kind);
+  assert.notEqual(itemId(p),itemId(p.twin));
+ }
+ assert.equal(shape(by.get(8159)).gear,undefined);
+ assert.equal(shape(by.get(8151)),by.get(8151));
+});
+test('뒷면에는 앞면 가운데의 색이 비치지 않는다',()=>{
+ const field=new Uint8Array(84*84).fill(200),back=new Uint8Array(14*14*3).fill(180);
+ for(let y=4;y<10;y++)for(let x=4;x<10;x++)back.fill(0,3*(y*14+x),3*(y*14+x)+3);
+ const out=rear(back,field);
+ assert.ok(out[3*(7*14+7)]>170);assert.equal(out[0],180);
 });

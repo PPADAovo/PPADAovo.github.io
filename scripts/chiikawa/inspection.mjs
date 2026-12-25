@@ -4,16 +4,18 @@ import {make} from './create.mjs';
 import {surfaceFinish} from './plush.mjs';
 import {coat} from './fur.mjs';
 import {original} from './originals.mjs';
+import {shape} from './twins.mjs';
 let referenceIndex;
 const sheets=new Map();
 export async function unpack(file){
- const r=await fetch('chiikawa/'+file+'?v=pouch');
+ const r=await fetch('chiikawa/'+file+'?v=clean');
  if(!r.ok)throw Error('Missing '+file);
  if(globalThis.DecompressionStream)return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
  return JSON.parse(strFromU8(gunzipSync(new Uint8Array(await r.arrayBuffer()))));
 }
 export async function loadItem(p){
  if(p.paint)return p;
+ if(p.twin)return shape(p,await loadItem(p.twin));
  const part=String(Math.floor(p.slot/6)).padStart(3,'0');
  if(!sheets.has(part)){
    if(sheets.size>=14)sheets.delete(sheets.keys().next().value);

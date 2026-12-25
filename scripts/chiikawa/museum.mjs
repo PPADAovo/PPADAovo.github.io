@@ -2,6 +2,7 @@ import * as T from 'three';
 import {WIDTH as W,HEIGHT as H,DEPTH as D,BASE as B,CELL as S,CAP,SIDE,STEP,bottom,slot} from './layout.mjs';
 import {lod} from './lod.mjs';
 import {original} from './originals.mjs';
+import {shape} from './twins.mjs';
 
 const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry();
 const stone=(color,props)=>new T.MeshStandardMaterial({color,roughness:.76,...props});
@@ -93,8 +94,8 @@ export function fill(c,material,draw,after){
   const {x,y}=slot(i);
   add(stand,x,y+.02,.02,.33,.04,.16);
   if(p.original)return;
-  const sx=p.slot%39*104+3,sy=Math.floor(p.slot/39)*104+3,start=a.pos.length,first=a.ix.length;
-  lod(T,p,a,[sx/4096,1-(sy+98)/4096,(sx+98)/4096,1-sy/4096]);
+  const q=shape(p),sx=q.slot%39*104+3,sy=Math.floor(q.slot/39)*104+3,start=a.pos.length,first=a.ix.length;
+  lod(T,q,a,[sx/4096,1-(sy+98)/4096,(sx+98)/4096,1-sy/4096]);
   for(let j=start;j<a.pos.length;j+=3){
    a.pos[j]=x+a.pos[j]*.72;a.pos[j+1]=y+.4+a.pos[j+1]*.72;a.pos[j+2]=.05+a.pos[j+2]*.72;
   }

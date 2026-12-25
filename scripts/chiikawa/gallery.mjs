@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {arrange,layout,adjacent,clamp,itemAt,HEIGHT,CAP,BASE,verticalMove,removedIds,itemId} from './layout.mjs';
+import {pair} from './twins.mjs';
 import {createSelection} from './selection.mjs';
 import {CabinetCamera,framing,inView} from './cameras.mjs';
 import {cabinet,fill,fit,mountOriginals} from './museum.mjs';
@@ -60,8 +61,9 @@ function lights(){
  scene.fog=new T.Fog(0xe9edf0,11.6,49);
  scene.environmentIntensity=.32;detail.environmentIntensity=.405;
 
- detail.background=new T.Color(0xe9edf0);
- scene.background=backdrop();
+ // 흰 털의 윤곽이 보이도록 한 톤 낮춘 촬영 배경
+ detail.background=backdrop('#e2e7ea','#d3dade','#b4bec5');
+ scene.background=backdrop('#f6f8f9','#e9edf0','#cfd6db');
  for(const s of [scene,detail]){
   const key=new T.DirectionalLight(0xfff6eb,s===scene?1.28:1.3);key.position.set(-3,5,6);
   if(s===scene){
@@ -69,17 +71,21 @@ function lights(){
    sun=key;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=6;sun.shadow.intensity=.5;sun.shadow.bias=-.0012;sun.shadow.normalBias=.012;
    Object.assign(sun.shadow.camera,{left:-3,right:3,top:3.2,bottom:-3.2,near:1,far:14});
    scene.add(sun.target);
+  }else{
+   // 머리와 팔이 몸에 드리우는 그림자
+   key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;key.shadow.bias=-.0008;key.shadow.normalBias=.035;key.shadow.intensity=.55;
+   Object.assign(key.shadow.camera,{left:-1.9,right:1.9,top:1.9,bottom:-1.9,near:3,far:13});
   }
   const side=new T.DirectionalLight(0xdfeaff,.76);side.position.set(4,2,-3);
   s.add(key,side,new T.HemisphereLight(0xfffaf5,0xdfe5ea,s===scene?1.0:.72));
  }
 }
 
-function backdrop(){
+function backdrop(...tones){
  const c=document.createElement('canvas');c.width=c.height=512;
  const x=c.getContext('2d');x.save();x.translate(256,179);x.scale(1.2*512/410,1);
  const g=x.createRadialGradient(0,0,0,0,0,410);
- g.addColorStop(0,'#f6f8f9');g.addColorStop(.55,'#e9edf0');g.addColorStop(1,'#cfd6db');
+ tones.forEach((c,i)=>g.addColorStop(i*.5+(i===1?.05:0),c));
  x.fillStyle=g;x.fillRect(-512,-512,1024,1024);x.restore();
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
 }
@@ -152,6 +158,7 @@ function frame(now){
  if(dirty){
   pace(now);
   if(object){
+   renderer.shadowMap.needsUpdate=true;
    const model=object.userData.model;
    comb(model,innerHeight*renderer.getPixelRatio()/(2*closeup.halfHeight)*closeup.zoom*model.getWorldScale(closeup.userData.size??=new T.Vector3()).x,52*quality,quality);
    renderer.render(detail,closeup);seal();
@@ -215,6 +222,7 @@ async function open(item){
   const model=await inspect(item,()=>request===token,draw);
   if(request!==token){if(model)dispose(model);return}
   object=new T.Group();object.add(fit(model,2.6));object.userData.model=model;detail.add(object);
+  model.traverse(o=>{if(o.isMesh&&!o.userData.shell&&!o.material.transparent)o.castShadow=true});
   closeup.position.set(0,0,9);zoom(1);
   state.item=String(item.n??item.id??item.img);
  }catch(e){console.error(e);request=null}
@@ -328,7 +336,7 @@ async function main(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.1;
  resize();
- const map=new T.TextureLoader().load('chiikawa/cabinet.jpg?v=pouch',draw);
+ const map=new T.TextureLoader().load('chiikawa/cabinet.jpg?v=clean',draw);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  material=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.72});
  const data=Promise.all([fetch('active.json?v=37items').then(r=>r.json()),unpack('shelves.bin')]);
@@ -340,7 +348,7 @@ async function main(){
   if([109,209].includes(p.n)){p.mm=[70,75,65];p.depthRatio=65/70}
   if(p.n===842){p.mm=[90,90,55];p.depthRatio=55/90}
  }
- const items=arrange(catalog,products);
+ const items=arrange(catalog,pair(products));
  cases=layout(items);
  for(const c of cases)c.camera=new CabinetCamera(c).compose(view);
  state.cameras=cases.length;
