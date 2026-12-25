@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=4006773b9b) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=c7abb5f260) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -354,4 +354,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 /* 조작실에서 관전자 화면을 볼 때 위에 뜨는 줄 */
 #peek{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;white-space:nowrap}
 #peek[hidden]{display:none}#peek b{font-weight:400;color:#ffe08a}
-@media(max-width:860px),(max-height:480px){#peek{top:calc(98px + env(safe-area-inset-top,0px));font-size:14px}#menu #b-peek{font-size:13px}}
+@media(max-width:860px),(max-height:480px){#peek{top:calc(124px + env(safe-area-inset-top,0px));font-size:14px}#menu #b-peek{font-size:13px}}
+/* 지금 보고 있는 사람 수 */
+#crowd{width:max-content;max-width:100%;margin-top:3px;padding:3px 9px 4px;font-size:15px}#crowd[hidden]{display:none}#crowd b{font-weight:400;color:#8bff26}#crowd small{font-size:.88em;color:#c9ccd3}
+@media(max-width:860px),(max-height:480px){#crowd{font-size:13px;padding:3px 6px}}

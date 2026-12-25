@@ -1,16 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4006773b9b'
-import {Scene,unpack} from './world.mjs?v=4006773b9b'
-import {portrait} from './portrait.mjs?v=4006773b9b'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4006773b9b'
-import {icon} from './icons.mjs?v=4006773b9b'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4006773b9b'
-import {Demo} from './demo.mjs?v=4006773b9b'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=4006773b9b'
-import {doors} from './doors.mjs?v=4006773b9b'
-import {planBoard} from './plan.mjs?v=4006773b9b'
-import {depotPage} from './depot.mjs?v=4006773b9b'
-import {armorPoints,wearOf} from './wear.mjs?v=4006773b9b'
-import {Spectator,LOCKED} from './spectator.mjs?v=4006773b9b'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c7abb5f260'
+import {Scene,unpack} from './world.mjs?v=c7abb5f260'
+import {portrait} from './portrait.mjs?v=c7abb5f260'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c7abb5f260'
+import {icon} from './icons.mjs?v=c7abb5f260'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c7abb5f260'
+import {Demo} from './demo.mjs?v=c7abb5f260'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=c7abb5f260'
+import {doors} from './doors.mjs?v=c7abb5f260'
+import {planBoard} from './plan.mjs?v=c7abb5f260'
+import {depotPage} from './depot.mjs?v=c7abb5f260'
+import {armorPoints,wearOf} from './wear.mjs?v=c7abb5f260'
+import {Spectator,LOCKED} from './spectator.mjs?v=c7abb5f260'
+import {Here} from './here.mjs?v=c7abb5f260'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -803,7 +804,18 @@ const sink={
   note(text){toast(text)},speak(text){scene?.say('me',text)},
   death(d){if(/^[A-Za-z0-9+/=]+$/.test(d?.image||'')){picture='data:image/png;base64,'+d.image;refresh(true)}else toast('저장된 사망 지도가 없습니다')}
 }
-function enter(){$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat)}fit()}
+// 지금 몇 명이 보고 있는지. 조작실에만 보이고, 관람실은 자기가 왔다는 것만 알립니다.
+let here=null
+const crowd=h('p',{id:'crowd',className:'dark',hidden:true,role:'status'})
+if(!watchPage)$('top').append(crowd)
+function greetHere(){
+  if(here||localPanel||mode==='demo')return
+  try{here=new Here(()=>mode==='watch'&&!held?'watch':'control',n=>{
+    const all=n.control+n.watch;crowd.hidden=!all
+    crowd.replaceChildren(h('b',{},all+'명'),' 보는 중',h('small',{},' 조작 '+n.control+' · 관전 '+n.watch));crowd.title='조작실을 연 사람 '+n.control+'명, 관람실에서 보는 사람 '+n.watch+'명'
+  })}catch{}
+}
+function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat)}fit()}
 
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null

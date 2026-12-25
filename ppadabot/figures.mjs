@@ -1,6 +1,6 @@
 // 사람, 갑옷, 겉날개, 동물, 몬스터를 게임처럼 관절이 있는 모형으로 그립니다. 모형은 한 번만 그래픽 장치에 올리고, 움직일 때는 관절만 돌립니다.
-import {box,human,joints,spread} from './geometry.mjs?v=4006773b9b'
-import {PEOPLE,BEASTS} from './figure-art.mjs?v=4006773b9b'
+import {box,human,joints,spread} from './geometry.mjs?v=c7abb5f260'
+import {PEOPLE,BEASTS} from './figure-art.mjs?v=c7abb5f260'
 const BONES=12,PI=Math.PI
 const VS=`#version 300 es
 uniform mat4 vp;uniform mat4 bone[${BONES}];
