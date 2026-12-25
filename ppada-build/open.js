@@ -1,5 +1,5 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p7'
-import { usable, order, merge, size } from './plans.js?v=p7'
+import { viewer, color, name, wear, picture } from './view.js?v=p8'
+import { usable, order, merge, size } from './plans.js?v=p8'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
