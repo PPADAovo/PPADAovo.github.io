@@ -1,9 +1,11 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p10'
-import { usable, order, merge, size } from './plans.js?v=p10'
+import { viewer, color, name, wear, picture } from './view.js?v=p11'
+import { usable, order, merge, size } from './plans.js?v=p11'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
 let plans = [],
+  devices = [],
+  side = 'houses',
   doc,
   W,
   H,
@@ -27,7 +29,7 @@ function render() {
     kinds = new Map()
   for (const c of cells) kinds.set(c[3], (kinds.get(c[3]) || 0) + 1)
   $('summary').replaceChildren(
-    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(cells.length)], ['종류', kinds.size + '종']].map(([k, v]) => {
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(cells.length)], ['종류', kinds.size + '종'], ...(doc.note ? [['상태', doc.note]] : [])].map(([k, v]) => {
       const s = document.createElement('span'),
         t = document.createElement('small')
       t.textContent = k
@@ -89,8 +91,25 @@ function pick(from, to, full = false) {
   focus = ''
   render()
 }
+const shelf = () => (side === 'gear' ? devices : plans)
+// 건축과 장치를 오갑니다. 보여 줄 도면이 없으면 PC에서 가져오는 첫 화면이 나옵니다.
+async function turn(to, id) {
+  side = to
+  $('houses').classList.toggle('on', to === 'houses')
+  $('gear').classList.toggle('on', to === 'gear')
+  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p11')).devices
+  if (side !== to) return
+  if (shelf().length) return show(id)
+  doc = undefined
+  document.body.classList.add('empty')
+  $('welcome').hidden = false
+  $('plans').hidden = true
+  $('project').textContent = '집을 입체로 둘러보기'
+  $('summary').replaceChildren()
+
+}
 function show(id) {
-  doc = plans.find((p) => p.id === id) || plans[0]
+  doc = shelf().find((p) => p.id === id) || shelf()[0]
   document.body.classList.remove('empty')
   $('welcome').hidden = true
   $('plans').hidden = false
@@ -99,7 +118,7 @@ function show(id) {
   $('cum').checked = false
   $('project').textContent = doc.title
   $('plans').replaceChildren(
-    ...plans.map((p) => {
+    ...shelf().map((p) => {
       const b = btn(p.title, () => {
         show(p.id)
         keep()
@@ -134,7 +153,7 @@ async function table(mode, work) {
     db.close()
   }
 }
-const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id }, 'all')).catch(() => {})
+const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id, side }, 'all')).catch(() => {})
 
 // PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다. 「내 PC 건축실 열기」로 열어도 새 도면이 저절로 들어옵니다.
 const say = (text) => ($('status').textContent = text)
@@ -164,7 +183,7 @@ addEventListener('message', (e) => {
   const good = (Array.isArray(e.data.plans) ? e.data.plans : []).filter(usable)
   if (!good.length) return say('건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
   plans = order(merge([], good))
-  show(doc?.id)
+  turn('houses', doc?.id)
   keep()
   if (e.data.skin instanceof Blob && e.data.skin.size < 3e6) {
     dressUp(e.data.skin)
@@ -172,6 +191,8 @@ addEventListener('message', (e) => {
   }
 })
 
+$('houses').onclick = () => turn('houses').then(keep)
+$('gear').onclick = () => turn('gear').then(keep)
 $('iso').onclick = () => {
   flat = false
   render()
@@ -198,5 +219,6 @@ table('readonly', (s) => s.get('skin'))
 const kept = await table('readonly', (s) => s.get('all')).catch(() => null)
 if (!doc && kept?.plans?.length) {
   plans = order(kept.plans.filter(usable))
-  if (plans.length) show(kept.last)
+  if (plans.length && kept.side !== 'gear') show(kept.last)
 }
+if (!doc && (decodeURIComponent(location.hash) === '#장치' || kept?.side === 'gear')) turn('gear', kept?.last)
