@@ -1,5 +1,5 @@
-import { viewer, color, name } from './view.js?v=p6'
-import { usable, order, merge, size } from './plans.js?v=p6'
+import { viewer, color, name, wear, picture } from './view.js?v=p7'
+import { usable, order, merge, size } from './plans.js?v=p7'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
@@ -59,7 +59,7 @@ function render() {
           code = document.createElement('small'),
           total = document.createElement('b')
         swatch.className = 'swatch'
-        swatch.style.background = color(id)
+        swatch.style.cssText = picture(id) ? 'background:url(' + picture(id) + ') 0/100% 100%;image-rendering:pixelated' : 'background:' + color(id)
         code.textContent = id
         words.append(name(id), code)
         total.textContent = num(count)
@@ -164,6 +164,10 @@ addEventListener('message', (e) => {
   plans = order(merge([], good))
   show(doc?.id)
   keep()
+  if (e.data.skin instanceof Blob && e.data.skin.size < 3e6) {
+    dressUp(e.data.skin)
+    table('readwrite', (s) => s.put(e.data.skin, 'skin')).catch(() => {})
+  }
 })
 
 $('iso').onclick = () => {
@@ -181,6 +185,14 @@ $('cum').onchange = render
 $('plus').onclick = () => scene.scale(1.25)
 $('minus').onclick = () => scene.scale(0.8)
 
+// 게임 그림은 PC 건축실이 넘겨 준 것을 이 브라우저에만 둡니다.
+const dressUp = (blob) =>
+  wear(blob)
+    .then(() => doc && render())
+    .catch(() => {})
+table('readonly', (s) => s.get('skin'))
+  .then((b) => b && dressUp(b))
+  .catch(() => {})
 const kept = await table('readonly', (s) => s.get('all')).catch(() => null)
 if (!doc && kept?.plans?.length) {
   plans = order(kept.plans.filter(usable))
