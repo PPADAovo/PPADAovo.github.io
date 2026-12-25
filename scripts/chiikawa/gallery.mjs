@@ -16,12 +16,14 @@ const touches=new Map(),trail=[],targets=[];
 let sun,renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
 const draw=()=>{dirty=true};
 // 연달아 그릴 때 느리면 털 겹 수를 줄여 움직임을 우선합니다.
-let quality=1,slow=0,painted=0;
+let quality=1,slow=0,fast=0,painted=0;
 function pace(now){
  const gap=now-painted;painted=now;
- if(gap>400)return;
- slow=gap>42?slow+1:Math.max(0,slow-.5);
- if(slow>7&&quality>.35){quality*=.72;slow=0}
+ // 모형을 불러오는 동안의 멈칫거림은 세지 않고, 손으로 돌리는 중에만 잽니다.
+ if(gap>400||!touches.size||(!object&&state.refined!=='true')){slow=fast=0;return}
+ if(gap>42){slow++;fast=0}else{slow=Math.max(0,slow-.5);if(gap<21)fast++}
+ if(slow>7&&quality>.35){quality*=.72;slow=fast=0}
+ else if(fast>90&&quality<1){quality=Math.min(1,quality/.72);fast=0}
  state.quality=quality.toFixed(2);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
