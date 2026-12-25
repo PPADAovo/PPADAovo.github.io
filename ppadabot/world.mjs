@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=03cbde4264'
-import {Figures} from './figures.mjs?v=03cbde4264'
-import {Clock,Track,untrail} from './motion.mjs?v=03cbde4264'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=2e797227a3'
+import {Figures} from './figures.mjs?v=2e797227a3'
+import {Clock,Track,untrail} from './motion.mjs?v=2e797227a3'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -512,7 +512,9 @@ export class Scene{
   }
   matrix(){
     const c=this.cam,f=this.focus,w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,near=.08,far=160,top=this.mode==='top',fl=1/Math.tan(top?.37:.6),tall=top?1:this.eye??1.62
-    const cp=Math.cos(c.pitch),dir=[Math.sin(c.yaw)*cp,Math.sin(c.pitch),Math.cos(c.yaw)*cp],far1=this.mode==='first'?0:top?c.dist:this.clear([f[0],f[1]+tall,f[2]],dir,c.dist),eye=[f[0]+dir[0]*far1,f[1]+tall+dir[1]*far1,f[2]+dir[2]*far1]
+    const cp=Math.cos(c.pitch),dir=[Math.sin(c.yaw)*cp,Math.sin(c.pitch),Math.cos(c.yaw)*cp],far0=this.mode==='first'?0:top?c.dist:this.clear([f[0],f[1]+tall,f[2]],dir,c.dist)
+    // 좁은 굴에서 뒤로 물러날 데가 없으면 머릿속이 보이므로, 트일 때까지 봇의 눈으로 봅니다.
+    this.tight=!top&&this.mode!=='first'&&far0<(this.tight?1.7:1.15);const far1=this.tight?0:far0,eye=[f[0]+dir[0]*far1,f[1]+tall+dir[1]*far1,f[2]+dir[2]*far1]
     const Rt=[Math.cos(c.yaw),0,-Math.sin(c.yaw)],Up=[-Math.sin(c.yaw)*Math.sin(c.pitch),cp,-Math.cos(c.yaw)*Math.sin(c.pitch)],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
     const V=new Float32Array([Rt[0],Up[0],dir[0],0,Rt[1],Up[1],dir[1],0,Rt[2],Up[2],dir[2],0,-dot(Rt,eye),-dot(Up,eye),-dot(dir,eye),1])
     const i=this.insets,first=this.mode==='first',ox=first?0:(i.l-i.r)/w,oy=first?0:(i.b-i.t)/h // 패널에 가리지 않는 곳의 한가운데에 봇을 둡니다. 1인칭은 화면 한가운데가 시선입니다.
@@ -556,9 +558,9 @@ export class Scene{
     const c=this.cam,g=this.goal,k=1-Math.exp(-dt*12)
     if(me&&this.mode!=='top'){
       if(now-this.touched>6000)this.off*=Math.exp(-dt*1.6)
-      g.yaw=(this.mode==='first'?me.head:me.body)+this.off;this.eye=me.flags&1?1.4:1.62
+      g.yaw=(this.mode==='first'||this.tight?me.head:me.body)+this.off;this.eye=me.flags&1?1.4:1.62
       if(this.mode==='first'){g.pitch=-me.pitch;c.yaw=turn(c.yaw,g.yaw,1-Math.exp(-dt*24))}
-      else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*3.2))
+      else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*(this.tight?12:3.2)))
       if(me.pace>.1||Math.abs(Math.sin((c.yaw-g.yaw)/2))>.004)this.wake(200)
     }else c.yaw+=(g.yaw-c.yaw)*k
     c.pitch+=(g.pitch-c.pitch)*k;c.dist+=(g.dist-c.dist)*k
@@ -566,8 +568,12 @@ export class Scene{
     const mood=this.mood();gl.viewport(0,0,w,h);gl.clearColor(...mood.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     if(!this.focus)return
     const m=this.view=this.matrix(),M=this.m.moving,f=this.focus;M.clear()
-    for(const p of this.people.values())if(p!==me||this.mode!=='first')this.person(p,now);else this.shadow(p,.5)
-    if(me&&this.mode==='first')this.hand(m,me,now)
+    const inside=this.mode==='first'||this.tight
+    for(const p of this.people.values()){
+      if(p===me&&inside){this.shadow(p,.5);continue}
+      if(p.kind!=='item'&&Math.hypot(p.at[0]-m.eye[0],p.at[2]-m.eye[2])<.42&&m.eye[1]>p.at[1]-.2&&m.eye[1]<p.at[1]+2)continue // 눈이 몸속에 들어간 사람은 그리지 않습니다.
+      this.person(p,now)
+    }
     this.marks(now)
     for(const p of this.people.values())if(p.kind==='item')this.shadow(p,.18)
     this.upload(this.moving,M,gl.DYNAMIC_DRAW)
@@ -583,8 +589,12 @@ export class Scene{
     gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);if(this.mode==='top')gl.uniform4f(u.hole,b.x*dpr,(m.h-b.y)*dpr,unit*2*dpr,b.d-.0006);else gl.uniform4f(u.hole,-999,-999,1,0)
     gl.enable(gl.CULL_FACE);gl.bindVertexArray(this.solid.vao);gl.drawElements(gl.TRIANGLES,this.solid.n,gl.UNSIGNED_INT,0)
     gl.uniform4f(u.hole,-999,-999,1,0);gl.uniform1f(u.lamp,this.cut!==null?1:.35);gl.bindVertexArray(this.moving.vao);gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0)
-    this.fig.render({vp:m.vp,fog:mood.fog,sun:mood.sun,me:f,rim:[f[0],f[2],R-6.5,R-1.5],lamp:this.cut!==null?1:.35});gl.useProgram(this.prog);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
+    const env={vp:m.vp,fog:mood.fog,sun:mood.sun,me:f,rim:[f[0],f[2],R-6.5,R-1.5],lamp:this.cut!==null?1:.35};this.fig.render(env);gl.useProgram(this.prog);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
     if(this.fluid.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.alpha,.72);gl.uniform1f(u.wave,1);gl.bindVertexArray(this.fluid.vao);gl.drawElements(gl.TRIANGLES,this.fluid.n,gl.UNSIGNED_INT,0);gl.depthMask(true)}
+    if(me&&inside){ // 손은 맨 나중에 앞에 그려, 좁은 굴에서도 벽에 파묻히지 않습니다.
+      gl.clear(gl.DEPTH_BUFFER_BIT);M.clear();this.hand(m,me,now);this.upload(this.moving,M,gl.DYNAMIC_DRAW)
+      gl.disable(gl.BLEND);gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);gl.bindVertexArray(this.moving.vao);if(this.moving.n)gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0);this.fig.render(env)
+    }
     gl.bindVertexArray(null);this.names(m,now)
   }
   under(){ // 머리 위가 막혔는지
@@ -609,7 +619,7 @@ export class Scene{
     for(const [key,p] of this.people){
       const bubble=this.bubbles.get(key)
       if(bubble&&now>bubble.until)this.bubbles.delete(key)
-      if(!['bot','player','foe'].includes(p.kind)||key==='me'&&this.mode==='first'){this.labels.get(key)?.remove();this.labels.delete(key);continue}
+      if(!['bot','player','foe'].includes(p.kind)||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
       let l=this.labels.get(key)
       if(!l){l=document.createElement('div');l.className='tag '+p.kind;l.append(document.createElement('p'),document.createElement('span'));this.tags.append(l);this.labels.set(key,l)}
       const name=p.label||p.name;if(l.lastChild.textContent!==name)l.lastChild.textContent=name
