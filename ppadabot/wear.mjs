@@ -21,7 +21,7 @@ export function wearOf(it){
   const exact=it.max>0&&Number.isFinite(it.left),known=Number.isFinite(it.wear)
   if(!exact&&!known&&!BREAKS.test(bare(it.name)))return null
   const raw=exact?100*it.left/it.max:known?it.wear:100
-  // 아직 안 부서졌으면 0%로, 조금이라도 닳았으면 100%로 쓰지 않습니다.
-  const pct=Math.max(1,Math.min(raw<100?99:100,Math.round(raw)))
+  // 조금이라도 남았으면 0%로, 조금이라도 닳았으면 100%로 쓰지 않습니다.
+  const pct=Math.max(raw>0?1:0,Math.min(raw<100?99:100,Math.round(raw)))
   return {pct,text:pct+'%',long:exact?it.left.toLocaleString('ko-KR')+' / '+it.max.toLocaleString('ko-KR')+' ('+pct+'%)':pct+'%',ink:'hsl('+Math.round(pct*1.2)+' 95% 50%)',low:pct<=20}
 }
