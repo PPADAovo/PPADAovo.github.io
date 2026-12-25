@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=54ba0faab9'
-import {Figures,known,CALL} from './figures.mjs?v=54ba0faab9'
-import {Clock,Track,untrail} from './motion.mjs?v=54ba0faab9'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=685a388dbe'
+import {Figures,known,CALL} from './figures.mjs?v=685a388dbe'
+import {Clock,Track,untrail} from './motion.mjs?v=685a388dbe'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -57,6 +57,11 @@ const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r
 const move=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]),size=k=>new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),chain=(...m)=>m.reduce(mul)
 const rotX=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])},rotY=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])},rotZ=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1])}
 const lerp=(a,b,t)=>a+(b-a)*t,turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+// 봇의 눈으로 볼 때 화면이 고개를 그대로 따라가면 싸우거나 두리번거릴 때 어지럽습니다. 조금 돌린 것은 무시하고, 크게 돌리면 정해진 빠르기 안에서 부드럽게 따라갑니다.
+export function ease(at,want,v,dt,{slack=.16,tau=.42,top=1.5}={}){
+  const gap=Math.atan2(Math.sin(want-at),Math.cos(want-at)),far=Math.sign(gap)*Math.max(0,Math.abs(gap)-slack)
+  v+=(clamp(far/tau,-top,top)-v)*(1-Math.exp(-dt*9));return [at+v*dt,v]
+}
 const hue=n=>{let h=7;for(const c of n)h=(h*33+c.charCodeAt(0))>>>0;return h}
 const hex=h=>[h>>16,h>>8&255,h&255]
 // 면마다: 방향, 네 꼭짓점, 무늬 좌표, 기본 밝기
@@ -517,12 +522,17 @@ export class Scene{
     }
     if(this.clock.waiting)this.wake(120)
     const me=this.people.get('me')
+    const leap=!!me&&!(this.focus&&Math.hypot(...me.at.map((v,i)=>v-this.focus[i]))<14)
     if(me)this.focus=this.focus&&Math.hypot(...me.at.map((v,i)=>v-this.focus[i]))<14?this.focus.map((v,i)=>lerp(v,me.at[i],1-Math.exp(-dt*(this.mode==='first'?60:i===1?9:22)))):[...me.at]
     const c=this.cam,g=this.goal,k=1-Math.exp(-dt*12)
     if(me&&this.mode!=='top'){
       if(now-this.touched>6000)this.off*=Math.exp(-dt*1.6)
       g.yaw=(this.mode==='first'||this.tight?me.head:me.body)+this.off;this.eye=me.flags&1?1.4:1.62
-      if(this.mode==='first'){g.pitch=-me.pitch;c.yaw=turn(c.yaw,g.yaw,1-Math.exp(-dt*24))}
+      if(this.mode==='first'){
+        if(leap)Object.assign(this,{sway:0,nod:0}),c.yaw=g.yaw,c.pitch=-me.pitch // 처음 보거나 멀리 옮겨졌으면 바로 맞춥니다.
+        ;[c.yaw,this.sway]=ease(c.yaw,g.yaw,this.sway||0,dt);[c.pitch,this.nod]=ease(c.pitch,clamp(-me.pitch,-1.25,1.25),this.nod||0,dt,{slack:.1,tau:.45,top:1.1})
+        g.pitch=c.pitch;if(Math.abs(this.sway)+Math.abs(this.nod)>.01)this.wake(200)
+      }
       else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*(this.tight?12:3.2)))
       if(me.pace>.1||Math.abs(Math.sin((c.yaw-g.yaw)/2))>.004)this.wake(200)
     }else c.yaw+=(g.yaw-c.yaw)*k
