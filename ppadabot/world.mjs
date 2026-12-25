@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=0372f31acd'
-import {Figures} from './figures.mjs?v=0372f31acd'
-import {Clock,Track,untrail} from './motion.mjs?v=0372f31acd'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=f584d3332f'
+import {Figures,known,CALL} from './figures.mjs?v=f584d3332f'
+import {Clock,Track,untrail} from './motion.mjs?v=f584d3332f'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -371,76 +371,36 @@ export class Scene{
     }
     if(cells.length)this.fig.spot(x,z,r,cells)
   }
+  isMob(p){return p.kind!=='bot'&&p.kind!=='player'&&p.kind!=='item'}
+  // 나중에 새로 생긴 몹처럼 모형이 없는 이름은 비슷한 것으로 보여 줍니다.
+  breed(p){return known(p.name)?p.name:{foe:'zombie',npc:'villager'}[p.kind]||'sheep'}
   // 이 사람에게 입힐 모형. 스킨을 아직 못 받았으면 새로 그린 기본 옷을 입힙니다.
   model(p){
-    if(p.kind==='foe')return this.fig.man(p.name)
+    if(this.isMob(p))return this.fig.man(this.breed(p))
     const l=this.fig.looks.get(p.kind==='bot'?this.outfit:p.look);return l?.ready?l:this.fig.guest(p.kind==='bot'?0:hue(p.name||''))
   }
   person(p,now){
     const [x,y,z]=p.at,sneak=p.flags&1,style={lit:p.light||[1,0],hurt:p.hurt>0?1:0},age=(now-p.born)/50
-    if(p.kind==='animal'||p.kind==='mob4'||p.kind==='foe'){
-      const it=this.fig.beast(p.name)
-      if(it){const k=(it.scale||1)/16*(p.flags&128?.5:1);this.shadow(p,(it.spider?.9:it.wing?.3:.6)*(p.flags&128?.5:1));this.fig.animal(chain(move(x,y,z),rotY(p.body),size(k)),it,{step:p.step/(p.flags&128?.5:1),amount:p.amount,age,head:clamp(Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),-1.2,1.2),pitch:p.pitch,flags:p.flags},style);return}
-    }
-    const who=p.kind==='item'?null:p.kind==='animal'||p.kind==='mob4'?null:this.model(p)
+    const baby=p.flags&128?.5:1,mob=this.isMob(p),it=mob&&this.fig.beast(this.breed(p))
+    if(it){const k=(it.scale||1)/16*baby;p.top=it.top*k;this.shadow(p,Math.max(.2,Math.min(2.6,it.wide*k*1.05)));this.fig.animal(chain(move(x,y,z),rotY(p.body),size(k)),it,{step:p.step/baby,amount:p.amount,age,head:clamp(Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),-1.2,1.2),pitch:p.pitch,flags:p.flags},style);return}
+    const who=p.kind==='item'?null:this.model(p)
     if(who){
-      const U=(p.kind==='foe'?1:.9375)/16*(p.flags&128?.5:1),head=Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),flat=p.flags&12&&!(p.flags&16),asleep=p.flags&32
-      if(!asleep)this.shadow(p,.5)
+      const U=(mob?who.scale||1:.9375)/16*baby,head=Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),flat=p.flags&12&&!(p.flags&16),asleep=p.flags&32
+      if(mob&&who.top)p.top=who.top*U
+      if(!asleep)this.shadow(p,mob&&who.wide?Math.max(.25,who.wide*U*.8):.5)
       p.lie=lerp(p.lie||0,flat?1:0,.18);let W=chain(move(x,y-(sneak&&!flat?.125:0),z),rotY(asleep?p.head:p.body))
       if(p.lie>.01)W=chain(W,move(0,p.flags&8?.3*p.lie:.4*p.lie,0),rotX((-Math.PI/2+p.pitch)*p.lie),move(0,-.95*p.lie,0))
       if(asleep)W=chain(W,move(0,.15,.9),rotX(Math.PI/2))
       const bot=p.kind==='bot',worn=bot?this.gear:null,held=bot?this.held:p.gear?.[0],gear=bot?[held,worn?.[4]?.name,...[0,1,2,3].map(i=>worn?.[i]?.name)]:p.gear
-      const q=this.fig.human(chain(W,size(U)),who,{step:p.step,amount:p.amount,age,head,pitch:p.pitch,flags:p.flags,hit:p.hit,fall:Math.max(0,-(p.climb||0)*.06),reach:p.kind==='foe'&&/zombie|husk|drowned/.test(p.name)},this.armor||p.kind==='foe'?gear:shed(gear),style)
-      const grip=(m,name,side)=>{if(!name)return;const a=chain(m,size(1/U));if(name==='shield')this.fig.shield(chain(m,move(side*(who.arm-2.6),-7,0),side>0?rotY(Math.PI):move(0,0,0)),style);else this.carry(a,.0586,name)}
+      const q=this.fig.human(chain(W,size(U)),who,{step:p.step,amount:p.amount,age,head,pitch:p.pitch,flags:p.flags,hit:p.hit,fall:Math.max(0,-(p.climb||0)*.06),reach:p.kind==='foe'&&/zombie(?!_pigman)|husk|drowned/.test(p.name)},this.armor||mob?gear:shed(gear),style)
+      const grip=(m,name,side)=>{if(!name)return;const a=chain(m,size((who.kind==='fairy'?.6:1)/U));if(name==='shield')this.fig.shield(chain(m,move(side*(who.arm-2.6),-7,0),side>0?rotY(Math.PI):move(0,0,0)),style);else this.carry(a,.0586,name)}
       grip(q.right,gear?.[0],1);grip(q.left,gear?.[1],-1);return
     }
-    const Tr=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1])
-    const Ry=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])},Rx=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])}
-    const root=mul(Tr(x,y,z),Ry(p.body)),swing=Math.cos(p.step*.6662)*p.amount*.9,part=(m,px,py,pz,ang,fn)=>fn(mul(mul(m,Tr(px,py,pz)),Rx(ang)))
-    const h=hue(p.name||p.kind),U=.0586 // 게임 그림 한 점의 크기. 사람 키 32점이 1.875칸입니다.
-    if(p.kind==='animal'||p.kind==='mob4'){
-      // [몸 폭, 높이, 길이, 다리 길이, 다리 굵기, 머리 폭, 높이, 길이, 머리 올림]
-      const D={cow:[12,10,18,12,4,8,8,6,4],mooshroom:[12,10,18,12,4,8,8,6,4],pig:[10,8,16,6,4,8,8,8,2],sheep:[11,11,17,10,4,6,6,8,5],chicken:[6,6,8,5,1,4,6,3,7],wolf:[6,6,14,8,2,6,6,5,3],fox:[6,6,11,5,2,8,6,6,1],cat:[4,6,14,5,2,5,4,5,3],ocelot:[4,6,14,5,2,5,4,5,3],rabbit:[5,5,8,3,2,5,4,5,4],goat:[9,11,16,8,3,5,7,8,6],horse:[10,10,22,13,4,6,5,13,9],donkey:[10,10,20,11,4,6,5,12,8]}[p.name]||[10,9,16,9,4,8,8,7,3]
-      const c=hex({cow:0x4a372b,mooshroom:0xa32c22,pig:0xf0a5a2,sheep:0xeceae4,wolf:0xd2cdc6,cat:0xb08a5c,ocelot:0xd9b45c,horse:0x8a5a32,donkey:0x7a6a5a,goat:0xd8d2c4,rabbit:0xa98a6a,chicken:0xf4f4f0,fox:0xd8742a}[p.name]||[0x9a8f80,0x7f8a78,0x8f7f8f][h%3]),skin=p.name==='sheep'?hex(0xcbb29a):c
-      const [w,t,l,leg,th,hw,hh,hl,lift]=D.map(v=>v*U),two=p.name==='chicken',feet=two?hex(0xd9a441):skin.map(v=>v*.82)
-      for(const [a,b,k] of two?[[-1,0,1],[1,0,-1]]:[[-1,-1,1],[1,-1,-1],[-1,1,-1],[1,1,1]])part(root,a*(w/2-th/2),leg,b*(l/2-th*.8),swing*k*.8,m=>this.box(m,0,-leg/2,0,th,leg,th,feet))
-      this.box(root,0,leg+t/2,0,w,t,l,c)
-      if(/cow|mooshroom/.test(p.name)){this.box(root,-w*.2,leg+t*.72,l*.12,w*.62,t*.6,l*.3,hex(0xe6e1d8));this.box(root,w*.26,leg+t*.6,-l*.28,w*.52,t*.5,l*.2,hex(0xe6e1d8))}
-      if(two){this.box(root,-w*.55,leg+t*.55,0,.04,t*.7,l*.7,c.map(v=>v*.93));this.box(root,w*.55,leg+t*.55,0,.04,t*.7,l*.7,c.map(v=>v*.93))}
-      else if(!/sheep|pig|goat|rabbit/.test(p.name))this.box(root,0,leg+t*.6,l/2+.03,.07,t*.9,.07,c.map(v=>v*.85))
-      part(root,0,leg+t+lift*.35,-l/2,0,m=>{
-        const y=0,z=-hl/2-.02;this.box(m,0,y,z,hw,hh,hl,p.name==='sheep'?skin:c)
-        if(p.name==='sheep')this.box(m,0,y+hh*.2,z+hl*.18,hw*1.18,hh*1.02,hl*.8,c)
-        for(const e of [-1,1]){this.box(m,e*hw*.34,y+hh*.12,z-hl/2,hw*.17,hh*.14,.012,[250,250,250]);this.box(m,e*hw*.25,y+hh*.12,z-hl/2-.002,hw*.12,hh*.14,.012,[26,24,28])}
-        if(p.name==='pig')this.box(m,0,y-hh*.12,z-hl/2-.03,hw*.5,hh*.36,.06,hex(0xe48a8a))
-        if(two){this.box(m,0,y+hh*.02,z-hl/2-.05,hw*.9,hh*.28,.12,hex(0xe0a83a));this.box(m,0,y-hh*.28,z-hl/2-.03,hw*.4,hh*.26,.06,hex(0xc8322a))}
-        if(/cow|mooshroom|goat/.test(p.name))for(const e of [-1,1])this.box(m,e*(hw/2+.02),y+hh*.5,z+hl*.1,.06,.17,.06,hex(0xd8d2c4))
-        if(/wolf|fox|cat|ocelot|horse|donkey|rabbit/.test(p.name))for(const e of [-1,1])this.box(m,e*hw*.3,y+hh*.62,z+hl*.3,hw*.24,p.name==='rabbit'?hh*1.1:hh*.34,.05,c.map(v=>v*.9))
-      })
-      return
-    }
-    if(p.kind==='item'){
-      const bob=y+.1+Math.sin(now/500+p.born)*.1,spun=rotY((now/1000+p.born/700)%(Math.PI*2)),hover=mul(move(x,bob+.25,z),spun)
-      if(isBlock(p.name)&&this.cube(hover,p.name,.25))return
-      if(this.sprite(hover,p.name,.5))return
-      const c=look(p.name)?.c1||[220,220,220];this.box(hover,0,0,0,.22,.22,.22,c);return
-    }
-    // 여기부터는 따로 그린 모형이 없는 몬스터입니다. 색만 맞춘 상자로 그립니다.
-    const n=p.name,skin=hex({creeper:0x5aa84f,enderman:0x1b1b22,witch:0x8a6f86,pillager:0x8f9a9a,vindicator:0x8f9a9a,phantom:0x4a5690,slime:0x74b85c}[n]||0x7d6f6f)
-    if(/slime|silverfish|phantom|magma/.test(n)){this.box(root,0,.42,0,.9,.6,1,skin);this.box(root,0,.5,-.6,.5,.42,.4,skin.map(v=>v*1.1));this.box(root,-.12,.55,-.81,.08,.08,.02,[210,60,50]);this.box(root,.12,.55,-.81,.08,.08,.02,[210,60,50]);return}
-    const shirt=skin.map(v=>v*.78),pants=skin.map(v=>v*.62),shoe=skin.map(v=>v*.7),aw=4*U
-    const leg=(k,ang)=>part(root,k*1.95*U,12*U,0,ang,m=>{this.box(m,0,-4.5*U,0,aw,9*U,aw,pants);this.box(m,0,-10.5*U,0,aw+.004,3*U,aw+.004,shoe)})
-    leg(-1,swing);leg(1,-swing)
-    part(root,0,12*U,0,0,m=>{
-      this.box(m,0,6*U,0,8*U,12*U,4*U,shirt)
-      const arm=(k,ang)=>part(m,k*(4*U+aw/2),10*U,0,ang,q=>{this.box(q,0,-1*U,0,aw,6*U,4*U,shirt);this.box(q,0,-7*U,0,aw-.004,6*U,4*U-.004,skin)})
-      arm(-1,swing*.9);arm(1,-swing*.9)
-    })
-    // 머리는 몸과 따로 돌아서 시선이 보입니다.
-    const hm=mul(mul(Tr(x,y+24*U,z),Ry(p.head)),Rx(p.pitch)),F=-4*U
-    this.box(hm,0,4*U,0,8*U,8*U,8*U,skin)
-    for(const e of [-1,1])this.box(hm,e*2*U,3.6*U,F,2*U,1.2*U,.012,n==='enderman'?[220,120,255]:n==='creeper'?[24,26,24]:[150,40,34])
-    if(n==='creeper'){this.box(hm,0,1.8*U,F,2*U,2.6*U,.012,[24,26,24]);this.box(hm,-1.5*U,.8*U,F,U,2*U,.012,[24,26,24]);this.box(hm,1.5*U,.8*U,F,U,2*U,.012,[24,26,24])}
+    // 떨어진 물건
+    const bob=y+.1+Math.sin(now/500+p.born)*.1,spun=rotY((now/1000+p.born/700)%(Math.PI*2)),hover=mul(move(x,bob+.25,z),spun)
+    if(isBlock(p.name)&&this.cube(hover,p.name,.25))return
+    if(this.sprite(hover,p.name,.5))return
+    const c=look(p.name)?.c1||[220,220,220];this.box(hover,0,0,0,.22,.22,.22,c);return
   }
   // 1인칭에서 보이는 손과 든 물건. 물건을 들면 물건만, 맨손이면 팔이 보입니다. 자리와 각도는 게임의 오른손 구도를 따르고, 좁은 화면에서는 안쪽으로 모읍니다.
   hand(m,me,now){
@@ -622,12 +582,12 @@ export class Scene{
     for(const [key,p] of this.people){
       const bubble=this.bubbles.get(key)
       if(bubble&&now>bubble.until)this.bubbles.delete(key)
-      if(!['bot','player','foe'].includes(p.kind)||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
+      if(!['bot','player','foe'].includes(p.kind)&&!(CALL[p.name]&&this.isMob(p))||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
       let l=this.labels.get(key)
       if(!l){l=document.createElement('div');l.className='tag '+p.kind;l.append(document.createElement('p'),document.createElement('span'));this.tags.append(l);this.labels.set(key,l)}
-      const name=p.label||p.name;if(l.lastChild.textContent!==name)l.lastChild.textContent=name
+      const name=p.label||this.isMob(p)&&CALL[p.name]||p.name;if(l.lastChild.textContent!==name)l.lastChild.textContent=name
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
-      const q=this.project(m,p.at[0],p.at[1]+2.12-(p.flags&1?.2:0),p.at[2]),far=Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>(this.land?this.land.s[0]/2-3:18)
+      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>(this.land?this.land.s[0]/2-3:18)
       l.style.display=q.w<0||far?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-100%)`;l.style.zIndex=key==='me'?9000:Math.max(1,Math.round(8000-q.w*40))
     }
   }

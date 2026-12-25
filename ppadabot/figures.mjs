@@ -1,7 +1,7 @@
 // 사람, 갑옷, 겉날개, 동물, 몬스터를 게임처럼 관절이 있는 모형으로 그립니다. 모형은 한 번만 그래픽 장치에 올리고, 움직일 때는 관절만 돌립니다.
-import {box,human,joints,spread} from './geometry.mjs?v=0372f31acd'
-import {PEOPLE,BEASTS} from './figure-art.mjs?v=0372f31acd'
-const BONES=12,PI=Math.PI
+import {box,human,joints,spread} from './geometry.mjs?v=f584d3332f'
+import {PEOPLE,BEASTS,ZOO} from './figure-art.mjs?v=f584d3332f'
+const BONES=16,PI=Math.PI
 const VS=`#version 300 es
 uniform mat4 vp;uniform mat4 bone[${BONES}];
 in vec3 p;in vec3 n;in vec2 t;in float j;
@@ -9,7 +9,7 @@ centroid out vec2 uv;out vec3 w;out vec3 nn;
 void main(){mat4 b=bone[int(j+.5)];vec4 q=b*vec4(p,1.);w=q.xyz;nn=mat3(b)*n;uv=t;gl_Position=vp*q;}`
 const FS=`#version 300 es
 precision highp float;
-uniform sampler2D skin;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec3 me;uniform float lamp;uniform vec2 lit;uniform vec4 over;uniform float hurt;
+uniform sampler2D skin;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec3 me;uniform float lamp;uniform vec2 lit;uniform vec4 over;uniform float hurt;uniform float shine;
 centroid in vec2 uv;in vec3 w;in vec3 nn;out vec4 o;
 void main(){
  vec4 t=texture(skin,uv);if(t.a<.3)discard;
@@ -18,7 +18,9 @@ void main(){
  float s=min(1.,(max(0.,dot(n,vec3(.1617,.8085,-.5659)))+max(0.,dot(n,vec3(-.1617,.8085,.5659))))*.62+.42);
  float near=lamp*clamp(1.15-distance(w,me+vec3(0.,1.,0.))/13.,0.,1.);
  vec3 light=max(max(sun*lit.x,vec3(1.,.8,.52)*lit.y),vec3(1.,.93,.8)*near*lit.x);
- vec3 c=mix(t.rgb,over.rgb,over.a*.5)*light*s;
+ // 눈, 등불, 불꽃처럼 스스로 빛나는 점은 그림에 옅은 투명도로 표시해 둡니다.
+ float glow=shine*step(t.a,.9);light=mix(light,vec3(1.08),glow);
+ vec3 c=mix(t.rgb,over.rgb,over.a*.5)*light*mix(s,1.,glow);
  c=mix(c,vec3(.75,.05,.04)*max(light.r,.35),hurt*.45);
  o=vec4(mix(c,fog,smoothstep(rim.z,rim.w,distance(w.xz,rim.xy))),1.);
 }`
@@ -30,7 +32,8 @@ void main(){float d=length(k.xy);o=vec4(0.,0.,0.,k.z*smoothstep(1.,.15,d)*(1.-sm
 // 그림판 ----------------------------------------------------------------------
 class Sheet{
   constructor(w,h){Object.assign(this,{w,h,d:new Uint8Array(w*h*4),x:0,y:0,line:0,at:{}})}
-  put(rows,ink,X,Y,flip=false){rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=ink[r[flip?r.length-1-x:x]],o=((Y+y)*this.w+X+x)*4;if(!c||X+x>=this.w)continue;this.d[o]=c[0];this.d[o+1]=c[1];this.d[o+2]=c[2];this.d[o+3]=255}})}
+  put(rows,ink,X,Y,flip=false){ // 색은 [빨강, 초록, 파랑, 진하기]
+    rows.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=ink[r[flip?r.length-1-x:x]],o=((Y+y)*this.w+X+x)*4;if(!c||X+x>=this.w)continue;this.d[o]=c[0];this.d[o+1]=c[1];this.d[o+2]=c[2];this.d[o+3]=c[3]??255}})}
   // 빈자리에 차례로 붙이고 자리를 기억합니다.
   add(name,rows,ink){const w=rows[0].length,h=rows.length;if(this.x+w>this.w){this.x=0;this.y+=this.line;this.line=0}this.put(rows,ink,this.x,this.y);this.at[name]=[this.x,this.y,w,h];this.x+=w;this.line=Math.max(this.line,h)}
 }
@@ -70,6 +73,8 @@ const four=(x,front,back,y)=>[[x,y,front],[-x,y,front],[x,y,back],[-x,y,back]]
 const legs=(w,h,name='leg')=>at=>at.map(([x,,z],i)=>[2+i,x-w/2,0,z-w/2,w,h,w,{f:name,b:name,s:name,t:name,u:name}])
 const KINDS={
   cow:()=>{const L=four(4,-6,7,12);return {art:'cow',pivots:[[0,17,0],[0,20,-9],...L],boxes:[[0,-6,12,-9,12,10,18,{f:'body_front',b:'body_back',s:'body_side',t:'body_top',u:'body_back'}],[0,-2,11,1,4,1,6,{f:'#c',s:'#c',t:'#c',u:'#b',b:'#b'}],[1,-4,16,-15,8,8,6,{f:'head_front',b:'head_top',s:'head_side',t:'head_top',u:'#a'}],[1,4,22,-13,1,3,1,{f:'#8',s:'#7',t:'#9',b:'#7',u:'#7'}],[1,-5,22,-13,1,3,1,{f:'#8',s:'#7',t:'#9',b:'#7',u:'#7'}],...legs(4,12)(L)]}},
+  // 등에 버섯이 난 소. 색을 바꾸면 갈색이 빨강이 됩니다.
+  mooshroom:()=>{const k=KINDS.cow(),cap=(x,y,z,s)=>[[0,x-.5,y,z-.5,1,s,1,{f:'#8',s:'#8',t:'#8'}],[0,x-s/2-.5,y+s,z-s/2-.5,s+1,2,s+1,{f:'#4',s:'#4',t:'#5',u:'#8'}]];return {...k,boxes:[...k.boxes,...cap(3,22,-4,3),...cap(-3,22,3,4),...cap(2.5,22,6,2)]}},
   pig:()=>{const L=four(3,-5,7,6);return {art:'pig',pivots:[[0,10,0],[0,12,-6],...L],boxes:[[0,-5,6,-8,10,8,16,{f:'body_back',b:'body_back',s:'body_side',t:'body_top',u:'#3'}],[1,-4,8,-14,8,8,8,{f:'head_front',b:'head_top',s:'head_side',t:'head_top',u:'#3'}],[1,-2,9,-15,4,3,1,{f:'snout',s:'#4',t:'#6',u:'#3',b:'#3'}],...legs(4,6)(L)]}},
   sheep:()=>{const L=four(3,-5,7,12);return {art:'sheep',pivots:[[0,15,0],[0,18,-8],...L],boxes:[[0,-5.5,10.5,-9,11,9.5,18,{f:'wool_front',b:'wool_front',s:'wool_side',t:'wool_top',u:'wool_top'}],[1,-3,16,-14,6,6,8,{f:'head_front',b:'head_top',s:'head_side',t:'head_top',u:'#5'}],...legs(4,12)(L)]}},
   chicken:()=>({art:'chicken',wing:true,pivots:[[0,8,0],[0,9,-4],[1.5,5,1],[-1.5,5,1],[1.5,5,1],[-1.5,5,1],[0,8,0],[3,11,0],[-3,11,0]],boxes:[[0,-3,5,-4,6,6,8,{f:'body_front',b:'body_front',s:'body_side',t:'body_top',u:'body_top'}],[1,-2,9,-6,4,6,3,{f:'head_front',b:'#4',s:'head_side',t:'#5',u:'#3'}],[1,-2,11,-8,4,2,2,{f:'beak',s:'#7',t:'#9',u:'#7',b:'#7'}],[1,-1,9,-7,2,2,2,{f:'wattle',s:'#b',t:'#b',u:'#a',b:'#a'}],
@@ -81,12 +86,62 @@ const KINDS={
 }
 // 비슷한 동물은 같은 모형에 색만 바꿔 입힙니다.
 const grey=c=>c[0]*.3+c[1]*.55+c[2]*.15,wash=(r,g,b,k=1)=>c=>{const v=grey(c);return [v*r*k+c[0]*(1-k),v*g*k+c[1]*(1-k),v*b*k+c[2]*(1-k)]}
-const ALIKE={mooshroom:['cow',c=>Math.max(...c)-Math.min(...c)>38&&c[0]<215?[c[0]*.95+14,c[1]*.36+8,c[2]*.42+8]:c],donkey:['horse',wash(1.02,.97,.92)],mule:['horse',wash(.86,.66,.52)],skeleton_horse:['horse',wash(1.7,1.68,1.5)],zombie_horse:['horse',wash(.6,1.1,.6)],fox:['wolf',c=>grey(c)>190?c:wash(1.6,.92,.45)(c)],ocelot:['cat',c=>grey(c)>175?c:wash(2,1.6,.85)(c)],cave_spider:['spider',wash(.55,.95,1.05)]}
-const MEN={zombie:['zombie',null],husk:['zombie',wash(1.55,1.25,.86,.72)],drowned:['zombie',c=>[c[0]*.62,c[1]*1.02,Math.max(c[1]*.92,c[2])]],zombie_villager:['zombie',null],zombie_villager_v2:['zombie',null],skeleton:['skeleton',null],stray:['skeleton',c=>[c[0]*.82,c[1]*.93,c[2]*1.12]],bogged:['skeleton',c=>[c[0]*.78,c[1]*.92,c[2]*.66]],wither_skeleton:['skeleton',wash(.3,.29,.31)]}
+const ALIKE={mooshroom:['mooshroom',c=>Math.max(...c)-Math.min(...c)>38&&c[0]<215?[c[0]*.95+14,c[1]*.36+8,c[2]*.42+8]:c],donkey:['horse',wash(1.02,.97,.92)],mule:['horse',wash(.86,.66,.52)],skeleton_horse:['horse',wash(1.7,1.68,1.5)],zombie_horse:['horse',wash(.6,1.1,.6)],ocelot:['cat',c=>grey(c)>175?c:wash(2,1.6,.85)(c)],cave_spider:['spider',wash(.55,.95,1.05)]}
+const MEN={zombie:['zombie',null],husk:['zombie',wash(1.55,1.25,.86,.72)],drowned:['zombie',c=>[c[0]*.62,c[1]*1.02,Math.max(c[1]*.92,c[2])]],skeleton:['skeleton',null],stray:['skeleton',c=>[c[0]*.82,c[1]*.93,c[2]*1.12]],bogged:['skeleton',c=>[c[0]*.78,c[1]*.92,c[2]*.66]],parched:['skeleton',wash(1.12,.98,.74,.8)],wither_skeleton:['skeleton',wash(.3,.29,.31)]}
 const bones=()=>{const out=[];const add=(...a)=>out.push(...box(...a))
   add(2,-4,24,-4,8,8,8,[0,0]);add(1,-4,12,-2,8,12,4,[16,16]);add(3,4.5,12,-1,2,12,2,[40,16]);add(4,-6.5,12,-1,2,12,2,[40,16],{mirror:true});add(5,.9,0,-1,2,12,2,[0,16]);add(6,-2.9,0,-1,2,12,2,[0,16],{mirror:true});return out}
 function skeletal(g){const s=dress({ink:g.ink,head_front:g.head_front,head_side:g.head_side,head_back:g.head_back,head_top:g.head_top,body_front:g.body_front,body_side:g.body_side,body_back:g.body_back,arm_outer:['.'],leg_outer:['.'],arm_front:['.'],leg_front:['.'],arm_top:['.']})
   for(const [n,x] of [['arm',40],['leg',0]]){for(let i=0;i<4;i++)s.put(g[n],g.ink,x+i*2,18);for(const i of [2,4])s.put(g[n].slice(0,2),g.ink,x+i,16)}return s}
+// 나머지 생물. 모형과 그림은 figure-art.mjs의 ZOO에 글로 적혀 있습니다.
+// 상자 줄: 관절 x y z 폭 높이 길이 앞 옆 위 [뒤 아래]. *는 좌우 관절 한 쌍, &는 같은 관절의 좌우 한 쌍, #은 색 하나, -는 없는 면입니다.
+const SAME={villager_v2:'villager',zombie_villager_v2:'zombie_villager'}
+const GLOW={phantom:'b',allay:'b',vex:'b',warden:'b',blaze:'b5',breeze:'b',ghast:'b',happy_ghast:'b',guardian:'b',elder_guardian:'b',wither:'b',ender_dragon:'b',strider:'b',creaking:'b',creeper:'b',enderman:'b',iron_golem:'b',copper_golem:'b',magma_cube:'b5',glow_squid:'58b'}
+const COATS={};for(const k in ZOO){COATS[k]=[k,ZOO[k].ink];for(const v in ZOO[k].also||{})COATS[v]=[k,ZOO[k].also[v]]}
+function plan(d){
+  const pivots=[],up=[],boxes=[]
+  for(const t of d.pivots.split(';')){const pair=t[0]==='*',[p,u]=t.slice(pair?1:0).split('<'),[x,y,z]=p.split(' ').map(Number);pivots.push([x,y,z]);up.push(u?+u:-1);if(pair){pivots.push([-x,y,z]);up.push(u?+u+1:-1)}}
+  for(const line of d.boxes){
+    const pair=/^[*&]/.test(line)?line[0]:'',t=line.slice(pair?1:0).split(' '),[j,x,y,z,w,h,l]=t.slice(0,7).map(Number),[f,s=f,top=s,back,under]=t.slice(7),flat=s==='-'&&top==='-'
+    const F={f,s,t:top,b:back??(/^(head|mask|helmet)/.test(f)?top:/^(face|mouth|eyes)/.test(f)?s:f),u:under??(flat?'-':h<=1||top===f?top:top==='-'?'-':'#2')}
+    boxes.push([j,x,y,z,w,h,l,F,pair?1:0]);if(pair)boxes.push([pair==='*'?j+1:j,-x-w,y,z,w,h,l,F,-1])
+  }
+  return {pivots,up,boxes}
+}
+// 움직임. r은 관절의 [앞뒤, 좌우, 기울기], o는 옮긴 거리(점). 돌려주는 값은 몸 전체의 {lift 높이, tilt 숙임, roll 기울임, sq 눌림}입니다.
+const wave=(t,k=1,at=0)=>Math.sin(t*k+at),pair=(r,i,a,b,c)=>{r[i]=[a,b,c];r[i+1]=[a,-b,-c]}
+const ACTS={
+  walk(r,o,{c,amount,age}){for(let i=0;i<4;i++)r[2+i][0]=Math.cos(c+(i===0||i===3?0:PI))*1.1*amount;r[6]=[-.08-amount*.25,wave(age,.1)*.12,0]},
+  trot(r,o,s){ACTS.walk(r,o,s);r[6][0]=.38-s.amount*.3}, // 뒤로 뻗은 꼬리
+  hop(r,o,{c,amount}){const h=Math.abs(Math.sin(c*.8))*amount;pair(r,2,-h*1.1,0,0);pair(r,4,h*.9,0,0);return {lift:h*3.5,tilt:h*.12}},
+  frog(r,o,{c,amount}){const h=Math.abs(Math.sin(c*.6))*amount;pair(r,2,h*.7,0,0);pair(r,4,-h*1.3,0,0);return {lift:h*5,tilt:h*.25}},
+  bird(r,o,{c,amount,age,air}){const f=air?Math.abs(wave(age,.9))*1.3:0;r[0][0]=-.3;pair(r,4,-.3,0,f);r[6][0]=-.7;for(const i of [0,1])r[2+i][0]=air?-.6:Math.cos(c+i*PI)*1.2*amount},
+  paddle(r,o,{c,amount,age}){const f=Math.cos(c*1.2)*.6*amount+wave(age,.07)*.08;r[2]=[0,f,-.06];r[3]=[0,f,.06];r[4]=[0,-f*.6,0];r[5]=[0,-f*.6,0]},
+  bee(r,o,{age}){pair(r,2,0,-.35,Math.abs(wave(age,2.3))*1.1);return {lift:wave(age,.18)}},
+  newt(r,o,{c,amount,age}){const f=Math.cos(c*1.3)*.6*amount;r[2][1]=f;r[3][1]=f;r[4][1]=-f;r[5][1]=-f;r[6][1]=wave(age,.16)*.22+Math.cos(c)*.4*amount},
+  flap(r,o,{age}){const f=Math.cos(age*.8);pair(r,2,0,0,f*.85+.1);pair(r,4,0,0,Math.cos(age*.8-.7)*.7);return {lift:-f*1.2}},
+  fish(r,o,{age,amount,pitch}){r[6][1]=wave(age,.65)*(.25+.3*amount);return {tilt:pitch*.7,sway:wave(age,.65,1.2)*.07}},
+  squid(r,o,{age,amount}){const t=.16+(.16+amount*.15)*(1+wave(age,.14));r[2]=[t,0,t];r[3]=[t,0,-t];r[4]=[0,0,t*1.3];r[5]=[0,0,-t*1.3];r[6]=[-t,0,t];r[7]=[-t,0,-t];r[8]=[t*1.2,0,t*.3];r[9]=[t*1.2,0,-t*.3];return {lift:wave(age,.14,1)*.8}},
+  dolphin(r,o,{age,amount,pitch}){const k=.12+.22*amount;pair(r,2,0,0,-.45);r[6][0]=wave(age,.35)*k;r[7][0]=wave(age,.35,-.9)*k*1.5;return {tilt:pitch*.8}},
+  nautilus(r,o,{age}){r[1][0]*=.3;r[1][1]*=.3;return {lift:wave(age,.09)*.8,tilt:wave(age,.09,1)*.05}},
+  jelly(r,o,{c,amount,age,air}){const h=Math.abs(Math.sin(c*.6))*amount,k=air?1.18:1+wave(age,.18)*.035+h*.16;return {lift:air?0:h*5,sq:[1/Math.sqrt(k),k,1/Math.sqrt(k)]}},
+  ray(r,o,{age,pitch}){const t=age*.17;pair(r,2,0,0,Math.sin(t)*.42);pair(r,4,0,0,Math.sin(t-.9)*.5);r[6][0]=Math.sin(t-1)*.14;r[7][0]=Math.sin(t-1.8)*.2;return {lift:-Math.sin(t)*1.5,tilt:pitch*.6}},
+  crawl(r,o,{age,amount}){const k=.06+.32*amount;r[1]=[0,wave(age,.6)*k,0];for(const i of [2,3,4])r[i][1]=wave(age,.6,-i)*k},
+  wisp(r,o,{age}){r[4][1]=wave(age,.1)*.3;r[5][1]=age*.12;r[6][1]=-age*.16;o[5]=[wave(age,.2)*.5,0,wave(age,.2,1.57)*.5];o[6]=[wave(age,.2,-1)*1.1,0,wave(age,.2,.57)*1.1];pair(r,2,.35+wave(age,.15)*.25,0,.45);return {lift:wave(age,.12)}},
+  whale(r,o,{age}){const t=age*.07;pair(r,2,0,0,Math.sin(t)*.3-.1);r[6][0]=Math.sin(t-.6)*.14;r[7][0]=Math.sin(t-1.4)*.28;r[1][0]*=.2;r[1][1]*=.2;return {lift:Math.sin(t)*.35}},
+  angler(r,o,{age,amount}){r[1]=[-.08-Math.max(0,wave(age,.13))*.22,0,0];pair(r,2,0,wave(age,.25)*.35-.2,0);r[6][1]=wave(age,.4)*(.18+.25*amount);return {lift:wave(age,.09)*.7}},
+  dragon(r,o,{age,head,pitch}){const t=age*.14;r[1]=[.3+Math.sin(t)*.06,head*.4,0];r[7]=[-.25+pitch*.5,head*.4,0];pair(r,2,0,0,Math.sin(t)*.5+.28);pair(r,4,0,0,Math.sin(t-1)*.55-.12);r[6]=[.06+Math.sin(t-.8)*.08,wave(age,.06)*.2,0];r[8]=[Math.sin(t-1.6)*.1,wave(age,.06,-.8)*.3,0];return {lift:-Math.sin(t)*1.2}},
+  clam(r,o,{age}){const k=Math.max(0,wave(age,.05));r[1]=[.05+k*.4,0,0];r[2]=[0,0,0];o[2]=[0,k*2.5,0]},
+  waddle(r,o,{c,amount,age,head}){for(const i of [0,1])r[2+i][0]=Math.cos(c+i*PI)*.9*amount;r[1]=[0,head*.4,wave(age,.1)*.03];return {roll:Math.cos(c)*.09*amount}},
+  stilt(r,o,{c,amount}){for(const i of [0,1])r[2+i][0]=Math.cos(c+i*PI)*.8*amount;return {lift:Math.abs(Math.sin(c))*amount}},
+  // 사람처럼 걷는 것들은 stance의 자세에 덧붙입니다.
+  folk(){},
+  fairy(r,o,{age}){pair(r,8,0,.5+wave(age,1.4)*.55,0);r[5][0]=r[6][0]=-.25;return {lift:1.5+wave(age,.14)*.8}},
+  wraith(r,o,{age}){pair(r,3,.5+wave(age,.08)*.1,0,.12);return {lift:2+wave(age,.08)*1.2}}
+}
+// 화면에 띄울 이름. 적은 모두, 나머지는 모습만으로 알아보기 어려운 것만 적습니다.
+export const CALL=Object.fromEntries('creeper 크리퍼 enderman 엔더맨 zombie 좀비 husk 허스크 drowned 드라운드 zombie_villager 좀비주민 zombie_villager_v2 좀비주민 zombie_pigman 좀비피글린 skeleton 스켈레톤 stray 스트레이 bogged 보그드 parched 파치드 wither_skeleton 위더스켈레톤 spider 거미 cave_spider 동굴거미 silverfish 좀벌레 endermite 엔더마이트 slime 슬라임 magma_cube 마그마큐브 sulfur_cube 유황큐브 witch 마녀 pillager 약탈자 vindicator 변명자 evocation_illager 소환사 vex 벡스 ravager 파괴수 phantom 팬텀 blaze 블레이즈 breeze 브리즈 ghast 가스트 happy_ghast 행복한가스트 guardian 가디언 elder_guardian 엘더가디언 hoglin 호글린 zoglin 조글린 piglin 피글린 piglin_brute 난폭한피글린 warden 워든 wither 위더 ender_dragon 엔더드래곤 shulker 셜커 creaking 크리킹 skeleton_horse 스켈레톤말 zombie_horse 좀비말 strider 스트라이더 sniffer 스니퍼 iron_golem 철골렘 copper_golem 구리골렘 allay 알레이 wandering_trader 떠돌이상인'.split(' ').reduce((a,v,i,l)=>i%2?a:[...a,[v,l[i+1].replace(/(좀비|위더|동굴|마그마|유황|엘더|엔더|스켈레톤|행복한|난폭한|떠돌이|철|구리)(?=주민|피글린|스켈레톤|거미|큐브|가디언|드래곤|말|가스트|상인|골렘)/,'$1 ')]],[]))
+const FOLK=/^(folk|fairy|wraith)$/
+export const known=n=>!!(KINDS[(ALIKE[n]||[n])[0]]||MEN[n]||COATS[SAME[n]||n])
 // 자세 ------------------------------------------------------------------------
 // 관절마다 [앞뒤로 숙임, 좌우로 돌림, 옆으로 기울임]과 옮긴 거리. 걷기, 웅크리기, 팔 휘두르기는 게임의 움직임을 따릅니다.
 export function stance({step=0,amount=0,age=0,head=0,pitch=0,flags=0,hit=0,hold=false,left=false,reach=false}){
@@ -118,7 +173,7 @@ export class Figures{
   constructor(gl){
     this.gl=gl;const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
     const link=(v,f,names)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));names.forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
-    this.prog=link(VS,FS,['p','n','t','j']);this.u=Object.fromEntries(['vp','bone','skin','fog','rim','sun','me','lamp','lit','over','hurt'].map(n=>[n,gl.getUniformLocation(this.prog,n)]))
+    this.prog=link(VS,FS,['p','n','t','j']);this.u=Object.fromEntries(['vp','bone','skin','fog','rim','sun','me','lamp','lit','over','hurt','shine'].map(n=>[n,gl.getUniformLocation(this.prog,n)]))
     this.dark=link(SVS,SFS,['p','q']);this.darkVP=gl.getUniformLocation(this.dark,'vp');this.darkRim=gl.getUniformLocation(this.dark,'rim');this.darkVAO=gl.createVertexArray();this.darkBuf=gl.createBuffer()
     gl.bindVertexArray(this.darkVAO);gl.bindBuffer(gl.ARRAY_BUFFER,this.darkBuf);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindVertexArray(null)
     this.cast=[];this.spots=[];this.made=new Map();this.looks=new Map()
@@ -157,26 +212,51 @@ export class Figures{
   }
   // 스킨을 아직 못 받은 사람은 새로 그린 두 벌 가운데 하나를 입습니다.
   guest(n){const slim=n%2===1;return this.once('guest'+slim,()=>{const s=dress(PEOPLE[slim?'skin_b':'skin_a'],slim);return {ready:true,slim,arm:slim?5.5:6,model:this.model(human(slim),joints(slim),64,64),tex:this.texture(64,64,s.d)}})}
-  man(name){const k=MEN[name];return k&&this.once('man'+name,()=>{const g=BEASTS[k[0]],thin=k[0]==='skeleton',s=thin?skeletal(g):dress(g);if(k[1])this.tint(s,k[1]);return {ready:true,arm:thin?5.5:6,model:this.model(thin?bones():human(),joints(false),64,64),tex:this.texture(64,64,s.d)}})}
+  // ZOO의 생물 한 종류. 그림판은 색마다, 모형은 모양마다 한 번만 만듭니다.
+  wild(name){
+    name=SAME[name]||name;const [base,ink]=COATS[name]||[];if(!base)return null
+    return this.once('wild'+name,()=>{
+      const d=ZOO[base],up=d.up&&ZOO[d.up],s=new Sheet(128,128),lit=c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,GLOW[name]?.includes(k)?[...v,170]:v])),own=lit(ink)
+      const sheets=[...(up?[[up,d.keep?up.ink:own,'^']]:[]),[d,own,'']]
+      for(const [q,c,tag] of sheets){for(const n in q.art)s.add(tag+n,q.art[n],c);for(const n in c)s.add(tag+'#'+n,[n+n,n+n],c)}
+      const [act,scale=1]=(d.act||up.act).split(' '),shape=this.once('shape'+base,()=>{
+        const a=plan({pivots:d.pivots||up.pivots,boxes:[]}),all=[...(up?plan({pivots:'0 0 0',boxes:up.boxes}).boxes.map(b=>['^',b]):[]),...plan({pivots:'0 0 0',boxes:d.boxes}).boxes.map(b=>['',b])]
+        const quads=all.flatMap(([tag,[j,x,y,z,w,h,l,F,side]])=>{
+          const at=(n,flip)=>{if(n==='-')return undefined;const g=s.at[tag+n];if(!g)throw Error('그림 없음 '+base+' '+n);const [u,v,a,b]=g;return flip?{uv:[u+a,v],uv_size:[-a,b]}:{uv:[u,v],uv_size:[a,b]}}
+          return box(j,x,y,z,w,h,l,{north:at(F.f,side<0),south:at(F.b,side>0),east:at(F.s),west:at(F.s,true),up:at(F.t,side<0),down:at(F.u,side<0)})
+        })
+        const B=all.map(b=>b[1]);return {model:this.model(quads,a.pivots,128,128),up:a.up,top:Math.max(...B.map(b=>b[2]+b[5])),wide:Math.max(...B.filter(b=>b[0]<2).map(b=>b[1]+b[4]))}
+      })
+      return {ready:true,arm:6,folk:FOLK.test(act),act:ACTS[act],kind:act,scale:+scale*(name==='elder_guardian'?2.3:1),shine:GLOW[name]?1:0,...shape,pivots:shape.model.pivots,tex:this.texture(128,128,s.d)}
+    })
+  }
+  man(name){const w=this.wild(name);if(w?.folk)return w;const k=MEN[name];return k&&this.once('man'+name,()=>{const g=BEASTS[k[0]],thin=k[0]==='skeleton',s=thin?skeletal(g):dress(g);if(k[1])this.tint(s,k[1]);return {ready:true,arm:thin?5.5:6,model:this.model(thin?bones():human(),joints(false),64,64),tex:this.texture(64,64,s.d)}})}
   tint(s,fn){for(let i=0;i<s.d.length;i+=4)if(s.d[i+3]){const c=fn([s.d[i],s.d[i+1],s.d[i+2]]);for(let k=0;k<3;k++)s.d[i+k]=Math.max(0,Math.min(255,Math.round(c[k])))}}
   beast(name){
+    const w=this.wild(name);if(w)return w.folk?null:w
     const [base,fn]=ALIKE[name]||[name];if(!KINDS[base])return null
     const it=this.once('beast'+base,()=>{
       const k=KINDS[base](),g=BEASTS[k.art],s=new Sheet(128,128);for(const n in g)if(n!=='ink')s.add(n,g[n],g.ink)
       for(const n in g.ink)s.add('#'+n,[n+n,n+n],g.ink)
       const quads=k.boxes.flatMap(([j,x,y,z,w,h,d,F])=>{const at=n=>{const [u,v,a,b]=s.at[n];return {uv:[u,v],uv_size:[a,b]}},side=at(F.s),{uv:[u,v],uv_size:[a,b]}=side;return box(j,x,y,z,w,h,d,{north:at(F.f),south:at(F.b||F.f),east:side,west:{uv:[u+a,v],uv_size:[-a,b]},up:at(F.t),down:at(F.u||F.t)})})
-      return {...k,sheet:s,model:this.model(quads,k.pivots,128,128)}
+      return {...k,sheet:s,model:this.model(quads,k.pivots,128,128),top:Math.max(...k.boxes.map(b=>b[2]+b[5])),wide:k.spider?14:k.wing?4:9}
     })
     return this.once('coat'+name,()=>{const s={d:it.sheet.d.slice()};if(fn)this.tint(s,fn);return {...it,tex:this.texture(128,128,s.d)}})
   }
   metal(n){const t=PEOPLE.metal[n];return t&&this.once('metal'+n,()=>this.texture(64,64,plates(t.map(h=>[0,2,4].map(k=>parseInt(h.slice(k,k+2),16)))).d))}
   plate(k){return this.once('plate'+k,()=>this.model(suit()[k],joints(false),64,64))}
   // 그리기 목록 ------------------------------------------------------------------
-  put(model,tex,bones,{lit=[1,0],over=null,hurt=0}={}){this.cast.push({model,tex,bones,lit,over,hurt})}
-  pose(W,pivots,r=[],o=[]){const m=new Float32Array(16*BONES);for(let i=0;i<BONES;i++)m.set(i<pivots.length?joint(W,pivots[i],r[i]||NONE,o[i]):W,i*16);return m}
+  put(model,tex,bones,{lit=[1,0],over=null,hurt=0,shine=0}={}){this.cast.push({model,tex,bones,lit,over,hurt,shine})}
+  pose(W,pivots,r=[],o=[],up){ // up: 관절이 매달린 윗관절. 날개 끝이나 꼬리 끝이 따라 움직입니다.
+    const m=new Float32Array(16*BONES),got=[],at=i=>got[i]??=joint(up?.[i]>=0?at(up[i]):W,pivots[i],r[i]||NONE,o[i])
+    for(let i=0;i<BONES;i++)m.set(i<pivots.length?at(i):W,i*16);return m
+  }
   // 사람 한 명. who는 wear/guest/man이 준 것, gear는 [손, 왼손, 투구, 흉갑, 각반, 장화]. 오른손과 왼손의 행렬을 돌려줍니다.
   human(W,who,s,gear,style){
-    const {r,o}=stance({...s,hold:!!gear?.[0],left:!!gear?.[1]}),P=who.model.pivots;this.put(who.model,who.tex,this.pose(W,P,r,o),style)
+    const {r,o}=stance({...s,hold:!!gear?.[0],left:!!gear?.[1]}),P=who.model.pivots;while(r.length<P.length){r.push([0,0,0]);o.push([0,0,0])}
+    const whole=who.act?.(r,o,{...s,c:s.step*.6662,air:s.flags&256});if(whole)W=this.sway(W,whole)
+    this.put(who.model,who.tex,this.pose(W,P,r,o,who.up),{...style,shine:who.shine||0})
+    if(who.act&&!who.suits)gear=[gear?.[0],gear?.[1]]
     const plain=joints(false);let suitPose
     const names=[['helmet',gear?.[2]],['chest',gear?.[3]],['legs',gear?.[4]],['boots',gear?.[5]]]
     for(const [k,n] of names){const t=n&&!/elytra|pumpkin|head$|skull/.test(n)&&this.metal(n.split('_')[0]);if(t)this.put(this.plate(k),t,suitPose??=this.pose(W,plain,r,o),style)}
@@ -189,12 +269,14 @@ export class Figures{
     const hand=(j,k)=>joint(W,P[j],r[j],[o[j][0]+0,o[j][1],o[j][2]],false).map((v,i,m)=>i>11&&i<15?v+m[i-12]*(k*(who.arm-5)):v)
     return {right:hand(3,1),left:hand(4,-1)}
   }
+  sway(W,{lift=0,tilt=0,roll=0,sway=0,sq}){const m=joint(W,[0,0,0],[tilt,sway,roll],[0,lift,0]);return sq?mul(m,new Float32Array([sq[0],0,0,0,0,sq[1],0,0,0,0,sq[2],0,0,0,0,1])):m}
   shield(q,style){const t=this.once('shield',()=>{const S=new Sheet(64,32),g=PEOPLE.gear;S.add('f',g.shield_front,g.ink);S.add('b',g.shield_back,g.ink);return {tex:this.texture(64,32,S.d),model:this.model([...box(0,-1,-11,-6,1,22,12,{west:{uv:[0,0],uv_size:[12,22]},east:{uv:[12,0],uv_size:[12,22]},up:{uv:[2,1],uv_size:[8,1]},down:{uv:[5,20],uv_size:[2,1]},north:{uv:[1,2],uv_size:[1,12]},south:{uv:[1,2],uv_size:[1,12]}})],[[0,0,0]],64,32)}});this.put(t.model,t.tex,this.pose(q,t.model.pivots),style)}
   // 네발짐승과 거미
   animal(W,it,{step=0,amount=0,age=0,head=0,pitch=0,flags=0},style){
     const r=Array.from({length:BONES},()=>[0,0,0]),c=step*.6662;r[1]=[pitch-(it.neck||0),head,0]
+    if(it.act){const o=Array.from({length:BONES},()=>[0,0,0]),whole=it.act(r,o,{c,amount,age,head,pitch,flags,air:flags&256});this.put(it.model,it.tex,this.pose(whole?this.sway(W,whole):W,it.pivots,r,o,it.up),{...style,shine:it.shine});return}
     if(it.spider)for(let i=0;i<8;i++){const k=i%2?-1:1,q=i>>1,z=[.7854,.5812,.5812,.7854][q],y=[-.7854,-.3927,.3927,.7854][q],w=[0,PI,PI/2,PI*1.5][q],a=-Math.abs(Math.cos(c*2+w)*.4)*amount,b=Math.abs(Math.sin(c+w)*.4)*amount;r[2+i]=[0,k*(y+a),k*(-z+b)]}
-    else{for(let i=0;i<4;i++)r[2+i]=[Math.cos(c+(i===0||i===3?0:PI))*(it.wing?1.4:1.2)*amount,0,0];if(it.tail)r[6]=[it.tail+amount*.4,Math.sin(age*.12)*.1+Math.cos(c)*.25*amount,0];if(it.wing){const f=flags&256?Math.abs(Math.sin(age*.9))*1.2:0;r[7]=[0,0,f];r[8]=[0,0,-f]}}
+    else{for(let i=0;i<4;i++)r[2+i]=[Math.cos(c+(i===0||i===3?0:PI))*(it.wing?1.4:1.2)*amount,0,0];if(it.tail)r[6]=[-it.tail-amount*.4,Math.sin(age*.12)*.1+Math.cos(c)*.25*amount,0];if(it.wing){const f=flags&256?Math.abs(Math.sin(age*.9))*1.2:0;r[7]=[0,0,f];r[8]=[0,0,-f]}}
     this.put(it.model,it.tex,this.pose(W,it.pivots,r),style)
   }
   // 발밑 그림자: [가운데 x, 바닥 y, z, 반지름, 진하기] 와 겹치는 칸들
@@ -204,7 +286,7 @@ export class Figures{
     if(cast.length){
       gl.useProgram(this.prog);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE1);gl.uniform1i(u.skin,1)
       gl.uniformMatrix4fv(u.vp,false,env.vp);gl.uniform3fv(u.fog,env.fog);gl.uniform4fv(u.rim,env.rim);gl.uniform3fv(u.sun,env.sun);gl.uniform3fv(u.me,env.me);gl.uniform1f(u.lamp,env.lamp)
-      for(const c of cast){gl.bindTexture(gl.TEXTURE_2D,c.tex);gl.uniformMatrix4fv(u.bone,false,c.bones);gl.uniform2fv(u.lit,c.lit);gl.uniform4fv(u.over,c.over||[0,0,0,0]);gl.uniform1f(u.hurt,c.hurt);gl.bindVertexArray(c.model.vao);gl.drawElements(gl.TRIANGLES,c.model.n,gl.UNSIGNED_INT,0)}
+      for(const c of cast){gl.bindTexture(gl.TEXTURE_2D,c.tex);gl.uniformMatrix4fv(u.bone,false,c.bones);gl.uniform2fv(u.lit,c.lit);gl.uniform4fv(u.over,c.over||[0,0,0,0]);gl.uniform1f(u.hurt,c.hurt);gl.uniform1f(u.shine,c.shine);gl.bindVertexArray(c.model.vao);gl.drawElements(gl.TRIANGLES,c.model.n,gl.UNSIGNED_INT,0)}
     }
     if(this.spots.length){
       const f=[];for(const [x,z,r,cells] of this.spots)for(const [a,b,c,d,y,k] of cells){const v=(X,Z)=>f.push(X,y+.012,Z,(X-x)/r,(Z-z)/r,k);v(a,b);v(a,d);v(c,d);v(a,b);v(c,d);v(c,b)}
