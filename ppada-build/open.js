@@ -1,82 +1,117 @@
-import { viewer, number, orientation } from './view.js?v=p5'
-import { usable, order, merge, size, summary } from './plans.js?v=p5'
+import { viewer, color, name } from './view.js?v=p6'
+import { usable, order, merge, size } from './plans.js?v=p6'
 const $ = (id) => document.getElementById(id)
+const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
 let plans = [],
   doc,
-  flat = false,
-  y = -1,
   W,
   H,
   D,
-  chosen
+  low = 0,
+  high = 0,
+  all = true,
+  flat = false,
+  focus = ''
+const scene = viewer($('scene'), () => {})
+const btn = (text, run, cls = '') => {
+  const b = document.createElement('button')
+  b.textContent = text
+  b.onclick = run
+  b.className = cls
+  return b
+}
 
-const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
-const scene = viewer($('scene'), (c) => {
-  chosen = c
-  $('read').textContent = c
-    ? '#' + number(c, W, D) + ' ' + orientation(c).arrow + ' X ' + c[0] + ' · Y ' + c[1] + ' · Z ' + c[2] +
-      '  /  ' + c[3] + ' ' + c[4] + '  /  영상 ' + clock(c[5]) + ' · ' +
-      ({ seen: '근거 있음', checked: '검토 완료' }[c[6]] || '미확정') + ' · ' + c[7]
-    : ''
-  paint()
-})
-function paint() {
-  if (!doc) return
-  const cells = y < 0 ? doc.cells : doc.cells.filter((c) => c[1] === y)
-  $('level').textContent = y < 0 ? 'Y 0~' + (H - 1) : 'Y ' + y
-  $('corner').textContent =
-    cells.length.toLocaleString() + '칸 · 재료 ' + new Set(cells.map((c) => c[3])).size + '종'
+function render() {
+  const cells = doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
+    kinds = new Map()
+  for (const c of cells) kinds.set(c[3], (kinds.get(c[3]) || 0) + 1)
+  $('summary').replaceChildren(
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(cells.length)], ['종류', kinds.size + '종']].map(([k, v]) => {
+      const s = document.createElement('span'),
+        t = document.createElement('small')
+      t.textContent = k
+      s.append(t, v)
+      return s
+    }),
+  )
   $('iso').classList.toggle('on', !flat)
   $('flat').classList.toggle('on', flat)
+  $('range').value = high
+  $('level').textContent = 'Y ' + high
+  $('floors').replaceChildren(
+    btn('전체', () => pick(0, H - 1, true), all ? 'on' : ''),
+    ...doc.floors.map(({ y, name: floor }, i) => {
+      const end = (doc.floors[i + 1]?.y ?? H) - 1
+      return btn(floor, () => pick(y, flat ? y : end), !all && low === y && (flat || high === end) ? 'on' : '')
+    }),
+  )
+  $('items').replaceChildren(
+    ...[...kinds]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, count]) => {
+        const b = btn('', () => {
+            focus = focus === id ? '' : id
+            render()
+          }, 'material' + (focus === id ? ' active' : '')),
+          swatch = document.createElement('span'),
+          words = document.createElement('span'),
+          code = document.createElement('small'),
+          total = document.createElement('b')
+        swatch.className = 'swatch'
+        swatch.style.background = color(id)
+        code.textContent = id
+        words.append(name(id), code)
+        total.textContent = num(count)
+        b.append(swatch, words, total)
+        return b
+      }),
+  )
   scene.set({
     villa: doc.modelRevision === 'villa-3',
-    full: y < 0,
+    full: all,
     W,
-    H: y < 0 ? H : y + 1,
+    H: high + 1,
     D,
     cells,
     flat,
-    chosen,
+    focus,
     ground: doc.ground,
   })
 }
+function pick(from, to, full = false) {
+  low = from
+  high = to
+  all = full
+  if (full) flat = false
+  focus = ''
+  render()
+}
 function show(id) {
   doc = plans.find((p) => p.id === id) || plans[0]
+  document.body.classList.remove('empty')
   $('welcome').hidden = true
-  $('plans').hidden = $('again').hidden = $('more').hidden = $('forget').hidden = false
+  $('plans').hidden = false
   ;[W, H, D] = size(doc.cells)
   $('range').max = H - 1
-  $('range').value = doc.modelRevision === 'villa-3' ? 1 : 0
-  y = -1
-  flat = false
-  chosen = null
+  $('cum').checked = false
   $('project').textContent = doc.title
-  $('desc').textContent = '가로 ' + W + ' × 깊이 ' + D + ' × 높이 ' + H + ' · 끌어서 돌리고, 블록을 누르면 근거가 나옵니다.'
-  $('limits').textContent = doc.limits
-  $('read').textContent = ''
   $('plans').replaceChildren(
     ...plans.map((p) => {
-      const b = document.createElement('button'),
-        name = document.createElement('b'),
-        note = document.createElement('span')
-      name.textContent = p.title
-      note.textContent = summary(p.cells)
-      b.title = p.title
-      b.setAttribute('aria-current', p === doc)
-      b.append(name, note)
-      b.onclick = () => {
+      const b = btn(p.title, () => {
         show(p.id)
         keep()
-      }
+      })
+      b.title = p.title
+      b.setAttribute('aria-current', p === doc)
       return b
     }),
   )
   scene.reset()
-  paint()
+  pick(0, H - 1, true)
 }
 
-// The plans stay in this browser only, so the page can show them at once next time.
+// 도면은 이 브라우저에만 남겨 두고 다음에 바로 보여 줍니다.
 const store = () =>
   new Promise((ok, no) => {
     const r = indexedDB.open('ppada-build', 1)
@@ -99,19 +134,10 @@ async function table(mode, work) {
 }
 const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id }, 'all')).catch(() => {})
 
+// PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다. 「내 PC 건축실 열기」로 열어도 새 도면이 저절로 들어옵니다.
 const say = (text) => ($('status').textContent = text)
-function take(incoming, replace) {
-  const good = incoming.filter(usable)
-  if (!good.length) return false
-  plans = order(replace ? merge(plans.filter((p) => p.id.startsWith('file:')), good) : merge(plans, good))
-  show(replace ? doc?.id : good[0].id)
-  keep()
-  return true
-}
-
-// One press: a small window of the studio on this PC hands its plans over and closes itself.
 let waiting
-function fetchPlans() {
+$('open').onclick = () => {
   say('PC 건축실에서 가져오는 중입니다.')
   const w = open(STUDIO + '/share', 'ppada-share', 'popup,width=440,height=300')
   if (!w) return say('브라우저가 작은 창을 막았습니다. 주소창 오른쪽에서 팝업을 허용하고 다시 눌러 주세요.')
@@ -121,57 +147,37 @@ function fetchPlans() {
     say(
       /Windows/.test(navigator.userAgent)
         ? '건축실이 꺼져 있습니다. 바탕 화면 「빠다 건축실」 폴더에서 「건축실 열기」를 더블클릭한 뒤 다시 눌러 주세요.'
-        : '도면은 건축실이 설치된 PC에서 가져올 수 있습니다. 여기서는 「파일로 열기」를 쓰세요.',
+        : '도면은 건축실이 설치된 PC에서 볼 수 있습니다.',
     )
   }, 6000)
+}
+$('pc').onclick = (e) => {
+  if (open(STUDIO + '/', 'ppada-studio')) e.preventDefault()
 }
 addEventListener('message', (e) => {
   if (e.origin !== STUDIO || e.data?.from !== 'ppada-studio') return
   clearTimeout(waiting)
   if (e.data.state === 'locked') say('작은 창의 안내대로 「건축실 열기」를 실행하면 바로 넘어옵니다.')
   if (e.data.state !== 'done') return
-  const got = Array.isArray(e.data.plans) ? e.data.plans : []
-  say(take(got, true) ? '' : '건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
+  const good = (Array.isArray(e.data.plans) ? e.data.plans : []).filter(usable)
+  if (!good.length) return say('건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
+  plans = order(merge([], good))
+  show(doc?.id)
+  keep()
 })
-$('open').onclick = $('again').onclick = fetchPlans
-$('pick').onclick = $('more').onclick = () => $('file').click()
-$('file').onchange = async (e) => {
-  const read = []
-  for (const f of e.target.files) {
-    try {
-      if (f.size > 90000000) continue
-      const a = JSON.parse(await f.text())
-      read.push({ ...a, id: 'file:' + String(a.title).slice(0, 80) })
-    } catch {}
-  }
-  e.target.value = ''
-  say(take(read, false) ? '' : '빠다 건축실에서 내보낸 도면 JSON 파일을 선택하세요.')
-}
-$('forget').onclick = async () => {
-  await table('readwrite', (s) => s.clear()).catch(() => {})
-  location.reload()
-}
+
 $('iso').onclick = () => {
   flat = false
-  paint()
+  render()
 }
 $('flat').onclick = () => {
   flat = true
-  if (y < 0) y = +$('range').value
-  paint()
+  pick(all ? doc.ground : low, all ? doc.ground : low)
 }
-$('all').onclick = () => {
-  flat = false
-  y = -1
-  paint()
-}
-$('range').oninput = () => {
-  y = +$('range').value
-  chosen = null
-  $('read').textContent = ''
-  paint()
-}
-$('reset').onclick = scene.reset
+$('range').oninput = () => pick(+$('range').value, +$('range').value)
+$('prev').onclick = () => pick(Math.max(0, high - 1), Math.max(0, high - 1))
+$('next').onclick = () => pick(Math.min(H - 1, high + 1), Math.min(H - 1, high + 1))
+$('cum').onchange = render
 $('plus').onclick = () => scene.scale(1.25)
 $('minus').onclick = () => scene.scale(0.8)
 

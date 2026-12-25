@@ -1,4 +1,4 @@
-// Plans arrive from another window or a file: everything is checked before it is drawn or kept.
+// 도면은 다른 창에서 넘어옵니다. 그리거나 저장하기 전에 모두 검사합니다.
 const whole = (n) => Number.isInteger(n) && n >= 0 && n < 128
 export const usable = (p) =>
   !!p &&
@@ -20,7 +20,14 @@ export const usable = (p) =>
   )
 export const size = (cells) =>
   cells.reduce((m, c) => [Math.max(m[0], c[0] + 1), Math.max(m[1], c[1] + 1), Math.max(m[2], c[2] + 1)], [1, 1, 1])
-// The most complete building comes first.
+const floors = (p, height) => {
+  const good = (Array.isArray(p.floors) ? p.floors : [])
+    .filter((f) => whole(f?.y) && f.y < height && typeof f.name === 'string')
+    .map((f) => ({ y: f.y, name: f.name.slice(0, 40) }))
+    .sort((a, b) => a.y - b.y)
+  return good.length && good[0].y ? [{ y: 0, name: '기초' }, ...good] : good
+}
+// 가장 높은 집이 먼저 옵니다.
 export const order = (plans) =>
   plans
     .map((p) => ({
@@ -29,11 +36,7 @@ export const order = (plans) =>
       cells: p.cells,
       modelRevision: p.modelRevision || '',
       ground: whole(p.ground) ? p.ground : 0,
-      limits: String(p.limits || '').slice(0, 600),
+      floors: floors(p, size(p.cells)[1]),
     }))
     .sort((a, b) => size(b.cells)[1] - size(a.cells)[1] || b.cells.length - a.cells.length)
 export const merge = (old, fresh) => [...new Map([...old, ...fresh].map((p) => [p.id, p])).values()]
-export const summary = (cells) => {
-  const h = size(cells)[1]
-  return (h === 1 ? '바닥 한 단만' : '높이 ' + h + '단') + ' · ' + cells.length.toLocaleString() + '칸'
-}
