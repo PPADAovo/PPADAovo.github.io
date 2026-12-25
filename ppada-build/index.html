@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=p4">
+<title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=p5">
 <style>
 [hidden]{display:none!important}
 .wrap{max-width:1340px;margin:auto;padding-bottom:24px}.brand{white-space:nowrap}a{color:#81efcf;text-decoration:none}a:focus-visible,button:focus-visible{outline:2px solid #63e3c1;outline-offset:2px}
@@ -16,7 +16,7 @@
 #open{font-size:17px;padding:14px 30px;border-radius:11px}.link{background:none;border:0;color:#a2b7cb;text-decoration:underline;text-underline-offset:3px;font-weight:400}
 #status{color:#ffc077;margin-top:14px;line-height:1.7}#status:empty{display:none}
 #read{max-width:100%;overflow:auto;white-space:normal;overflow-wrap:anywhere;font-size:13px}footer{padding:12px}
-#note{margin-top:14px;color:#a2b7cb;font-size:13px;line-height:1.7}
+#note,#limits{margin-top:14px;color:#a2b7cb;font-size:13px;line-height:1.7}#limits{color:#c6d6e4;word-break:keep-all}#limits:empty{display:none}
 @media(max-width:640px){.viewer{min-height:480px;height:62dvh!important}.heading{min-height:0;flex-wrap:wrap}#desc{font-size:12px;text-align:left}#plans button{max-width:210px}}
 </style></head><body>
 <header><div class="brand"><img src="icon.svg" alt="" width="32">빠다 건축실</div><div class="spacer"></div><a href="http://127.0.0.1:18427/" rel="noreferrer">내 PC 건축실 열기 ↗</a></header>
@@ -31,6 +31,7 @@
 <div id="corner"></div><div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
 <footer><div class="slice"><button id="all">전체</button><b id="level">Y 0</b><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 선택"></div><div id="read"></div></footer></section>
 <div id="status" role="status"></div>
+<p id="limits"></p>
 <p id="note">도면은 이 브라우저에만 저장되고 인터넷에 올라가지 않습니다.</p>
 <input id="file" type="file" accept=".json" multiple hidden></main>
-<script type="module" src="open.js?v=p4"></script></body></html>
+<script type="module" src="open.js?v=p5"></script></body></html>

@@ -23,7 +23,14 @@ export const size = (cells) =>
 // The most complete building comes first.
 export const order = (plans) =>
   plans
-    .map((p) => ({ id: p.id, title: p.title.slice(0, 120), cells: p.cells, modelRevision: p.modelRevision || '' }))
+    .map((p) => ({
+      id: p.id,
+      title: p.title.slice(0, 120),
+      cells: p.cells,
+      modelRevision: p.modelRevision || '',
+      ground: whole(p.ground) ? p.ground : 0,
+      limits: String(p.limits || '').slice(0, 600),
+    }))
     .sort((a, b) => size(b.cells)[1] - size(a.cells)[1] || b.cells.length - a.cells.length)
 export const merge = (old, fresh) => [...new Map([...old, ...fresh].map((p) => [p.id, p])).values()]
 export const summary = (cells) => {

@@ -1,5 +1,5 @@
-import { viewer, number, orientation } from './view.js?v=p4'
-import { usable, order, merge, size, summary } from './plans.js?v=p4'
+import { viewer, number, orientation } from './view.js?v=p5'
+import { usable, order, merge, size, summary } from './plans.js?v=p5'
 const $ = (id) => document.getElementById(id)
 const STUDIO = 'http://127.0.0.1:18427'
 let plans = [],
@@ -38,6 +38,7 @@ function paint() {
     cells,
     flat,
     chosen,
+    ground: doc.ground,
   })
 }
 function show(id) {
@@ -52,6 +53,7 @@ function show(id) {
   chosen = null
   $('project').textContent = doc.title
   $('desc').textContent = '가로 ' + W + ' × 깊이 ' + D + ' × 높이 ' + H + ' · 끌어서 돌리고, 블록을 누르면 근거가 나옵니다.'
+  $('limits').textContent = doc.limits
   $('read').textContent = ''
   $('plans').replaceChildren(
     ...plans.map((p) => {
