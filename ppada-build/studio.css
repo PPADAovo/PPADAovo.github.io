@@ -341,7 +341,8 @@ aside .row button {
   aspect-ratio: 16/9;
   cursor: zoom-in;
 }
-.photo img {
+.photo img,
+.photo video {
   display: block;
   position: absolute;
   object-fit: contain;
@@ -366,8 +367,25 @@ aside .row button {
   right: 10px;
   font-size: 18px;
 }
+.photo [hidden] {
+  display: none;
+}
 aside .transport {
-  padding: 9px 16px;
+  padding: 9px 14px;
+  gap: 6px;
+}
+aside .transport #play {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  color: #0d1a1a;
+  background: var(--mint);
+  border-radius: 8px;
+  font-size: 13px;
+}
+aside .transport #speed {
+  min-width: 26px;
+  font-variant-numeric: tabular-nums;
 }
 .transport small {
   font-size: 11px;
@@ -733,4 +751,29 @@ th:first-child {
 }
 .bar button {
   white-space: nowrap;
+}
+
+.project-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}
+.project-row .material,.project-row span {white-space:normal;overflow-wrap:anywhere}
+.remove-project {color:#ffa99e}
+
+.big {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  background: #000;
+  border-radius: 8px;
+}
+.project-row .material {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.project-row img {
+  width: 112px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #0a1016;
+  flex-shrink: 0;
 }
