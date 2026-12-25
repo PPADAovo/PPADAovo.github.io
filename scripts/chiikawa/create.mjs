@@ -68,7 +68,13 @@ function fabric(group,p,w,h){
   const color=new T.Color(p.second).lerp(a,.51);
   rgb.push(color.r,color.g,color.b);sample.push([x,y]);
  }
+ // 외곽선의 꺾인 점을 둥글려 봉제선이 매끈한 곡선이 되게 합니다.
  let ring=edgePoints(p),seam=[];
+ for(let k=0;k<2;k++)ring=ring.flatMap((q,i)=>{
+  const r=ring[(i+1)%ring.length];
+  return [[.78*q[0]+.22*r[0],.78*q[1]+.22*r[1]],[.22*q[0]+.78*r[0],.22*q[1]+.78*r[1]]];
+ });
+ const loop=ring;
  for(let i=0;i<ring.length;i++){
   let [x,y]=ring[i],[a,b]=ring[(i+1)%ring.length],segments=Math.ceil(Math.hypot(x-a,y-b)*54);
   for(let j=0;j<segments;j++){
@@ -76,9 +82,18 @@ function fabric(group,p,w,h){
    vertex(u,v,0);seam.push(new T.Vector3((u-.5)*w,(.5-v)*h,shift.at(-1)));
   }
  }
+ // 오목한 윤곽(귀와 몸 사이 등)을 가로지르는 얇은 삼각형은 외곽선으로 직접 판정합니다.
+ const inside=(x,y)=>{
+  let hit=false;
+  for(let i=0,j=loop.length-1;i<loop.length;j=i++){
+   const [a,b]=loop[i],[c,d]=loop[j];
+   if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit;
+  }
+  return hit;
+ };
  const rim=z.length;
  for(let y=0;y<g;y++)for(let x=0;x<g;x++){
-  const d=field[y*g+x];if(d<31)continue;
+  const d=field[y*g+x];if(d<31||!inside((x+.5)/g,(y+.5)/g))continue;
   vertex((x+.5)/g,(y+.5)/g,d/244*Math.min(w,h)*p.bulge*.5);
  }
  const dt=Delaunator.from(sample),tri=dt.triangles,faces=[];
@@ -87,6 +102,7 @@ function fabric(group,p,w,h){
   let a=tri[i],b=tri[i+1],c=tri[i+2];
   let x=(sample[a][0]+sample[b][0]+sample[c][0])/3,y=(sample[a][1]+sample[b][1]+sample[c][1])/3;
   if(!allowed(x,y)&&(a<rim&&b<rim&&c<rim||Math.hypot(sample[a][0]-sample[c][0],sample[a][1]-sample[c][1])>.04))continue;
+  if((a<rim)+(b<rim)+(c<rim)>1&&!inside(x,y))continue;
   const cross=(coords[2*b]-coords[2*a])*(coords[2*c+1]-coords[2*a+1])-(coords[2*b+1]-coords[2*a+1])*(coords[2*c]-coords[2*a]);
   if(cross<0)[a,b]=[b,a];if(Math.abs(cross)>1e-12)faces.push(a,b,c);
  }
@@ -101,6 +117,7 @@ function fabric(group,p,w,h){
    pos.push(coords[2*i],coords[2*i+1],fit*(z[i]*(front?1:-.87+join)+shift[i]));
   }
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.userData.rim=rim;
   geo.setIndex(front?faces:faces.slice().reverse());geo.computeVertexNormals();
   const n=geo.getAttribute('normal');
   // Average only close normals of neighbours on a common fabric panel.
@@ -189,13 +206,13 @@ function hang(group,p,w,h,soft){
  const custom=specialHardware(T,p);
  if(custom){
   custom.position.set(x,y,0);custom.scale.setScalar(h*custom.userData.scale);
-  group.add(custom);return
+  custom.userData.hanger=true;group.add(custom);return
  }
  const heart=p.n>=2064&&p.n<=2071;
  const star=p.n>=4014&&p.n<=4021;
  const style=p.gear?.type,unit=style==='ring'?1.86:style==='hook'?1.72:1.42;
  const factor=heart?w*.5:star?.663:p.gear?.scale?p.gear.scale*h/unit:style==='strap'?.99:style==='drop'?.51:soft?Math.min(.78,Math.max(.45,w*.414)):Math.min(.84,Math.max(.36,Math.min(w,h)*.393)),dy=heart?0:.08*factor;
- const attachment=new T.Group();attachment.name='attachment';attachment.position.set(x,y+dy,0);attachment.scale.setScalar(factor);
+ const attachment=new T.Group();attachment.name='attachment';attachment.userData.hanger=true;attachment.position.set(x,y+dy,0);attachment.scale.setScalar(factor);
  group.add(attachment);
  const useChain=style?style==='ball':soft||/ボールチェーン/.test(p.jp);
  const silver=mat(p.gear?.tint??(useChain?'#f1cb88':'#e3e8ed'),useChain?.55:.79,.225);

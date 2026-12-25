@@ -12,7 +12,8 @@ export function details(T,g,p,w,h) {
  const dark=surface('#262331',.06,.8),chrome=surface('#dadde0',.85,.27),gold=surface('#eac677',.77,.23);
  const ballType=p.gear?.type==='ball',height=Math.max(w,h),scale=Math.min(w,h);
  const pinX=(p.spot[0]-.5)*w,pinY=(.5-p.spot[1])*h;
- const tag=p.detail;
+ // 7739~7744는 파우치 안에 든 타월이라 바깥에 펼쳐 놓지 않습니다.
+ const tag=n>=7739&&n<=7744?null:p.detail;
  if(n>=1424&&n<=1426){
   const mint=surface('#bad578',.04,.52),vine=[];
   for(let i=0;i<=24;i++){
@@ -140,13 +141,5 @@ export function details(T,g,p,w,h) {
   const col=surface('#e7769e');
   tube('pendant cord',[[0,-h*.462,0],[.001,-h*.608,.041],[0,-h*.926,.04]],.054,col);
   sphere('flower drop',col,.208,0,-h*.99,.034);
- }
- if(n>=7739&&n<=7744){
-  const mat=surface(p.second,0,.97);
-  const panel=add('terry towel • separate panel',new T.BoxGeometry(2.54,2.54,.034),mat,.724,0,-.55);
-  for(let i=0;i<4;i++){
-   const e=add('folded hem',new T.CylinderGeometry(.017,.017,2.53,10),mat,.724+(i===0?-1.26:i===1?1.26:0),i===2?1.26:i===3?-1.26:0,-.528);
-   if(i>1)e.rotation.z=pi/2
-  }
  }
 }

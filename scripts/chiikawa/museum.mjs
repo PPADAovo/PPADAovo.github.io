@@ -60,6 +60,7 @@ export function cabinet(scene,c){
  }
  for(const x of [-W/2+.1,0,W/2-.1])add(rail,x,mid,-D/2+.03,.035,height,.015);
  add.finish();
+ group.traverse(o=>{if(o.isInstancedMesh&&(o.material===backing||o.material===flatDeck||o.material===silver))o.receiveShadow=true});
  panel(group,front,0,mid,D/2-.03,W-.12,height).renderOrder=5;
  c.shadow=panel(group,shadow,0,-H/2-.002,0,W*1.9,D*3.4,-Math.PI/2);
  const proxy=new T.Mesh(cube,proxyMat);proxy.scale.set(W,H,D);
@@ -73,7 +74,7 @@ export function fit(object,span){
  object.position.sub(b.getCenter(new T.Vector3())).multiplyScalar(s);
  return object;
 }
-export function fill(c,material,draw){
+export function fill(c,material,draw,after){
  // Rebuild only the affected cabinet. Cabinet, glass and shared atlas stay intact.
  if(c.stock){
   c.group.remove(c.stock);
@@ -85,17 +86,19 @@ export function fill(c,material,draw){
  c.stock=new T.Group();c.group.add(c.stock);
  const add=blocks(c.stock);
  const a={pos:[],uv:[],ix:[],color:[],x:0,y:0,z:0};
+ c.ranges=new Map();c.batch=c.full=null;
  c.items.forEach((p,i)=>{
   if(c.originals?.has(p))c.originals.get(p).visible=!p.removed;
   if(p.removed)return;
   const {x,y}=slot(i);
   add(stand,x,y+.02,.02,.33,.04,.16);
   if(p.original)return;
-  const sx=p.slot%39*104+3,sy=Math.floor(p.slot/39)*104+3,start=a.pos.length;
+  const sx=p.slot%39*104+3,sy=Math.floor(p.slot/39)*104+3,start=a.pos.length,first=a.ix.length;
   lod(T,p,a,[sx/4096,1-(sy+98)/4096,(sx+98)/4096,1-sy/4096]);
   for(let j=start;j<a.pos.length;j+=3){
    a.pos[j]=x+a.pos[j]*.72;a.pos[j+1]=y+.4+a.pos[j+1]*.72;a.pos[j+2]=.05+a.pos[j+2]*.72;
   }
+  c.ranges.set(p,[first,a.ix.length]);
  });
 
  add.finish();draw();
@@ -103,7 +106,8 @@ export function fill(c,material,draw){
  const g=new T.BufferGeometry();
  for(const [name,data,n] of [['position',a.pos,3],['uv',a.uv,2],['color',a.color,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n));
  g.setIndex(a.ix);g.computeVertexNormals();
- c.stock.add(new T.Mesh(g,material));
+ c.batch=new T.Mesh(g,material);c.batch.castShadow=true;c.stock.add(c.batch);
+ c.full=g.index.array.slice();after?.(c);
 }
 export async function mountOriginals(cases,draw){
  for(const c of cases)for(const [i,p] of c.items.entries()){

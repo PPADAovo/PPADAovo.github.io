@@ -3,6 +3,7 @@ export const multiview=n=>n===6166||n>=6170&&n<=6173||n===8717||n===8718;
 const plain=new Set(['two-colour brushed velour','body • seat','arm','foot','plush claw','beret','felt band','ear','blue velour • fitted crown','plush • shaped cheeks','body • padded cover','blue velour • tapered ear','tail • blue velour','tail • white pom']);
 const soft=m=>m.isMesh&&!m.userData.paint&&(plain.has(m.name)||m.name.startsWith('Tokyo • plush ')&&!/bow |ribbon|edge|welt|seam/.test(m.name));
 const long=m=>m.name.endsWith('long brushed tail');
+export const clothMesh=soft,longMesh=m=>deep(m);
 const deep=m=>long(m)||m.name.endsWith('furry cheek')||m.name.includes(' tail');
 const {sin,cos,exp}=Math;
 const v3=()=>new T.Vector3();

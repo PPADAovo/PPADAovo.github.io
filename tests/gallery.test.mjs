@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {arrange,layout,SIDE,SPACING,ROW_GAP,adjacent,WIDTH,HEIGHT,DEPTH,slot,itemAt,neighbour,verticalMove,itemId,removedIds,updateRemoved,storageKey} from '../scripts/chiikawa/layout.mjs';
 import {excluded,groups} from '../scripts/chiikawa/excluded.mjs';
+import {pileKind} from '../scripts/chiikawa/fur.mjs';
+import {height,acrylic} from '../scripts/chiikawa/pile-data.mjs';
 import {CabinetCamera,framing,inView} from '../scripts/chiikawa/cameras.mjs';
 const file=path=>readFileSync(new URL('../wish-showcase/'+path,import.meta.url));
 const collection=JSON.parse(file('active.json')),shelf=JSON.parse(gunzipSync(file('chiikawa/shelves.bin')));
@@ -151,4 +153,13 @@ test('삭제 기록이 키링, 배지, 모형을 구분하고 옛 기록과 나�
  stored='{}';
  assert.throws(()=>updateRemoved(storage,batch,true));
  assert.equal(stored,'{}');
+});
+test('봉제 상품에만 원단에 맞는 털을 심고 실제 크기를 찾는다',()=>{
+ const shown=items.filter(p=>!p.original),by=new Map(shelf.map(p=>[p.n,p]));
+ for(const p of shown)assert.equal(!!pileKind(p),p.sewn!==false,String(p.n));
+ assert.equal(pileKind(by.get(8363)),'fluffy');
+ assert.equal(pileKind(by.get(5210)),'velour');
+ assert.equal(pileKind(by.get(10445)),null);
+ assert.ok(shown.every(p=>height(p.n)>=60&&height(p.n)<=400));
+ assert.ok(acrylic(4349)&&!acrylic(2321));
 });

@@ -5,14 +5,25 @@ import {createSelection} from './selection.mjs';
 import {CabinetCamera,framing,inView} from './cameras.mjs';
 import {cabinet,fill,fit,mountOriginals} from './museum.mjs';
 import {unpack,dispose,inspect} from './inspection.mjs';
+import {comb} from './fur.mjs';
+import {refine,sync,combCabinet} from './display.mjs';
 
 const canvas=document.querySelector('canvas'),state=canvas.dataset;
 const scene=new T.Scene(),detail=new T.Scene();
 const closeup=new T.PerspectiveCamera(25,1,.02,40);
 closeup.position.z=9;
 const touches=new Map(),trail=[],targets=[];
-let renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
+let sun,renderer,cases,material,focus,flight,request,object,pressed,view,dirty=true;
 const draw=()=>{dirty=true};
+// 연달아 그릴 때 느리면 털 겹 수를 줄여 움직임을 우선합니다.
+let quality=1,slow=0,painted=0;
+function pace(now){
+ const gap=now-painted;painted=now;
+ if(gap>400)return;
+ slow=gap>42?slow+1:Math.max(0,slow-.5);
+ if(slow>7&&quality>.35){quality*=.72;slow=0}
+ state.quality=quality.toFixed(2);
+}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const ray=new T.Raycaster(),surface=new T.Plane(new T.Vector3(0,0,1),-.05);
 const hint=document.querySelector('#hint');
@@ -36,7 +47,7 @@ function applyRemoved(ids){
    p.removed=removed;
    if(!removed)count++;
   }
-  if(c.built&&changed)fill(c,material,draw);
+  if(c.built&&changed){fill(c,material,draw,sync);if(c===focus)polish(c)}
  }
  state.items=count;draw();
 }
@@ -48,11 +59,31 @@ function lights(){
  scene.environmentIntensity=.32;detail.environmentIntensity=.405;
 
  detail.background=new T.Color(0xe9edf0);
+ scene.background=backdrop();
  for(const s of [scene,detail]){
-  const sun=new T.DirectionalLight(0xfff6eb,s===scene?.92:1.14);sun.position.set(-3,5,6);
+  const key=new T.DirectionalLight(0xfff6eb,s===scene?1.28:1.3);key.position.set(-3,5,6);
+  if(s===scene){
+   // 상품 그림자가 뒷판과 바닥에 부드럽게 떨어집니다.
+   sun=key;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.radius=6;sun.shadow.intensity=.5;sun.shadow.bias=-.0012;sun.shadow.normalBias=.012;
+   Object.assign(sun.shadow.camera,{left:-3,right:3,top:3.2,bottom:-3.2,near:1,far:14});
+   scene.add(sun.target);
+  }
   const side=new T.DirectionalLight(0xdfeaff,.76);side.position.set(4,2,-3);
-  s.add(sun,side,new T.HemisphereLight(0xfffaf5,0xe8edf1,s===scene?1.22:.79));
+  s.add(key,side,new T.HemisphereLight(0xfffaf5,0xdfe5ea,s===scene?1.0:.72));
  }
+}
+
+function backdrop(){
+ const c=document.createElement('canvas');c.width=c.height=512;
+ const x=c.getContext('2d');x.save();x.translate(256,179);x.scale(1.2*512/410,1);
+ const g=x.createRadialGradient(0,0,0,0,0,410);
+ g.addColorStop(0,'#f6f8f9');g.addColorStop(.55,'#e9edf0');g.addColorStop(1,'#cfd6db');
+ x.fillStyle=g;x.fillRect(-512,-512,1024,1024);x.restore();
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+}
+// 보고 있는 진열장부터 고품질 모형으로 바꿉니다.
+function polish(c){
+ refine(c,()=>focus===c,()=>touches.size>0||!!flight,()=>{renderer.shadowMap.needsUpdate=true;draw()});
 }
 
 function resize(){
@@ -69,7 +100,7 @@ function resize(){
 
 function prepare(c){
  if(!c.group){cabinet(scene,c);c.group.visible=false}
- if(!c.built){fill(c,material,draw);c.built=true}
+ if(!c.built){fill(c,material,draw,sync);c.built=true}
 }
 // Camera ownership determines the pivot, not which cabinets are visible.
 function renderGallery(){
@@ -80,11 +111,21 @@ function renderGallery(){
  for(const c of visible){
   prepare(c);c.group.visible=true;targets.push(c.proxy);
  }
- renderer.render(scene,camera);selection.paint();
+ const pixels=innerHeight*renderer.getPixelRatio()*focus.camera.orbit.zoom/view.height;
+ for(const c of visible)combCabinet(c,c===focus?pixels:pixels*.55,quality);
+ renderer.render(scene,camera);seal();selection.paint();
  state.visible=visible.map(c=>c.i).join(',');
 }
+// 털끝의 반투명 값이 페이지 배경과 다시 섞이지 않게 화면을 불투명하게 마감합니다.
+function seal(){
+ const gl=renderer.getContext();
+ gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.colorMask(true,true,true,true);renderer.resetState();
+}
 function activate(c){
- focus=c;canvas.style.cursor='';draw();
+ focus=c;canvas.style.cursor='';
+ sun.target.position.set(c.x,c.y,c.z);sun.position.set(c.x-3,c.y+5,c.z+6);renderer.shadowMap.needsUpdate=true;
+ polish(c);draw();
 }
 function choose(c,remember=true){
  if(!c||c===focus||object||request||flight||selection.active)return;
@@ -107,12 +148,17 @@ function animate(now){
 function frame(now){
  if(flight)animate(now);
  if(dirty){
-  if(object)renderer.render(detail,closeup);
+  pace(now);
+  if(object){
+   const model=object.userData.model;
+   comb(model,innerHeight*renderer.getPixelRatio()/(2*closeup.halfHeight)*closeup.zoom*model.getWorldScale(closeup.userData.size??=new T.Vector3()).x,52*quality,quality);
+   renderer.render(detail,closeup);seal();
+  }
   else renderGallery();
   const {yaw,pitch,zoom,x,y}=focus.camera.orbit;
   state.mode=object?'detail':flight?'moving':'cabinet';
   state.active=String(focus.i);
-  state.camera=focus.camera.name;
+  state.camera=focus.camera.name;state.refined=String(!!focus.group?.userData.refined);
   state.view=[yaw,pitch,zoom,x,y].map(v=>v.toFixed(4)).join(',');
   dirty=false;
  }
@@ -166,7 +212,7 @@ async function open(item){
  try{
   const model=await inspect(item,()=>request===token,draw);
   if(request!==token){if(model)dispose(model);return}
-  object=new T.Group();object.add(fit(model,2.6));detail.add(object);
+  object=new T.Group();object.add(fit(model,2.6));object.userData.model=model;detail.add(object);
   closeup.position.set(0,0,9);zoom(1);
   state.item=String(item.n??item.id??item.img);
  }catch(e){console.error(e);request=null}
@@ -277,8 +323,10 @@ function controls(){
 }
 async function main(){
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
+ renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=1.1;
  resize();
- const map=new T.TextureLoader().load('chiikawa/cabinet.jpg?v=8a1b2bf4c1',draw);
+ const map=new T.TextureLoader().load('chiikawa/cabinet.jpg?v=pouch',draw);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  material=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.72});
  const data=Promise.all([fetch('active.json?v=37items').then(r=>r.json()),unpack('shelves.bin')]);
@@ -295,7 +343,7 @@ async function main(){
  for(const c of cases)c.camera=new CabinetCamera(c).compose(view);
  state.cameras=cases.length;
  state.cabinets=cases.length;applyRemoved(hidden);
- const link=products.find(p=>!p.removed&&p.n===Number(location.hash.slice(1)));
+ const link=items.find(p=>!p.original&&!p.removed&&p.n===Number(location.hash.slice(1)));
  if(location.search||location.hash)window.history.replaceState(null,'',location.pathname);
  const initial=link?cases.find(c=>c.items.includes(link)):cases[0];
  prepare(initial);activate(initial);
