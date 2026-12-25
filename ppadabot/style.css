@@ -229,7 +229,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
   #say{grid-area:foot;margin-left:112px;gap:8px}
   #say button{padding:8px 11px 9px}
   #stop{grid-area:foot;justify-self:start;white-space:nowrap;width:102px;margin:0;min-height:44px;padding:8px 10px 9px;justify-content:center}
-  #acts{width:100%;grid-template-columns:repeat(6,1fr);gap:6px}
+  #acts{width:100%;grid-template-columns:repeat(5,1fr);gap:6px}
   #acts button{justify-content:center;flex-direction:column;gap:3px;padding:7px 2px 8px;min-height:58px}
   #hud{width:100%;gap:5px}
   #slots{width:100%}#toast{bottom:calc(100% + 76px)}
@@ -267,7 +267,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 @media(min-width:600px) and (max-height:480px){
  #room,.side #room{right:0;grid-template:"top . menu" auto ". . ." 1fr "log hud acts" auto "foot hud stop" auto/minmax(0,1fr) max(45vw,308px) 142px;gap:8px 10px}
  #log{height:32px;align-self:end}#say{margin:0;gap:6px}#say button{padding:4px 6px}
- #acts{grid-template-columns:1fr 1fr;gap:7px}#acts button{flex-direction:row;font-size:14px;padding:3px;min-height:32px}
+ #acts{grid-template-columns:1fr 1fr;gap:7px}#acts button{flex-direction:row;font-size:14px;padding:3px;min-height:32px}#acts button:last-child{grid-column:1/-1}
  #stop{grid-area:stop;width:100%;min-height:38px;padding:4px}
  #hud,.side #hud{width:100%}
  #toast{bottom:calc(100% + 8px)}
@@ -298,10 +298,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #sheet .setting-line small{display:block;color:var(--dim);font-size:14px;line-height:19px;margin-top:3px;overflow-wrap:anywhere}
 #sheet .setting-line button{padding:6px;min-height:40px;white-space:nowrap;gap:6px}
 #sheet .setting-list~h3{padding-top:13px;margin:18px 0 10px;border-top:2px solid #40434b}
-#sheet .mode-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 2px}
-#sheet .mode-note{margin:12px 0 4px;color:var(--name)}
-#sheet .shortcut-note{font-size:14px;line-height:21px;margin-bottom:0}
-#sheet .shortcut-note b{color:var(--yellow)}
 #sheet .wide{width:calc(100% - 4px);margin:14px 2px 4px}
 #sheet .back-title{display:flex;align-items:center;gap:12px}
 #sheet .back-title h2{font-size:16px}
