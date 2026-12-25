@@ -1,5 +1,6 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p11'
-import { usable, order, merge, size } from './plans.js?v=p11'
+import { viewer, color, name, wear, picture } from './view.js?v=p12'
+import { usable, order, merge, size } from './plans.js?v=p12'
+import { can, open as ask } from './ask.js?v=p12'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
@@ -97,7 +98,7 @@ async function turn(to, id) {
   side = to
   $('houses').classList.toggle('on', to === 'houses')
   $('gear').classList.toggle('on', to === 'gear')
-  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p11')).devices
+  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p12')).devices
   if (side !== to) return
   if (shelf().length) return show(id)
   doc = undefined
@@ -117,6 +118,7 @@ function show(id) {
   $('range').max = H - 1
   $('cum').checked = false
   $('project').textContent = doc.title
+  $('build').hidden = !can(doc)
   $('plans').replaceChildren(
     ...shelf().map((p) => {
       const b = btn(p.title, () => {
@@ -191,6 +193,7 @@ addEventListener('message', (e) => {
   }
 })
 
+$('build').onclick = () => doc && ask(doc)
 $('houses').onclick = () => turn('houses').then(keep)
 $('gear').onclick = () => turn('gear').then(keep)
 $('iso').onclick = () => {
