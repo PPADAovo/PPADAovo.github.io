@@ -7,7 +7,7 @@ export function depotPage(d,{h,btn,send,itemImage,itemName,may}){
   out.push(h('h3',{},'늘 들고 다니는 짐'),h('ul',{className:'kit'},d.kit.map(([name,have,need])=>h('li',{className:have<need?'lack':''},h('span',{},name),h('b',{},num(Math.min(have,9999))+' / '+need))),h('li',{className:d.free<d.need?'lack':''},h('span',{},'빈칸'),h('b',{},d.free+' / '+d.need))),
     h('p',{},lack?'모자란 것은 한가할 때 봇 상자에서 꺼내거나 만들어서 채웁니다.':'다 챙겼습니다. 나머지는 정해 준 보관 상자에 넣습니다.'))
   const why=d.kit.filter(v=>v[1]<v[2]&&v[3]);if(why.length)out.push(h('ul',{className:'why'},why.map(([name,,,v])=>h('li',{},h('b',{},name),' ',v))))
-  if(may)out.push(h('div',{className:'row'},btn('짐 정리하기',()=>send('가방 정리해'),'small go'),btn('상자 다시 확인',()=>send('상자 확인해'),'small')))
+  if(may)out.push(h('div',{className:'row'},btn('짐 정리하기',()=>send('가방 정리해'),'small go'),btn('상자 정리하기',()=>send('상자 정리해'),'small'),btn('상자 다시 확인',()=>send('상자 확인해'),'small')))
   out.push(h('h3',{},'어떤 일을 할 때 어디로'),h('div',{className:'jobs'},d.jobs.map(j=>h('div',{className:'job'},h('b',{},j.name),j.at&&h('small',{},'일터 '+j.at.join(', ')),
     ...j.need.map(([name,n,at])=>h('p',{className:n?'':'none'},h('span',{},name),h('span',{},n?at.map(i=>i+'번').join(', ')+' 상자 · '+num(n)+'개':'상자에 없음')))))))
   out.push(h('h3',{},'봇 상자 '+d.boxes.length+'개'))

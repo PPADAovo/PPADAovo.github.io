@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=0ae2ce47e9'
-import {Scene,unpack} from './world.mjs?v=0ae2ce47e9'
-import {portrait} from './portrait.mjs?v=0ae2ce47e9'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=0ae2ce47e9'
-import {icon} from './icons.mjs?v=0ae2ce47e9'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=0ae2ce47e9'
-import {Demo} from './demo.mjs?v=0ae2ce47e9'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed} from './google.mjs?v=0ae2ce47e9'
-import {doors} from './doors.mjs?v=0ae2ce47e9'
-import {planBoard} from './plan.mjs?v=0ae2ce47e9'
-import {depotPage} from './depot.mjs?v=0ae2ce47e9'
-import {armorPoints,wearOf} from './wear.mjs?v=0ae2ce47e9'
-import {Spectator,LOCKED} from './spectator.mjs?v=0ae2ce47e9'
-import {Here} from './here.mjs?v=0ae2ce47e9'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=54ba0faab9'
+import {Scene,unpack} from './world.mjs?v=54ba0faab9'
+import {portrait} from './portrait.mjs?v=54ba0faab9'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=54ba0faab9'
+import {icon} from './icons.mjs?v=54ba0faab9'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=54ba0faab9'
+import {Demo} from './demo.mjs?v=54ba0faab9'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=54ba0faab9'
+import {doors} from './doors.mjs?v=54ba0faab9'
+import {planBoard} from './plan.mjs?v=54ba0faab9'
+import {depotPage} from './depot.mjs?v=54ba0faab9'
+import {armorPoints,wearOf} from './wear.mjs?v=54ba0faab9'
+import {Spectator,LOCKED} from './spectator.mjs?v=54ba0faab9'
+import {Here} from './here.mjs?v=54ba0faab9'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -606,7 +606,7 @@ let toastTimer
 function toast(text){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
   $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3800)}
-async function send(text,typed=false){try{if(mode==='watch'){await src.command(text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');return false}}
+async function send(text,typed=false){try{if(mode==='watch'){await src.command(text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
   const t=$('msg').value.trim()
@@ -832,10 +832,20 @@ const pages={
     if(mode==='watch')return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자'))))):h('p',{},'빠다봇 말고는 아무도 없습니다'),h('p',{},'다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.')]
     return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
       state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
-      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령만 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
+      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
+      state.rights?.guests!==undefined&&h('h3',{},'내가 게임에 없을 때'),state.rights?.guests!==undefined&&h('div',{className:'setting-line'},h('div',{},h('b',{},'다른 사람 명령 듣기'),h('small',{},'시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자')),btn(state.rights.guests?'켜짐':'꺼짐',()=>send('나 없을 때 다른 사람 말 '+(state.rights.guests?'듣지 마':'들어')),state.rights.guests?'go small':'small')),
+      state.rights?.linked?.length?h('h3',{},'사이트에 연결된 플레이어'):null,state.rights?.linked?.length?h('ul',{},state.rights.linked.map(n=>h('li',{},h('span',{},n),btn('끊기',()=>send(n+' 연결 끊어'),'small')))):null,
       h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
       f?.can&&h('form',{on:{submit:async e=>{e.preventDefault();const v=name.value.trim();if(v&&await send('친추 '+v))name.value=''}}},name,h('button',{className:'go'},'요청')),
       f?.can&&h('h3',{},'받은 친구 요청'),f?.can&&(f.pending?f.pending.length?h('ul',{},f.pending.map(n=>h('li',{},h('span',{},n),btn('수락',()=>send('친추 수락 '+n),'small go')))):h('p',{},'받은 요청이 없습니다'):null),f?.can&&btn(f.pending?'다시 확인':'확인하기',()=>send('친추 목록'),'small'),f?.note&&h('p',{},f.note)]
+  },
+  guest(){
+    const boss=state.owner||'관리자',go=async()=>{try{await leaveForGoogle('',true)}catch{toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요')}}
+    if(!line)return ['로그인하고 시키기',h('p',{},boss+'님이 게임에 없을 때 빠다봇에게 일을 시킬 수 있어요. 이 서버에서 노는 사람만 돼요.'),btn('Google로 로그인',go,'wide go'),h('p',{},'로그인하면 번호가 나와요. 그 번호를 게임 채팅에 한 번 치면 끝이에요. 구글 주소는 저장하지 않아요.')]
+    const out=btn('로그아웃',()=>guestOut(),'wide'),me=line.me
+    if(!me)return ['로그인하고 시키기',h('p',{role:'status'},'빠다봇에게 확인하는 중이에요. 빠다봇이 꺼져 있으면 기다려야 해요.'),out]
+    if(!me.name)return ['게임 계정 연결',h('p',{},'진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요.'),h('output',{className:'key'},'.연결 '+(me.code||'······')),h('p',{role:'status'},'기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요.'),out]
+    return [me.name+'님',h('p',{},boss+'님이 게임에 없을 때 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “.철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
   },
   more(){
     const out=['설정']
@@ -874,7 +884,11 @@ const pages={
         remote.google?btn('구글 로그인 끄기',()=>{if(confirm('이제 구글로는 들어올 수 없습니다. 끌까요?'))setGoogle('')}):h('form',{on:{submit:e=>{e.preventDefault();setGoogle(mail.value.trim())}}},mail,h('button',{className:'go'},'켜기')))
     }
     if(mode!=='demo'&&state.phase!=='setup'){
-      out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 고른 렐름은 “'+state.realm+'”입니다. '),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
+      const w=state.worlds,shut={invite:'초대 전용이라 못 들어감',version:'게임 버전이 다름',full:'자리가 꽉 참',closed:'닫힘'}
+      if(w)out.push(h('h3',{},'친구가 연 맵'),h('p',{},w.visit?'지금 친구 맵에 와 있습니다.'+(w.home?' 맵이 닫히면 “'+w.home+'”으로 돌아갑니다.':''):'봇 계정의 친구가 열어 둔 개인 맵에 들어갑니다. 그동안 렐름에서는 나옵니다.'),
+        w.list.length?h('ul',{},w.list.map((m,i)=>h('li',{},h('span',{},m.name,h('small',{},m.host+'님 · '+(shut[m.block]||m.n+'/'+m.max+'명'))),!m.block&&btn('들어가기',()=>{if(confirm('하던 일을 멈추고 '+m.host+'님의 “'+m.name+'” 맵으로 갈까요?'))send((i+1)+'번 맵으로 가')},'small go')))):null,
+        h('div',{className:'row'},btn('친구 맵 찾기',()=>send('친구 맵')),w.visit&&w.home&&btn('렐름으로 돌아가기',()=>send('렐름으로 돌아가'),'go')))
+      out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 '+(state.worlds?.visit?'들어간 맵은':'고른 렐름은')+' “'+state.realm+'”입니다. '),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
         state.power&&btn('다른 렐름 고르기',()=>{if(confirm('하던 일을 멈추고 렐름을 다시 고를까요?'))send('렐름 바꾸기')}),
         state.power&&btn('봇 계정 바꾸기',swapAccount),
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
@@ -886,7 +900,7 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,page==='photo'?state.photo:null,state.players,state.friends,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,page==='photo'?state.photo:null,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
@@ -1148,9 +1162,24 @@ function connect(keys){ // 다른 곳에서 연 화면
 }
 function watch(){
   mode='watch';state={};const w=new Spectator(sink,unpack)
-  src={command:(t,typed)=>w.command(t,typed),archive:async()=>null,answer(){},death(){},stop:()=>w.stop()};enter()
-  $('msg').placeholder='말 걸기 또는 .인사해 줘'
+  src={command:(t,typed)=>w.command(t,typed,line),archive:async()=>null,answer(){},death(){},stop:()=>w.stop()};enter()
+  if(watchPage)guestStayed().then(v=>{if(v)guestOpen(v);if(location.hash==='#login'){history.replaceState(null,'','#watch');sheet('guest')}})
+  guestPaint()
 }
+// 관람실 로그인. 구글로 로그인하고 게임 채팅에 번호를 치면, 관리자가 게임에 없을 때 명령할 수 있습니다.
+let line=null
+const guestButton=btn('로그인',()=>sheet(page==='guest'?'':'guest'),'go',{id:'b-guest',title:'로그인하고 빠다봇에게 시키기'})
+if(watchPage)$('b-more').before(guestButton)
+function guestPaint(){
+  if(mode!=='watch')return
+  guestButton.textContent=line?.me?.name||(line?'연결하기':'로그인');guestButton.classList.toggle('go',!line?.me?.name)
+  $('msg').placeholder=line?.me?.name?'.나무 8개 캐와 또는 말 걸기':'말 걸기 또는 .인사해 줘';if(page==='guest')refresh(true)
+}
+function guestOpen(v){
+  line?.stop();let was=null
+  line=new GuestLine(v,{onme:me=>{const tag=JSON.stringify(me);if(tag===was)return;if(was&&me.name)toast(me.name+'님, 연결됐어요. 이제 시킬 수 있어요');was=tag;guestPaint()},ongone:()=>{line=null;guestLeave();guestPaint();toast('로그인이 풀렸어요. 다시 로그인해 주세요')}});guestPaint()
+}
+async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 // 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
 function clearView(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
@@ -1179,8 +1208,11 @@ function googleGate(why=''){
 async function googleBack(hash){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{role:'status'},'빠다봇이 구글 계정을 확인하는 중입니다')))
-  try{const trip=await backFromGoogle(hash),key=await knock(trip,{doors});remember(emailOf(trip.token));const keys=await derive(key);await stay(keys);connect(keys)}
-  catch(e){if(/이 구글 계정은/.test(e.message))remember('');googleGate(e.message)}
+  try{const trip=await backFromGoogle(hash)
+    if(trip.guest){try{const {door}=await knock(trip,{doors});await guestStay(trip.pair,door);return location.replace('watch.html#login')}catch(e){throw Object.assign(e,{guest:true})}}
+    const key=await knock(trip,{doors});remember(emailOf(trip.token));const keys=await derive(key);await stay(keys);connect(keys)}
+  catch(e){if(e.guest)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'관람실 로그인'),h('p',{className:'warn',role:'alert'},e.message),btn('다시 로그인',()=>leaveForGoogle('',true),'go'),h('a',{className:'button',href:'watch.html#watch'},'관람실로 돌아가기')))
+    if(/이 구글 계정은/.test(e.message))remember('');googleGate(e.message)}
 }
 function lock(){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)

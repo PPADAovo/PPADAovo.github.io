@@ -1,11 +1,11 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=0ae2ce47e9'
-import {visitorAction} from './commands.mjs?v=0ae2ce47e9'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=0ae2ce47e9'
-// 관람실의 연결. 조작실과 같은 화면을 그리지만 명령은 보내지 않습니다. 인사, 둘러보기, 말 걸기만 전합니다.
+import {Pipe,RELAYS,hex} from './link.mjs?v=54ba0faab9'
+import {visitorAction} from './commands.mjs?v=54ba0faab9'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=54ba0faab9'
+// 관람실의 연결. 조작실과 같은 화면을 그리지만 로그인하지 않은 사람은 인사, 둘러보기, 말 걸기만 됩니다.
 const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
 const put=(name,value)=>{try{localStorage.setItem('pb.watch.'+name,JSON.stringify(value))}catch{}}
-export const LOCKED='명령은 관리자만 할 수 있어요. 관람실에서는 인사, 둘러보기, 말 걸기가 돼요'
+export const LOCKED='명령하려면 먼저 구글로 로그인해 주세요. 로그인하지 않아도 인사, 둘러보기, 말 걸기는 돼요'
 export class Spectator{
   constructor(sink,unpack){
     Object.assign(this,{sink,unpack,pipes:new Set(),pending:new Map(),boot:'',last:0,seen:0,at:0,version:null,room:null,view:null,skin:null,mine:get('talk',[])})
@@ -55,10 +55,16 @@ export class Spectator{
     this.pending.set(id,{key,timer:setTimeout(()=>{if(this.pending.delete(id))this.sink.note?.('응답이 늦어요. 잠시 뒤 다시 해 주세요')},key?23000:8500)})
   }
   // 조작실의 버튼과 입력이 모두 이 함수로 옵니다. 허락된 말이 아니면 보내지 않습니다.
-  async command(text,typed=false){
-    if(!typed)throw Error(LOCKED)
+  async command(text,typed=false,line=null){
+    text=text.trim().slice(0,60)
+    // 로그인한 사람의 명령은 관전자 통로로 따로 보냅니다(google.mjs의 GuestLine).
+    if((!typed||/^[.>＞]/.test(text))&&!['wave','look','status'].includes(visitorAction(text))){
+      if(!line)throw Object.assign(Error(LOCKED),{login:true})
+      if(!line.me?.name)throw Object.assign(Error('게임 채팅에 “.연결 '+(line.me?.code||'번호')+'”을 쳐야 명령할 수 있어요'),{login:true})
+      const say=text.replace(/^[\s.>＞]+/,'');this.keep(line.me.name,'.'+say);const r=await line.ask({do:'cmd',text:say});this.keep('빠다봇',r.say);this.sink.note?.(r.say);return true
+    }
     if(!this.live)throw Error('빠다봇이 쉬는 중이에요')
-    text=text.trim().slice(0,60);const kind=visitorAction(text)
+    const kind=visitorAction(text)
     if(kind==='wave'||kind==='look'){this.submit(kind);this.keep('나',text);return true}
     if(kind==='status'){const l=this.view.live;this.keep('나',text);this.keep('빠다봇',(this.view.action||'쉬는 중')+' · 체력 '+l.hp+'/20 · 허기 '+l.food+'/20');return true}
     if(kind==='help'||kind==='restricted')throw Error(LOCKED)

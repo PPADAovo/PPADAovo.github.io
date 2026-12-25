@@ -176,7 +176,7 @@ function plainParse(input){
     if(rest.action==='mine')return {...rest,tool:gear[g[2]],...(g[1]&&{toolTier:grades[g[1]]})}
   }
   const loot=s.match(/^(?:가서|좀|알아서|빨리)*(?:자원|광물|광석|재료)(?:을|를|좀|이나|도)*([0-9]+)?(?:개)?(?:만)?(?:캐|구해|모아|가져|채굴|캐러)[가-힣]*$/)
-  if(loot)return {action:'mine',kind:'철',n:Math.min(64,Number(loot[1])||8)}
+  if(loot)return loot[1]||/^(?:가서|좀|알아서|빨리)*재료/.test(s)?{action:'mine',kind:'철',n:Math.min(64,Number(loot[1])||8)}:{action:'mine',kind:'광물',n:999,dive:true,open:true} // “광물 캐”는 1자굴과 가지굴을 파며 보이는 광물을 다 캐라는 말입니다.
   const craft=s.replace(/^(?:너가|네가|니가|직접|좀|가서|그럼|괭이빼고)+/,'')
   const make=craft.match(/^(침대(?:바로)?옆(?:에|으로)?)?(상자|체스트|돌도구|돌도구세트|돌검|돌칼|돌곡괭이|돌도끼|돌삽)(?:을|를|한개|1개|하나|한세트|세트|4종|네가지|4가지|전부|다|만|좀|괭이빼고)*(만들어|만들고|만들어서|만들라(?:고)?|제작해|제작|조합해|설치해|놓아|놔|둬)(?:서|줘|라|줘라|주세요|와|주고|놓고|침대(?:바로)?옆에?|설치해|놔|둬|놓아|갖다놔|놓으라고|놓아줘|하라고|달라고)*$/)
   if(make){
