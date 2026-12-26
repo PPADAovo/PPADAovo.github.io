@@ -3,13 +3,16 @@
 import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
 import { bots, chosen, choose } from '../ppadabot/doors.mjs'
-import { convert, pack } from './house.js?v=p16'
+import { convert, pack } from './house.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
 // 장치는 봇이 회로 도면을 따로 가진 것만 됩니다.
 const GEAR = { 'dev-door3': '3x3 문 지어', 'dev-door7': '피스톤 문 지어', 'dev-cobble': '조약돌 생성기 지어' }
 let doc, link, online, state, note = '', from = 0, busy = false, looked = false
 // 짓게 할 봇. 조작실에서 고른 봇과 같은 것을 기억합니다.
+// 지을 월드. 비어 있으면 봇이 지금 있는 곳입니다. going은 옮겨 가는 중인 곳입니다.
+let place = '', going = '', asked = false
+const SHUT = { invite: '초대 전용이라 못 들어감', version: '게임 버전이 다름', full: '자리가 꽉 참', closed: '닫힘', expired: '기간이 끝남' }
 let bot = chosen()
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
@@ -37,6 +40,9 @@ export function open(d) {
   spot.near = !GEAR[d.id]
   spot.rest = touched = false
   shown = 0
+  way = null
+  place = going = ''
+  asked = false
   note = ''
   from = 0
   looked = false
@@ -56,10 +62,46 @@ function turn(b) {
   state = null
   looked = touched = false
   shown = 0
+  way = null
+  place = going = ''
+  asked = false
   note = ''
   from = 0
   draw()
   look()
+}
+// 봇이 들어갈 수 있는 곳. 지금 있는 곳이 맨 앞입니다. 옛 판의 봇은 목록을 안 보내므로 지금 있는 곳만 보여 줍니다.
+function spots() {
+  const w = state?.worlds
+  if (!state?.realm) return []
+  const all = [...(w?.realms || []).map((r) => ({ ...r, hint: r.owner && r.owner + '님의 렐름' })), ...(w?.realms ? w.list : []).filter((m) => m.key).map((m) => ({ ...m, hint: m.host + '님이 연 친구 맵' }))]
+  const here = all.find((v) => v.key === w?.here) || { key: w?.here || 'here', name: state.realm }
+  return [{ ...here, block: '', here: true }, ...all.filter((v) => v.key !== here.key)]
+}
+// 받침에 맞춰 “로”나 “으로”를 붙입니다.
+const to = (s) => {
+  const c = s.charCodeAt(s.length - 1) - 0xac00
+  return s + (c < 0 || c > 11171 ? '(으)로' : c % 28 && c % 28 !== 8 ? '으로' : '로')
+}
+const target = () => spots().find((v) => v.key === place) || spots()[0]
+// 목록이 바뀐 때만 월드 칸을 다시 만듭니다.
+function worlds() {
+  const list = spots(), now = target()
+  if (!link || !list.length) return el('div', { id: 'ask-world', hidden: true })
+  const pick = el('select', { id: 'ask-place', disabled: busy || !!going, onchange: (e) => ((place = e.target.value), (note = ''), (from = 0), tell()) }, ...list.map((v) => el('option', { value: v.key, selected: v.key === now.key, disabled: !!v.block, textContent: v.name + (v.here ? ' (지금 있는 곳)' : v.block ? ' (' + SHUT[v.block] + ')' : v.hint ? ' · ' + v.hint : '') })))
+  const old = !state.worlds?.realms
+  return el('div', { id: 'ask-world', className: 'where' }, el('label', { htmlFor: 'ask-place', textContent: '지을 월드' }), el('div', { className: 'pick' }, pick, !old && act('새로 찾기', () => send('월드 목록', '갈 수 있는 월드를 찾는 중입니다.', '목록을 새로 받았습니다.'), '', !online || !!going)), old && el('small', { textContent: '다른 월드를 고르려면 ' + bot.phone + '에 새 판을 설치하세요.' }))
+}
+async function move(v) {
+  going = v.key
+  await send('월드 이동 ' + v.key, to(v.name) + ' 옮기라고 시키는 중입니다.', bot.name + '가 ' + to(v.name) + ' 가는 중입니다. 1분쯤 걸릴 수 있습니다.')
+  const mine = going
+  setTimeout(() => {
+    if (going !== mine || !going) return
+    going = ''
+    note = '아직 도착하지 않았습니다. 조작실에서 상태를 확인하세요.'
+    tell()
+  }, 120000)
 }
 async function look() {
   const mine = bot, keys = await stayed(mine.id)
@@ -82,13 +124,42 @@ async function look() {
           if (!touched) spot.rest = r > 1
           draw()
         }
+        if (!asked && s.worlds?.realms) {
+          asked = true
+          link.command('.월드 목록').catch(() => {})
+        }
+        if (going && s.connected && s.worlds?.here === going) {
+          going = place = ''
+          from = 0
+          note = s.realm + '에 도착했습니다. 이제 자리를 정하고 시작하세요.'
+        }
         // 시킨 뒤에 봇이 한 말을 그대로 보여 줍니다.
         const said = from && (s.events || []).find((e) => e.say && Date.parse(e.time) >= from - 1500)
         if (said) note = said.text
+        if (said && going && s.connected && !/^응,/.test(said.text)) going = '' // 닫혀 있거나 못 읽어서 안 떠났습니다.
         tell()
       },
     })
   tell()
+}
+// 짓는 방법. 고르지 않았으면 봇이 지금 있는 게임 모드를 따릅니다.
+let way = null
+const hand = () => way ?? (state?.house ? !state.house.creative : false)
+function ways() {
+  const now = hand(), gone = !state?.house?.hand
+  const pick = (v, title, text) => el('label', {}, el('input', { type: 'radio', name: 'ask-way', value: String(v), checked: now === v, disabled: busy || (v && gone), onchange: () => ((way = v), draw()) }), el('span', {}, title, el('small', { textContent: text })))
+  return el('div', { id: 'ask-way', className: 'where', role: 'radiogroup', ariaLabel: '짓는 방법' }, pick(false, '크리에이티브', '날아다니며 재료 없이 짓습니다'), pick(true, '서바이벌', '재료를 상자에 넣어 주면 걸어 다니며 짓습니다'))
+}
+const guide = () => {
+  const n = doc.cells.length, min = (v) => (v >= 90 ? '약 ' + Math.round(v / 60) + '시간' : '약 ' + Math.max(1, Math.round(v)) + '분')
+  const land = '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. '
+  if (hand()) return land + '시작하면 봇이 게임에서 재료를 상자에 넣어 달라고 합니다. 다 모이면 짓기 시작하고, ' + min(n / 60) + '쯤 걸립니다.'
+  return land + (state?.house?.creative ? '' : '봇이 지금 서바이벌입니다. 곁에 크리에이티브 버튼이 있으면 스스로 누르고, 없으면 바꿔 줄 때까지 기다립니다. ') + min(n / 150) + ' 걸립니다.'
+}
+// 서바이벌에서 봇이 기다리는 재료
+function stock(now) {
+  const need = now.need || [], left = need.filter((v) => v[1] > v[2])
+  return el('div', { id: 'ask-foot' }, el('p', { textContent: left.length ? now.title + '에 쓸 재료를 기다리고 있습니다. 시킨 자리 둘레 10칸 안, 지을 자리 밖에 상자를 놓고 넣어 주세요.' : now.title + ' 재료를 확인하는 중입니다.' }), need.length && el('ul', { className: 'need' }, ...need.map((v) => el('li', { className: v[1] > v[2] ? '' : 'ok' }, el('span', { textContent: v[0] }), el('b', { textContent: v[2].toLocaleString('ko-KR') + ' / ' + v[1].toLocaleString('ko-KR') })))), el('div', { className: 'go' }, act('다 넣었어요', () => send('다 넣었어', '상자를 확인해 달라고 하는 중입니다.'), 'main'), act('그만두기', () => send('그만', '그만두는 중입니다.'))), note && el('p', { className: 'note', role: 'status', textContent: note }))
 }
 const spot = { near: true, at: '', rest: false }
 // 짓던 자리에서 이어 지을 수 있는지. 0 안 됨, 1 둘레에서 찾아봄, 2부터는 봇이 자리를 기억함(진행률 + 2)
@@ -102,24 +173,27 @@ const coords = () => {
   const m = spot.at.match(/^\s*(-?\d{1,8})[\s,]+(-?\d{1,4})[\s,]+(-?\d{1,8})\s*$/)
   return m && m.slice(1).join(' ')
 }
-async function send(text, doing) {
+async function send(text, doing, done = bot.name + '에게 전했습니다.') {
   busy = true
   note = doing
   from = Date.now()
   tell()
   try {
     await link.command('.' + text)
-    note = bot.name + '에게 전했습니다.'
+    note = done
   } catch (e) {
     note = e.message
     from = 0
+    going = ''
   }
   busy = false
   tell()
 }
-async function start() {
-  const where = spot.rest ? '이어서' : spot.near ? '여기' : coords()
-  if (GEAR[doc.id]) return send(GEAR[doc.id] + ' ' + where, '보내는 중입니다.')
+// 미리 보기는 짓지 않고, 조작실 화면에 범위와 건물 모양만 띄웁니다.
+async function start(look = false) {
+  const place1 = spot.near ? '여기' : coords()
+  const where = look ? place1 : spot.rest ? '이어서' : (state?.house?.hand ? (hand() ? '서바이벌 ' : '크리에이티브 ') : '') + place1
+  if (GEAR[doc.id]) return send(GEAR[doc.id] + ' ' + place1, '보내는 중입니다.')
   busy = true
   note = '도면을 보내는 중입니다.'
   from = 0
@@ -131,6 +205,7 @@ async function start() {
     note = e.message
     return tell()
   }
+  if (look) return send('도면 ' + doc.id + ' 보기 ' + where, '미리 보기를 띄우는 중입니다.', '조작실 화면에 범위와 모양을 띄웠습니다.')
   return send('도면 ' + doc.id + ' 지어 ' + where, '짓기를 시키는 중입니다.')
 }
 const act = (text, run, cls = '', off = false) => el('button', { type: 'button', textContent: text, onclick: run, className: cls, disabled: off || busy })
@@ -149,6 +224,8 @@ function draw() {
     el('header', {}, el('h2', { id: 'ask-title', textContent: '빠다봇에게 짓게 하기' }), Object.assign(act('×', () => box.close(), 'x'), { ariaLabel: '닫기', disabled: false })),
     el('p', { className: 'what' }, el('b', { textContent: doc.title }), ' ' + max(0) + ' × ' + max(2) + '칸, 블록 ' + doc.cells.length.toLocaleString('ko-KR') + '개'),
     ...(bots.length < 2 ? [] : [el('div', { id: 'ask-who', className: 'where', role: 'radiogroup', ariaLabel: '짓게 할 봇' }, ...bots.map((b) => el('label', {}, el('input', { type: 'radio', name: 'ask-bot', value: b.id, checked: b.id === bot.id, disabled: busy, onchange: () => turn(b) }), b.name + ' · ' + b.phone)))]),
+    worlds(),
+    ...(gear ? [] : [ways()]),
     el('div', { className: 'where' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), !spot.rest && !spot.near && el('input', { id: 'ask-at', placeholder: 'X Y Z  예: 372 63 -83', value: spot.at, inputMode: 'text', autocomplete: 'off', ariaLabel: '좌표', oninput: (e) => ((spot.at = e.target.value), tell()) })),
     foot(),
   )
@@ -159,22 +236,29 @@ function draw() {
 function tell() {
   const old = $('ask-foot')
   if (!box.open || !old) return
+  const area = $('ask-world'), next = worlds(), how = $('ask-way'), fresh1 = ways()
+  if (how && !how.contains(document.activeElement) && (fresh1.outerHTML !== how.outerHTML || fresh1.querySelector(':checked')?.value !== how.querySelector(':checked')?.value)) how.replaceWith(fresh1)
+  if (area && document.activeElement?.id !== 'ask-place' && next.outerHTML !== area.outerHTML) area.replaceWith(next)
   const fresh = foot()
   if (fresh.outerHTML !== old.outerHTML || fresh.querySelector('progress')?.value !== old.querySelector('progress')?.value) old.replaceWith(fresh)
 }
 function foot() {
-  const now = state?.house?.now, me = (state?.players || []).some((p) => p.owner)
+  const now = state?.house?.now, me = (state?.players || []).some((p) => p.owner), goal = target()
   let why = '', more = []
   if (!looked) why = '확인하는 중입니다.'
   else if (!link) (why = bot.name + '는 조작실에 한 번 로그인하면 이 브라우저에서 바로 시킬 수 있습니다.'), more.push(el('a', { href: ROOM, target: '_blank', rel: 'noopener', className: 'button main', textContent: '조작실에서 로그인 ↗' }))
   else if (!online || !state) why = bot.name + '를 찾는 중입니다. ' + bot.phone + '의 빠다봇이 켜져 있어야 합니다.'
+  else if (going) why = bot.name + '가 월드를 옮기는 중입니다. 이 창을 열어 두면 도착했다고 알려 줍니다.'
+  else if (goal && !goal.here) (why = bot.name + '는 지금 ' + (state.connected ? state.realm + '에 있습니다. ' : '들어가 있는 곳이 없습니다. ') + '먼저 ' + to(goal.name) + ' 보내세요. 하던 일은 멈춥니다.'), more.push(act(to(goal.name) + ' 보내기', () => move(goal), 'main'))
   else if (!state.connected) why = bot.name + '가 렐름 밖에 있습니다. 조작실에서 먼저 들어가게 하세요.'
   else if (!state.house?.can && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 도면을 못 받습니다. 새 판을 설치하세요.'
   else if (doc.id === 'dev-cobble' && !state.house?.cobble) why = '휴대폰의 빠다봇이 예전 판이라 이 장치를 아직 못 짓습니다. 새 판을 설치하세요.'
+  else if (now?.stage === 'stock') return stock(now)
   else if (now) {
     const pct = now.all ? Math.floor((now.done / now.all) * 100) : 0
     return el('div', { id: 'ask-foot' }, el('p', { textContent: now.title + ' 짓는 중 ' + pct + '%' + (now.again ? ' (빠진 칸 다시 놓는 중)' : '') }), Object.assign(el('progress', { max: now.all || 1, value: now.done })), el('div', { className: 'go' }, act('멈추기', () => send('멈춰', '멈추는 중입니다.'))), note && el('p', { className: 'note', textContent: note }))
-  } else if (state.house && !state.house.creative) (why = '집은 크리에이티브에서만 지을 수 있습니다. 봇이 스폰에 있으면 버튼을 눌러 바꿀 수 있습니다.'), more.push(act('크리에이티브 버튼 누르게 하기', () => send('크리에이티브 버튼 눌러', '보내는 중입니다.')))
+  } else if (state.house && !state.house.creative && !state.house.hand && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 서바이벌에서는 못 짓습니다. 새 판을 설치하세요.'
+  else if (GEAR[doc.id] && !state.house?.creative) why = '이 장치는 크리에이티브에서만 지을 수 있습니다. 봇을 크리에이티브로 바꿔 주세요.'
   else if (spot.rest) why = ''
   else if (spot.near && !me) why = '게임에 들어와 있어야 서 있는 자리를 압니다. 좌표로 정할 수도 있습니다.'
   else if (!spot.near && !coords()) why = '좌표 세 개를 띄어 적으세요. Y는 발이 놓이는 높이입니다.'
@@ -182,8 +266,8 @@ function foot() {
   return el(
     'div',
     { id: 'ask-foot' },
-    ready ? el('p', { textContent: doc.id === 'dev-cobble' ? 'TNT가 터지는 장치입니다. 다른 건물에서 20칸 넘게 떨어진 빈 평지로 정하세요.' : GEAR[doc.id] ? '빈 평지에서 시키세요.' : spot.rest ? (shown > 1 ? '봇이 기억하는 자리와 방향 그대로 남은 칸만 놓습니다.' : '봇 둘레에서 짓다 만 집을 찾습니다. 봇을 그 집 가까이에 두세요.') : '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. 대략 ' + Math.max(1, Math.round(doc.cells.length / 150)) + '분 걸립니다.' }) : el('p', { className: 'why', textContent: why }),
-    el('div', { className: 'go' }, ...more, link && act('짓기 시작', start, 'main', !ready)),
+    ready ? el('p', { textContent: doc.id === 'dev-cobble' ? 'TNT가 터지는 장치입니다. 다른 건물에서 20칸 넘게 떨어진 빈 평지로 정하세요.' : GEAR[doc.id] ? '빈 평지에서 시키세요.' : spot.rest ? (shown > 1 ? '봇이 기억하는 자리와 방향 그대로 남은 칸만 놓습니다.' : '봇 둘레에서 짓다 만 집을 찾습니다. 봇을 그 집 가까이에 두세요.') : guide() }) : el('p', { className: 'why', textContent: why }),
+    el('div', { className: 'go' }, ...more, link && !going && (!goal || goal.here) && act('짓기 시작', () => start(), 'main', !ready), link && !going && (!goal || goal.here) && !GEAR[doc.id] && !spot.rest && state?.house?.look && act('미리 보기', () => start(true), '', busy || !ready || (spot.near ? !me : !coords())), link && state?.house?.look && !GEAR[doc.id] && el('a', { href: ROOM, target: '_blank', rel: 'noopener', textContent: '조작실 화면 열기 ↗' })),
     note && el('p', { className: 'note', role: 'status', textContent: note }),
   )
 }

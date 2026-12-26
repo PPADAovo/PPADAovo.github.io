@@ -1,10 +1,15 @@
 import { viewer, color, name, wear, picture } from './view.js?v=p16'
 import { usable, order, merge, size } from './plans.js?v=p14'
-import { can, open as ask } from './ask.js?v=p16'
+import { can, open as ask } from './ask.js?v=p18'
 import { setup, hear } from './add.js?v=p14'
+import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
+let shop = ''
+try {
+  shop = localStorage.getItem('ppada-shop-at') || ''
+} catch {}
 let plans = [],
   devices = [],
   side = 'houses',
@@ -120,6 +125,7 @@ function show(id) {
   $('cum').checked = false
   $('project').textContent = doc.title
   $('build').hidden = !can(doc)
+  $('order').hidden = !shop || side === 'gear'
   $('plans').replaceChildren(
     ...shelf().map((p) => {
       const b = btn(p.title, () => {
@@ -196,6 +202,28 @@ addEventListener('message', (e) => {
 })
 
 $('build').onclick = () => doc && ask(doc)
+// 건축소와 잇기. 건축소에서 넘어온 도면을 목록에 넣고, 보던 도면을 건축소 주문 화면으로 보냅니다. 건축소에서 온 적 있는 브라우저에만 단추가 보입니다.
+$('order').onclick = async () => {
+  const to = doc && (await toShop(doc, shop))
+  if (to) open(to, 'ppada-shop')
+}
+async function receive() {
+  const got = await arrived().catch((e) => (say(e.message), null))
+  if (!got) return false
+  if (got.back) {
+    shop = got.back
+    try {
+      localStorage.setItem('ppada-shop-at', shop)
+    } catch {}
+  }
+  const p = { ...got.plan, cells: got.plan.cells.map((c) => [...c, 0, 'seen', '']), note: '건축소', floors: [] }
+  if (!usable(p)) return say('건축소에서 온 도면을 읽을 수 없습니다.'), false
+  plans = order([...plans.filter((v) => v.id !== p.id), p])
+  await turn('houses', p.id)
+  keep()
+  return true
+}
+addEventListener('hashchange', receive)
 setup(STUDIO, $('film-open'))
 $('houses').onclick = () => turn('houses').then(keep)
 $('gear').onclick = () => turn('gear').then(keep)
@@ -227,4 +255,5 @@ if (!doc && kept?.plans?.length) {
   plans = order(kept.plans.filter(usable))
   if (plans.length && kept.side !== 'gear') show(kept.last)
 }
+if (/^#plan=/.test(location.hash)) await receive()
 if (!doc && (decodeURIComponent(location.hash) === '#장치' || kept?.side === 'gear')) turn('gear', kept?.last)

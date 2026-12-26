@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=9c9438fe47'
-import {Scene,twice,unpack} from './world.mjs?v=9c9438fe47'
-import {portrait} from './portrait.mjs?v=9c9438fe47'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=9c9438fe47'
-import {icon} from './icons.mjs?v=9c9438fe47'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=9c9438fe47'
-import {Demo} from './demo.mjs?v=9c9438fe47'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=9c9438fe47'
-import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=9c9438fe47'
-import {planBoard,askBoard} from './plan.mjs?v=9c9438fe47'
-import {depotPage} from './depot.mjs?v=9c9438fe47'
-import {armorPoints,wearOf} from './wear.mjs?v=9c9438fe47'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=9c9438fe47'
-import {Here} from './here.mjs?v=9c9438fe47'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=273cdacd3b'
+import {Scene,twice,unpack} from './world.mjs?v=273cdacd3b'
+import {portrait} from './portrait.mjs?v=273cdacd3b'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=273cdacd3b'
+import {icon} from './icons.mjs?v=273cdacd3b'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=273cdacd3b'
+import {Demo} from './demo.mjs?v=273cdacd3b'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=273cdacd3b'
+import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=273cdacd3b'
+import {planBoard,askBoard} from './plan.mjs?v=273cdacd3b'
+import {depotPage} from './depot.mjs?v=273cdacd3b'
+import {armorPoints,wearOf} from './wear.mjs?v=273cdacd3b'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=273cdacd3b'
+import {Here} from './here.mjs?v=273cdacd3b'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -22,7 +22,7 @@ const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,o
 const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1'
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const localSession='ppadabot.panel'
-const bot=chosen(),many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
+let bot=chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
 const localHash=/^#[0-9a-f]{48}$/
 if(top!==self)document.body.replaceChildren('이 화면은 다른 사이트 안에서 열 수 없습니다.') // 몰래 겹쳐 놓고 누르게 하는 것을 막습니다.
 
@@ -1157,7 +1157,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
   poll();setInterval(()=>{if(!document.hidden)poll()},1000)
   const met=new Set() // 이미 받은 스킨
   const beat=async()=>{
-    if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live){sink.live(r.live,now-at);for(const e of r.live.e||[])if(e[10]&&!met.has(e[10])){met.add(e[10]);get('/look?id='+e[10]).then(v=>sink.look(v.look),()=>met.delete(e[10]))}}at=now}catch{}
+    if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live){sink.live(r.live,now-at);for(const e of r.live.e||[])if(e[10]&&!met.has(e[10])){met.add(e[10]);get('/look?id='+e[10]).then(v=>sink.look(v.look),()=>met.delete(e[10]))}for(const g of [r.live?.zone?.g?.id,r.live?.far])if(g&&!met.has(g)){met.add(g);get('/look?id='+g).then(v=>v.look?sink.look(v.look):met.delete(g),()=>met.delete(g))}}at=now}catch{}
     setTimeout(beat,300)
   };beat()
   const show=async()=>{try{const r=await get('/remote');if(r){remote={...r,shown:remote?.shown};refresh()}}catch{}}
@@ -1169,18 +1169,53 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
   }
   show();setInterval(()=>{if(!document.hidden&&page==='connection')show()},2500)
 }
+// 봇마다 화면 소식을 따로 받아 둡니다. 보고 있지 않은 봇의 지형과 상태도 갖고 있다가, 단추를 누르면 기다리지 않고 바로 바꿔 그립니다(빠다씨 지시, 2026-12-27).
+const feeds=new Map();let cur=null
+const stopFeeds=()=>{for(const f of feeds.values())f.stop?.();feeds.clear();cur=null;sides.forEach(s=>s.shut())}
+function feed(b){
+  const f={b,on:null,text:'',looks:new Map()},mine=()=>cur===f;feeds.set(b.id,f)
+  f.sink={
+    status(ok,text){f.on=ok;f.text=text;if(mine())return sink.status(ok,text)},
+    state(s){if(s.skin)f.skin=s.skin;f.state=s;f.on=true;if(mine())return sink.state(s)},
+    live(l,gap,at){f.live=l;f.at=at;f.got=Date.now();if(mine())return sink.live(l,gap,at)},
+    look(v){if(v.wide){f.wide=v;if(mine())return sink.look(v);return}f.looks.delete(v.id);f.looks.set(v.id,v);if(f.looks.size>40)f.looks.delete(f.looks.keys().next().value);if(mine())return sink.look(v)},
+    land(l){f.land=l;if(mine())return sink.land(l)},
+    note(t){if(mine())sink.note(t)},speak(t){if(mine())sink.speak(t)},death(d){if(mine())return sink.death(d)}
+  }
+  return f
+}
+// 받아 둔 것을 한꺼번에 화면에 옮깁니다.
+function replay(f){
+  cur=f;src=f.src;if(f.state)sink.state({...f.state,...(f.skin&&{skin:f.skin})});if(f.on!==true)sink.status(false,f.text||undefined)
+  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
+}
+async function swap(b){
+  if(b.id===bot.id)return
+  if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요')
+  let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
+  if(!f||mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
+  const at=page;cur=null;src=null;blank();bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
+  paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
+  replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
+}
 let held=null // 관전자 화면을 보는 동안 간직하는 내 연결
 function connect(keys){ // 다른 곳에서 연 화면
-  held={keys};mode='remote';state={};let at=0
-  const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlook:sink.look,onlive:(l,made)=>{const now=performance.now();sink.live(l,now-at,made);at=now},onworld:async w=>sink.land(await unpack(w))})
+  held={keys};mode='remote';state={};cur=null;const f=remoteFeed(bot,keys);src=f.src;enter();cur=f;if(!many)return
+  // 다른 봇의 화면도 미리 받아 둡니다. 로그인한 적이 있는 봇만 됩니다.
+  for(const b of bots)if(b!==bot)stayed(b.id).then(k=>{if(k&&mode==='remote'&&!feeds.has(b.id))remoteFeed(b,k)}).catch(()=>{})
+}
+function remoteFeed(b,keys){
+  const f=feed(b);f.keys=keys;let at=0
+  const v=f.v=new Viewer(keys,{onstatus:f.sink.status,onstate:f.sink.state,ondeath:f.sink.death,onlook:f.sink.look,onlive:(l,made)=>{const now=performance.now();f.sink.live(l,now-at,made);at=now},onworld:async w=>f.sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
-  src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:(t,typed)=>many?route(v,t,typed):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop();sides.forEach(s=>s.shut())}};enter()
+  f.src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:(t,typed)=>many?route(v,t,typed):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:stopFeeds};f.stop=()=>{document.removeEventListener('visibilitychange',back);v.stop()};return f
 }
 // 봇이 서로 다른 월드에 있어도 보고 있는 봇 말고 다른 봇에게도 시킬 수 있습니다. 다른 봇과의 연결은 시킬 때만 잠깐 엽니다.
 const sides=new Map(),nameOf=id=>bots.find(b=>b.id===id)?.name
 let both=false // 켜면 시키는 말이 두 봇에게 함께 갑니다.
 const OWN=/^[.>＞]*\s*(?:가방칸|이동\s|여기|집|채굴장|로그아웃|종료|켜기|끄기|켜|꺼|들어가|나가|렐름|친구\s*맵|친추|학습)|권한|연결\s*끊|누구나|아무나/ // 그 봇에게만 맞는 말
 async function side(id){
+  const f=feeds.get(id);if(f?.v?.live)return f.v // 화면을 받아 두던 연결을 그대로 씁니다.
   let s=sides.get(id)
   if(!s){
     const keys=await stayed(id);if(!keys)throw Error(nameOf(id)+'에는 아직 들어간 적이 없습니다. '+nameOf(id)+' 단추를 눌러 한 번 로그인해 주세요')
@@ -1199,11 +1234,13 @@ async function route(v,t,typed){
   const ok=c.ids.filter(id=>!bad.some(b=>b[0]===id));if(bad.length||!ok.includes(bot.id)||ok.length>1)toast((ok.length>1?'둘 다':ok.map(nameOf).join())+'에게 시켰어요'+(bad.length?'. '+bad[0][1]:''))
 }
 function watch(){
-  mode='watch';state={};const w=new Spectator(sink,unpack,bot)
-  src={command:(t,typed)=>w.command(t,typed,line),archive:async()=>null,answer(){},death(){},stop:()=>w.stop()};enter()
-  if(watchPage)guestStayed().then(v=>{if(v?.doors.includes(bot.door))guestOpen({...v,door:bot.door});if(location.hash==='#login'){history.replaceState(null,'','#watch');sheet('guest')}})
+  mode='watch';state={};cur=null
+  for(const b of many?bots:[bot]){const f=feed(b),w=new Spectator(f.sink,unpack,b);f.src={command:(t,typed)=>w.command(t,typed,line),archive:async()=>null,answer(){},death(){},stop:stopFeeds};f.stop=()=>w.stop()}
+  const f=feeds.get(bot.id);src=f.src;enter();cur=f
+  if(watchPage)guestBack().then(()=>{if(location.hash==='#login'){history.replaceState(null,'','#watch');sheet('guest')}})
   guestPaint()
 }
+const guestBack=()=>guestStayed().then(v=>{if(v?.doors.includes(bot.door))guestOpen({...v,door:bot.door})})
 // 관람실 로그인. 구글로 로그인하고 게임 채팅에 번호를 치면, 관리자가 게임에 없을 때 명령할 수 있습니다.
 let line=null
 const guestButton=btn('로그인',()=>sheet(page==='guest'?'':'guest'),'go',{id:'b-guest',title:'로그인하고 빠다봇에게 시키기'})
@@ -1220,7 +1257,8 @@ function guestOpen(v){
 async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 // 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
-function clearView(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
+function clearView(){src?.stop?.();src=null;blank()}
+function blank(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
 const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
 const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
 function peek(){
@@ -1240,13 +1278,14 @@ const stored=()=>{try{return JSON.parse(localStorage.getItem(BOX))}catch{return 
 const lockKey=async(pass,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 const HINT='ppadabot.mail',hinted=()=>{try{return localStorage.getItem(HINT)||''}catch{return ''}},remember=mail=>{try{mail?localStorage.setItem(HINT,mail):localStorage.removeItem(HINT)}catch{}}
 const idOf=door=>bots.find(b=>b.door===door)?.id||1
-// 봇 고르기. 고르면 화면을 새로 열어 앞 봇의 기록이나 지형이 섞이지 않게 합니다.
+// 봇 고르기. 조작실과 관람실 안에서는 바로 바꾸고, 로그인 화면에서는 화면을 새로 엽니다.
 function pickBot(cls=''){
   if(!many)return null
-  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(b.name,()=>{if(b.id===bot.id)return;if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요');location.reload()},b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
+  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
 }
 const bothButton=btn('둘 다',()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 1호와 2호 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 두 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
-if(many){const bar=pickBot();bar.append(bothButton);$('top').append(bar)}
+const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
+if(many){paintBots();$('top').append(botBar)}
 // 구글로 들어가기. 다른 방법은 접어 둡니다.
 function googleGate(why=''){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true) // 로그인한 적 없는 봇을 골랐을 때도 이 창이 보여야 합니다. 빠지면 빈 화면만 남아 돌아갈 단추도 없습니다.
