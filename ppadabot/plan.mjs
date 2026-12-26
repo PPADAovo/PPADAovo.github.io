@@ -2,10 +2,13 @@
 const num=n=>Number(n||0).toLocaleString('ko-KR')
 const span=s=>s<90?'1분쯤':s<3600?Math.max(1,Math.round(s/60))+'분쯤':Math.floor(s/3600+.09)+'시간'+(s<36000&&s%3600>=600&&s%3600<3276?' '+Math.round(s%3600/600)*10+'분':'')+'쯤'
 const NAMES={ask:'확인 대기',on:'작업 중',rest:'잠시 쉬는 중',stop:'멈춤',tidy:'흙 정리 중',done:'완료'}
+const KEEP='ppada-plan-fold'
 const LOOK=['wait','now','done','fail']
 export function planBoard({h,btn,send,place}){
   const box=h('section',{id:'plan',className:'dark',hidden:true,'aria-label':'작업 계획'});place.append(box)
-  let key='',open=null,shown=null
+  // 상자는 통째로 접을 수 있습니다. 접으면 제목과 퍼센트만 남고, 접어 둔 것은 이 브라우저가 기억합니다(빠다씨 지시, 2026-12-26).
+  let key='',open=null,shown=null,shut=false;try{shut=localStorage.getItem(KEEP)==='1'}catch{}
+  const fold=v=>{shut=v;try{localStorage.setItem(KEEP,v?'1':'0')}catch{}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}
   const tileName=(t,i)=>i+1+'구역 '+['대기','작업 중','완료','못 함'][t[4]]+' '+(t[5]&&!t[2]?'가서 셀 예정':num(t[3])+'/'+num(t[2])+'칸')
   function map(p){
     const cols=Math.max(...p.tiles.map(t=>t[0]))+1,rows=Math.max(...p.tiles.map(t=>t[1]))+1,grid=h('div',{className:'plan-map',role:'img','aria-label':'구역 '+p.tiles.length+'곳 가운데 '+p.count+'곳 완료'})
@@ -23,11 +26,13 @@ export function planBoard({h,btn,send,place}){
   }
   function paint(p,{may=false,small=false}={}){
     shown=[p,{may,small}];box.hidden=!p?.tiles?.length;if(box.hidden){key='';return}
-    const wide=open??!small,k=JSON.stringify([p,may,wide]);if(k===key)return;key=k
+    const wide=open??!small,folded=shut&&p.state!=='ask',k=JSON.stringify(folded?[p.title,p.state,p.pct,p.tail,may]:[p,may,wide]);if(k===key)return;key=k
     const pct=p.state==='done'?100:p.pct,left=Math.max(0,p.total-p.done),row=(a,b)=>[h('dt',{},a),h('dd',{},b)]
-    const toggle=h('button',{type:'button',className:'plan-head','aria-expanded':String(wide),title:wide?'계획 접기':'계획 펼치기',on:{click:()=>{open=!wide;paint(...shown)}}},h('b',{},p.title),h('span',{className:'plan-state is-'+p.state},NAMES[p.state]||''),h('span',{className:'plan-pct'},pct+'%'))
+    const toggle=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'작업 상자 펼치기':'작업 상자 접기',on:{click:()=>fold(!folded)}},h('b',{},p.title),!folded&&h('span',{className:'plan-state is-'+p.state},NAMES[p.state]||''),h('span',{className:'plan-pct'},pct+'%'),p.state!=='ask'&&h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
+    box.classList.toggle('folded',folded);if(folded)return box.replaceChildren(toggle)
     const bar=h('div',{className:'plan-bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':pct,'aria-label':'진행'},h('i',{}));bar.firstChild.style.width=pct+'%'
-    const sum=h('p',{className:'plan-sum'},p.state==='ask'?'약 '+num(p.total)+'칸 · '+span(p.eta)+' 걸려요':p.state==='done'||p.state==='tidy'?num(p.done)+'칸 끝':num(p.done)+' / '+num(p.total)+'칸 · '+span(p.eta)+' 남음')
+    const sum=h('p',{className:'plan-sum'},p.state==='ask'?'약 '+num(p.total)+'칸 · '+span(p.eta)+' 걸려요':p.state==='done'||p.state==='tidy'?num(p.done)+'칸 끝':p.tail?'마무리 · '+p.tail:num(p.done)+' / '+num(p.total)+'칸 · '+span(p.eta)+' 남음')
+    const detail=h('button',{type:'button',className:'plan-more','aria-expanded':String(wide),on:{click:()=>{open=!wide;paint(...shown)}}},wide?'구역 지도 접기':'구역 지도 보기')
     const more=wide?[map(p),h('dl',{},
       row('구역',p.count+' / '+p.tiles.length),
       left&&p.state!=='ask'?row('남은 양',num(left)+'칸'):null,
@@ -36,7 +41,7 @@ export function planBoard({h,btn,send,place}){
       p.pits?row('메운 구덩이',p.pits+'군데'):null,
       p.stored?row('상자에 넣음',num(p.stored)+'개'):null,
       p.crates?.length?row('상자 자리',p.crates.at(-1).join(', ')):null),p.why?h('p',{className:'plan-why'},p.why):null]:[]
-    box.replaceChildren(...[toggle,bar,sum,...more.flat(),acts(p,may)].filter(Boolean))
+    box.replaceChildren(...[toggle,bar,sum,detail,...more.flat(),acts(p,may)].filter(Boolean))
   }
   return {paint}
 }

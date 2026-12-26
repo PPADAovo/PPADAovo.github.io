@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=22ff373b8e'
-import {Scene,unpack} from './world.mjs?v=22ff373b8e'
-import {portrait} from './portrait.mjs?v=22ff373b8e'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=22ff373b8e'
-import {icon} from './icons.mjs?v=22ff373b8e'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=22ff373b8e'
-import {Demo} from './demo.mjs?v=22ff373b8e'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=22ff373b8e'
-import {doors} from './doors.mjs?v=22ff373b8e'
-import {planBoard} from './plan.mjs?v=22ff373b8e'
-import {depotPage} from './depot.mjs?v=22ff373b8e'
-import {armorPoints,wearOf} from './wear.mjs?v=22ff373b8e'
-import {Spectator,LOCKED} from './spectator.mjs?v=22ff373b8e'
-import {Here} from './here.mjs?v=22ff373b8e'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=92da1fab29'
+import {Scene,twice,unpack} from './world.mjs?v=92da1fab29'
+import {portrait} from './portrait.mjs?v=92da1fab29'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=92da1fab29'
+import {icon} from './icons.mjs?v=92da1fab29'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=92da1fab29'
+import {Demo} from './demo.mjs?v=92da1fab29'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=92da1fab29'
+import {doors} from './doors.mjs?v=92da1fab29'
+import {planBoard} from './plan.mjs?v=92da1fab29'
+import {depotPage} from './depot.mjs?v=92da1fab29'
+import {armorPoints,wearOf} from './wear.mjs?v=92da1fab29'
+import {Spectator,LOCKED} from './spectator.mjs?v=92da1fab29'
+import {Here} from './here.mjs?v=92da1fab29'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -572,7 +572,8 @@ function basePop(anchor){
 }
 // 화면을 눌렀을 때 --------------------------------------------------------------
 // 누른 쪽으로 바로 걷습니다. 캐던 중이면 하던 일이 끊기므로 한 번 물어봅니다.
-let steer,steered=0,marked
+let steer,steered=0,marked,taps=0,tapping
+const again=twice()
 function walk(at){
   if(scene){scene.chosen=at;scene.wake(2600);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===at)scene.chosen=null},2500)}
   // 연달아 누르면 마지막에 누른 곳만 보냅니다. 원격 조작은 10초에 15번까지 받습니다.
@@ -585,6 +586,13 @@ function picked(hit,x,y){
   if(!hit)return
   const at={left:x,right:x,top:y,bottom:y},why=$('stop').why
   if(hit.kind==='bot')return basePop(at)
+  // 화면을 돌리거나 살피다가 스친 것으로 하던 일을 끊지 않게, 두 번 눌러야 갑니다.
+  clearTimeout(tapping)
+  if(!again(x,y)){
+    if(hit.at&&!hit.here&&!why&&scene){scene.chosen=hit.at;scene.wake(900);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===hit.at)scene.chosen=null},800)}
+    if(taps<3)tapping=setTimeout(()=>{taps++;toast('두 번 누르면 그쪽으로 갑니다')},700)
+    return
+  }
   if(why)return toast(why)
   if(!hit.at||hit.here)return toast(hit.here?'여기서 더 갈 곳이 없습니다. 조금 옆을 눌러 보세요':'그쪽에는 걸어갈 수 있는 땅이 없습니다')
   const go=()=>{walk(hit.at);if(hit.name)toast(hit.name+'님 쪽으로 갑니다')},j=live.prog

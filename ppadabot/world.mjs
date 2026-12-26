@@ -1,7 +1,7 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=22ff373b8e'
-import {Figures,known,CALL} from './figures.mjs?v=22ff373b8e'
-import {Clock,Track,untrail} from './motion.mjs?v=22ff373b8e'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=92da1fab29'
+import {Figures,known,CALL} from './figures.mjs?v=92da1fab29'
+import {Clock,Track,untrail} from './motion.mjs?v=92da1fab29'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -114,6 +114,11 @@ export async function unpack(world){
 }
 // 관전할 때는 갑옷을 벗겨 스킨을 보여 줍니다. 손에 든 것과 방패, 겉날개, 몬스터의 갑옷은 그대로 둡니다.
 export const shed=gear=>gear?.map((n,i)=>i>1&&/_(?:helmet|chestplate|leggings|boots)$/.test(n||'')?null:n)
+// 같은 자리를 잇달아 두 번 눌렀는지. 한 번만 누른 것으로는 봇을 보내지 않습니다(빠다씨 지시, 2026-12-26).
+export function twice({ms=650,far=44}={}){
+  let last=null
+  return (x,y,now=performance.now())=>{const two=!!last&&now-last.t<=ms&&Math.hypot(x-last.x,y-last.y)<=far;last=two?null:{x,y,t:now};return two}
+}
 export class Scene{
   constructor(canvas,{onpick=()=>{},tags}={}){
     Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:22},goal:{yaw:.72,pitch:.8,dist:22},mode:'top',set:false,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null,armor:false})

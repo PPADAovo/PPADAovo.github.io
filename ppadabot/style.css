@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=22ff373b8e) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=92da1fab29) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -317,7 +317,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #plan .plan-head{width:100%;min-height:36px;padding:0;background:none;box-shadow:none;display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left}
 #plan .plan-head b{color:var(--yellow)}
 #plan .plan-state{color:var(--dim)}#plan .plan-state.is-on,#plan .plan-state.is-tidy{color:#8fe39a}#plan .plan-state.is-ask{color:var(--name)}#plan .plan-state.is-stop{color:#ff9a8a}
-#plan .plan-pct{margin-left:auto}
+#plan .plan-pct{margin-left:auto}#plan .plan-mark{color:var(--dim);font-size:12px}
+#plan.folded{width:auto;max-width:min(286px,60vw);padding:2px 10px;overflow:hidden}#plan.folded .plan-head{gap:10px}#plan.folded .plan-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#plan .plan-more{min-height:32px;padding:0;background:none;box-shadow:none;color:var(--dim);text-decoration:underline;text-underline-offset:3px;font:inherit}
 #plan .plan-bar{height:10px;background:#000;padding:2px}#plan .plan-bar i{display:block;height:100%;background:#7be07f;transition:width .3s}
 #plan .plan-sum{margin-top:6px}
 #plan .plan-map{display:grid;gap:3px;margin:10px 0;justify-content:start;overflow-x:auto}
@@ -329,7 +331,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #plan .plan-why{color:#ff9a8a;margin-top:6px}
 #plan .plan-acts{display:flex;gap:9px;margin-top:11px;padding:0 2px 3px}
 .off #plan{display:none}
-@media(max-width:860px),(max-height:480px){#plan{--t:20px;width:min(230px,54vw);font-size:14px;line-height:18px;max-height:52dvh}}
+@media(max-width:860px),(max-height:480px){#plan{--t:20px;width:min(230px,54vw);font-size:14px;line-height:18px;max-height:52dvh}#plan.folded{max-width:min(230px,54vw)}}
 /* 창고 */
 #sheet .kit{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-bottom:10px}
 #sheet .kit li{min-height:30px;padding:3px 0;border-bottom:1px solid #3b3e45}#sheet .kit b{white-space:nowrap;color:#8fe39a}#sheet .kit .lack b{color:#ff9a8a}
