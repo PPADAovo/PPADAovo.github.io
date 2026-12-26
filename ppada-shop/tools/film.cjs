@@ -1,7 +1,0 @@
-// 첫 화면 영상 찍기: node tools/film.cjs <저장 폴더> [장면] [시험할 장 번호들]
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), ROOT = path.dirname(__dirname), out = process.argv[2], only = process.argv[3], pick = (process.argv[4] || '').split(',').filter(Boolean).map(Number), ALL = 288
-const srv = http.createServer((q, r) => { try { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])), b = fs.readFileSync(f); r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html' }); r.end(b) } catch { r.writeHead(404); r.end() } }).listen(0, async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => console.log('ERR', e.message))
-  await p.goto('http://127.0.0.1:' + srv.address().port + '/tools/film.html'); await p.waitForFunction('window.ok')
-  for (const s of only ? [only] : ['survival', 'creative']) { await p.evaluate(s => scene(s), s); const t = Date.now(); for (let f = 0; f < ALL; f++) { const d = await p.evaluate(([f, a]) => frame(f, a), [f, ALL]); if (!pick.length || pick.includes(f)) fs.writeFileSync(path.join(out, s + '-' + String(f).padStart(3, '0') + '.jpg'), Buffer.from(d, 'base64')); if (pick.length && f >= Math.max(...pick)) break } console.log(s, Math.round((Date.now() - t) / 1000) + '초') }
-  await b.close(); srv.close() })
