@@ -133,7 +133,8 @@ const RULES=[
   [/fence_gate$/,(n,t)=>{if(n==='fence_gate')n='oak_planks';const a=/[ew]/.test(t||'')?0:1,r=(x0,y0,x1,y1)=>a?[x0,y0,.44,x1,y1,.56]:[.44,y0,x0,.56,y1,x1];return {...base(n),solid:false,shape:'boxes',boxes:[r(0,.31,.12,1),r(.88,.31,1,1),r(.12,.38,.88,.56),r(.12,.75,.88,.94),r(.44,.5,.56,.8)]}}],
   [/fence$/,n=>({...base(n),solid:false,shape:'link',link:'fence'})],[/_wall$/,n=>({...base(n),solid:false,shape:'link',link:'wall'})],
   [/chain|end_rod|lightning_rod|bell|grindstone|lectern|brewing_stand|flower_pot|skull|_head$|banner|_sign|pointed_dripstone/,n=>part(base(n),'post')],
-  [/trapdoor$/,(n,t)=>({...base(n==='trapdoor'?'oak_planks':n),solid:false,shape:'boxes',boxes:[t?.[0]==='o'?[[.81,0,0,1,1,1],[0,0,0,.19,1,1],[0,0,.81,1,1,1],[0,0,0,1,1,.19]][+t[1]||0]:t==='t'?[0,.81,0,1,1,1]:[0,0,0,1,.19,1]]})],
+  // 열린 다락문의 판은 바라보는 쪽(0 동, 1 서, 2 남, 3 북)의 반대편, 붙은 벽 쪽에 섭니다. 전에는 거꾸로 그렸습니다.
+  [/trapdoor$/,(n,t)=>({...base(n==='trapdoor'?'oak_planks':n),solid:false,shape:'boxes',boxes:[t?.[0]==='o'?[[0,0,0,.19,1,1],[.81,0,0,1,1,1],[0,0,0,1,1,.19],[0,0,.81,1,1,1]][+t[1]||0]:t==='t'?[0,.81,0,1,1,1]:[0,0,0,1,.19,1]]})],
   [/carpet|pressure_plate|_button|lever|repeater|comparator|leaf_litter|lily_pad|waterlily|frame/,n=>part(/waterlily|lily_pad/.test(n)?same('leaf',0x3f8a35):base(n),'thin')],
   [/_door$|^wooden_door$/,(n,t='')=>{ // 문은 두께가 3/16인 판입니다.
     const ring=['w','n','e','s'],closed=(ring.indexOf(t[0]&&'nsew'.includes(t[0])?t[0]:'s')+1)%4,k=!t.includes('o')?closed:(closed+(t.includes('h')?3:1))%4
