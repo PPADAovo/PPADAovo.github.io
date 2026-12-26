@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=41987e433f'
-import {Scene,twice,unpack} from './world.mjs?v=41987e433f'
-import {portrait} from './portrait.mjs?v=41987e433f'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=41987e433f'
-import {icon} from './icons.mjs?v=41987e433f'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=41987e433f'
-import {Demo} from './demo.mjs?v=41987e433f'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=41987e433f'
-import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=41987e433f'
-import {planBoard,askBoard} from './plan.mjs?v=41987e433f'
-import {depotPage} from './depot.mjs?v=41987e433f'
-import {armorPoints,wearOf} from './wear.mjs?v=41987e433f'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=41987e433f'
-import {Here} from './here.mjs?v=41987e433f'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=45bf648af7'
+import {Scene,twice,unpack} from './world.mjs?v=45bf648af7'
+import {portrait} from './portrait.mjs?v=45bf648af7'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=45bf648af7'
+import {icon} from './icons.mjs?v=45bf648af7'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=45bf648af7'
+import {Demo} from './demo.mjs?v=45bf648af7'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=45bf648af7'
+import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=45bf648af7'
+import {planBoard,askBoard} from './plan.mjs?v=45bf648af7'
+import {depotPage} from './depot.mjs?v=45bf648af7'
+import {armorPoints,wearOf} from './wear.mjs?v=45bf648af7'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=45bf648af7'
+import {Here} from './here.mjs?v=45bf648af7'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -801,7 +801,7 @@ const sink={
   },
   state(s){
     mergeChat(s.chat)
-    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;designButton.hidden=!s.photo||!['local','remote'].includes(mode);
+    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;
     if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
@@ -837,7 +837,6 @@ const num=n=>Number(n||0).toLocaleString('ko-KR')
 // 누구나 명령: 관리자가 게임에 있어도 권한 없는 사람의 말을 듣습니다. 설정과 사람 창에 같은 스위치를 둡니다.
 const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',()=>send('누구나 명령 '+(state.rights.open?'끄기':'켜기')),state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
 const pages={
-  photo:photoPage,
   depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch'})},
   people(){
     const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
@@ -916,146 +915,13 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,page==='photo'?state.photo:null,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
 $('b-more').onclick=()=>sheet(page?'': 'more')
 $('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
 if(watchPage)$('msg').maxLength=60
-let videoURL='',designImage='',caption='',designX='',designZ='',designSign=1
-const designButton=btn('사진',()=>sheet('photo'),'design-btn',{hidden:true,title:'사진으로 건축'})
-$('msg').before(designButton)
-async function attachDesign(f){
- try{
-  if(!f||!f.type.startsWith('image/')||f.size>20000000)throw Error()
-  const img=await createImageBitmap(f),c=h('canvas'),scale=Math.min(1,960/Math.max(img.width,img.height))
-  c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale)
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
-  for(let q=.85;q>.2;q-=.1){
-   const value=c.toDataURL('image/jpeg',q).split(',')[1]
-   if(value.length<96000){designImage=value;refresh(true);return}
-  }
-  throw Error()
- }catch{toast('20MB 이하의 더 작은 사진을 선택해 주세요')}
-}
-document.addEventListener('paste',e=>{if(page==='photo'&&e.clipboardData.files[0]){e.preventDefault();attachDesign(e.clipboardData.files[0])}})
-function modelPreview(p,layer=-1){
- const c=h('canvas',{width:1120,height:720}),ctx=c.getContext('2d'),[w,H,d]=p.size,map=new Map()
- for(const op of p.ops){
-  const [t,m,...a]=op.trim().split(/\s+/),[x,y,z,X,Y,Z]=a.map(Number)
-  for(let j=y;j<=Y;j++)for(let k=z;k<=Z;k++)for(let i=x;i<=X;i++){
-   if(t==='walls'&&i>x&&i<X&&k>z&&k<Z||t==='gable'&&j-y!==Math.min(i-x,X-i,Y-y))continue
-   const key=[i,j,k].join()
-   if(m==='air')map.delete(key);else map.set(key,[i,j,k,m])
-  }
- }
- const top=layer>=0,s=top?Math.min(1060/w,655/d):Math.min(1040/(w+.35*d),645/(H+w*.055+d*.21))
- ctx.fillStyle='#253748';ctx.fillRect(0,0,c.width,c.height)
- ctx.setTransform(s,0,0,s,top?560-s*w/2:560-s*(w-.35*d)/2,top?360+s*d/2:680)
- const face=(pts,color,line='#24354718')=>{ctx.fillStyle=color;ctx.beginPath();for(const [x,y] of pts)ctx.lineTo(x,y);ctx.closePath();ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=.027;ctx.stroke()}
- const dyes={black:'#292833',gray:'#51505a',light_gray:'#a89f9a',white:'#ebeef2',brown:'#784c38',red:'#b22f27',yellow:'#ffce46',green:'#518438',orange:'#e57324',pink:'#ee9ab8',purple:'#723896',cyan:'#217e8d',blue:'#314197',light_blue:'#59afdf',lime:'#85b636',magenta:'#b2419c'}
- for(const [i,j,k,token] of [...map.values()].sort((a,b)=>a[1]-b[1]||b[2]-a[2]||b[0]-a[0])){
-  if(top&&j!==layer)continue
-  const [m,t]=token.split('#'),dye=dyes[m.replace(/_(concrete|terracotta|stained_glass(_pane)?|wool)$/,'')]
-  const color=m==="water"?"#45a8c8":/leaves/.test(m)?"#518544":dye||(/glass/.test(m)?'#93c8db':/blackstone|deepslate|basalt/.test(m)?'#494952':/quartz/.test(m)?m.startsWith('smooth')?'#fff9ef':'#ece4d7':/stone|andesite/.test(m)?'#929397':/spruce|dark_oak/.test(m)?'#70492c':/birch/.test(m)?'#e3c792':/oak|planks|bookshelf/.test(m)?'#b68b5e':/moss|leaves/.test(m)?'#548237':/brick|clay/.test(m)?'#b75842':/lantern|glow|light/.test(m)?'#fff39b':/acacia/.test(m)?'#c36a39':'#dcd9d2')
-  ctx.save();ctx.translate(top?i:i-k*.35,top?-k:-j-k*.21-i*.055)
-  if(top){
-   face([[0,0],[1,0],[1,-1],[0,-1]],color,'#20324880')
-   ctx.fillStyle='#142032';ctx.font='bold .52px sans-serif';ctx.textAlign='center'
-   if(t)ctx.fillText('→←↑↓'[t[0]]||t,.5,-.32)
-   ctx.restore();continue
-  }
-  if(m==='water')ctx.globalAlpha=.7;else if(m.includes('glass'))ctx.globalAlpha=m.includes('light_blue')?.82:.47
-  function cube(a,b,g,A,B,G){
-   const v=(x,y,z)=>[x-.35*z,-y-.21*z-.055*x]
-   const f=[v(a,b,g),v(A,b,g),v(A,B,g),v(a,B,g)],l=[v(a,b,g),v(a,b,G),v(a,B,G),v(a,B,g)]
-   face(f,color,m==='quartz_block'?'#82796d66':'#2233440b');face(f,'#1d1a3310');face(l,color);face(l,'#17203946')
-   face([v(a,B,g),v(A,B,g),v(A,B,G),v(a,B,G)],color)
-   if(/brick|tiles/.test(m))for(let n=1;n<4;n++)face([v(a,b+(B-b)*n/4,g),v(A,b+(B-b)*n/4,g)],color,'#1a142878')
-  }
-  if(m.endsWith('_stairs')){
-   const u=t?.includes('u'),n=Number(t?.[0])
-   cube(0,u?.5:0,0,1,u?1:.5,1);cube(n===0?.5:0,u?0:.5,n===2?.5:0,n===1?.5:1,u?.5:1,n===3?.5:1)
-  }else if(m.endsWith('_slab'))cube(0,t==='t'?.5:0,0,1,t==='t'?1:.5,1)
-  else if(m.includes('pane')||m==='iron_bars')cube(0,0,.44,1,1,.56)
-  else cube(0,0,0,1,1,1)
-  ctx.restore()
- }
- return c
-}
-function materialName(id){
- const [name,t]=id.split('#')
- const ko={water:'물',polished_deepslate_wall:'윤나는 심층암 담장',jungle_planks:'정글나무 판자',brown_wool:'갈색 양털',cyan_stained_glass:'청록색 색유리',cyan_concrete:'청록색 콘크리트',andesite:'안산암',polished_granite:'윤나는 화강암',acacia:'아카시아나무',birch:'자작나무',dark_oak:'짙은 참나무',smooth_quartz:'매끄러운 석영',quartz_block:'석영 블록',quartz:'석영',quartz_bricks:'석영 벽돌',white_concrete:'흰색 콘크리트',gray_concrete:'회색 콘크리트',black_concrete:'검은색 콘크리트',light_gray_concrete:'회백색 콘크리트',deepslate_tiles:'심층암 타일',deepslate_bricks:'심층암 벽돌',polished_deepslate:'윤나는 심층암',glass:'유리',glass_pane:'유리판',gray_stained_glass_pane:'회색 색유리판',smooth_stone:'매끄러운 돌',polished_andesite:'윤나는 안산암',light_blue_stained_glass:'하늘색 색유리',azalea_leaves:'진달래 잎',sea_lantern:'바다 랜턴',acacia_planks:'아카시아나무 판자',spruce:'가문비나무',spruce_planks:'가문비나무 판자',oak:'참나무'}
- const stem=name.replace(/_(slab|stairs)$/,'')
- return (ko[stem]||stem.replaceAll('_',' '))+(name.endsWith('_stairs')?' 계단':name.endsWith('_slab')?' 반 블록':'')+(t?(t==='b'?' · 아래':t==='t'?' · 위':' · '+['+X','−X','+Z','−Z'][t[0]]+(t.endsWith('u')?' 뒤집기':'')):'')
-}
-function blueprints(p){
- let layer=-1
- const view=h('div',{},modelPreview(p)),readout=h('p',{},'정면 왼쪽을 기준으로 오른쪽이 +X, 뒤쪽이 +Z입니다.')
- const choose=h('select',{on:{change:e=>{layer=Number(e.target.value);view.replaceChildren(modelPreview(p,layer));readout.textContent=layer===-1?'입체 미리보기':'칸을 누르면 좌표와 재료가 표시됩니다.'}}},
- h('option',{value:-1},'입체 미리보기'),...Array.from({length:p.size[1]},(_,i)=>h('option',{value:i},'평면도 · Y +'+i+(p.origin?'  (Y '+(p.origin[1]+i)+')':''))))
- const cells=new Map()
- for(const op of p.ops){
-  const [t,m,...a]=op.trim().split(/\s+/),[x,y,z,X,Y,Z]=a.map(Number)
-  for(let j=y;j<=Y;j++)for(let k=z;k<=Z;k++)for(let i=x;i<=X;i++){
-   if(t==='walls'&&i>x&&i<X&&k>z&&k<Z||t==='gable'&&j-y!==Math.min(i-x,X-i,Y-y))continue
-   const key=[i,j,k].join()
-   if(m==='air')cells.delete(key);else cells.set(key,m)
-  }
- }
- view.onclick=e=>{
-  if(layer<0)return
-  const r=view.firstChild.getBoundingClientRect(),[w,,d]=p.size,s=Math.min(1060/w,655/d)
-  const x=Math.floor(((e.clientX-r.left)*1120/r.width-560)/s+w/2),z=Math.floor((360-(e.clientY-r.top)*720/r.height)/s+d/2)
-  const id=cells.get([x,layer,z].join())
-  readout.textContent=[x,layer,z].join(', ')+' · '+(id?materialName(id)+' ('+id+')':'빈칸')
- }
- const save=()=>{
-  const lines=['X,Y,Z,block,state']
-  for(const [key,id] of cells)lines.push(key+','+id.replace('#',',')+(id.includes('#')?'':','))
-  const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}))
-  h('a',{href:url,download:'ppada-blueprint.csv'}).click();setTimeout(()=>URL.revokeObjectURL(url),2000)
- }
- const a=p.survey
- return h('section',{className:'blueprint'},choose,view,readout,btn('상대 좌표 전체 저장 · CSV',save,'small'),
- a&&h('details',{},h('summary',{},'재료 비교 · '+a.materials.length+'곳'),...a.materials.map(v=>h('article',{},h('b',{},v.zone+' · 추정 '+v.confidence),h('p',{},materialName(v.chosen)+' / 대안 '+materialName(v.alternative)),h('small',{},v.evidence)))),
- a&&h('details',{},h('summary',{},'치수 추정과 층별 설계 근거'),h('p',{},a.scale),...a.levels.map(t=>h('p',{},t)),h('p',{},a.hidden),h('p',{},p.changes||'')))
-}
-function photoPage(){
- const p=state.photo||{},run=async v=>{try{await src.photo(v);if(v.action==='design'){designImage='';caption='';videoURL=''}refresh(true)}catch(e){toast(e.message)}}
- const file=h('input',{type:'file',hidden:true,accept:'image/*',on:{change:e=>attachDesign(e.target.files[0])}})
- const num=(key,value,set)=>h('input',{type:'number',placeholder:key,value,on:{input:e=>set(e.target.value)}})
- return ['사진 건축',h('div',{className:'designer'},
- h('p',{},p.status||'봇 연결 대기'),p.running&&h('progress',{value:p.done,max:p.total}),
- p.running||p.busy?btn('중지',()=>run({action:'stop'}),'stop'):[
- file,btn(designImage?'사진 바꾸기':'사진 선택 또는 붙여넣기',()=>file.click()),
- designImage&&h('img',{src:'data:image/jpeg;base64,'+designImage,alt:'건축 참고 사진'}),
- designImage&&h('input',{placeholder:'예) 가로 35칸, 계단과 수영장 포함',value:caption,maxLength:160,on:{input:e=>caption=e.target.value}}),
- designImage&&h('input',{type:'url',placeholder:'참고 유튜브 링크 (선택)',value:videoURL,maxLength:240,on:{input:e=>videoURL=e.target.value}}),
- designImage&&btn('사진 분석 · Gemini 검토 요청',()=>run({action:'design',image:designImage,video:videoURL,hint:caption}),'go'),
- h('small',{},'사진과 참고 영상 장면을 GPT와 Gemini에 전송합니다. 재료가 모두 있다고 가정해 설계하고 Gemini 검토를 통과해야 확정합니다. 가려진 면은 추정합니다. 물은 밀폐된 수조에만 채웁니다. 새 도면은 기존 도면을 대체합니다.')],
- p.ops&&!p.busy&&h('section',{},p.approval?.pass&&h('details',{},h('summary',{},'Gemini 검토 통과'),h('p',{},p.approval.reason)),blueprints(p),h('p',{},p.size.join(' × ')+' · 가로 × 높이 × 깊이 · '+p.done+' / '+p.total+'블록'),
- !p.running&&h('section',{},h('label',{},h('input',{type:'checkbox',id:'allowTerrain'}),' 부지 내 횃불·잔디·흙 정리 허용'),h('small',{},'정면 왼쪽 모서리 · 높이는 지면에 맞춥니다.'),
- h('div',{className:'design-row'},num('X',designX,v=>designX=v),num('Z',designZ,v=>designZ=v),btn(designSign===1?'+X +Z':'−X −Z',()=>{designSign*=-1;refresh(true)})),
- btn('부지 확인',()=>designX&&designZ?run({action:'site',clear:!!$('allowTerrain')?.checked,x:Number(designX),z:Number(designZ),sign:designSign}):toast('X와 Z를 입력해 주세요'))),
- p.origin&&h('p',{},(p.cleanup?'정리 대상 '+p.cleanup+'칸 · ':'')+'기준점 '+p.origin.slice(0,3).join(', ')+(p.origin[3]===1?' ↗ +X +Z':' ↙ −X −Z')),
- p.origin&&!p.running&&p.done<p.total&&btn(p.mode==='creative'?'재료 자동 공급 · 손으로 짓기':'소지품으로 건축 시작',()=>run({action:'start',mode:p.mode}),'go'),
- h('small',{},p.mode==='creative'?'재료만 크리에이티브에서 꺼냅니다. 걷기와 점프, 발판을 이용해 한 칸씩 놓습니다.':'필요한 블록을 봇에게 주세요. 부족하면 기다립니다.'),
- shopping(p))
- )]
-}
-function shopping(p){
- const need=new Map()
- for(const [token,n,b] of p.materials){
-  const id=token.split('#')[0],row=need.get(id)||{id,n:0,b}
-  row.n+=n;need.set(id,row)
- }
- const all=[...need.values()].sort((a,b)=>b.n-a.n),missing=all.filter(v=>v.n>v.b)
- const note=missing.map(v=>materialName(v.id)+' '+(v.n-v.b)+'개').join(', ')+' 구해 주세요.'
- return h('section',{},p.mode!=='creative'&&missing.length>0&&h('details',{open:true},h('summary',{},'구해 주세요 · '+missing.length+'종'),h('p',{},note),btn('요청 목록 복사',async()=>{try{await navigator.clipboard.writeText(note);toast('복사했습니다')}catch{toast('목록을 길게 눌러 복사해 주세요')}})),
- h('h3',{},'남은 재료 · '+all.length+'종'),...all.map(({id,n,b})=>h('div',{className:'need-row',title:id},materialName(id),h('b',{},n+(p.mode!=='creative'&&n>b?' · '+(n-b)+' 부족':'')))))
-}
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
