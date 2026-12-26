@@ -1,0 +1,4 @@
+data/
+.env
+dist-demo/
+node_modules/

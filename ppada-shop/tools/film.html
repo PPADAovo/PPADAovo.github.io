@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>첫 화면 영상 만들기</title><body style="margin:0;background:#000"><canvas id="c" style="display:block;width:1920px;height:1080px"></canvas><script type="module">
+// 첫 화면에 까는 모의 건축 영상을 한 장씩 그립니다. tools/film.cjs가 이 화면을 열어 찍습니다. 진짜 게임 화면이 아닙니다.
+import { Voxel } from '../web/voxel.js'
+import { look } from '../web/lib/blocks.js'
+import { HOUSES } from '../web/lib/houses.js'
+import { forBot, size } from '../web/lib/plan.js'
+import { order, cellsOf } from '../web/lib/mockbot.js'
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), LAY = { plain: 0, noise: 1, plank: 2, log: 3, brick: 5, cobble: 6, edge: 8, leaves: 11, glow: 14 }, mixv = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t)
+const v = new Voxel(document.getElementById('c'), { keep: true }); v.dpr = 1; v.sky = [.64, .83, .96]; v.draw = () => {}
+const SCENES = { survival: { id: 'cabin', yaw: [1.02, .5], pitch: [.3, .36], dist: [32, 30] }, creative: { id: 'brick', yaw: [-.75, -.28], pitch: [.24, .33], dist: [41, 39] } }
+let S
+function land(w, d, seed) {
+  let s = seed; const rnd = () => (s = s * 48271 % 2147483647) / 2147483647, at = [], cx = w / 2, cz = d / 2, h = (x, z) => { const r = Math.max(0, Math.hypot(x - cx, z - cz) - 17) / 9; return Math.round(Math.min(1, r) * (2.4 + 2.2 * Math.sin(x * .13 + seed) + 2 * Math.cos(z * .11 + seed * 2) + 1.2 * Math.sin((x + z) * .07))) }
+  for (let x = -48; x < w + 48; x++) for (let z = -48; z < d + 48; z++) { const y = h(x, z); for (let k = Math.min(y, h(x + 1, z), h(x - 1, z), h(x, z + 1), h(x, z - 1)); k <= y; k++) at.push([x, k - 1, z, 'grass_block', '']); const far = Math.hypot(x - cx, z - cz); if (far > 11 && rnd() < .012) at.push([x, y, z, ['poppy', 'dandelion', 'cornflower', 'oxeye_daisy', 'azure_bluet'][Math.floor(rnd() * 5)], '']) }
+  const trees = []; for (let n = 0; n < 900 && trees.length < 46; n++) { const x = Math.floor(rnd() * (w + 84)) - 42, z = Math.floor(rnd() * (d + 84)) - 42, r = Math.hypot(x - cx, z - cz); if (r < 21 || trees.some(t => Math.hypot(t[0] - x, t[1] - z) < 6)) continue; trees.push([x, z]); const y = h(x, z), t = 4 + Math.floor(rnd() * 3), k = rnd(), wood = k < .6 ? 'oak' : k < .85 ? 'birch' : 'cherry'; for (let i = 0; i < t; i++) at.push([x, y + i, z, wood + '_log', 'axis_y']); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 3; b++) for (let c = -2; c <= 2; c++) if (Math.hypot(a, b * .9 - .3, c) < 2.45 + rnd() * .35 && !(a === 0 && c === 0 && b < 0)) at.push([x + a, y + t + b - 1, z + c, wood + '_leaves', '']) }
+  return at
+}
+const put = Voxel.prototype.load
+globalThis.scene = name => {
+  const c = SCENES[name], plan = HOUSES.find(h => h.id === c.id).plan, [w, H, d] = size(plan.cells), key = new Map(plan.cells.map(q => [q.slice(0, 3).join(), q])), list = order(cellsOf(forBot(plan)), 0).list.map(q => key.get([q.x, q.y, q.z].join())); for (const q of plan.cells) if (!list.includes(q)) { const i = list.findIndex(p => p[0] === q[0] && p[2] === q[2] && p[1] === q[1] - 1); list.splice(i + 1, 0, q) }
+  let grab = null; v.load = function (n, q) { if (n === 'solid') grab = q; else put.call(this, n, q) }; v.ground = Voxel.prototype.ground; v.set(land(w, d, name === 'creative' ? 5 : 2), { area: [w, d] }); const clouds = []; for (const [x, z, a, b] of [[-40, 50, 22, 9], [6, 66, 30, 12], [48, 40, 18, 10], [-20, 84, 26, 8], [60, 74, 24, 9]]) v.box(clouds, x, 44, z, [0, 0, 0, a, 2.5, b], 0, [1, 1, 1], { shade: 1.05 }); put.call(v, 'ground', [...grab, ...clouds]); v.ground = () => {}
+  S = { ...c, name, list, w, d, H, bot: [w / 2, 0, -4], face: 0, swing: 0, walk: 0, last: null, n: 0, born: new Map() }
+}
+function robot(out, S, block) { // 새로 만든 봇: 네모 머리, 검은 화면 얼굴
+  const [X, Y, Z] = S.bot, k = 1.45, a = S.face, ca = Math.cos(a), sa = Math.sin(a), part = (x, y, z, w, h, d, col, layer = 0, tilt = 0, py = y + h) => { const q = []; v.box(q, 0, 0, 0, [x, y, z, x + w, y + h, z + d], layer, rgb(col)); for (const f of q) { f[0] = f[0].map(([px, qy, pz]) => { const dy = qy - py, y2 = py + dy * Math.cos(tilt) - pz * Math.sin(tilt), z2 = dy * Math.sin(tilt) + pz * Math.cos(tilt); return [X + (px * ca - z2 * sa) * k, Y + y2 * k, Z + (px * sa + z2 * ca) * k] }); out.push(f) } }
+  const leg = S.name === 'creative' ? .28 : Math.sin(S.walk) * .75, arm = -1.25 - Math.sin(S.swing) * .7
+  part(-.25, 0, -.125, .23, .7, .25, '#30343a', 0, leg, .7); part(.02, 0, -.125, .23, .7, .25, '#30343a', 0, S.name === 'creative' ? .12 : -leg, .7); part(-.27, .7, -.15, .54, .7, .3, '#f6c32c'); part(-.14, .9, -.17, .28, .26, .03, '#fff6d8')
+  part(-.47, .72, -.11, .2, .66, .22, '#fff0bd', 0, -leg * .8, 1.36); part(.27, .72, -.11, .2, .66, .22, '#fff0bd', 0, arm, 1.36); part(-.3, 1.42, -.28, .6, .52, .56, '#f6c32c'); part(-.24, 1.5, -.3, .48, .34, .03, '#14171b'); part(-.16, 1.6, -.315, .09, .14, .02, '#7fe7ff', 14); part(.07, 1.6, -.315, .09, .14, .02, '#7fe7ff', 14); part(-.03, 1.94, -.03, .06, .16, .06, '#8a9099'); part(-.07, 2.08, -.07, .14, .14, .14, '#ffcf24', 14)
+  if (block) { const l = look(block); part(.22, .5, -.95, .32, .32, .32, l.color, LAY[l.look] ?? 0) }
+}
+globalThis.frame = (f, all) => { // f번째 그림. 앞 1초는 빈터, 뒤 1.6초는 완성된 집
+  const t = f / all, p = Math.max(0, Math.min(1, (f - 20) / (all - 58))), n = Math.round(S.list.length * (p < 1 ? p * .75 + .25 * ease(p) : 1)), now = S.list[Math.min(S.list.length - 1, n)], cx = S.w / 2, cz = S.d / 2, done = p >= 1
+  while (S.n < n) S.born.set(S.list[S.n++], f)
+  let goal, ring = null; const dx = now[0] + .5 - cx, dz = now[2] + .5 - cz, l = Math.hypot(dx, dz) || 1
+  if (done) goal = S.name === 'creative' ? [-3.2, 0, 1.5] : [-3, 0, -1.5]
+  else if (S.name === 'creative') goal = [now[0] + .5 + dx / l * 2.6, now[1] + .4 + Math.sin(f * .25) * .15, now[2] + .5 + dz / l * 2.6]
+  else { const st = Math.round(Math.atan2(dz, dx) / (Math.PI / 5)) * Math.PI / 5, k = Math.min((S.w / 2 + 1.6) / Math.abs(Math.cos(st) || 1e-6), (S.d / 2 + 1.6) / Math.abs(Math.sin(st) || 1e-6)); S.ang ??= st; S.ang += ((st - S.ang + Math.PI * 3) % (Math.PI * 2) - Math.PI) * .14; const e = S.ang, q = Math.min((S.w / 2 + 1.9) / Math.abs(Math.cos(e) || 1e-6), (S.d / 2 + 1.9) / Math.abs(Math.sin(e) || 1e-6)); ring = [cx + Math.cos(e) * q, 0, cz + Math.sin(e) * q]; goal = [ring[0], Math.max(0, now[1] - 2), ring[2]] }
+  const old = [...S.bot]; S.bot = S.bot.map((q, i) => mixv(q, goal[i], S.name === 'creative' ? .16 : i === 1 ? .22 : .2)); if (ring) { S.bot[0] = mixv(old[0], ring[0], .75); S.bot[2] = mixv(old[2], ring[2], .75) } const mv = Math.hypot(S.bot[0] - old[0], S.bot[2] - old[2]); S.walk += Math.min(.9, mv * 2.4); if (!done && p > 0) S.swing += 1.15
+  const camYaw = mixv(...S.yaw, ease(t)), to = done ? [S.bot[0] + Math.sin(camYaw) * 9, S.bot[2] - Math.cos(camYaw) * 9] : [now[0] + .5, now[2] + .5]; let want = Math.atan2(to[0] - S.bot[0], -(to[1] - S.bot[2])), df = ((want - S.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI; S.face += df * .25
+  const extra = [], cells = []; for (let i = 0; i < n; i++) { const c = S.list[i], age = f - S.born.get(c); if (age < 5 && !/door|fence|pane|lantern|slab|stairs/.test(c[3])) { const g = .45 + age * .13, o = (1 - g) / 2, L = look(c[3]); v.box(extra, c[0], c[1], c[2], [o, o, o, 1 - o, 1 - o, 1 - o], LAY[L.look] ?? 0, rgb(L.color), { shade: 1.1 }) } else cells.push(c) }
+  let y = S.bot[1]; if (S.name === 'survival') { const px = Math.floor(S.bot[0]), pz = Math.floor(S.bot[2]), top = Math.floor(y + .25); for (let k = 0; k < top; k++) v.box(extra, px, k, pz, [0, 0, 0, 1, 1, 1], 1, rgb('#87613f')); S.bot[1] = Math.max(top, 0)
+    for (const [a, b, n2] of [[-5, 1, 'chest'], [-5, 2, 'chest'], [-6, 4, 'oak_log'], [-5, 4, 'oak_log'], [-5.5, 4, 'oak_log', 1], [-6, 6, 'cobblestone'], [-5, 6, 'cobblestone'], [-6, 7, 'cobblestone']].slice(0, done ? 2 : p > .75 ? 5 : 8)) { const L = look(n2); v.box(extra, a, n2 === 'oak_log' && b === 4 && a === -5.5 ? 1 : 0, b, [0, 0, 0, 1, n2 === 'chest' ? .88 : 1, 1], LAY[L.look] ?? 8, rgb(L.color)) } }
+  robot(extra, S, !done && p > 0 ? now[3] : ''); S.bot[1] = y
+  v.load = function (name, q) { put.call(this, name, name === 'solid' ? [...q, ...extra] : q) }; v.at = new Map(); for (const c of cells) v.change(c[0], c[1], c[2], c); v.build()
+  v.yaw = camYaw; v.pitch = mixv(...S.pitch, ease(t)); v.dist = mixv(...S.dist, ease(t)); const r = [Math.cos(v.yaw), 0, Math.sin(v.yaw)], sh = 5.2; v.target = [cx - r[0] * sh, S.H * .4, cz - r[2] * sh]; v.now(); return v.canvas.toDataURL('image/jpeg', .93).split(',')[1]
+}
+globalThis.ok = 1
+</script>
