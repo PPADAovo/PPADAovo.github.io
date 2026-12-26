@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=92da1fab29'
-import {Scene,twice,unpack} from './world.mjs?v=92da1fab29'
-import {portrait} from './portrait.mjs?v=92da1fab29'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=92da1fab29'
-import {icon} from './icons.mjs?v=92da1fab29'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=92da1fab29'
-import {Demo} from './demo.mjs?v=92da1fab29'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=92da1fab29'
-import {doors} from './doors.mjs?v=92da1fab29'
-import {planBoard} from './plan.mjs?v=92da1fab29'
-import {depotPage} from './depot.mjs?v=92da1fab29'
-import {armorPoints,wearOf} from './wear.mjs?v=92da1fab29'
-import {Spectator,LOCKED} from './spectator.mjs?v=92da1fab29'
-import {Here} from './here.mjs?v=92da1fab29'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=51aa4b317f'
+import {Scene,twice,unpack} from './world.mjs?v=51aa4b317f'
+import {portrait} from './portrait.mjs?v=51aa4b317f'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=51aa4b317f'
+import {icon} from './icons.mjs?v=51aa4b317f'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=51aa4b317f'
+import {Demo} from './demo.mjs?v=51aa4b317f'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=51aa4b317f'
+import {doors} from './doors.mjs?v=51aa4b317f'
+import {planBoard} from './plan.mjs?v=51aa4b317f'
+import {depotPage} from './depot.mjs?v=51aa4b317f'
+import {armorPoints,wearOf} from './wear.mjs?v=51aa4b317f'
+import {Spectator,LOCKED} from './spectator.mjs?v=51aa4b317f'
+import {Here} from './here.mjs?v=51aa4b317f'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -832,6 +832,8 @@ function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null
 const num=n=>Number(n||0).toLocaleString('ko-KR')
+// 누구나 명령: 관리자가 게임에 있어도 권한 없는 사람의 말을 듣습니다. 설정과 사람 창에 같은 스위치를 둡니다.
+const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',()=>send('누구나 명령 '+(state.rights.open?'끄기':'켜기')),state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
 const pages={
   photo:photoPage,
   depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch'})},
@@ -841,6 +843,7 @@ const pages={
     return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
       state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
       state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
+      everyone()&&h('h3',{},'누구 말을 들을까'),everyone(),
       state.rights?.guests!==undefined&&h('h3',{},'내가 게임에 없을 때'),state.rights?.guests!==undefined&&h('div',{className:'setting-line'},h('div',{},h('b',{},'다른 사람 명령 듣기'),h('small',{},'시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자')),btn(state.rights.guests?'켜짐':'꺼짐',()=>send('나 없을 때 다른 사람 말 '+(state.rights.guests?'듣지 마':'들어')),state.rights.guests?'go small':'small')),
       state.rights?.linked?.length?h('h3',{},'사이트에 연결된 플레이어'):null,state.rights?.linked?.length?h('ul',{},state.rights.linked.map(n=>h('li',{},h('span',{},n),btn('끊기',()=>send(n+' 연결 끊어'),'small')))):null,
       h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
@@ -849,11 +852,11 @@ const pages={
   },
   guest(){
     const boss=state.owner||'관리자',go=async()=>{try{await leaveForGoogle('',true)}catch{toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요')}}
-    if(!line)return ['로그인하고 시키기',h('p',{},boss+'님이 게임에 없을 때 빠다봇에게 일을 시킬 수 있어요. 이 서버에서 노는 사람만 돼요.'),btn('Google로 로그인',go,'wide go'),h('p',{},'로그인하면 번호가 나와요. 그 번호를 게임 채팅에 한 번 치면 끝이에요. 구글 주소는 저장하지 않아요.')]
+    if(!line)return ['로그인하고 시키기',h('p',{},(state.open?'지금은 누구나':boss+'님이 게임에 없을 때')+' 빠다봇에게 일을 시킬 수 있어요. 이 서버에서 노는 사람만 돼요.'),btn('Google로 로그인',go,'wide go'),h('p',{},'로그인하면 번호가 나와요. 그 번호를 게임 채팅에 한 번 치면 끝이에요. 구글 주소는 저장하지 않아요.')]
     const out=btn('로그아웃',()=>guestOut(),'wide'),me=line.me
     if(!me)return ['로그인하고 시키기',h('p',{role:'status'},'빠다봇에게 확인하는 중이에요. 빠다봇이 꺼져 있으면 기다려야 해요.'),out]
     if(!me.name)return ['게임 계정 연결',h('p',{},'진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요.'),h('output',{className:'key'},'.연결 '+(me.code||'······')),h('p',{role:'status'},'기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요.'),out]
-    return [me.name+'님',h('p',{},boss+'님이 게임에 없을 때 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “.철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
+    return [me.name+'님',h('p',{},(state.open?'지금은 언제든':boss+'님이 게임에 없을 때')+' 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “.철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
   },
   more(){
     const out=['설정']
@@ -863,6 +866,7 @@ const pages={
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
+    if(everyone())group.append(everyone())
     if(mode!=='watch'&&mode!=='demo'){
       if(online && state.phase && ['local','remote'].includes(mode)){
         group.append(row('빠다 건축실','영상 분석과 층별 도면 검토',h('a',{className:'button small',href:'/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')))
