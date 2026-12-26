@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=06d370e726'
-import {Scene,twice,unpack} from './world.mjs?v=06d370e726'
-import {portrait} from './portrait.mjs?v=06d370e726'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=06d370e726'
-import {icon} from './icons.mjs?v=06d370e726'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=06d370e726'
-import {Demo} from './demo.mjs?v=06d370e726'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=06d370e726'
-import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=06d370e726'
-import {planBoard,askBoard} from './plan.mjs?v=06d370e726'
-import {depotPage} from './depot.mjs?v=06d370e726'
-import {armorPoints,wearOf} from './wear.mjs?v=06d370e726'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=06d370e726'
-import {Here} from './here.mjs?v=06d370e726'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=9c9438fe47'
+import {Scene,twice,unpack} from './world.mjs?v=9c9438fe47'
+import {portrait} from './portrait.mjs?v=9c9438fe47'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=9c9438fe47'
+import {icon} from './icons.mjs?v=9c9438fe47'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=9c9438fe47'
+import {Demo} from './demo.mjs?v=9c9438fe47'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=9c9438fe47'
+import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=9c9438fe47'
+import {planBoard,askBoard} from './plan.mjs?v=9c9438fe47'
+import {depotPage} from './depot.mjs?v=9c9438fe47'
+import {armorPoints,wearOf} from './wear.mjs?v=9c9438fe47'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=9c9438fe47'
+import {Here} from './here.mjs?v=9c9438fe47'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -622,7 +622,7 @@ $('say').onsubmit=async e=>{
   if(!t)return
   if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
   const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)
-  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('명령 앞에 . 또는 >를 한 번 붙여 주세요')
+  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >를 한 번 붙여 주세요')
   if(await send(marked?t:'대화:'+t,true))$('msg').value=''
 }
 addEventListener('keydown',e=>{
