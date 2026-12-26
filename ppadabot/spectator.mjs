@@ -1,14 +1,17 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=569f9cf8ef'
-import {visitorAction} from './commands.mjs?v=569f9cf8ef'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=569f9cf8ef'
+import {Pipe,RELAYS,hex} from './link.mjs?v=7054229696'
+import {visitorAction} from './commands.mjs?v=7054229696'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=7054229696'
 // 관람실의 연결. 조작실과 같은 화면을 그리지만 로그인하지 않은 사람은 인사, 둘러보기, 말 걸기만 됩니다.
 const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
 const put=(name,value)=>{try{localStorage.setItem('pb.watch.'+name,JSON.stringify(value))}catch{}}
 export const LOCKED='명령하려면 먼저 구글로 로그인해 주세요. 로그인하지 않아도 인사, 둘러보기, 말 걸기는 돼요'
+// 게임 채팅에 치는 연결 번호의 앞말. 이름 없는 말은 1호만 듣습니다(crew.js).
+export const linkWord=bot=>bot.id>1?'.'+bot.name+' 연결 ':'.연결 '
 export class Spectator{
-  constructor(sink,unpack){
-    Object.assign(this,{sink,unpack,pipes:new Set(),pending:new Map(),boot:'',last:0,seen:0,at:0,version:null,room:null,view:null,skin:null,mine:get('talk',[])})
+  constructor(sink,unpack,bot={id:1,name:'1호'}){
+    // 봇마다 방송 자리가 다릅니다. 1호는 봇이 하나이던 때와 같은 자리입니다.
+    Object.assign(this,{bot,topic:bot.id>1?topic+bot.id+'/':topic,sink,unpack,pipes:new Set(),pending:new Map(),boot:'',last:0,seen:0,at:0,version:null,room:null,view:null,skin:null,mine:get(bot.id>1?'talk.'+bot.id:'talk',[])})
     this.ready=(async()=>{
       this.verifier=await crypto.subtle.importKey('spki',bytes(verifyKey),{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
       this.box=await crypto.subtle.importKey('spki',bytes(boxKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
@@ -18,12 +21,12 @@ export class Spectator{
     this.first=setTimeout(()=>{if(!this.live)sink.status(false)},4000)
     this.wake=()=>{if(!document.hidden)this.send({type:'watch'})};document.addEventListener('visibilitychange',this.wake)
   }
-  dial(url){if(this.done)return;const p=new Pipe(url,topic+'out',{onopen:()=>this.send({type:'watch'}),onmessage:b=>this.receive(b).catch(()=>{}),onclose:()=>{this.pipes.delete(p);if(!this.done)setTimeout(()=>this.dial(url),5000)}});this.pipes.add(p)}
+  dial(url){if(this.done)return;const p=new Pipe(url,this.topic+'out',{onopen:()=>this.send({type:'watch'}),onmessage:b=>this.receive(b).catch(()=>{}),onclose:()=>{this.pipes.delete(p);if(!this.done)setTimeout(()=>this.dial(url),5000)}});this.pipes.add(p)}
   stop(){this.done=true;clearInterval(this.beat);document.removeEventListener('visibilitychange',this.wake);for(const p of [...this.pipes])p.close?.()}
-  send(m){const data=enc.encode(JSON.stringify(m));let ok=false;for(const p of this.pipes)if(p.send(topic+'in',data))ok=true;return ok}
+  send(m){const data=enc.encode(JSON.stringify(m));let ok=false;for(const p of this.pipes)if(p.send(this.topic+'in',data))ok=true;return ok}
   get live(){return !!this.seen&&Date.now()-this.seen<9000}
   // 내가 관람실에서 나눈 말은 이 브라우저에만 둡니다.
-  keep(name,message){this.mine.push({id:'mine-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),time:new Date().toISOString(),name,message,channel:'관람실'});this.mine=this.mine.slice(-30);put('talk',this.mine);this.show()}
+  keep(name,message){this.mine.push({id:'mine-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),time:new Date().toISOString(),name,message,channel:'관람실'});this.mine=this.mine.slice(-30);put(this.bot.id>1?'talk.'+this.bot.id:'talk',this.mine);this.show()}
   show(){
     if(!this.room)return
     const chat=this.room.chat||{session:'watch',rows:[],more:false},rows=[...chat.rows,...this.mine].sort((a,b)=>a.time.localeCompare(b.time))
@@ -32,7 +35,7 @@ export class Spectator{
   async receive(data){
     const envelope=JSON.parse(dec.decode(data))
     if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},this.verifier,bytes(envelope.sig),enc.encode(envelope.text)))return
-    const m=JSON.parse(envelope.text);if(Math.abs(Date.now()-m.time)>30000)return
+    const m=JSON.parse(envelope.text);if(Math.abs(Date.now()-m.time)>30000||(m.bot||1)!==this.bot.id)return // 다른 봇의 방송을 옮겨 온 것은 받지 않습니다.
     if(m.id)return this.answer(m)
     if(m.time<=this.last)return;this.last=m.time
     if(m.offline||!m.state){if(m.offline){this.seen=0;this.sink.status(false)}return}
@@ -60,7 +63,7 @@ export class Spectator{
     // 로그인한 사람의 명령은 관전자 통로로 따로 보냅니다(google.mjs의 GuestLine).
     if((!typed||/^[.>＞]/.test(text))&&!['wave','look','status'].includes(visitorAction(text))){
       if(!line)throw Object.assign(Error(LOCKED),{login:true})
-      if(!line.me?.name)throw Object.assign(Error('게임 채팅에 “.연결 '+(line.me?.code||'번호')+'”을 쳐야 명령할 수 있어요'),{login:true})
+      if(!line.me?.name)throw Object.assign(Error('게임 채팅에 “'+linkWord(this.bot)+(line.me?.code||'번호')+'”을 쳐야 명령할 수 있어요'),{login:true})
       const say=text.replace(/^[\s.>＞]+/,'');this.keep(line.me.name,'.'+say);const r=await line.ask({do:'cmd',text:say});this.keep('빠다봇',r.say);this.sink.note?.(r.say);return true
     }
     if(!this.live)throw Error('빠다봇이 쉬는 중이에요')

@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=569f9cf8ef) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=7054229696) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -362,3 +362,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 /* 지금 보고 있는 사람 수 */
 #crowd{width:max-content;max-width:100%;margin-top:3px;padding:3px 9px 4px;font-size:15px}#crowd[hidden]{display:none}#crowd b{font-weight:400;color:#8bff26}#crowd small{font-size:.88em;color:#c9ccd3}
 @media(max-width:860px),(max-height:480px){#crowd{font-size:13px;padding:3px 6px}}
+/* 봇 고르기 (1호, 2호) */
+.bots{display:flex;gap:4px;width:max-content;max-width:100%;margin-top:3px;pointer-events:auto}
+.bots button{min-height:36px;padding:5px 12px 7px;font-size:15px}
+.bots button.on{background:var(--go);box-shadow:inset 0 2px 0 var(--go-hi),inset 0 -3px 0 var(--go-lo),0 0 0 2px var(--line);cursor:default}
+.bots.wide{width:100%;margin:0 0 10px}.bots.wide button{flex:1;min-height:44px}
+@media(max-width:860px),(max-height:480px){#top .bots button{min-height:40px;padding:5px 11px 7px;font-size:14px}}

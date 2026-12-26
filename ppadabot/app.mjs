@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=569f9cf8ef'
-import {Scene,twice,unpack} from './world.mjs?v=569f9cf8ef'
-import {portrait} from './portrait.mjs?v=569f9cf8ef'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=569f9cf8ef'
-import {icon} from './icons.mjs?v=569f9cf8ef'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=569f9cf8ef'
-import {Demo} from './demo.mjs?v=569f9cf8ef'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=569f9cf8ef'
-import {doors} from './doors.mjs?v=569f9cf8ef'
-import {planBoard,askBoard} from './plan.mjs?v=569f9cf8ef'
-import {depotPage} from './depot.mjs?v=569f9cf8ef'
-import {armorPoints,wearOf} from './wear.mjs?v=569f9cf8ef'
-import {Spectator,LOCKED} from './spectator.mjs?v=569f9cf8ef'
-import {Here} from './here.mjs?v=569f9cf8ef'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=7054229696'
+import {Scene,twice,unpack} from './world.mjs?v=7054229696'
+import {portrait} from './portrait.mjs?v=7054229696'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=7054229696'
+import {icon} from './icons.mjs?v=7054229696'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=7054229696'
+import {Demo} from './demo.mjs?v=7054229696'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=7054229696'
+import {bots,doors,chosen,choose} from './doors.mjs?v=7054229696'
+import {planBoard,askBoard} from './plan.mjs?v=7054229696'
+import {depotPage} from './depot.mjs?v=7054229696'
+import {armorPoints,wearOf} from './wear.mjs?v=7054229696'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=7054229696'
+import {Here} from './here.mjs?v=7054229696'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -22,6 +22,7 @@ const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,o
 const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1'
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const localSession='ppadabot.panel'
+const bot=chosen(),many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
 const localHash=/^#[0-9a-f]{48}$/
 if(top!==self)document.body.replaceChildren('이 화면은 다른 사이트 안에서 열 수 없습니다.') // 몰래 겹쳐 놓고 누르게 하는 것을 막습니다.
 
@@ -785,11 +786,11 @@ function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
   if(card?.key===key)return
   card?.remove();card=null
   if(!key)return
-  card=h('div',{className:'card',id:'away'},...(down?[...switchCard(state.state||'빠다봇이 꺼져 있습니다',state.realm&&'켜면 “'+state.realm+'”에 들어갑니다.'),state.account&&h('p',{},'지금 봇 계정 · '+state.account),/계정|6015|인증|Xbox/.test(state.state||'')&&btn('봇 계정 바꾸기',swapAccount,'small')]
+  card=h('div',{className:'card',id:'away'},...[down?[...switchCard(state.state||'빠다봇이 꺼져 있습니다',state.realm&&'켜면 “'+state.realm+'”에 들어갑니다.'),state.account&&h('p',{},'지금 봇 계정 · '+state.account),/계정|6015|인증|Xbox/.test(state.state||'')&&btn('봇 계정 바꾸기',swapAccount,'small')]
     :online?[h('p',{},state.state||'렐름 밖에 있습니다'),state.canEnter&&btn('지금 들어가기',()=>send(state.power?'켜기':'들어가'),'go')]
-    :mode==='watch'?[h('p',{className:'say'},'빠다봇이 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),held&&!watchPage?btn('조작 화면으로',()=>unpeek(),'small'):h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
+    :mode==='watch'?[h('p',{className:'say'},(many?bot.name+'가':'빠다봇이')+' 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),held&&!watchPage?btn('조작 화면으로',()=>unpeek(),'small'):h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
     :mode==='local'?[h('p',{className:'say'},'빠다봇 프로그램이 완전히 꺼져 있습니다'),h('p',{},'갑자기 꺼졌다면 30초쯤 뒤 저절로 다시 켜집니다.'),h('p',{},'직접 켜려면 컴퓨터는 바탕화면의 빠다봇 아이콘을, 휴대폰은 홈 화면의 빠다봇 버튼을 누르세요. 켜지면 이 화면이 이어집니다.')]
-    :[h('p',{className:'say'},'빠다봇이 도는 기기를 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')]).filter(Boolean))
+    :[h('p',{className:'say'},(many?bot.name+'('+bot.phone+')를':'빠다봇이 도는 기기를')+' 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')],down&&['watch','remote'].includes(mode)?pickBot('wide'):null].flat().filter(Boolean))
   card.key=key;$('room').append(card)
 }
 setInterval(()=>{if(liveAt&&Date.now()-liveAt>=6500){liveAt=0;paint()}},1000)
@@ -808,7 +809,7 @@ const sink={
     if(e&&e.time!==lastEvent){if(!fresh&&lastEvent&&e.say)scene?.say('me',e.text);lastEvent=e.time}
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
-    if(scene){scene.botName=s.name;const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
+    if(scene){scene.botName=s.name&&many?s.name+' '+bot.name:s.name;const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
     logs();paint();refresh()
   },
   live(l,gap,at){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap,at);paint()},
@@ -856,7 +857,7 @@ const pages={
     if(!line)return ['로그인하고 시키기',h('p',{},(state.open?'지금은 누구나':boss+'님이 게임에 없을 때')+' 빠다봇에게 일을 시킬 수 있어요. 이 서버에서 노는 사람만 돼요.'),btn('Google로 로그인',go,'wide go'),h('p',{},'로그인하면 번호가 나와요. 그 번호를 게임 채팅에 한 번 치면 끝이에요. 구글 주소는 저장하지 않아요.')]
     const out=btn('로그아웃',()=>guestOut(),'wide'),me=line.me
     if(!me)return ['로그인하고 시키기',h('p',{role:'status'},'빠다봇에게 확인하는 중이에요. 빠다봇이 꺼져 있으면 기다려야 해요.'),out]
-    if(!me.name)return ['게임 계정 연결',h('p',{},'진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요.'),h('output',{className:'key'},'.연결 '+(me.code||'······')),h('p',{role:'status'},'기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요.'),out]
+    if(!me.name)return ['게임 계정 연결',h('p',{},'진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요.'),h('output',{className:'key'},linkWord(bot)+(me.code||'······')),h('p',{role:'status'},'기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요.'),out]
     return [me.name+'님',h('p',{},(state.open?'지금은 언제든':boss+'님이 게임에 없을 때')+' 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “.철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
   },
   more(){
@@ -1056,7 +1057,7 @@ function shopping(p){
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(){if(!scene)return;scene.land=null;scene.solid.n=scene.fluid.n=0;scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(){if(!scene)return;scene.land=null;scene.solid.n=scene.fluid.n=0;scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
@@ -1174,9 +1175,9 @@ function connect(keys){ // 다른 곳에서 연 화면
   src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
 }
 function watch(){
-  mode='watch';state={};const w=new Spectator(sink,unpack)
+  mode='watch';state={};const w=new Spectator(sink,unpack,bot)
   src={command:(t,typed)=>w.command(t,typed,line),archive:async()=>null,answer(){},death(){},stop:()=>w.stop()};enter()
-  if(watchPage)guestStayed().then(v=>{if(v)guestOpen(v);if(location.hash==='#login'){history.replaceState(null,'','#watch');sheet('guest')}})
+  if(watchPage)guestStayed().then(v=>{if(v?.doors.includes(bot.door))guestOpen({...v,door:bot.door});if(location.hash==='#login'){history.replaceState(null,'','#watch');sheet('guest')}})
   guestPaint()
 }
 // 관람실 로그인. 구글로 로그인하고 게임 채팅에 번호를 치면, 관리자가 게임에 없을 때 명령할 수 있습니다.
@@ -1190,7 +1191,7 @@ function guestPaint(){
 }
 function guestOpen(v){
   line?.stop();let was=null
-  line=new GuestLine(v,{onme:me=>{const tag=JSON.stringify(me);if(tag===was)return;if(was&&me.name)toast(me.name+'님, 연결됐어요. 이제 시킬 수 있어요');was=tag;guestPaint()},ongone:()=>{line=null;guestLeave();guestPaint();toast('로그인이 풀렸어요. 다시 로그인해 주세요')}});guestPaint()
+  line=new GuestLine(v,{onme:me=>{const tag=JSON.stringify(me);if(tag===was)return;if(was&&me.name)toast(me.name+'님, 연결됐어요. 이제 시킬 수 있어요');was=tag;guestPaint()},ongone:async()=>{line=null;const rest=v.doors.filter(d=>d!==v.door);await (rest.length?guestStay(v.pair,rest).catch(()=>{}):guestLeave());guestPaint();toast('로그인이 풀렸어요. 다시 로그인해 주세요')}});guestPaint()
 }
 async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
@@ -1212,18 +1213,28 @@ const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(..
 const stored=()=>{try{return JSON.parse(localStorage.getItem(BOX))}catch{return null}},forget=()=>{try{localStorage.removeItem(BOX)}catch{}}
 const lockKey=async(pass,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 const HINT='ppadabot.mail',hinted=()=>{try{return localStorage.getItem(HINT)||''}catch{return ''}},remember=mail=>{try{mail?localStorage.setItem(HINT,mail):localStorage.removeItem(HINT)}catch{}}
+const idOf=door=>bots.find(b=>b.door===door)?.id||1
+// 봇 고르기. 고르면 화면을 새로 열어 앞 봇의 기록이나 지형이 섞이지 않게 합니다.
+function pickBot(cls=''){
+  if(!many)return null
+  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(b.name,()=>{if(b.id===bot.id)return;if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요');location.reload()},b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
+}
+if(many)$('top').append(pickBot())
 // 구글로 들어가기. 다른 방법은 접어 둡니다.
 function googleGate(why=''){
   const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
-  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),hint,
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),hint,
     btn('Google로 로그인',()=>go(mail),'go'),mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))
 }
 async function googleBack(hash){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{role:'status'},'빠다봇이 구글 계정을 확인하는 중입니다')))
   try{const trip=await backFromGoogle(hash)
-    if(trip.guest){try{const {door}=await knock(trip,{doors});await guestStay(trip.pair,door);return location.replace('watch.html#login')}catch(e){throw Object.assign(e,{guest:true})}}
-    const key=await knock(trip,{doors});remember(emailOf(trip.token));const keys=await derive(key);await stay(keys);connect(keys)}
+    if(trip.guest){try{const got=await knockAll(trip,{doors});await guestStay(trip.pair,[...got.keys()]);if(!got.has(bot.door))choose(idOf([...got.keys()][0]));return location.replace('watch.html#login')}catch(e){if(!/관리자 계정/.test(e.message))throw Object.assign(e,{guest:true})}} // 관리자가 관람실에서 로그인했으면 돌려보내지 않고, 방금 받은 증명서로 조작실을 엽니다.
+    // 켜져 있는 봇 모두의 연결을 받아 두면 다음부터는 다시 로그인하지 않고 봇을 바꿀 수 있습니다.
+    const kept=new Map(),got=await knockAll({...trip,guest:false},{doors,on:async(d,key)=>{const keys=await derive(key);kept.set(d,keys);await stay(keys,idOf(d))}});remember(emailOf(trip.token))
+    if(kept.has(bot.door))return connect(kept.get(bot.door))
+    const other=bots.find(b=>got.has(b.door));choose(other.id);location.replace('control.html')}
   catch(e){if(e.guest)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'관람실 로그인'),h('p',{className:'warn',role:'alert'},e.message),btn('다시 로그인',()=>leaveForGoogle('',true),'go'),h('a',{className:'button',href:'watch.html#watch'},'관람실로 돌아가기')))
     if(/이 구글 계정은/.test(e.message))remember('');googleGate(e.message)}
 }
@@ -1248,15 +1259,16 @@ function lock(){
     connect(await derive(k))
   }}},h('h1',{},'빠다봇 조작실'),watch,h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결')))
 }
+const anyStayed=async()=>(await Promise.all(bots.map(b=>stayed(b.id)))).some(Boolean)
 if(top===self){
   // 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
   if(watchPage){
     if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
-    else (location.hash?Promise.resolve(false):stayed()).then(k=>k?location.replace('control.html'):watch())
+    else (location.hash?Promise.resolve(false):anyStayed()).then(k=>k?location.replace('control.html'):watch())
   }else if(localPanel){
     addEventListener('hashchange',()=>{if(localHash.test(location.hash))location.reload()})
     unlockLocal()
   }else if(fromGoogle(location.hash)){const hash=location.hash;history.replaceState(null,'',location.pathname);googleBack(hash)}
   else if(location.hash==='#demo')demo()
-  else stayed().then(keys=>keys?connect(keys):lock())
+  else stayed(bot.id).then(async keys=>keys?connect(keys):await anyStayed()?googleGate(bot.name+'에는 아직 들어간 적이 없습니다. '+bot.name+'가 켜져 있을 때 한 번만 로그인하면 다음부터는 바로 바뀝니다'):lock())
 }

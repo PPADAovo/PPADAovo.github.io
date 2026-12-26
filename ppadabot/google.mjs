@@ -1,6 +1,6 @@
 // 구글 로그인. 브라우저와 Node.js가 같은 파일을 씁니다. 서버가 없으므로 구글이 준 증명서는 빠다봇이 직접 확인합니다.
 // 화면은 매번 새 열쇠 쌍을 만들고 그 지문을 nonce로 구글 증명서에 넣습니다. 증명서를 가로채도 다른 화면에서는 쓸 수 없습니다.
-import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=569f9cf8ef'
+import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=7054229696'
 export const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com'
 const enc=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'},sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b))
 export const b64u=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -38,9 +38,11 @@ export async function backFromGoogle(hash){
   return {token:q.get('id_token'),pair:trip.pair,guest:!!trip.guest}
 }
 // 들어온 연결을 이 브라우저에 기억합니다. 열쇠는 꺼내 볼 수 없는 형태라 이 사이트의 화면만 쓸 수 있고, 잠그기를 누르면 지웁니다.
-export const stay=keys=>shelf('readwrite',s=>s.put({keys,at:Date.now()},'stay')).catch(()=>{})
-export const unstay=()=>shelf('readwrite',s=>s.delete('stay')).catch(()=>{})
-export const stayed=()=>shelf('readonly',s=>s.get('stay')).then(v=>v?.keys?.up?.key&&v.keys.down?.key?v.keys:null).catch(()=>null)
+// 봇마다 따로 둡니다. 1호는 봇이 하나이던 때와 같은 이름을 씁니다.
+const spot=id=>id>1?'stay.'+id:'stay'
+export const stay=(keys,id=1)=>shelf('readwrite',s=>s.put({keys,at:Date.now()},spot(id))).catch(()=>{})
+export const unstay=()=>shelf('readwrite',s=>{for(let i=1;i<10;i++)s.delete(spot(i))}).catch(()=>{})
+export const stayed=(id=1)=>shelf('readonly',s=>s.get(spot(id))).then(v=>v?.keys?.up?.key&&v.keys.down?.key?v.keys:null).catch(()=>null)
 export const emailOf=token=>{try{return JSON.parse(new TextDecoder().decode(un64u(token.split('.')[1]))).email||''}catch{return ''}}
 // 증명서를 빠다봇에게만 보이게 보내고, 연결 키를 이 화면만 읽을 수 있게 돌려받습니다.
 export async function knock({token,pair,guest},{doors,relays=RELAYS,wait=20000}){
@@ -57,6 +59,7 @@ export async function knock({token,pair,guest},{doors,relays=RELAYS,wait=20000})
             const m=await open(ways.down,b);if(!m)return // 다른 화면에게 간 답이거나 가짜입니다.
             if(guest&&m.guest)return yes({door,me:m.guest})
             if(!guest&&m.key)return yes(m.key)
+            if(!guest&&/관람실 말고/.test(m.why||''))return // 관람실로 물었을 때의 답이 다른 중계로 늦게 온 것입니다.
             refused.set(door,m.why||'들어갈 수 없습니다');if(refused.size===doors.length)no(Error(refused.get(door)))
           }})
           pipes.push(p);sends.push(()=>{if(p.ready)say(p).catch(()=>{})})
@@ -66,10 +69,20 @@ export async function knock({token,pair,guest},{doors,relays=RELAYS,wait=20000})
   }finally{clearTimeout(timer);clearInterval(again);for(const p of pipes)p.close()}
 }
 
+// 봇이 여럿이면 한 번의 로그인으로 켜져 있는 봇 모두에게 물어봅니다. 하나가 답하면 나머지는 grace만큼만 더 기다리고, 그 뒤에 온 답도 on으로 알립니다.
+export async function knockAll(trip,{doors,grace=3500,on=()=>{},...rest}){
+  const got=new Map(),bad=[];let first;const one=new Promise(r=>{first=r})
+  const all=Promise.all(doors.map(d=>knock(trip,{...rest,doors:[d]}).then(async v=>{got.set(d,v);await on(d,v);first()},e=>{bad.push(e)})))
+  await Promise.race([all,one.then(()=>new Promise(r=>setTimeout(r,grace)))])
+  if(!got.size)throw bad.find(e=>!/응답하지 않습니다/.test(e.message))||bad[0]
+  return got
+}
+
 // 관람실에서 로그인한 사람의 통로. 연결 키는 받지 않고, 이 화면의 열쇠로 잠근 말만 빠다봇에게 보냅니다.
-export const guestStay=(pair,door)=>shelf('readwrite',s=>s.put({pair,door,at:Date.now()},'guest'))
+// doors는 이 로그인을 받아 준 봇들입니다.
+export const guestStay=(pair,doors)=>shelf('readwrite',s=>s.put({pair,door:doors[0],doors,at:Date.now()},'guest'))
 export const guestLeave=()=>shelf('readwrite',s=>s.delete('guest')).catch(()=>{})
-export const guestStayed=()=>shelf('readonly',s=>s.get('guest')).then(v=>v?.pair?.privateKey&&v.door?v:null).catch(()=>null)
+export const guestStayed=()=>shelf('readonly',s=>s.get('guest')).then(v=>v?.pair?.privateKey&&v.door?{...v,doors:v.doors||[v.door]}:null).catch(()=>null)
 export class GuestLine{
   constructor({pair,door},{relays=RELAYS,onme=()=>{},ongone=()=>{}}={}){
     Object.assign(this,{pipes:new Set(),wait:new Map(),last:0,me:null,onme,ongone})
