@@ -1,6 +1,6 @@
 import { viewer, color, name, wear, picture } from './view.js?v=p14'
 import { usable, order, merge, size } from './plans.js?v=p14'
-import { can, open as ask } from './ask.js?v=p14'
+import { can, open as ask } from './ask.js?v=p15'
 import { setup, hear } from './add.js?v=p14'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')

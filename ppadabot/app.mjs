@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3d7db49567'
-import {Scene,twice,unpack} from './world.mjs?v=3d7db49567'
-import {portrait} from './portrait.mjs?v=3d7db49567'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3d7db49567'
-import {icon} from './icons.mjs?v=3d7db49567'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3d7db49567'
-import {Demo} from './demo.mjs?v=3d7db49567'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=3d7db49567'
-import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=3d7db49567'
-import {planBoard,askBoard} from './plan.mjs?v=3d7db49567'
-import {depotPage} from './depot.mjs?v=3d7db49567'
-import {armorPoints,wearOf} from './wear.mjs?v=3d7db49567'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3d7db49567'
-import {Here} from './here.mjs?v=3d7db49567'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=8e3f381d88'
+import {Scene,twice,unpack} from './world.mjs?v=8e3f381d88'
+import {portrait} from './portrait.mjs?v=8e3f381d88'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=8e3f381d88'
+import {icon} from './icons.mjs?v=8e3f381d88'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=8e3f381d88'
+import {Demo} from './demo.mjs?v=8e3f381d88'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=8e3f381d88'
+import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=8e3f381d88'
+import {planBoard,askBoard} from './plan.mjs?v=8e3f381d88'
+import {depotPage} from './depot.mjs?v=8e3f381d88'
+import {armorPoints,wearOf} from './wear.mjs?v=8e3f381d88'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=8e3f381d88'
+import {Here} from './here.mjs?v=8e3f381d88'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -864,6 +864,8 @@ const pages={
     const out=['설정']
     const row=(name,hint,action)=>h('div',{className:'setting-line'},h('div',{},h('b',{},name),h('small',{},hint)),action)
     const group=h('div',{className:'setting-list'})
+    // 위쪽 단추와 같은 봇 고르기. 기기 안의 조작실은 그 기기의 봇만 다루므로 나오지 않습니다.
+    if(many&&mode!=='demo')group.append(row('봇 바꾸기','지금 '+bot.name+' · '+bot.phone,pickBot('pair')))
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),

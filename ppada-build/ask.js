@@ -2,12 +2,15 @@
 // 로그인과 암호화 연결은 조작실(ppadabot)의 것을 그대로 쓰고, 연결 키는 여기서 다루지 않습니다.
 import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
+import { bots, chosen, choose } from '../ppadabot/doors.mjs'
 import { convert, pack } from './house.js?v=p14'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
 // 장치는 봇이 회로 도면을 따로 가진 것만 됩니다.
 const GEAR = { 'dev-door3': '3x3 문 지어', 'dev-door7': '피스톤 문 지어', 'dev-cobble': '조약돌 생성기 지어' }
 let doc, link, online, state, note = '', from = 0, busy = false, looked = false
+// 짓게 할 봇. 조작실에서 고른 봇과 같은 것을 기억합니다.
+let bot = chosen()
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
   e.append(...kids.filter((k) => k || k === 0))
@@ -30,6 +33,7 @@ addEventListener('focus', () => box.open && !link && look())
 
 export function open(d) {
   doc = d
+  bot = chosen()
   spot.near = !GEAR[d.id]
   note = ''
   from = 0
@@ -38,16 +42,35 @@ export function open(d) {
   draw()
   look()
 }
+// 다른 봇으로 바꿉니다. 앞 봇의 연결을 먼저 끊어야 도면이 엉뚱한 봇에게 가지 않습니다.
+function turn(b) {
+  if (b.id === bot.id) return
+  if (busy) return draw() // 도면을 보내는 중에는 바꾸지 않고 표시만 되돌립니다.
+  bot = b
+  choose(b.id)
+  link?.stop()
+  link = null
+  online = false
+  state = null
+  looked = false
+  note = ''
+  from = 0
+  draw()
+  look()
+}
 async function look() {
-  const keys = await stayed()
+  const mine = bot, keys = await stayed(mine.id)
+  if (mine !== bot) return // 확인하는 사이에 다른 봇으로 바꿨습니다.
   looked = true
   if (keys && !link && box.open)
     link = new Viewer(keys, {
       onstatus: (ok) => {
+        if (mine !== bot) return
         online = ok
         tell()
       },
       onstate: (s) => {
+        if (mine !== bot) return
         state = s
         // 시킨 뒤에 봇이 한 말을 그대로 보여 줍니다.
         const said = from && (s.events || []).find((e) => e.say && Date.parse(e.time) >= from - 1500)
@@ -69,7 +92,7 @@ async function send(text, doing) {
   tell()
   try {
     await link.command('.' + text)
-    note = '빠다봇에게 전했습니다.'
+    note = bot.name + '에게 전했습니다.'
   } catch (e) {
     note = e.message
     from = 0
@@ -105,9 +128,12 @@ function draw() {
   box.replaceChildren(
     el('header', {}, el('h2', { id: 'ask-title', textContent: '빠다봇에게 짓게 하기' }), Object.assign(act('×', () => box.close(), 'x'), { ariaLabel: '닫기', disabled: false })),
     el('p', { className: 'what' }, el('b', { textContent: doc.title }), ' ' + max(0) + ' × ' + max(2) + '칸, 블록 ' + doc.cells.length.toLocaleString('ko-KR') + '개'),
+    ...(bots.length < 2 ? [] : [el('div', { id: 'ask-who', className: 'where', role: 'radiogroup', ariaLabel: '짓게 할 봇' }, ...bots.map((b) => el('label', {}, el('input', { type: 'radio', name: 'ask-bot', value: b.id, checked: b.id === bot.id, disabled: busy, onchange: () => turn(b) }), b.name + ' · ' + b.phone)))]),
     el('div', { className: 'where' }, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), !spot.near && el('input', { id: 'ask-at', placeholder: 'X Y Z  예: 372 63 -83', value: spot.at, inputMode: 'text', autocomplete: 'off', ariaLabel: '좌표', oninput: (e) => ((spot.at = e.target.value), tell()) })),
     foot(),
   )
+  const who = $('ask-who')
+  if (who) for (const r of who.querySelectorAll('input')) r.checked = Number(r.value) === bot.id
 }
 // 상태가 올 때마다 단추를 새로 만들면 누르는 중에 사라지므로, 내용이 바뀐 때만 아래쪽을 바꿉니다.
 function tell() {
@@ -120,9 +146,9 @@ function foot() {
   const now = state?.house?.now, me = (state?.players || []).some((p) => p.owner)
   let why = '', more = []
   if (!looked) why = '확인하는 중입니다.'
-  else if (!link) (why = '조작실에 한 번 로그인하면 이 브라우저에서 바로 시킬 수 있습니다.'), more.push(el('a', { href: ROOM, target: '_blank', rel: 'noopener', className: 'button main', textContent: '조작실에서 로그인 ↗' }))
-  else if (!online || !state) why = '빠다봇을 찾는 중입니다. 휴대폰의 빠다봇이 켜져 있어야 합니다.'
-  else if (!state.connected) why = '빠다봇이 렐름 밖에 있습니다. 조작실에서 먼저 들어가게 하세요.'
+  else if (!link) (why = bot.name + '는 조작실에 한 번 로그인하면 이 브라우저에서 바로 시킬 수 있습니다.'), more.push(el('a', { href: ROOM, target: '_blank', rel: 'noopener', className: 'button main', textContent: '조작실에서 로그인 ↗' }))
+  else if (!online || !state) why = bot.name + '를 찾는 중입니다. ' + bot.phone + '의 빠다봇이 켜져 있어야 합니다.'
+  else if (!state.connected) why = bot.name + '가 렐름 밖에 있습니다. 조작실에서 먼저 들어가게 하세요.'
   else if (!state.house?.can && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 도면을 못 받습니다. 새 판을 설치하세요.'
   else if (doc.id === 'dev-cobble' && !state.house?.cobble) why = '휴대폰의 빠다봇이 예전 판이라 이 장치를 아직 못 짓습니다. 새 판을 설치하세요.'
   else if (now) {
