@@ -1,13 +1,13 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=99e28b8615'
-import {visitorAction} from './commands.mjs?v=99e28b8615'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=99e28b8615'
+import {Pipe,RELAYS,hex} from './link.mjs?v=3d7db49567'
+import {visitorAction} from './commands.mjs?v=3d7db49567'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=3d7db49567'
 // 관람실의 연결. 조작실과 같은 화면을 그리지만 로그인하지 않은 사람은 인사, 둘러보기, 말 걸기만 됩니다.
 const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
 const put=(name,value)=>{try{localStorage.setItem('pb.watch.'+name,JSON.stringify(value))}catch{}}
 export const LOCKED='명령하려면 먼저 구글로 로그인해 주세요. 로그인하지 않아도 인사, 둘러보기, 말 걸기는 돼요'
-// 게임 채팅에 치는 연결 번호의 앞말. 이름 없는 말은 1호만 듣습니다(crew.js).
-export const linkWord=bot=>bot.id>1?'.'+bot.name+' 연결 ':'.연결 '
+// 게임 채팅에 치는 연결 번호의 앞말. 점은 1호, >는 2호입니다(crew.js).
+export const linkWord=bot=>bot.id===2?'>연결 ':bot.id>2?'.'+bot.name+' 연결 ':'.연결 '
 export class Spectator{
   constructor(sink,unpack,bot={id:1,name:'1호'}){
     // 봇마다 방송 자리가 다릅니다. 1호는 봇이 하나이던 때와 같은 자리입니다.
@@ -72,7 +72,7 @@ export class Spectator{
     if(kind==='status'){const l=this.view.live;this.keep('나',text);this.keep('빠다봇',(this.view.action||'쉬는 중')+' · 체력 '+l.hp+'/20 · 허기 '+l.food+'/20');return true}
     if(kind==='help'||kind==='restricted')throw Error(LOCKED)
     if(kind==='prefix'&&/^[.>＞]/.test(text))throw Error(LOCKED)
-    if(!this.view.gpt)throw Error('지금은 말 걸기가 쉬는 중이에요. “.인사해 줘”나 “.주변 둘러봐”는 돼요')
+    if(!this.view.gpt)throw Error('지금은 말 걸기가 쉬는 중이에요. “'+(this.bot.id===2?'>':'.')+'인사해 줘”나 “'+(this.bot.id===2?'>':'.')+'주변 둘러봐”는 돼요')
     if([...this.pending.values()].some(p=>p.key))throw Error('앞선 말의 답을 기다리고 있어요')
     if(/https?:|[<>@/\\]|\d{5}|비번|비밀|토큰|주소|전화|좌표/.test(text))throw Error('개인 정보나 좌표 없이 말해 주세요')
     const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['decrypt']),payload=enc.encode(JSON.stringify({key:b64(await crypto.subtle.exportKey('raw',key)),text}))

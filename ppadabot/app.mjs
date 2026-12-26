@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=99e28b8615'
-import {Scene,twice,unpack} from './world.mjs?v=99e28b8615'
-import {portrait} from './portrait.mjs?v=99e28b8615'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=99e28b8615'
-import {icon} from './icons.mjs?v=99e28b8615'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=99e28b8615'
-import {Demo} from './demo.mjs?v=99e28b8615'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=99e28b8615'
-import {bots,doors,chosen,choose,called} from './doors.mjs?v=99e28b8615'
-import {planBoard,askBoard} from './plan.mjs?v=99e28b8615'
-import {depotPage} from './depot.mjs?v=99e28b8615'
-import {armorPoints,wearOf} from './wear.mjs?v=99e28b8615'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=99e28b8615'
-import {Here} from './here.mjs?v=99e28b8615'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3d7db49567'
+import {Scene,twice,unpack} from './world.mjs?v=3d7db49567'
+import {portrait} from './portrait.mjs?v=3d7db49567'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3d7db49567'
+import {icon} from './icons.mjs?v=3d7db49567'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3d7db49567'
+import {Demo} from './demo.mjs?v=3d7db49567'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=3d7db49567'
+import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=3d7db49567'
+import {planBoard,askBoard} from './plan.mjs?v=3d7db49567'
+import {depotPage} from './depot.mjs?v=3d7db49567'
+import {armorPoints,wearOf} from './wear.mjs?v=3d7db49567'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3d7db49567'
+import {Here} from './here.mjs?v=3d7db49567'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -615,7 +615,7 @@ let toastTimer
 function toast(text){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
   $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3800)}
-async function send(text,typed=false){try{if(mode==='watch'){await src.command(text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
+async function send(text,typed=false){try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
   const t=$('msg').value.trim()
@@ -844,7 +844,7 @@ const pages={
     if(mode==='watch')return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자'))))):h('p',{},'빠다봇 말고는 아무도 없습니다'),h('p',{},'다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.')]
     return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
       state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
-      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “.권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
+      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “'+markOf(bot.id)+'권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
       everyone()&&h('h3',{},'누구 말을 들을까'),everyone(),
       state.rights?.guests!==undefined&&h('h3',{},'내가 게임에 없을 때'),state.rights?.guests!==undefined&&h('div',{className:'setting-line'},h('div',{},h('b',{},'다른 사람 명령 듣기'),h('small',{},'시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자')),btn(state.rights.guests?'켜짐':'꺼짐',()=>send('나 없을 때 다른 사람 말 '+(state.rights.guests?'듣지 마':'들어')),state.rights.guests?'go small':'small')),
       state.rights?.linked?.length?h('h3',{},'사이트에 연결된 플레이어'):null,state.rights?.linked?.length?h('ul',{},state.rights.linked.map(n=>h('li',{},h('span',{},n),btn('끊기',()=>send(n+' 연결 끊어'),'small')))):null,
@@ -858,7 +858,7 @@ const pages={
     const out=btn('로그아웃',()=>guestOut(),'wide'),me=line.me
     if(!me)return ['로그인하고 시키기',h('p',{role:'status'},'빠다봇에게 확인하는 중이에요. 빠다봇이 꺼져 있으면 기다려야 해요.'),out]
     if(!me.name)return ['게임 계정 연결',h('p',{},'진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요.'),h('output',{className:'key'},linkWord(bot)+(me.code||'······')),h('p',{role:'status'},'기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요.'),out]
-    return [me.name+'님',h('p',{},(state.open?'지금은 언제든':boss+'님이 게임에 없을 때')+' 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “.철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
+    return [me.name+'님',h('p',{},(state.open?'지금은 언제든':boss+'님이 게임에 없을 때')+' 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “'+markOf(bot.id)+'철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
   },
   more(){
     const out=['설정']
@@ -1172,7 +1172,7 @@ function connect(keys){ // 다른 곳에서 연 화면
   held={keys};mode='remote';state={};let at=0
   const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlook:sink.look,onlive:(l,made)=>{const now=performance.now();sink.live(l,now-at,made);at=now},onworld:async w=>sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
-  src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>many?route(v,t):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop();sides.forEach(s=>s.shut())}};enter()
+  src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:(t,typed)=>many?route(v,t,typed):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop();sides.forEach(s=>s.shut())}};enter()
 }
 // 봇이 서로 다른 월드에 있어도 보고 있는 봇 말고 다른 봇에게도 시킬 수 있습니다. 다른 봇과의 연결은 시킬 때만 잠깐 엽니다.
 const sides=new Map(),nameOf=id=>bots.find(b=>b.id===id)?.name
@@ -1189,8 +1189,9 @@ async function side(id){
   if(!s.v.live){s.shut();throw Error(nameOf(id)+'가 응답하지 않습니다. 켜져 있는지 확인하세요')}
   return s.v
 }
-async function route(v,t){
-  const c=called(t)||(both&&!OWN.test(t)&&!t.startsWith('>>')?{ids:bots.map(b=>b.id),text:t}:null);if(!c)return v.command(t)
+async function route(v,t,typed){
+  let c=typed?called(t):null;if(both&&!c?.named&&!OWN.test(t)&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
+  if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)
   if(bad.length===done.length)throw Error(bad[0][1])
   const ok=c.ids.filter(id=>!bad.some(b=>b[0]===id));if(bad.length||!ok.includes(bot.id)||ok.length>1)toast((ok.length>1?'둘 다':ok.map(nameOf).join())+'에게 시켰어요'+(bad.length?'. '+bad[0][1]:''))
@@ -1208,7 +1209,7 @@ if(watchPage)$('b-more').before(guestButton)
 function guestPaint(){
   if(mode!=='watch')return
   guestButton.textContent=line?.me?.name||(line?'연결하기':'로그인');guestButton.classList.toggle('go',!line?.me?.name)
-  $('msg').placeholder=line?.me?.name?'.나무 8개 캐와 또는 말 걸기':'말 걸기 또는 .인사해 줘';if(page==='guest')refresh(true)
+  $('msg').placeholder=line?.me?.name?markOf(bot.id)+'나무 8개 캐와 또는 말 걸기':'말 걸기 또는 '+markOf(bot.id)+'인사해 줘';if(page==='guest')refresh(true)
 }
 function guestOpen(v){
   line?.stop();let was=null
@@ -1225,7 +1226,9 @@ function peek(){
   if(mode!=='remote'||!held)return toast('내 빠다봇에 연결한 다음 볼 수 있습니다')
   clearView();peekBar.hidden=false;peekButton.hidden=true;document.body.classList.add('peek');watch()
 }
-function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder='.나무 3개 캐와 또는 >상태';connect(keys)}
+function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder=example();connect(keys)}
+const example=()=>many?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
+$('msg').placeholder=example()
 if(!watchPage){$('b-more').before(peekButton);$('room').append(peekBar)}
 function leave(){held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 

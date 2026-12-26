@@ -1,4 +1,4 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=99e28b8615'
+import {Pipe,RELAYS,hex} from './link.mjs?v=3d7db49567'
 // 지금 이 화면을 보고 있는 사람 수. 화면마다 새로 만든 번호와 조작/관전 여부만 8초마다 알립니다. 이름, 주소, 좌표는 보내지 않습니다.
 const topic='ppadaovo/here/3f9c7ad1e2b84c60',BEAT=8000,GONE=21000
 export class Here{
