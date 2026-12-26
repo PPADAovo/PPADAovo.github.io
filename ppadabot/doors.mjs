@@ -5,6 +5,13 @@ export const bots=[
   {id:2,name:'2호',phone:'갤럭시 S20',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'}
 ]
 export const doors=bots.map(b=>b.door)
+// 조작실에 친 “.2호 돌 캐와”, “.둘 다 멈춰”가 누구에게 하는 말인지 가립니다. 게임 채팅의 규칙(crew.js)과 같습니다. 봇을 부르지 않았으면 null입니다.
+export function called(text){
+  const m=String(text).match(/^\s*([.>＞])\s*([^.>＞\s][\s\S]*)$/);if(!m)return null
+  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*둘\s*(?:다|이서|이)|너희(?:들)?|얘들아?)[\s,:!~.]+/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
+  const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(!rest||one&&!bots.some(b=>b.id===+one[1]))return null
+  return {ids:both?bots.map(b=>b.id):[+one[1]],text:m[1]+rest}
+}
 // 어느 봇을 볼지는 이 브라우저에만 기억합니다.
 const KEY='pb.bot'
 export const chosen=()=>{let id=0;try{id=Number(localStorage.getItem(KEY))}catch{}return bots.find(b=>b.id===id)||bots[0]}

@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=7054229696'
-import {Scene,twice,unpack} from './world.mjs?v=7054229696'
-import {portrait} from './portrait.mjs?v=7054229696'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=7054229696'
-import {icon} from './icons.mjs?v=7054229696'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=7054229696'
-import {Demo} from './demo.mjs?v=7054229696'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=7054229696'
-import {bots,doors,chosen,choose} from './doors.mjs?v=7054229696'
-import {planBoard,askBoard} from './plan.mjs?v=7054229696'
-import {depotPage} from './depot.mjs?v=7054229696'
-import {armorPoints,wearOf} from './wear.mjs?v=7054229696'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=7054229696'
-import {Here} from './here.mjs?v=7054229696'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=99e28b8615'
+import {Scene,twice,unpack} from './world.mjs?v=99e28b8615'
+import {portrait} from './portrait.mjs?v=99e28b8615'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=99e28b8615'
+import {icon} from './icons.mjs?v=99e28b8615'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=99e28b8615'
+import {Demo} from './demo.mjs?v=99e28b8615'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=99e28b8615'
+import {bots,doors,chosen,choose,called} from './doors.mjs?v=99e28b8615'
+import {planBoard,askBoard} from './plan.mjs?v=99e28b8615'
+import {depotPage} from './depot.mjs?v=99e28b8615'
+import {armorPoints,wearOf} from './wear.mjs?v=99e28b8615'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=99e28b8615'
+import {Here} from './here.mjs?v=99e28b8615'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -773,7 +773,7 @@ function paint(){
   paintInventory(ok)
   for(const s of slots){s.count.textContent=state.bag?.[s.kind]??0;why(s,off)}
   for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
-  why($('stop'),off);peopleCount.textContent=(state.players||[]).length
+  why($('stop'),off);peopleCount.textContent=(state.players||[]).length;bothButton.hidden=!many||mode!=='remote'
   board.paint(ok?state.plan:null,{may:mode!=='watch',small:phone.matches})
   asks.paint(ok&&state.plan?.state!=='ask'?state.ask:null,{may:mode!=='watch'})
   away(ok)
@@ -1172,7 +1172,28 @@ function connect(keys){ // 다른 곳에서 연 화면
   held={keys};mode='remote';state={};let at=0
   const v=new Viewer(keys,{onstatus:sink.status,onstate:sink.state,ondeath:sink.death,onlook:sink.look,onlive:(l,made)=>{const now=performance.now();sink.live(l,now-at,made);at=now},onworld:async w=>sink.land(await unpack(w))})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
-  src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop()}};enter()
+  src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:t=>many?route(v,t):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:()=>{document.removeEventListener('visibilitychange',back);v.stop();sides.forEach(s=>s.shut())}};enter()
+}
+// 봇이 서로 다른 월드에 있어도 보고 있는 봇 말고 다른 봇에게도 시킬 수 있습니다. 다른 봇과의 연결은 시킬 때만 잠깐 엽니다.
+const sides=new Map(),nameOf=id=>bots.find(b=>b.id===id)?.name
+let both=false // 켜면 시키는 말이 두 봇에게 함께 갑니다.
+const OWN=/^[.>＞]*\s*(?:가방칸|이동\s|여기|집|채굴장|로그아웃|종료|켜기|끄기|켜|꺼|들어가|나가|렐름|친구\s*맵|친추|학습)|권한|연결\s*끊|누구나|아무나/ // 그 봇에게만 맞는 말
+async function side(id){
+  let s=sides.get(id)
+  if(!s){
+    const keys=await stayed(id);if(!keys)throw Error(nameOf(id)+'에는 아직 들어간 적이 없습니다. '+nameOf(id)+' 단추를 눌러 한 번 로그인해 주세요')
+    s={v:new Viewer(keys,{}),shut(){clearTimeout(s.timer);s.v.stop();sides.delete(id)}};sides.set(id,s)
+  }
+  clearTimeout(s.timer);s.timer=setTimeout(()=>s.shut(),25000)
+  for(let i=0;i<90&&!s.v.live;i++){if(s.v.stopped)break;await new Promise(r=>setTimeout(r,100))}
+  if(!s.v.live){s.shut();throw Error(nameOf(id)+'가 응답하지 않습니다. 켜져 있는지 확인하세요')}
+  return s.v
+}
+async function route(v,t){
+  const c=called(t)||(both&&!OWN.test(t)&&!t.startsWith('>>')?{ids:bots.map(b=>b.id),text:t}:null);if(!c)return v.command(t)
+  const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)
+  if(bad.length===done.length)throw Error(bad[0][1])
+  const ok=c.ids.filter(id=>!bad.some(b=>b[0]===id));if(bad.length||!ok.includes(bot.id)||ok.length>1)toast((ok.length>1?'둘 다':ok.map(nameOf).join())+'에게 시켰어요'+(bad.length?'. '+bad[0][1]:''))
 }
 function watch(){
   mode='watch';state={};const w=new Spectator(sink,unpack,bot)
@@ -1219,7 +1240,8 @@ function pickBot(cls=''){
   if(!many)return null
   return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(b.name,()=>{if(b.id===bot.id)return;if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요');location.reload()},b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
 }
-if(many)$('top').append(pickBot())
+const bothButton=btn('둘 다',()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 1호와 2호 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 두 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
+if(many){const bar=pickBot();bar.append(bothButton);$('top').append(bar)}
 // 구글로 들어가기. 다른 방법은 접어 둡니다.
 function googleGate(why=''){
   const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
