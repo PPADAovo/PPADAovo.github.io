@@ -166,24 +166,8 @@ const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id, side 
 
 // PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다.
 const say = (text) => ($('status').textContent = text)
-let waiting
-$('open').onclick = () => {
-  say('PC 건축실에서 가져오는 중입니다.')
-  const w = open(STUDIO + '/share', 'ppada-share', 'popup,width=440,height=300')
-  if (!w) return say('브라우저가 작은 창을 막았습니다. 주소창 오른쪽에서 팝업을 허용하고 다시 눌러 주세요.')
-  clearTimeout(waiting)
-  waiting = setTimeout(() => {
-    w.close()
-    say(
-      /Windows/.test(navigator.userAgent)
-        ? '건축실이 꺼져 있습니다. 바탕 화면 「빠다 건축실」 폴더에서 「건축실 열기」를 더블클릭한 뒤 다시 눌러 주세요.'
-        : '도면은 건축실이 설치된 PC에서 볼 수 있습니다.',
-    )
-  }, 6000)
-}
 addEventListener('message', (e) => {
   if (e.origin !== STUDIO || e.data?.from !== 'ppada-studio') return
-  clearTimeout(waiting)
   hear(e)
   if (e.data.state === 'locked') say('작은 창의 안내대로 「건축실 열기」를 실행하면 바로 넘어옵니다.')
   if (e.data.state !== 'done') return

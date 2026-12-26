@@ -15,7 +15,6 @@
 aside .inventory{height:100%}
 #welcome{z-index:1;text-align:center;max-width:460px;width:100%;padding:20px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 #welcome h2{font-size:25px;margin:16px 0 22px}
-#open{font-size:17px;padding:14px 30px;border-radius:11px}
 #status{color:#ffc077;margin-top:18px;line-height:1.7}#status:empty{display:none}
 #build{padding:8px 16px;border-radius:10px;white-space:nowrap;background:var(--mint);color:#08291f;border-color:transparent}#build:hover{background:#96f3d7}
 #ask{width:min(460px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
@@ -49,8 +48,8 @@ aside .inventory{height:100%}
 <div class="workspace"><section class="viewer">
 <div class="bar"><div class="seg"><button id="iso" class="on">입체 모형</button><button id="flat">평면도</button></div><div class="spacer"></div><button id="order" hidden>건축소에서 주문 ↗</button><button id="build" class="main" hidden>빠다봇에게 짓게 하기</button></div>
 <div id="space"><canvas id="scene"></canvas>
-<div id="welcome"><img src="icon.svg" width="70" alt=""><h2>내 PC의 도면 보기</h2><button id="open" class="main">내 도면 보기</button><div id="status" role="status"></div></div>
+<div id="welcome"><img src="icon.svg" width="70" alt=""><h2>영상으로 설계도 만들기</h2><div id="status" role="status"></div></div>
 <div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
 <footer><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
 <aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div></section></aside></div></main>
-<script type="module" src="open.js?v=p18-no-pc"></script></body></html>
+<script type="module" src="open.js?v=p18-video"></script></body></html>
