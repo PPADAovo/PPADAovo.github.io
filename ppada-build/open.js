@@ -164,7 +164,7 @@ async function table(mode, work) {
 }
 const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id, side }, 'all')).catch(() => {})
 
-// PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다. 「내 PC 건축실 열기」로 열어도 새 도면이 저절로 들어옵니다.
+// PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다.
 const say = (text) => ($('status').textContent = text)
 let waiting
 $('open').onclick = () => {
@@ -180,9 +180,6 @@ $('open').onclick = () => {
         : '도면은 건축실이 설치된 PC에서 볼 수 있습니다.',
     )
   }, 6000)
-}
-$('pc').onclick = (e) => {
-  if (open(STUDIO + '/', 'ppada-studio')) e.preventDefault()
 }
 addEventListener('message', (e) => {
   if (e.origin !== STUDIO || e.data?.from !== 'ppada-studio') return
