@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=51aa4b317f) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=569f9cf8ef) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -329,8 +329,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #plan .plan-map .fail{background:#8b3a33}#plan .plan-map .far{box-shadow:inset 0 0 0 2px #8e939c}
 #plan dl{margin:0;gap:2px 12px}#plan dd{overflow-wrap:anywhere}
 #plan .plan-why{color:#ff9a8a;margin-top:6px}
-#plan .plan-acts{display:flex;gap:9px;margin-top:11px;padding:0 2px 3px}
-.off #plan{display:none}
+#ask{margin-top:8px;padding:10px;width:min(286px,60vw);pointer-events:auto;box-sizing:border-box}
+#ask p{margin:0;line-height:1.45;overflow-wrap:anywhere}#ask .plan-acts button{flex:1}#ask .alt{color:#ff9df5}
+#ask .plan-acts,#plan .plan-acts{display:flex;gap:9px;margin-top:11px;padding:0 2px 3px}
+.off #plan,.off #ask{display:none}
 @media(max-width:860px),(max-height:480px){#plan{--t:20px;width:min(230px,54vw);font-size:14px;line-height:18px;max-height:52dvh}#plan.folded{max-width:min(230px,54vw)}}
 /* 창고 */
 #sheet .kit{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-bottom:10px}

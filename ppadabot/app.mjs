@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=51aa4b317f'
-import {Scene,twice,unpack} from './world.mjs?v=51aa4b317f'
-import {portrait} from './portrait.mjs?v=51aa4b317f'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=51aa4b317f'
-import {icon} from './icons.mjs?v=51aa4b317f'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=51aa4b317f'
-import {Demo} from './demo.mjs?v=51aa4b317f'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=51aa4b317f'
-import {doors} from './doors.mjs?v=51aa4b317f'
-import {planBoard} from './plan.mjs?v=51aa4b317f'
-import {depotPage} from './depot.mjs?v=51aa4b317f'
-import {armorPoints,wearOf} from './wear.mjs?v=51aa4b317f'
-import {Spectator,LOCKED} from './spectator.mjs?v=51aa4b317f'
-import {Here} from './here.mjs?v=51aa4b317f'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=569f9cf8ef'
+import {Scene,twice,unpack} from './world.mjs?v=569f9cf8ef'
+import {portrait} from './portrait.mjs?v=569f9cf8ef'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=569f9cf8ef'
+import {icon} from './icons.mjs?v=569f9cf8ef'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=569f9cf8ef'
+import {Demo} from './demo.mjs?v=569f9cf8ef'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knock,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=569f9cf8ef'
+import {doors} from './doors.mjs?v=569f9cf8ef'
+import {planBoard,askBoard} from './plan.mjs?v=569f9cf8ef'
+import {depotPage} from './depot.mjs?v=569f9cf8ef'
+import {armorPoints,wearOf} from './wear.mjs?v=569f9cf8ef'
+import {Spectator,LOCKED} from './spectator.mjs?v=569f9cf8ef'
+import {Here} from './here.mjs?v=569f9cf8ef'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -751,7 +751,7 @@ function bars(id,name,label,v,low=6){
   b.parentElement.classList.toggle('low',n>=0&&n<=low)
   b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
 }
-const board=planBoard({h,btn,send,place:$('top')})
+const asks=askBoard({h,btn,send,place:$('top')}),board=planBoard({h,btn,send,place:$('top')})
 function paint(){
   const ok=online&&!!state.connected,here=(state.players||[]).some(p=>p.owner),off=!online?'빠다봇과 연결되지 않았습니다':isOff()?'빠다봇이 꺼져 있습니다. 설정에서 전원을 켜세요':!state.connected?'빠다봇이 아직 렐름에 없습니다':''
   const sw=powerControl,down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
@@ -774,6 +774,7 @@ function paint(){
   for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
   why($('stop'),off);peopleCount.textContent=(state.players||[]).length
   board.paint(ok?state.plan:null,{may:mode!=='watch',small:phone.matches})
+  asks.paint(ok&&state.plan?.state!=='ask'?state.ask:null,{may:mode!=='watch'})
   away(ok)
 }
 function swapAccount(){if(confirm('빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?'))send('로그아웃')}

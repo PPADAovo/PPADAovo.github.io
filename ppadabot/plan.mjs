@@ -1,3 +1,14 @@
+// 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
+export function askBoard({h,btn,send,place}){
+  const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
+  function paint(q,{may=false}={}){
+    const id=q?q.at+q.text:'';if(!may||!q||sent===id){box.hidden=true;key='';return}
+    if(key===id){box.hidden=false;return}key=id;box.hidden=false
+    const say=text=>async()=>{sent=id;box.hidden=true;await send(text)}
+    box.replaceChildren(h('p',{},q.text,q.alt&&h('span',{className:'alt'},' '+q.alt)),h('div',{className:'plan-acts'},btn(q.yes,say('응'),'small go'),btn(q.no,say('아니'),'small')))
+  }
+  return {paint}
+}
 // 큰 땅 작업의 계획판. 봇이 보내는 계획표를 위에서 내려다본 구역 지도와 진행 막대로 보여 줍니다.
 const num=n=>Number(n||0).toLocaleString('ko-KR')
 const span=s=>s<90?'1분쯤':s<3600?Math.max(1,Math.round(s/60))+'분쯤':Math.floor(s/3600+.09)+'시간'+(s<36000&&s%3600>=600&&s%3600<3276?' '+Math.round(s%3600/600)*10+'분':'')+'쯤'
