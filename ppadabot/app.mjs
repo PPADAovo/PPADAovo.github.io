@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=1a42bdd8d4'
-import {Scene,twice,unpack} from './world.mjs?v=1a42bdd8d4'
-import {portrait} from './portrait.mjs?v=1a42bdd8d4'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=1a42bdd8d4'
-import {icon} from './icons.mjs?v=1a42bdd8d4'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=1a42bdd8d4'
-import {Demo} from './demo.mjs?v=1a42bdd8d4'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=1a42bdd8d4'
-import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=1a42bdd8d4'
-import {planBoard,askBoard} from './plan.mjs?v=1a42bdd8d4'
-import {depotPage} from './depot.mjs?v=1a42bdd8d4'
-import {armorPoints,wearOf} from './wear.mjs?v=1a42bdd8d4'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=1a42bdd8d4'
-import {Here} from './here.mjs?v=1a42bdd8d4'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=06d370e726'
+import {Scene,twice,unpack} from './world.mjs?v=06d370e726'
+import {portrait} from './portrait.mjs?v=06d370e726'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=06d370e726'
+import {icon} from './icons.mjs?v=06d370e726'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=06d370e726'
+import {Demo} from './demo.mjs?v=06d370e726'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=06d370e726'
+import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=06d370e726'
+import {planBoard,askBoard} from './plan.mjs?v=06d370e726'
+import {depotPage} from './depot.mjs?v=06d370e726'
+import {armorPoints,wearOf} from './wear.mjs?v=06d370e726'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=06d370e726'
+import {Here} from './here.mjs?v=06d370e726'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1262,7 +1262,10 @@ async function googleBack(hash){
     // 켜져 있는 봇 모두의 연결을 받아 두면 다음부터는 다시 로그인하지 않고 봇을 바꿀 수 있습니다.
     const kept=new Map(),got=await knockAll({...trip,guest:false},{doors,on:async(d,key)=>{const keys=await derive(key);kept.set(d,keys);await stay(keys,idOf(d))}});remember(emailOf(trip.token))
     if(kept.has(bot.door))return connect(kept.get(bot.door))
-    const other=bots.find(b=>got.has(b.door));choose(other.id);location.replace('control.html')}
+    // 고른 봇만 답이 없으면 까닭을 알려 줍니다. 말없이 다른 봇으로 넘어가면 로그인이 안 된 것처럼 보입니다.
+    const other=bots.find(b=>got.has(b.door)),go=id=>{choose(id);location.replace('control.html')}
+    $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'로그인은 됐어요'),h('p',{className:'warn',role:'alert'},bot.name+'('+bot.phone+')만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요.'),
+      btn(other.name+' 조작실 열기',()=>go(other.id),'go'),btn(bot.name+' 다시 로그인',()=>leaveForGoogle(hinted()).catch(()=>toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다'))),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))}
   catch(e){if(e.guest)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'관람실 로그인'),h('p',{className:'warn',role:'alert'},e.message),btn('다시 로그인',()=>leaveForGoogle('',true),'go'),h('a',{className:'button',href:'watch.html#watch'},'관람실로 돌아가기')))
     if(/이 구글 계정은/.test(e.message))remember('');googleGate(e.message)}
 }
