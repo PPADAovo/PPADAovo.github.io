@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=3d48b56cc3'
-import {Figures,known,CALL} from './figures.mjs?v=3d48b56cc3'
-import {Clock,Track,untrail} from './motion.mjs?v=3d48b56cc3'
-import {planMesh} from './area.mjs?v=3d48b56cc3'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=304a75b6fa'
+import {Figures,known,CALL} from './figures.mjs?v=304a75b6fa'
+import {Clock,Track,untrail} from './motion.mjs?v=304a75b6fa'
+import {planMesh} from './area.mjs?v=304a75b6fa'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -11,14 +11,17 @@ out vec2 uv;out vec3 w;flat out int layer;out float sky;out vec3 k1;out vec3 k2;
 // 무늬 번호가 255를 넘으면 가로 좌표의 맨 윗자리에 표시합니다. 좌표는 한 점이 7눈금입니다.
 void main(){w=p;float far=step(.5,a.x);uv=vec2(a.x*255.-far*128.,a.y*255.)/112.;layer=int(a.z*255.+.5)+int(far)*256;sky=a.w;k1=c1.rgb;k2=c2.rgb;torch=c1.a;glow=c2.a;
  vec3 q=p;q.y+=wave*sin(time*1.7+p.x*.9+p.z*.7)*.035;gl_Position=vp*vec4(q,1.);}`
+const MOST=10,SLOT=160 // 한 화면에 합치는 땅의 수(봇마다 가까운 땅과 먼 땅), 땅마다 쓰는 가림판의 크기
 const FS=`#version 300 es
 precision highp float;precision highp int;precision mediump sampler2DArray;
-uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec4 hole;uniform vec3 me;uniform float lamp;uniform float alpha;uniform vec4 keep;uniform sampler2D mask;
+uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec4 hole;uniform vec3 me;uniform float lamp;uniform float alpha;uniform sampler2D mask;uniform vec4 box[${MOST}];uniform int slot[${MOST}];uniform int boxes;uniform int over;
 const int DRAWN=${LAYERS.length};
 in vec2 uv;in vec3 w;flat in int layer;in float sky;in vec3 k1;in vec3 k2;in float torch;flat in float glow;
 out vec4 o;
 void main(){
- if(w.x>keep.x&&w.x<keep.z&&w.z>keep.y&&w.z<keep.w&&texelFetch(mask,ivec2(floor(w.xz-keep.xy)),0).r>.5)discard; // 가까운 지형이 있는 자리에는 먼 지형을 그리지 않습니다.
+ // 받은 땅은 앞에 있을수록 자세합니다. 앞선 땅이 있는 자리에는 뒤엣것을 그리지 않습니다. q는 받은 땅들을 합친 것의 끝까지 남은 칸 수입니다.
+ float q=0.;vec2 e=clamp(fwidth(w.xz),.02,.7); // e는 화면 한 점의 너비입니다. 이음매에서 그만큼 겹쳐 그려야 틈이 안 보입니다.
+ for(int i=0;i<boxes;i++){vec4 k=box[i];if(w.x>k.x&&w.x<k.z&&w.z>k.y&&w.z<k.w){float m=texelFetch(mask,ivec2(floor(w.xz-k.xy))+ivec2(0,slot[i]*${SLOT}),0).r*255.;if(i<over&&m>95.&&all(greaterThan(w.xz,k.xy+e))&&all(lessThan(w.xz,k.zw-e)))discard;q=max(q,m>95.?(m-100.)/20.:m/10.);}}
  vec4 t=texture(tex,vec3(uv,float(layer)));
  if(t.a<.5)discard;
  if(w.y>me.y+1.25&&gl_FragCoord.z<hole.w){
@@ -29,7 +32,7 @@ void main(){
  float near=lamp*clamp(1.15-distance(w,me+vec3(0.,1.,0.))/13.,0.,1.);
  vec3 light=max(max(sun*sky,vec3(1.,.8,.52)*torch),vec3(1.,.93,.8)*near*sky);
  vec3 c=base*max(light,vec3(glow));
- float f=smoothstep(rim.z,rim.w,distance(w.xz,rim.xy));
+ float f=boxes>0?1.-smoothstep(.6,6.,q):smoothstep(rim.z,rim.w,distance(w.xz,rim.xy));
  o=vec4(mix(c,fog,f),alpha*(1.-f*step(alpha,.99)));
 }`
 // 하늘: 지평선은 안개색, 위로 갈수록 하늘색. 네모난 해와 달, 별, 구름도 여기서 계산해 그립니다.
@@ -140,7 +143,7 @@ export class Scene{
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
     ;['p','a','c1','c2'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p)
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
-    this.u=Object.fromEntries(['vp','time','wave','tex','fog','rim','sun','hole','me','lamp','alpha','keep','mask'].map(n=>[n,gl.getUniformLocation(p,n)]))
+    this.u=Object.fromEntries(['vp','time','wave','tex','fog','rim','sun','hole','me','lamp','alpha','mask','box','slot','boxes','over'].map(n=>[n,gl.getUniformLocation(p,n)]))
     const q=this.skyProg=gl.createProgram();gl.attachShader(q,sh(gl.VERTEX_SHADER,SKYV));gl.attachShader(q,sh(gl.FRAGMENT_SHADER,SKYF));gl.linkProgram(q)
     if(!gl.getProgramParameter(q,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(q))
     this.su=Object.fromEntries(['fog','top','rt','up','dir','lens','eye','ang','night','time','open'].map(n=>[n,gl.getUniformLocation(q,n)]));this.blank=gl.createVertexArray()
@@ -149,19 +152,23 @@ export class Scene{
     this.slots=new Map();this.known=null // 그림 이름 → 무늬 번호
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.NEAREST_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAX_LEVEL,3)
-    const vao=()=>{const o={vao:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer(),n:0};gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib)
+    const vao=this.vao=()=>{const o={vao:gl.createVertexArray(),vb:gl.createBuffer(),ib:gl.createBuffer(),n:0};gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib)
       gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE,0);for(let i=1;i<4;i++)gl.vertexAttribPointer(i,4,gl.UNSIGNED_BYTE,true,STRIDE,8+i*4);for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);return o}
-    this.solid=vao();this.fluid=vao();this.moving=vao();this.area=vao();this.ghost=vao();this.wide=vao();gl.bindVertexArray(null);this.mask=gl.createTexture()
+    this.solid=vao();this.fluid=vao();this.moving=vao();this.area=vao();this.ghost=vao();this.wide=vao();gl.bindVertexArray(null)
+    // 가림판: 땅마다 한 칸씩 어디까지 받았는지 적은 그림. 땅 하나에 SLOT×SLOT 자리를 씁니다.
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask=gl.createTexture());gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,SLOT,SLOT*MOST);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0)
+    this.free=Array.from({length:MOST-2},(_,i)=>i+2);this.extra=new Map() // 0은 내 가까운 땅, 1은 내 먼 땅
     this.fig=new Figures(gl);this.suit=null;for(const l of this.given.values())this.learn(l)
-    this.m={solid:new Mesh(),fluid:new Mesh(),moving:new Mesh(),area:new Mesh(),ghost:new Mesh(),wide:new Mesh()};this.ghostKey='';this.zoneKey=''
+    this.m={solid:new Mesh(),fluid:new Mesh(),moving:new Mesh(),area:new Mesh(),ghost:new Mesh(),wide:new Mesh(),wet:new Mesh()};this.ghostKey='';this.zoneKey=''
   }
-  upload(o,m,usage){const gl=this.gl;gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bufferData(gl.ARRAY_BUFFER,m.b.subarray(0,m.nv*STRIDE),usage);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i.subarray(0,m.ni),usage);o.n=m.ni}
+  upload(o,m,usage){const gl=this.gl;gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.ib);gl.bufferData(gl.ARRAY_BUFFER,m.b.subarray(0,m.nv*STRIDE),usage);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.i.subarray(0,m.ni),usage);o.n=m.ni}
   // 지형 -----------------------------------------------------------------------
   // 그림 꾸러미를 바꿉니다. 없으면 계산해 그린 무늬를 씁니다.
   // 이 브라우저에 넣어 둔 게임 그림이 있으면 그것으로 바꿉니다.
   dress(on){this.armor=!!on;this.wake(300)}
   wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.repaint();this.onart?.()}
-  repaint(){this.slots.clear();this.known=null;if(this.land)this.setLand(this.land);this.paintWide();this.wake(300)}
+  redo(){for(const e of this.extra.values())for(const p of [e.near,e.wide])if(p.land){p.dirty=true;p.at=-1e9}} // 그림 번호가 바뀌면 모두 다시 그립니다.
+  repaint(){this.slots.clear();this.known=null;this.redo();if(this.land)this.setLand(this.land);this.paintWide();this.wake(300)}
   slot(key){ // 처음 쓰는 그림은 무늬 묶음에 올립니다. 멀리서 볼 작은 그림도 함께 만들되, 풀과 잎이 사라지지 않게 채운 비율을 지킵니다.
     if(this.slots.has(key))return this.slots.get(key)
     let px=art().tile(key);const i=LAYERS.length+this.slots.size,gl=this.gl;let at=-1
@@ -199,7 +206,7 @@ export class Scene{
     }
     m.set(name,out);return out
   }
-  setLand(land){if(this.slots.size>this.room-LAYERS.length-90){this.slots.clear();this.known=null} // 오래 걸으면 안 쓰는 그림을 비웁니다.
+  setLand(land){if(this.slots.size>this.room-LAYERS.length-90){this.slots.clear();this.known=null;this.redo();if(this.wideLand)queueMicrotask(()=>this.paintWide())} // 오래 걸으면 안 쓰는 그림을 비웁니다.
     this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.cover();this.mesh();this.wake(300)}
   roof(){ // 봇 머리 위가 막혀 있으면 지붕과 천장을 걷어 냅니다.
     const L=this.land,m=this.focus||this.spot
@@ -211,15 +218,54 @@ export class Scene{
   }
   // G는 지을 집의 모양입니다. 지형과 같은 방법으로 그려 따로 담습니다.
   // 가까운 지형에 블록이 있는 칸. 골짜기처럼 가까운 지형의 높이 범위 밖인 칸은 맨 아래가 비어 있으므로 거기는 먼 지형을 보여 줍니다.
-  cover(){const gl=this.gl,L=this.land;gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,L.s[0],L.s[2],0,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:L.s[0]*L.s[2]},(_,i)=>L.v[i]?255:0));for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0)}
+  cover(){this.stamp(0,this.land)}
+  // 칸마다 받은 땅의 끝까지 몇 칸 남았는지 적습니다. 100보다 크면 바닥까지 채워진 칸이라 뒤에 깔린 땅을 가립니다.
+  stamp(slot,L,any=false){
+    const [W,H,D]=L.s,WD=W*D,v=L.v,far=new Uint8Array(WD),out=new Uint8Array(WD),gl=this.gl;if(W>SLOT||D>SLOT)return
+    for(let y=0,q=0;y<H;y++)for(let i=0;i<WD;i++,q++)if(v[q])far[i]=7
+    for(let z=0;z<D;z++)for(let x=0;x<W;x++){const i=x+z*W;if(far[i])far[i]=Math.min(far[i],(x?far[i-1]:0)+1,(z?far[i-W]:0)+1)}
+    for(let z=D-1;z>=0;z--)for(let x=W-1;x>=0;x--){const i=x+z*W;if(far[i])far[i]=Math.min(far[i],(x<W-1?far[i+1]:0)+1,(z<D-1?far[i+W]:0)+1)}
+    for(let i=0;i<WD;i++)if(far[i])out[i]=any||v[i]?100+far[i]*20:far[i]*10
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,slot*SLOT,W,D,gl.RED,gl.UNSIGNED_BYTE,out);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0)
+  }
+  // 같은 월드에 있는 다른 봇들이 보는 땅(빠다씨 지시, 2026-12-27 19:30: “다른 봇들 시야도 확보돼 있을 거 아니야. 그럼 그것까지 같이 보여줘야지, 같은 월드에 있으면”). 되돌리지 마세요.
+  // list는 [{id, land, wide, me}]입니다. 받은 것이 바뀐 땅만 tend가 하나씩 다시 그립니다.
+  others(list){
+    const has=new Set(list.map(q=>q.id));for(const [k,e] of this.extra)if(!has.has(k)){for(const p of [e.near,e.wide])this.drop(p);this.extra.delete(k);this.wake(300)}
+    for(const q of list){
+      let e=this.extra.get(q.id);if(!e){if(this.free.length<2)continue;this.extra.set(q.id,e={near:this.part(),wide:this.part()})}
+      e.me=q.me;if(q.land&&e.near.from!==q.land){e.near.from=e.near.land=q.land;e.near.dirty=true}
+      const w=q.wide;if(w&&e.wide.from!==w.id){e.wide.from=w.id;unpack(w.house).then(h=>{if(e.wide.from===w.id&&this.extra.get(q.id)===e){e.wide.land=h;e.wide.dirty=true;this.wake(300)}}).catch(()=>{})}
+      if(!w&&e.wide.land){e.wide.land=e.wide.from=null;e.wide.solid.n=0}
+    }
+  }
+  part(){const p={slot:this.free.shift(),solid:this.vao(),fluid:this.vao(),at:-1e9,land:null,from:null};this.gl.bindVertexArray(null);return p}
+  drop(p){const gl=this.gl;this.free.push(p.slot);for(const o of [p.solid,p.fluid]){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}}
+  // 한 번에 하나만 다시 그려 화면이 끊기지 않게 합니다. 일하는 봇의 땅은 쉴 새 없이 바뀌므로 조금씩 모아서 합니다.
+  tend(now){
+    if(!this.extra.size||now-(this.tended||0)<180||!this.land)return
+    for(const far of [false,true])for(const e of this.extra.values()){
+      const p=far?e.wide:e.near,L=p.land;if(!p.dirty||!L||now-p.at<(far?9000:2500))continue
+      p.dirty=false;p.at=this.tended=now;const looks=p.looks=L.p.map(look)
+      if(!far&&(p.under=this.roofed(L,looks,e.me))){p.solid.n=p.fluid.n=0;continue} // 땅속에 있는 봇의 가까운 땅은 위에서 보면 돌덩이라서, 겉면(먼 땅)만 보여 줍니다.
+      this.stamp(p.slot,L,far);this.mesh({land:L,looks,coats:L.p.map(n=>this.skinOf(n)),far,to:p});if(far&&this.zone?.k==='plan')this.paintZone();this.wake(300);return
+    }
+  }
+  roofed(L,looks,m){const [W,H,D]=L.s,x=Math.floor(m[0])-L.o[0],z=Math.floor(m[2])-L.o[2];if(x<0||z<0||x>=W||z>=D)return false;for(let y=Math.max(0,Math.round(m[1])-L.o[1]+2);y<H;y++)if(looks[L.v[x+z*W+y*W*D]]?.solid)return true;return false}
+  // 지금 그릴 땅들. 앞에 있을수록 자세합니다: 내 가까운 땅, 다른 봇의 가까운 땅, 내 먼 땅, 다른 봇의 먼 땅. 굴속을 들여다볼 때는 내 가까운 땅만 그립니다.
+  get layers(){
+    const out=[],L=this.land;if(L)out.push({slot:0,land:L,solid:this.solid,fluid:this.fluid,mine:true});if(this.cut!==null)return out
+    const E=[...this.extra.values()],add=p=>{if(p.solid.n&&p.land)out.push(p)};for(const e of E)add(e.near);if(this.wide.n&&this.wideLand)out.push({slot:1,land:this.wideLand,solid:this.wide});for(const e of E)add(e.wide);return out.slice(0,MOST)
+  }
+  // 받은 땅 모두를 두르는 네모
+  get around(){const l=this.layers.map(p=>p.land);return l.length?[Math.min(...l.map(v=>v.o[0])),0,Math.min(...l.map(v=>v.o[2])),Math.max(...l.map(v=>v.o[0]+v.s[0])),0,Math.max(...l.map(v=>v.o[2]+v.s[2]))]:null}
+  seen(x,z){return this.layers.some(({land:{o,s}})=>x>o[0]+1&&z>o[2]+1&&x<o[0]+s[0]-1&&z<o[2]+s[2]-1)}
   // 먼 지형: 가까운 지형(49칸) 바깥을 땅 겉면만 그립니다. 가까운 지형과 겹치는 데는 셰이더가 지웁니다.
   async spread(l){try{const h=await unpack(l.house);this.wideLand=h;this.paintWide();if(this.zone?.k==='plan'&&this.land)this.paintZone();this.wake(300)}catch{}}
-  paintWide(){const land=this.wideLand;if(!land){if(this.wide)this.wide.n=0;return}this.mesh({land,looks:land.p.map(look),coats:land.p.map(n=>this.skinOf(n)),far:true})}
+  paintWide(){const land=this.wideLand;if(!land){if(this.wide)this.wide.n=0;return}this.mesh({land,looks:land.p.map(look),coats:land.p.map(n=>this.skinOf(n)),far:true});this.stamp(1,land,true)}
   noWide(){this.wideLand=null;this.wide.n=0}
-  // 지금 보이는 넓이(봇에서 끝까지). 먼 지형이 있으면 그 끝까지, 없으면 가까운 지형까지입니다.
-  get span(){const L=this.land,near=L?Math.min(L.s[0],L.s[2])/2:20,w=this.wideLand,f=this.focus;if(!w||!f||!this.wide.n||this.cut!==null)return near;return Math.max(near,Math.min(f[0]-w.o[0],w.o[0]+w.s[0]-f[0],f[2]-w.o[2],w.o[2]+w.s[2]-f[2]))}
   mesh(G=null){
-    const T=G||this,land=T.land,{o,s:[W,H,D],v}=land,looks=T.looks,coats=T.coats,S=G?G.far?this.m.wide:this.m.ghost:this.m.solid,F=G?S:this.m.fluid,WD=W*D;S.clear();F.clear()
+    const T=G||this,land=T.land,{o,s:[W,H,D],v}=land,looks=T.looks,coats=T.coats,S=G?G.far||G.to?this.m.wide:this.m.ghost:this.m.solid,F=G?G.to&&!G.far?this.m.wet:S:this.m.fluid,WD=W*D;S.clear();F.clear()
     const cut=G?null:this.cut=this.roof(),top=cut===null?H-1:Math.min(H-1,cut)
     const at=(x,y,z)=>x<0||z<0||x>=W||z>=D||y>top?null:y<0?undefined:looks[v[x+z*W+y*WD]]
     const full=(x,y,z)=>{const b=at(x,y,z);return b===undefined||!!b?.solid}
@@ -312,6 +358,7 @@ export class Scene{
         S.quad(ao[0]+ao[2]<ao[1]+ao[3])
       }
     }
+    if(G?.to){this.upload(G.to.solid,S,this.gl.STATIC_DRAW);if(F!==S)this.upload(G.to.fluid,F,this.gl.STATIC_DRAW);return}
     if(G)return this.upload(G.far?this.wide:this.ghost,S,this.gl.STATIC_DRAW)
     this.upload(this.solid,S,this.gl.STATIC_DRAW);this.upload(this.fluid,F,this.gl.STATIC_DRAW);this.paintZone();this.paintGhost()
   }
@@ -328,7 +375,7 @@ export class Scene{
   // 지을 집을 미리 볼 때는 건물 전체와 둘레가 다 들어오게 물러나고, 끝나면 보던 거리와 봇으로 돌아옵니다(빠다씨 지시, 2026-12-27: “건물의 전체 모습을 보여주게 해 주변 건물과 지형을 같이”).
   // 손으로 돌리거나 확대하면 그때부터는 손대지 않습니다.
   // 범위 전체가 화면에 들어오는 거리
-  fit(b){const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,tan=.388*Math.min(1,(w-(this.insets.l||0)-(this.insets.r||0))/Math.max(1,h-(this.insets.t||0)-(this.insets.b||0)));return Math.min(520,Math.max(24,(Math.hypot(b[3]-b[0],b[5]-b[2],b[4]-b[1])/2+6)/Math.max(.12,tan)))}
+  fit(b,most=520){const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,tan=.388*Math.min(1,(w-(this.insets.l||0)-(this.insets.r||0))/Math.max(1,h-(this.insets.t||0)-(this.insets.b||0)));return Math.min(most,Math.max(24,(Math.hypot(b[3]-b[0],b[5]-b[2],b[4]-b[1])/2+6)/Math.max(.12,tan)))}
   frameAll(z){
     const b=z?.k==='house'&&!z.on?z.b:z?.k==='plan'&&z.ask?[z.b[0],z.y??0,z.b[1],z.b[2]+1,(z.y??0)+1,z.b[3]+1]:null,key=b?.join()||'';if(key===(this.boxKey||''))return;this.boxKey=key
     if(!b){const w=this.whole;if(!w)return;this.whole=null;if(this.mode==='top'&&!this.chose){if(w.was!=='top')this.show(w.was);else this.goal.dist=w.dist}return}
@@ -344,9 +391,9 @@ export class Scene{
       seen.set(i,y=j<0?null:o[1]+j+1);return y}
   }
   paintPlan(z){
-    const A=this.m.area,L=this.land,w=this.wideLand,near=this.topOf(L,this.looks,this.cut),far=w&&this.cut===null?this.topOf(w,w.p.map(look),null):null,key=(z.o||z.b).join()
+    const A=this.m.area,L=this.land,w=this.wideLand,near=this.topOf(L,this.looks,this.cut),far=w&&this.cut===null?this.topOf(w,w.p.map(look),null):null,more=this.cut===null?[...this.extra.values()].map(e=>e.wide.land&&this.topOf(e.wide.land,e.wide.land.p.map(look),null)).filter(Boolean):[],key=(z.o||z.b).join()
     if(this.planKey!==key){this.planKey=key;this.planY=z.y??Math.floor(this.people.get('me')?.at?.[1]??L.o[1])} // 땅을 못 받은 데는 정한 높이에 칠합니다. 봇이 오르내려도 바뀌지 않습니다.
-    const {fill,line}=planMesh(z,(x,q)=>near(x,q)??far?.(x,q)??null,this.planY),put=(l,s)=>{for(const {p,c} of l){A.room(4,6);for(const q of p)A.vertex(q[0],q[1],q[2],.5,.5,FLAT,1,c,0,c,s);A.quad()}}
+    const {fill,line}=planMesh(z,(x,q)=>{let y=near(x,q)??far?.(x,q)??null;for(const f of more){if(y!==null)break;y=f(x,q)}return y},this.planY),put=(l,s)=>{for(const {p,c} of l){A.room(4,6);for(const q of p)A.vertex(q[0],q[1],q[2],.5,.5,FLAT,1,c,0,c,s);A.quad()}}
     put(fill,.9);this.area.cut=A.ni;put(line,1);this.area.red=A.ni;this.upload(this.area,A,this.gl.STATIC_DRAW)
   }
   paintZone(){
@@ -560,7 +607,7 @@ export class Scene{
     return {fog,night,top:m([.012,.016,.045],[.47,.65,1]),sun:m([.3,.36,.56],[1,1,.98]).map((v,i)=>lerp(v,[1,.82,.68][i],dusk*.5))}
   }
   matrix(){
-    const c=this.cam,f=this.focus,w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,near=.08,far=Math.max(260,c.dist*1.7+60),top=this.mode==='top',fl=1/Math.tan(top?.37:.6),tall=top?1:this.eye??1.62
+    const c=this.cam,f=this.focus,w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,near=.08,r=this.extra.size?this.around:null,far=Math.max(260,c.dist*1.7+60,r?c.dist+Math.hypot(Math.max(f[0]-r[0],r[3]-f[0]),Math.max(f[2]-r[2],r[5]-f[2]))+40:0),top=this.mode==='top',fl=1/Math.tan(top?.37:.6),tall=top?1:this.eye??1.62
     const cp=Math.cos(c.pitch),dir=[Math.sin(c.yaw)*cp,Math.sin(c.pitch),Math.cos(c.yaw)*cp],far0=this.mode==='first'?0:top?c.dist:this.clear([f[0],f[1]+tall,f[2]],dir,c.dist)
     // 좁은 굴에서 뒤로 물러날 데가 없으면 머릿속이 보이므로, 트일 때까지 봇의 눈으로 봅니다.
     this.tight=!top&&this.mode!=='first'&&far0<(this.tight?1.7:1.15);const far1=this.tight?0:far0,eye=[f[0]+dir[0]*far1,f[1]+tall+dir[1]*far1,f[2]+dir[2]*far1]
@@ -637,27 +684,27 @@ export class Scene{
       gl.uniform1f(q.ang,this.day/24000*Math.PI*2);gl.uniform1f(q.night,mood.night);gl.uniform1f(q.time,now/1000%4000);gl.uniform1f(q.open,open?1:0);gl.drawArrays(gl.TRIANGLES,0,3)
     }
     gl.useProgram(this.prog);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
-    const R=this.span,u=this.u,b=this.project(m,f[0],f[1]+1,f[2]),unit=m.fl*m.h/2/Math.max(1,b.w)
+    this.tend(now);gl.useProgram(this.prog);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
+    const u=this.u,lay=this.layers,clip=n=>gl.uniform1i(u.boxes,n?lay.length:0),b=this.project(m,f[0],f[1]+1,f[2]),unit=m.fl*m.h/2/Math.max(1,b.w)
     gl.uniform1i(u.tex,0);gl.uniform1i(u.mask,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,m.vp);gl.uniform1f(u.time,now/1000%1000);gl.uniform3fv(u.fog,mood.fog);gl.uniform3fv(u.sun,mood.sun)
-    const rim=this.whole&&me?me.at:f;gl.uniform4f(u.rim,rim[0],rim[2],R-6.5,R-1.5);gl.uniform3fv(u.me,f);gl.uniform1f(u.lamp,this.cut!==null||this.mode!=='top'&&this.under()?1:this.dim==='overworld'?Math.max(0,.62-mood.sun[1]*.7):.5)
+    if(lay.length){gl.uniform4fv(u.box,lay.flatMap(({land:{o,s}})=>[o[0]+.001,o[2]+.001,o[0]+s[0]-.001,o[2]+s[2]-.001]));gl.uniform1iv(u.slot,lay.map(p=>p.slot))}clip(true);gl.uniform1i(u.over,0);gl.uniform4f(u.rim,f[0],f[2],13.5,18.5);gl.uniform3fv(u.me,f);gl.uniform1f(u.lamp,this.cut!==null||this.mode!=='top'&&this.under()?1:this.dim==='overworld'?Math.max(0,.62-mood.sun[1]*.7):.5)
     gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);if(this.mode==='top')gl.uniform4f(u.hole,b.x*dpr,(m.h-b.y)*dpr,unit*2*dpr,b.d-.0006);else gl.uniform4f(u.hole,-999,-999,1,0)
-    gl.uniform4f(u.keep,1,1,0,0);gl.enable(gl.CULL_FACE);gl.bindVertexArray(this.solid.vao);gl.drawElements(gl.TRIANGLES,this.solid.n,gl.UNSIGNED_INT,0)
-    if(this.wide.n&&this.cut===null){const L=this.land;if(L)gl.uniform4f(u.keep,L.o[0]+.001,L.o[2]+.001,L.o[0]+L.s[0]-.001,L.o[2]+L.s[2]-.001);gl.uniform4f(u.hole,-999,-999,1,0);gl.bindVertexArray(this.wide.vao);gl.drawElements(gl.TRIANGLES,this.wide.n,gl.UNSIGNED_INT,0);gl.uniform4f(u.keep,1,1,0,0)}
+    gl.enable(gl.CULL_FACE);lay.forEach((p,i)=>{if(i===1)gl.uniform4f(u.hole,-999,-999,1,0);gl.uniform1i(u.over,i);gl.bindVertexArray(p.solid.vao);gl.drawElements(gl.TRIANGLES,p.solid.n,gl.UNSIGNED_INT,0)});gl.uniform1i(u.over,0)
     gl.uniform4f(u.hole,-999,-999,1,0);gl.uniform1f(u.lamp,this.cut!==null?1:.35);gl.bindVertexArray(this.moving.vao);gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0)
-    const env={vp:m.vp,fog:mood.fog,sun:mood.sun,me:f,rim:[rim[0],rim[2],R-6.5,R-1.5],lamp:this.cut!==null?1:.35};this.fig.render(env);gl.useProgram(this.prog);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
+    const env={vp:m.vp,fog:mood.fog,sun:mood.sun,me:f,rim:lay.length?[f[0],f[2],1e5,1.1e5]:[f[0],f[2],13.5,18.5],lamp:this.cut!==null?1:.35};this.fig.render(env);gl.useProgram(this.prog);gl.enable(gl.CULL_FACE);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
     if(this.area.n&&this.mode!=='first'){ // 노란 자리. 뒤가 비쳐 보이게 옅게 칠하고 줄은 또렷하게 긋습니다.
-      const q=this.area,k=q.cut;if(this.zone?.b)gl.uniform4f(u.rim,f[0],f[2],900,901);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(u.wave,0);gl.bindVertexArray(q.vao)
+      const q=this.area,k=q.cut;if(this.zone?.b){clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(u.wave,0);gl.bindVertexArray(q.vao)
       gl.uniform1f(u.alpha,.36);gl.drawElements(gl.TRIANGLES,k,gl.UNSIGNED_INT,0);gl.uniform1f(u.alpha,.95);const e=q.red??q.n;if(e>k)gl.drawElements(gl.TRIANGLES,e-k,gl.UNSIGNED_INT,k*4)
-      gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);gl.uniform4f(u.rim,rim[0],rim[2],R-6.5,R-1.5)
+      gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);clip(true)
     }
     if(this.ghost.n){ // 지을 집. 먼저 깊이만 적어 안쪽 벽이 겹쳐 보이지 않게 하고, 그 위에 비쳐 보이게 칠합니다.
-      gl.uniform4f(u.rim,f[0],f[2],900,901);gl.uniform1f(u.wave,0);gl.bindVertexArray(this.ghost.vao);gl.colorMask(false,false,false,false);gl.uniform1f(u.alpha,1);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
+      clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5);gl.uniform1f(u.wave,0);gl.bindVertexArray(this.ghost.vao);gl.colorMask(false,false,false,false);gl.uniform1f(u.alpha,1);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
       gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.alpha,.62);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
       gl.depthFunc(gl.LESS)
       const q=this.area;if(q.n>q.red){gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.uniform1f(u.alpha,.5);gl.bindVertexArray(q.vao);gl.drawElements(gl.TRIANGLES,q.n-q.red,gl.UNSIGNED_INT,q.red*4);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)}
-      gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);gl.uniform4f(u.rim,rim[0],rim[2],R-6.5,R-1.5)
+      gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);clip(true)
     }
-    if(this.fluid.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.alpha,.72);gl.uniform1f(u.wave,1);gl.bindVertexArray(this.fluid.vao);gl.drawElements(gl.TRIANGLES,this.fluid.n,gl.UNSIGNED_INT,0);gl.depthMask(true)}
+    if(lay.some(p=>p.fluid?.n)){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.alpha,.72);gl.uniform1f(u.wave,1);lay.forEach((p,i)=>{if(!p.fluid?.n)return;gl.uniform1i(u.over,i);gl.bindVertexArray(p.fluid.vao);gl.drawElements(gl.TRIANGLES,p.fluid.n,gl.UNSIGNED_INT,0)});gl.uniform1i(u.over,0);gl.depthMask(true)}
     if(me&&inside){ // 손은 맨 나중에 앞에 그려, 좁은 굴에서도 벽에 파묻히지 않습니다.
       gl.clear(gl.DEPTH_BUFFER_BIT);M.clear();this.hand(m,me,now);this.upload(this.moving,M,gl.DYNAMIC_DRAW)
       gl.disable(gl.BLEND);gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);gl.bindVertexArray(this.moving.vao);if(this.moving.n)gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0);this.fig.render(env)
@@ -692,7 +739,7 @@ export class Scene{
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children;if(tag.textContent!==name)tag.textContent=name
       const rank=key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';if(sub.textContent!==rank)sub.textContent=rank // 닉네임 아래에 “1호 (.)”
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
-      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>(this.land?this.span-3:18)
+      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2]):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
       l.style.display=q.w<0||far?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-100%)`;l.style.zIndex=key==='me'?9000:Math.max(1,Math.round(8000-q.w*40))
     }
   }
@@ -712,7 +759,9 @@ export class Scene{
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(clamp(e.deltaY,-120,120)*.0016));this.wake(500)},{passive:false})
     c.addEventListener('contextmenu',e=>e.preventDefault())
   }
-  zoom(k){this.goal.dist=this.mode==='top'?clamp(this.goal.dist*k,7,Math.max(this.wide?.n?90:this.ghost?.n?70:34,(this.whole?.far||0)*1.3,this.zone?.k==='plan'?this.fit([this.zone.b[0],0,this.zone.b[1],this.zone.b[2],0,this.zone.b[3]])*2.2:0)):clamp(this.goal.dist*k,2,14)}
+  zoom(k){this.goal.dist=this.mode==='top'?clamp(this.goal.dist*k,7,Math.max(this.extra.size&&this.cut===null?this.expanse():0,this.wide?.n?90:this.ghost?.n?70:34,(this.whole?.far||0)*1.3,this.zone?.k==='plan'?this.fit([this.zone.b[0],0,this.zone.b[1],this.zone.b[2],0,this.zone.b[3]])*2.2:0)):clamp(this.goal.dist*k,2,14)}
+  // 다른 봇의 땅까지 한눈에 들어오는 거리. 봇을 가운데 두고 보므로 먼 쪽을 기준으로 잽니다.
+  expanse(){const r=this.around,f=this.focus;if(!r||!f)return 0;const a=Math.max(f[0]-r[0],r[3]-f[0]),c=Math.max(f[2]-r[2],r[5]-f[2]);return this.fit([0,0,0,a*2,0,c*2],1500)*1.05}
   home(){this.show(this.mode)}
   // 1인칭에서 화면 가운데가 가리키는 블록 (손이 닿는 5칸 안)
   aimed(){

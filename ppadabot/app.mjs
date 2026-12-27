@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3d48b56cc3'
-import {Scene,twice,unpack} from './world.mjs?v=3d48b56cc3'
-import {portrait} from './portrait.mjs?v=3d48b56cc3'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3d48b56cc3'
-import {icon} from './icons.mjs?v=3d48b56cc3'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3d48b56cc3'
-import {Demo} from './demo.mjs?v=3d48b56cc3'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=3d48b56cc3'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=3d48b56cc3'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=3d48b56cc3'
-import {depotPage} from './depot.mjs?v=3d48b56cc3'
-import {armorPoints,wearOf} from './wear.mjs?v=3d48b56cc3'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3d48b56cc3'
-import {Here} from './here.mjs?v=3d48b56cc3'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=304a75b6fa'
+import {Scene,twice,unpack} from './world.mjs?v=304a75b6fa'
+import {portrait} from './portrait.mjs?v=304a75b6fa'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=304a75b6fa'
+import {icon} from './icons.mjs?v=304a75b6fa'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=304a75b6fa'
+import {Demo} from './demo.mjs?v=304a75b6fa'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=304a75b6fa'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=304a75b6fa'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=304a75b6fa'
+import {depotPage} from './depot.mjs?v=304a75b6fa'
+import {armorPoints,wearOf} from './wear.mjs?v=304a75b6fa'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=304a75b6fa'
+import {Here} from './here.mjs?v=304a75b6fa'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -825,7 +825,7 @@ const sink={
     if(scene){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=n=>rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
     logs();paint();refresh()
   },
-  live(l,gap,at){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap,at);paint()},
+  live(l,gap,at){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(together(l),gap,at);paint()},
   look(v){return scene?.learn(v)},
   land(l){scene?.setLand(l)},
   note(text){toast(text)},speak(text){scene?.say('me',text)},
@@ -948,7 +948,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(){if(!scene)return;scene.land=null;scene.solid.n=scene.fluid.n=0;scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(){if(!scene)return;scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
@@ -1072,6 +1072,31 @@ function feed(b){
     note(t){if(mine())sink.note(t)},speak(t){if(mine())sink.speak(t)},death(d){if(mine())return sink.death(d)}
   }
   return f
+}
+// 같은 월드에 있는 다른 봇이 보는 땅과 사람, 동물까지 한 화면에 합칩니다(빠다씨 지시, 2026-12-27 19:30). 렐름 이름이 같고 서로의 접속자 명단에 있어야 같은 월드로 봅니다. 관람실은 봇마다 좌표를 다르게 숨겨 보내서 합치지 않습니다.
+const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),AWAY=800,lastId=new Map()
+const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
+const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s))&&(f.live.dim||'overworld')===(l.dim||'overworld')&&Math.hypot(f.live.me[0]-l.me[0],f.live.me[2]-l.me[2])<AWAY)
+function together(l){
+  if(!scene)return l
+  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];scene.others(list.map(f=>({id:f.b.id,land:f.land,wide:f.wide,me:f.live.me})));if(!list.length)return l
+  const e=(l.e||[]).slice(),ids=new Set(e.map(v=>v[0])),names=new Set([same(state.tag)]);for(const v of e)if(v[1]==='player'){names.add(same(v[2]));lastId.set(same(v[2]),v[0])}
+  const put=(v,k)=>{if(ids.has(v[0]))v=[k+':'+v[0],...v.slice(1)];ids.add(v[0]);e.push(v)}
+  for(const f of list)for(const v of f.live.e||[])if(v[1]==='player'&&!lastId.has(same(v[2])))lastId.set(same(v[2]),v[0])
+  for(const f of list){
+    f.told??=new Set();for(const v of f.looks.values())if(!f.told.has(v.id)){f.told.add(v.id);scene.learn(v)}
+    const n=same(f.state.tag),m=f.live.me
+    if(!names.has(n)){ // 멀리 있어서 내 봇에게는 안 보이는 다른 봇
+      names.add(n);const g=f.state.inventory,skin='bot'+f.b.id;if(f.skin&&!f.told.has(skin)){f.told.add(skin);scene.learn({...f.skin,id:skin})}
+      put([lastId.get(n)??skin,'player',f.state.tag,m[0],m[1],m[2],m[3],m[5]||0,m[3],m[4],f.skin?skin:0,g?[g.hotbar?.[g.selected],g.gear?.[4],...(g.gear||[]).slice(0,4)].map(v=>v?.name||'').join():0],f.b.id)
+    }
+    for(const v of f.live.e||[]){
+      if(v[1]==='player'){const k=same(v[2]);if(names.has(k))continue;names.add(k)}
+      else if(e.some(q=>q[1]===v[1]&&q[2]===v[2]&&Math.hypot(q[3]-v[3],q[4]-v[4],q[5]-v[5])<(q[0]===v[0]?14:1.6)))continue // 두 봇이 함께 보는 동물
+      put(v,f.b.id)
+    }
+  }
+  return {...l,e}
 }
 // 받아 둔 것을 한꺼번에 화면에 옮깁니다.
 function replay(f){
