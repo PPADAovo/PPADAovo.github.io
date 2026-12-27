@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=a6a2b05189'
-import {Scene,twice,unpack} from './world.mjs?v=a6a2b05189'
-import {portrait} from './portrait.mjs?v=a6a2b05189'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a6a2b05189'
-import {icon} from './icons.mjs?v=a6a2b05189'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=a6a2b05189'
-import {Demo} from './demo.mjs?v=a6a2b05189'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=a6a2b05189'
-import {BUILD,badge,rank,rankOf,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=a6a2b05189'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=a6a2b05189'
-import {depotPage} from './depot.mjs?v=a6a2b05189'
-import {armorPoints,wearOf} from './wear.mjs?v=a6a2b05189'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=a6a2b05189'
-import {Here} from './here.mjs?v=a6a2b05189'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=9d513ad8b6'
+import {Scene,twice,unpack} from './world.mjs?v=9d513ad8b6'
+import {portrait} from './portrait.mjs?v=9d513ad8b6'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=9d513ad8b6'
+import {icon} from './icons.mjs?v=9d513ad8b6'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=9d513ad8b6'
+import {Demo} from './demo.mjs?v=9d513ad8b6'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=9d513ad8b6'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=9d513ad8b6'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=9d513ad8b6'
+import {depotPage} from './depot.mjs?v=9d513ad8b6'
+import {armorPoints,wearOf} from './wear.mjs?v=9d513ad8b6'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=9d513ad8b6'
+import {Here} from './here.mjs?v=9d513ad8b6'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1177,7 +1177,7 @@ const idOf=door=>bots.find(b=>b.door===door)?.id||1
 // 봇 고르기. 조작실과 관람실 안에서는 바로 바꾸고, 로그인 화면에서는 화면을 새로 엽니다.
 function pickBot(cls=''){
   if(!many)return null
-  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
+  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})),...soon.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>toast(b.name+'는 아직 '+b.phone+'에 깔리지 않았어요. 다 깔면 여기서 바로 열려요'),'soon',{title:b.name+' · '+b.phone+' · 설치 전'})))
 }
 const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
 const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}

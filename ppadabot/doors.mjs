@@ -1,6 +1,6 @@
 // 사이트에서 고를 수 있는 빠다봇. door는 구글 로그인을 받아 줄 그 휴대폰의 공개 열쇠입니다. 비밀이 아니며, 다른 봇이 빠다봇인 척하지 못하게 화면이 이것과 맞춰 봅니다.
 // 휴대폰을 더하면 설치 버튼이 적어 둔 logs/door-모델.txt의 글자를 여기에 넣습니다. id는 관람실 방송 번호이고 gpt-live.js의 phones와 맞춥니다.
-// 3호는 S20에 2호와 함께 있습니다. door가 비어 있는 봇은 보이지 않습니다.
+// 3호는 S20에 2호와 함께 있습니다. door가 비어 있는 봇은 흐린 단추로만 보입니다(soon).
 const made=[
   {id:1,name:'1호',phone:'갤럭시 S7',door:'BMXq1Xd5M5iRY1neFn5MMctBZUv4qw82i8F5bEl6nEeSUK86SEKVTmGBJrkiYid7sOWXCRrvOFQxBtxy-lPDokE'},
   {id:2,name:'2호',phone:'갤럭시 S20',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'},
@@ -8,8 +8,10 @@ const made=[
   {id:4,name:'4호',phone:'갤럭시 S10',door:''} // S10에 4호 설치.cmd가 logs/door-SM-G97….txt에 적어 주는 글자를 넣으면 사이트에 나옵니다.
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026122723
+export const BUILD=2026122724
 export const bots=made.filter(b=>b.door)
+// 자리는 있지만 아직 휴대폰에 안 깐 봇. 단추만 흐리게 보이고, 누르면 무엇이 남았는지 말합니다(빠다씨, 2026-12-27 19:00: “사이트에 사호 모드가 없으니까 그것도 추가하고”).
+export const soon=made.filter(b=>!b.door)
 export const doors=bots.map(b=>b.door)
 // 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호, !는 3호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. “모두”는 앞 글자가 무엇이든 다 같이 듣습니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
 const HEART=/^\s*[<＜]\s*(?:3(?:\s*[^\d\s가-힣]*$|\s+[^\d\s-])|[-=~_](?!\d))/
