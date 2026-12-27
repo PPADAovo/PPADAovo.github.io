@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=a0038f3592'
-import {Scene,twice,unpack} from './world.mjs?v=a0038f3592'
-import {portrait} from './portrait.mjs?v=a0038f3592'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a0038f3592'
-import {icon} from './icons.mjs?v=a0038f3592'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=a0038f3592'
-import {Demo} from './demo.mjs?v=a0038f3592'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=a0038f3592'
-import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=a0038f3592'
-import {planBoard,askBoard} from './plan.mjs?v=a0038f3592'
-import {depotPage} from './depot.mjs?v=a0038f3592'
-import {armorPoints,wearOf} from './wear.mjs?v=a0038f3592'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=a0038f3592'
-import {Here} from './here.mjs?v=a0038f3592'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=21f18aa609'
+import {Scene,twice,unpack} from './world.mjs?v=21f18aa609'
+import {portrait} from './portrait.mjs?v=21f18aa609'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=21f18aa609'
+import {icon} from './icons.mjs?v=21f18aa609'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=21f18aa609'
+import {Demo} from './demo.mjs?v=21f18aa609'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=21f18aa609'
+import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=21f18aa609'
+import {planBoard,askBoard} from './plan.mjs?v=21f18aa609'
+import {depotPage} from './depot.mjs?v=21f18aa609'
+import {armorPoints,wearOf} from './wear.mjs?v=21f18aa609'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=21f18aa609'
+import {Here} from './here.mjs?v=21f18aa609'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -835,7 +835,15 @@ function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$
 let page=null,pageKey='',remote=null
 const num=n=>Number(n||0).toLocaleString('ko-KR')
 // 누구나 명령: 관리자가 게임에 있어도 권한 없는 사람의 말을 듣습니다. 설정과 사람 창에 같은 스위치를 둡니다.
-const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',()=>send('누구나 명령 '+(state.rights.open?'끄기':'켜기')),state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
+let naming=false // 관리자 게이머태그를 넣는 칸을 열었는지. 누구나 명령을 끌 때만 씁니다(빠다씨 지시, 2026-12-27).
+const bossRow=()=>{
+  const r=state.rights;if(!r||r.named===undefined||mode==='watch'||r.open&&!naming)return null
+  if(!naming)return h('div',{className:'setting-line'},h('div',{},h('b',{},'관리자'),h('small',{},r.named?state.owner:'아직 안 넣음')),btn(r.named?'바꾸기':'넣기',()=>{naming=true;refresh(true)},'small'))
+  const tag=h('input',{maxLength:32,required:true,autocomplete:'off',autocapitalize:'none',spellcheck:false,'aria-label':'내 게이머태그',placeholder:'내 게이머태그'})
+  return h('form',{on:{submit:e=>{e.preventDefault();const v=tag.value.trim();if(!v)return;naming=false;tag.blur();send('관리자 이름 '+v);refresh(true)}}},h('p',{},'누구 말만 들을지 게이머태그를 넣으세요. 저장해 두고 다시 묻지 않습니다.'),tag,h('div',{className:'row'},h('button',{className:'go'},'저장하기'),btn('취소',()=>{naming=false;refresh(true)})))
+}
+const flipOpen=()=>{if(state.rights.open&&state.rights.named===false){naming=true;refresh(true)}else{naming=false;send('누구나 명령 '+(state.rights.open?'끄기':'켜기'))}}
+const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',flipOpen,state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
 const pages={
   depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch'})},
   people(){
@@ -844,7 +852,7 @@ const pages={
     return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
       state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
       state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “'+markOf(bot.id)+'권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
-      everyone()&&h('h3',{},'누구 말을 들을까'),everyone(),
+      everyone()&&h('h3',{},'누구 말을 들을까'),everyone(),bossRow(),
       state.rights?.guests!==undefined&&h('h3',{},'내가 게임에 없을 때'),state.rights?.guests!==undefined&&h('div',{className:'setting-line'},h('div',{},h('b',{},'다른 사람 명령 듣기'),h('small',{},'시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자')),btn(state.rights.guests?'켜짐':'꺼짐',()=>send('나 없을 때 다른 사람 말 '+(state.rights.guests?'듣지 마':'들어')),state.rights.guests?'go small':'small')),
       state.rights?.linked?.length?h('h3',{},'사이트에 연결된 플레이어'):null,state.rights?.linked?.length?h('ul',{},state.rights.linked.map(n=>h('li',{},h('span',{},n),btn('끊기',()=>send(n+' 연결 끊어'),'small')))):null,
       h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
@@ -870,7 +878,7 @@ const pages={
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
     if(mode==='local')for(const n of beside)group.append(row(n+'호 조작실','이 휴대폰에 같이 있는 봇',btn('열기',()=>goBeside(n),'small go')))
-    if(everyone())group.append(everyone())
+    if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))
     if(mode!=='watch'&&mode!=='demo'){
       if(online && state.phase && ['local','remote'].includes(mode)){
         group.append(row('빠다 건축실','영상 분석과 층별 도면 검토',h('a',{className:'button small',href:'/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')))
