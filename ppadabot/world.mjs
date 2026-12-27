@@ -1,7 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=312d5e9692'
-import {Figures,known,CALL} from './figures.mjs?v=312d5e9692'
-import {Clock,Track,untrail} from './motion.mjs?v=312d5e9692'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=88793262d1'
+import {Figures,known,CALL} from './figures.mjs?v=88793262d1'
+import {Clock,Track,untrail} from './motion.mjs?v=88793262d1'
+import {planMesh} from './area.mjs?v=88793262d1'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -212,7 +213,7 @@ export class Scene{
   // 가까운 지형에 블록이 있는 칸. 골짜기처럼 가까운 지형의 높이 범위 밖인 칸은 맨 아래가 비어 있으므로 거기는 먼 지형을 보여 줍니다.
   cover(){const gl=this.gl,L=this.land;gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,L.s[0],L.s[2],0,gl.RED,gl.UNSIGNED_BYTE,Uint8Array.from({length:L.s[0]*L.s[2]},(_,i)=>L.v[i]?255:0));for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0)}
   // 먼 지형: 가까운 지형(49칸) 바깥을 땅 겉면만 그립니다. 가까운 지형과 겹치는 데는 셰이더가 지웁니다.
-  async spread(l){try{const h=await unpack(l.house);this.wideLand=h;this.paintWide();this.wake(300)}catch{}}
+  async spread(l){try{const h=await unpack(l.house);this.wideLand=h;this.paintWide();if(this.zone?.k==='plan'&&this.land)this.paintZone();this.wake(300)}catch{}}
   paintWide(){const land=this.wideLand;if(!land){if(this.wide)this.wide.n=0;return}this.mesh({land,looks:land.p.map(look),coats:land.p.map(n=>this.skinOf(n)),far:true})}
   noWide(){this.wideLand=null;this.wide.n=0}
   // 지금 보이는 넓이(봇에서 끝까지). 먼 지형이 있으면 그 끝까지, 없으면 가까운 지형까지입니다.
@@ -326,17 +327,30 @@ export class Scene{
   // 할 자리(평지화할 구역, 메울 구덩이, 돌보는 밭)를 노란색으로 칠하고, 가장자리에 줄과 낮은 벽을 세웁니다(빠다씨 지시, 2026-12-26).
   // 지을 집을 미리 볼 때는 건물 전체와 둘레가 다 들어오게 물러나고, 끝나면 보던 거리와 봇으로 돌아옵니다(빠다씨 지시, 2026-12-27: “건물의 전체 모습을 보여주게 해 주변 건물과 지형을 같이”).
   // 손으로 돌리거나 확대하면 그때부터는 손대지 않습니다.
+  // 범위 전체가 화면에 들어오는 거리
+  fit(b){const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,tan=.388*Math.min(1,(w-(this.insets.l||0)-(this.insets.r||0))/Math.max(1,h-(this.insets.t||0)-(this.insets.b||0)));return Math.min(520,Math.max(24,(Math.hypot(b[3]-b[0],b[5]-b[2],b[4]-b[1])/2+6)/Math.max(.12,tan)))}
   frameAll(z){
-    const b=z?.k==='house'&&!z.on?z.b:null,key=b?.join()||'';if(key===(this.boxKey||''))return;this.boxKey=key
+    const b=z?.k==='house'&&!z.on?z.b:z?.k==='plan'&&z.ask?[z.b[0],z.y??0,z.b[1],z.b[2]+1,(z.y??0)+1,z.b[3]+1]:null,key=b?.join()||'';if(key===(this.boxKey||''))return;this.boxKey=key
     if(!b){const w=this.whole;if(!w)return;this.whole=null;if(this.mode==='top'&&!this.chose){if(w.was!=='top')this.show(w.was);else this.goal.dist=w.dist}return}
-    const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,tan=.388*Math.min(1,(w-(this.insets.l||0)-(this.insets.r||0))/Math.max(1,h-(this.insets.t||0)-(this.insets.b||0))),r=Math.hypot(b[3]-b[0],b[5]-b[2],b[4]-b[1])/2+6
     const old=this.whole,was=old?.was??this.mode,dist=old?.dist??this.goal.dist;if(!old)this.chose=false
     if(this.mode!=='top'&&!this.chose)this.show('top') // 봇 뒤에서 보는 화면이면 위에서 보는 화면으로 바꿨다가 끝나면 되돌립니다.
-    this.whole={was,dist,at:[(b[0]+b[3])/2,(b[1]+b[4])/2-1,(b[2]+b[5])/2],far:Math.min(190,Math.max(24,r/Math.max(.12,tan)))};this.chose=false;if(this.mode==='top')Object.assign(this.goal,{dist:this.whole.far,pitch:.62});this.wake(1500)
+    this.whole={was,dist,at:[(b[0]+b[3])/2,(b[1]+b[4])/2-1,(b[2]+b[5])/2],far:z.k==='plan'?this.fit(b)*(z.o?.78:1):Math.min(190,this.fit(b))};this.chose=false;if(this.mode==='top')Object.assign(this.goal,{dist:this.whole.far,pitch:.62});this.wake(1500)
   }
   setZone(z){const k=z?JSON.stringify(z):'';if(k===this.zoneKey)return;this.zoneKey=k;this.zone=z||null;this.frameAll(z);if(this.land){this.paintZone();this.paintGhost()}this.wake(300)}
+  // 땅 겉면의 높이. 자세히 받은 땅, 멀리 받은 겉면 차례로 찾고, 둘 다 없으면 null입니다.
+  topOf(L,looks,cut){
+    const {o,s:[W,H,D],v}=L,seen=new Map();return (x,z)=>{const a=x-o[0],c=z-o[2];if(a<0||c<0||a>=W||c>=D)return null;const i=a+c*W;let y=seen.get(i);if(y!==undefined)return y
+      let j=cut===null?H-1:Math.min(H-1,cut);for(;j>=0;j--){const b=looks[v[i+j*W*D]];if(b&&(b.solid||b.shape==='low'||b.shape==='half'||b.shape==='fluid'))break}
+      seen.set(i,y=j<0?null:o[1]+j+1);return y}
+  }
+  paintPlan(z){
+    const A=this.m.area,L=this.land,w=this.wideLand,near=this.topOf(L,this.looks,this.cut),far=w&&this.cut===null?this.topOf(w,w.p.map(look),null):null,key=(z.o||z.b).join()
+    if(this.planKey!==key){this.planKey=key;this.planY=z.y??Math.floor(this.people.get('me')?.at?.[1]??L.o[1])} // 땅을 못 받은 데는 정한 높이에 칠합니다. 봇이 오르내려도 바뀌지 않습니다.
+    const {fill,line}=planMesh(z,(x,q)=>near(x,q)??far?.(x,q)??null,this.planY),put=(l,s)=>{for(const {p,c} of l){A.room(4,6);for(const q of p)A.vertex(q[0],q[1],q[2],.5,.5,FLAT,1,c,0,c,s);A.quad()}}
+    put(fill,.9);this.area.cut=A.ni;put(line,1);this.area.red=A.ni;this.upload(this.area,A,this.gl.STATIC_DRAW)
+  }
   paintZone(){
-    const A=this.m.area,z=this.zone,L=this.land;A.clear();this.area.n=this.area.cut=0;if(!z?.r?.length||!L)return
+    const A=this.m.area,z=this.zone,L=this.land;A.clear();this.area.n=this.area.cut=0;if(z?.k==='plan'&&L)return this.paintPlan(z);if(!z?.r?.length||!L)return
     const {o,s:[W,H,D],v}=L,top=this.cut===null?H-1:Math.min(H-1,this.cut),own=new Int16Array(W*D).fill(-1),high=new Float32Array(W*D),R=z.r
     R.forEach((r,n)=>{for(let c=Math.max(0,r[1]-o[2]);c<=Math.min(D-1,r[3]-o[2]);c++)for(let a=Math.max(0,r[0]-o[0]);a<=Math.min(W-1,r[2]-o[0]);a++){
       const i=a+c*W;let y=r[5]
@@ -546,7 +560,7 @@ export class Scene{
     return {fog,night,top:m([.012,.016,.045],[.47,.65,1]),sun:m([.3,.36,.56],[1,1,.98]).map((v,i)=>lerp(v,[1,.82,.68][i],dusk*.5))}
   }
   matrix(){
-    const c=this.cam,f=this.focus,w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,near=.08,far=260,top=this.mode==='top',fl=1/Math.tan(top?.37:.6),tall=top?1:this.eye??1.62
+    const c=this.cam,f=this.focus,w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1,near=.08,far=Math.max(260,c.dist*1.7+60),top=this.mode==='top',fl=1/Math.tan(top?.37:.6),tall=top?1:this.eye??1.62
     const cp=Math.cos(c.pitch),dir=[Math.sin(c.yaw)*cp,Math.sin(c.pitch),Math.cos(c.yaw)*cp],far0=this.mode==='first'?0:top?c.dist:this.clear([f[0],f[1]+tall,f[2]],dir,c.dist)
     // 좁은 굴에서 뒤로 물러날 데가 없으면 머릿속이 보이므로, 트일 때까지 봇의 눈으로 봅니다.
     this.tight=!top&&this.mode!=='first'&&far0<(this.tight?1.7:1.15);const far1=this.tight?0:far0,eye=[f[0]+dir[0]*far1,f[1]+tall+dir[1]*far1,f[2]+dir[2]*far1]
@@ -697,7 +711,7 @@ export class Scene{
     c.addEventListener('wheel',e=>{e.preventDefault();this.zoom(Math.exp(clamp(e.deltaY,-120,120)*.0016));this.wake(500)},{passive:false})
     c.addEventListener('contextmenu',e=>e.preventDefault())
   }
-  zoom(k){this.goal.dist=this.mode==='top'?clamp(this.goal.dist*k,7,Math.max(this.wide?.n?90:this.ghost?.n?70:34,(this.whole?.far||0)*1.3)):clamp(this.goal.dist*k,2,14)}
+  zoom(k){this.goal.dist=this.mode==='top'?clamp(this.goal.dist*k,7,Math.max(this.wide?.n?90:this.ghost?.n?70:34,(this.whole?.far||0)*1.3,this.zone?.k==='plan'?this.fit([this.zone.b[0],0,this.zone.b[1],this.zone.b[2],0,this.zone.b[3]])*2.2:0)):clamp(this.goal.dist*k,2,14)}
   home(){this.show(this.mode)}
   // 1인칭에서 화면 가운데가 가리키는 블록 (손이 닿는 5칸 안)
   aimed(){

@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=312d5e9692'
-import {Scene,twice,unpack} from './world.mjs?v=312d5e9692'
-import {portrait} from './portrait.mjs?v=312d5e9692'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=312d5e9692'
-import {icon} from './icons.mjs?v=312d5e9692'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=312d5e9692'
-import {Demo} from './demo.mjs?v=312d5e9692'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=312d5e9692'
-import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=312d5e9692'
-import {planBoard,askBoard} from './plan.mjs?v=312d5e9692'
-import {depotPage} from './depot.mjs?v=312d5e9692'
-import {armorPoints,wearOf} from './wear.mjs?v=312d5e9692'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=312d5e9692'
-import {Here} from './here.mjs?v=312d5e9692'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=88793262d1'
+import {Scene,twice,unpack} from './world.mjs?v=88793262d1'
+import {portrait} from './portrait.mjs?v=88793262d1'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=88793262d1'
+import {icon} from './icons.mjs?v=88793262d1'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=88793262d1'
+import {Demo} from './demo.mjs?v=88793262d1'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=88793262d1'
+import {BUILD,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=88793262d1'
+import {planBoard,askBoard} from './plan.mjs?v=88793262d1'
+import {depotPage} from './depot.mjs?v=88793262d1'
+import {armorPoints,wearOf} from './wear.mjs?v=88793262d1'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=88793262d1'
+import {Here} from './here.mjs?v=88793262d1'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -612,6 +612,9 @@ addEventListener('pointerdown',e=>{if(!$('pop').hidden&&!e.target.closest('#pop,
 
 // 명령 -------------------------------------------------------------------------
 let toastTimer
+// 이 화면보다 옛날 판인 봇이면 한 번 알려 줍니다. 판이 다르면 같은 말도 못 알아듣습니다.
+const old=()=>mode==='remote'&&!!state.phase&&state.phase!=='setup'&&(state.build||0)<BUILD,staleTold=new Set()
+function stale(){if(old()&&!staleTold.has(bot.id)){staleTold.add(bot.id);toast(bot.name+'는 옛날 판이에요. 새로 가르친 말을 못 알아들을 수 있어요. PC에서 새로 깔아 주세요')}}
 function toast(text){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
   $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3800)}
@@ -801,7 +804,7 @@ const sink={
   },
   state(s){
     mergeChat(s.chat)
-    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;
+    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;stale()
     if(!s.connected)liveAt=0
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
@@ -874,6 +877,7 @@ const pages={
     // 위쪽 단추와 같은 봇 고르기. 기기 안의 조작실은 그 기기의 봇만 다루므로 나오지 않습니다.
     if(many&&mode!=='demo')group.append(row('봇 바꾸기','지금 '+bot.name+' · '+bot.phone,pickBot('pair')))
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
+    if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))

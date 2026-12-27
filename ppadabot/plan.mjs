@@ -24,6 +24,7 @@ export function planBoard({h,btn,send,place}){
   function map(p){
     const cols=Math.max(...p.tiles.map(t=>t[0]))+1,rows=Math.max(...p.tiles.map(t=>t[1]))+1,grid=h('div',{className:'plan-map',role:'img','aria-label':'구역 '+p.tiles.length+'곳 가운데 '+p.count+'곳 완료'})
     grid.style.gridTemplateColumns='repeat('+cols+',var(--t))';grid.style.gridTemplateRows='repeat('+rows+',var(--t))'
+    if(p.round){const [x,z,r]=p.round.map(v=>'calc(var(--t)*'+v.toFixed(3)+')');grid.classList.add('round');grid.style.clipPath='circle('+r+' at '+x+' '+z+')'} // 반경으로 시킨 땅은 네모 계단이 아니라 원으로 보입니다(빠다씨 지시, 2026-12-27: “이건 원이 아니잖아”).
     p.tiles.forEach((t,i)=>{const c=h('span',{className:LOOK[t[4]]+(t[5]?' far':''),title:tileName(t,i)},h('i',{}));c.style.gridColumn=t[0]+1;c.style.gridRow=t[1]+1;c.firstChild.style.height=(t[4]===2?100:t[2]?Math.min(100,t[3]/t[2]*100):0)+'%';grid.append(c)})
     return grid
   }
