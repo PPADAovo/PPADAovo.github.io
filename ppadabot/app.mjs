@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3ec14dbe0a'
-import {Scene,twice,unpack} from './world.mjs?v=3ec14dbe0a'
-import {portrait} from './portrait.mjs?v=3ec14dbe0a'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3ec14dbe0a'
-import {icon} from './icons.mjs?v=3ec14dbe0a'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3ec14dbe0a'
-import {Demo} from './demo.mjs?v=3ec14dbe0a'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=3ec14dbe0a'
-import {BUILD,badge,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=3ec14dbe0a'
-import {planBoard,askBoard} from './plan.mjs?v=3ec14dbe0a'
-import {depotPage} from './depot.mjs?v=3ec14dbe0a'
-import {armorPoints,wearOf} from './wear.mjs?v=3ec14dbe0a'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3ec14dbe0a'
-import {Here} from './here.mjs?v=3ec14dbe0a'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=a5f06c7bf6'
+import {Scene,twice,unpack} from './world.mjs?v=a5f06c7bf6'
+import {portrait} from './portrait.mjs?v=a5f06c7bf6'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a5f06c7bf6'
+import {icon} from './icons.mjs?v=a5f06c7bf6'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=a5f06c7bf6'
+import {Demo} from './demo.mjs?v=a5f06c7bf6'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=a5f06c7bf6'
+import {BUILD,badge,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=a5f06c7bf6'
+import {planBoard,askBoard} from './plan.mjs?v=a5f06c7bf6'
+import {depotPage} from './depot.mjs?v=a5f06c7bf6'
+import {armorPoints,wearOf} from './wear.mjs?v=a5f06c7bf6'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=a5f06c7bf6'
+import {Here} from './here.mjs?v=a5f06c7bf6'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -19,7 +19,7 @@ const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글�
   e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==false));return e
 }
 const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
-const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localThird=document.querySelector('meta[name=panel-local]')?.dataset.slot==='3',beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
+const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localMark=({3:/^[!！]\s*(?=[^!！?？\s])/,4:/^[<＜]\s*(?=[^<＜\s])/})[document.querySelector('meta[name=panel-local]')?.dataset.slot],beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const localSession='ppadabot.panel'
 let bot=chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
@@ -624,11 +624,11 @@ function toast(text,ms=3800){
 async function send(text,typed=false){try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);sent(text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
-  let t=$('msg').value.trim();if(localThird)t=t.replace(/^[!！]\s*(?=[^!！?？\s])/,'.') // 3호 휴대폰의 조작실에서는 !로 쳐도 됩니다.
+  let t=$('msg').value.trim();if(localMark)t=t.replace(localMark,'.') // 3호 휴대폰의 조작실에서는 !로, 4호는 <로 쳐도 됩니다.
   if(!t)return
   if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
-  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！]/.test(t)&&prefixed(t)
-  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+'를 한 번 붙여 주세요')
+  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！<＜]/.test(t)&&prefixed(t)
+  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+(bots.length>3?' 4호는 <':'')+'를 한 번 붙여 주세요')
   if(await send(marked?t:'대화:'+t,true))$('msg').value=''
 }
 addEventListener('keydown',e=>{
