@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=adc42d88ff'
-import {Scene,twice,unpack} from './world.mjs?v=adc42d88ff'
-import {portrait} from './portrait.mjs?v=adc42d88ff'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=adc42d88ff'
-import {icon} from './icons.mjs?v=adc42d88ff'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=adc42d88ff'
-import {Demo} from './demo.mjs?v=adc42d88ff'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=adc42d88ff'
-import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=adc42d88ff'
-import {planBoard,askBoard} from './plan.mjs?v=adc42d88ff'
-import {depotPage} from './depot.mjs?v=adc42d88ff'
-import {armorPoints,wearOf} from './wear.mjs?v=adc42d88ff'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=adc42d88ff'
-import {Here} from './here.mjs?v=adc42d88ff'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=a0038f3592'
+import {Scene,twice,unpack} from './world.mjs?v=a0038f3592'
+import {portrait} from './portrait.mjs?v=a0038f3592'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a0038f3592'
+import {icon} from './icons.mjs?v=a0038f3592'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=a0038f3592'
+import {Demo} from './demo.mjs?v=a0038f3592'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=a0038f3592'
+import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=a0038f3592'
+import {planBoard,askBoard} from './plan.mjs?v=a0038f3592'
+import {depotPage} from './depot.mjs?v=a0038f3592'
+import {armorPoints,wearOf} from './wear.mjs?v=a0038f3592'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=a0038f3592'
+import {Here} from './here.mjs?v=a0038f3592'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -869,7 +869,7 @@ const pages={
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
-    if(mode==='local')for(const n of beside)group.append(row(n+'호','이 휴대폰에 같이 있는 봇',btn(n+'호 조작실 열기',()=>src.command('.'+n+'호 조작실 열기').then(()=>toast(n+'호 조작실을 여는 중이에요'),e=>toast(e.message)),'small go')))
+    if(mode==='local')for(const n of beside)group.append(row(n+'호 조작실','이 휴대폰에 같이 있는 봇',btn('열기',()=>goBeside(n),'small go')))
     if(everyone())group.append(everyone())
     if(mode!=='watch'&&mode!=='demo'){
       if(online && state.phase && ['local','remote'].includes(mode)){
@@ -1020,7 +1020,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
       sink.state(snapshot);misses=0
     }catch{if(++misses>1)sink.status(false,'프로그램 꺼짐')}
   }
-  src={photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
+  src={beside:n=>get('/beside?n='+n),photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
   poll();setInterval(()=>{if(!document.hidden)poll()},1000)
   const met=new Set() // 이미 받은 스킨
   const beat=async()=>{
@@ -1066,6 +1066,11 @@ async function swap(b){
   const at=page;cur=null;src=null;blank();bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
   paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
   replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
+}
+// 같은 휴대폰의 다른 봇 조작실로 이 화면이 직접 넘어갑니다.
+async function goBeside(n){
+  toast(n+'호 조작실로 가는 중이에요');for(let i=0;i<50;i++){const r=await src?.beside?.(n).catch(()=>null);if(r?.url)return location.assign(r.url);if(i===2)toast(n+'호가 꺼져 있어서 켜는 중이에요. 1분쯤 걸려요');await new Promise(v=>setTimeout(v,2000))}
+  toast(n+'호가 켜지지 않았어요. Termux에 ppadabot '+n+'호라고 쳐 보세요')
 }
 let held=null // 관전자 화면을 보는 동안 간직하는 내 연결
 function connect(keys){ // 다른 곳에서 연 화면
