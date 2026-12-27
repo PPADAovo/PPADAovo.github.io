@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4009fab8ea'
-import {Scene,twice,unpack} from './world.mjs?v=4009fab8ea'
-import {portrait} from './portrait.mjs?v=4009fab8ea'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4009fab8ea'
-import {icon} from './icons.mjs?v=4009fab8ea'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4009fab8ea'
-import {Demo} from './demo.mjs?v=4009fab8ea'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4009fab8ea'
-import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=4009fab8ea'
-import {planBoard,askBoard} from './plan.mjs?v=4009fab8ea'
-import {depotPage} from './depot.mjs?v=4009fab8ea'
-import {armorPoints,wearOf} from './wear.mjs?v=4009fab8ea'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4009fab8ea'
-import {Here} from './here.mjs?v=4009fab8ea'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c3b0c91109'
+import {Scene,twice,unpack} from './world.mjs?v=c3b0c91109'
+import {portrait} from './portrait.mjs?v=c3b0c91109'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c3b0c91109'
+import {icon} from './icons.mjs?v=c3b0c91109'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c3b0c91109'
+import {Demo} from './demo.mjs?v=c3b0c91109'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c3b0c91109'
+import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c3b0c91109'
+import {planBoard,askBoard} from './plan.mjs?v=c3b0c91109'
+import {depotPage} from './depot.mjs?v=c3b0c91109'
+import {armorPoints,wearOf} from './wear.mjs?v=c3b0c91109'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c3b0c91109'
+import {Here} from './here.mjs?v=c3b0c91109'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1057,6 +1057,8 @@ function replay(f){
 }
 async function swap(b){
   if(b.id===bot.id)return
+  // 아직 연결한 적 없는 봇을 누르면 보던 봇의 화면을 닫지 않고, 먼저 할 일을 알려 줍니다. 전에는 로그인 창으로 넘어가서 보던 봇까지 사라진 것처럼 보였습니다(빠다씨, 2026-12-27 11:14).
+  if(mode==='remote'&&$('gate').hidden&&!feeds.has(b.id)&&!await stayed(b.id).catch(()=>null))return firstTime(b)
   if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요')
   let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
   if(!f||mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
@@ -1152,12 +1154,18 @@ function pickBot(cls=''){
 const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
 const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
 if(many){paintBots();$('top').append(botBar)}
+// 처음 연결하는 봇에게 필요한 일
+const howTo=b=>h('div',{style:'display:grid;gap:10px'},h('p',{},b.name+'를 처음 쓰려면 '+b.phone+'에서 한 번 등록해야 해요.'),h('ol',{style:'display:grid;gap:8px'},h('li',{},'① '+b.phone+'에 열린 '+b.name+' 조작실에서 봇 계정으로 로그인하고 렐름을 고르기'),h('li',{},'② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기'),h('li',{},'③ 여기서 Google로 로그인')))
+function firstTime(b){
+  const shut=()=>{$('gate').hidden=true;$('gate').replaceChildren()};$('gate').hidden=false
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},b.name+' 연결하기'),howTo(b),btn('Google로 로그인',()=>{choose(b.id);leaveForGoogle(hinted()).catch(()=>{choose(bot.id);toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다')})},'go'),btn(bot.name+' 화면으로 돌아가기',shut)))
+}
 // 구글로 들어가기. 다른 방법은 접어 둡니다.
-function googleGate(why=''){
+function googleGate(why='',back=[]){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true) // 로그인한 적 없는 봇을 골랐을 때도 이 창이 보여야 합니다. 빠지면 빈 화면만 남아 돌아갈 단추도 없습니다.
   const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
-  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),hint,
-    btn('Google로 로그인',()=>go(mail),'go'),mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),back.length?howTo(bot):hint,
+    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))
 }
 async function googleBack(hash){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
@@ -1169,7 +1177,7 @@ async function googleBack(hash){
     if(kept.has(bot.door))return connect(kept.get(bot.door))
     // 고른 봇만 답이 없으면 까닭을 알려 줍니다. 말없이 다른 봇으로 넘어가면 로그인이 안 된 것처럼 보입니다.
     const other=bots.find(b=>got.has(b.door)),go=id=>{choose(id);location.replace('control.html')}
-    $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'로그인은 됐어요'),h('p',{className:'warn',role:'alert'},bot.name+'('+bot.phone+')만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요.'),
+    $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'로그인은 됐어요'),h('p',{className:'warn',role:'alert'},bot.name+'('+bot.phone+')만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요.'),
       btn(other.name+' 조작실 열기',()=>go(other.id),'go'),btn(bot.name+' 다시 로그인',()=>leaveForGoogle(hinted()).catch(()=>toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다'))),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))}
   catch(e){if(e.guest)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'관람실 로그인'),h('p',{className:'warn',role:'alert'},e.message),btn('다시 로그인',()=>leaveForGoogle('',true),'go'),h('a',{className:'button',href:'watch.html#watch'},'관람실로 돌아가기')))
     if(/이 구글 계정은/.test(e.message))remember('');googleGate(e.message)}
@@ -1195,7 +1203,7 @@ function lock(){
     connect(await derive(k))
   }}},h('h1',{},'빠다봇 조작실'),watch,h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결')))
 }
-const anyStayed=async()=>(await Promise.all(bots.map(b=>stayed(b.id)))).some(Boolean)
+const stayedBots=async()=>{const has=await Promise.all(bots.map(b=>stayed(b.id)));return bots.filter((b,i)=>has[i])},anyStayed=async()=>(await stayedBots()).length>0
 if(top===self){
   // 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
   if(watchPage){
@@ -1206,5 +1214,5 @@ if(top===self){
     unlockLocal()
   }else if(fromGoogle(location.hash)){const hash=location.hash;history.replaceState(null,'',location.pathname);googleBack(hash)}
   else if(location.hash==='#demo')demo()
-  else stayed(bot.id).then(async keys=>keys?connect(keys):await anyStayed()?googleGate(bot.name+'에는 아직 들어간 적이 없습니다. '+bot.name+'가 켜져 있을 때 한 번만 로그인하면 다음부터는 바로 바뀝니다'):lock())
+  else stayed(bot.id).then(async keys=>keys?connect(keys):await anyStayed()?googleGate('',await stayedBots()):lock())
 }
