@@ -8,7 +8,7 @@ const made=[
   {id:4,name:'4호',phone:'갤럭시 S10',door:''} // S10에 4호 설치.cmd가 logs/door-SM-G97….txt에 적어 주는 글자를 넣으면 사이트에 나옵니다.
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026122724
+export const BUILD=2026122725
 export const bots=made.filter(b=>b.door)
 // 자리는 있지만 아직 휴대폰에 안 깐 봇. 단추만 흐리게 보이고, 누르면 무엇이 남았는지 말합니다(빠다씨, 2026-12-27 19:00: “사이트에 사호 모드가 없으니까 그것도 추가하고”).
 export const soon=made.filter(b=>!b.door)
@@ -24,7 +24,7 @@ export function called(text){
 // 그 봇에게 시킬 때 앞에 붙이는 글자
 // 게이머태그 앞에 붙일 표. 봇이 알려 준 것(marks)을 먼저 쓰고, 옛 판이라 안 알려 주면 이름으로 압니다. 사람이면 빈 글자입니다.
 const markFor=(name,marks)=>marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*ovo$/i.test(name)?'>':/^ppada\s*ovo\s*#?8802$/i.test(name)?'!':/^ppada\s*0o0$/i.test(name)?'<':'')
-export const badge=(name,marks)=>{const m=markFor(name,marks);return m?'('+m+') ':''}
+export const badge=(name,marks)=>{const m=markFor(name,marks),i=MARK.indexOf(m);return m?(i>0?i+'호 ':'')+'('+m+') ':''}
 const MARK=['','.','>','!','<']
 export const markOf=id=>MARK[id]||'.'
 // 조작실 머리 위 닉네임 아래에 작게 적는 글자. “1호 (.)”(빠다씨 지시, 2026-12-27 17:48). 사람이면 빈 글자입니다.
