@@ -1,6 +1,6 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=45bf648af7'
-import {visitorAction} from './commands.mjs?v=45bf648af7'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=45bf648af7'
+import {Pipe,RELAYS,hex} from './link.mjs?v=d9c4e867f3'
+import {visitorAction} from './commands.mjs?v=d9c4e867f3'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=d9c4e867f3'
 // 관람실의 연결. 조작실과 같은 화면을 그리지만 로그인하지 않은 사람은 인사, 둘러보기, 말 걸기만 됩니다.
 const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
@@ -17,12 +17,13 @@ export class Spectator{
       this.box=await crypto.subtle.importKey('spki',bytes(boxKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
       for(const url of RELAYS)this.dial(url)
     })()
-    this.beat=setInterval(()=>{if(!document.hidden)this.send({type:'watch'});if(this.seen&&Date.now()-this.seen>9000){this.seen=0;sink.status(false)}},5000)
+    // 가려진 동안에는 봇도 방송을 쉽니다. 그것을 봇이 쉬는 것으로 잘못 알리지 않고, 다시 볼 때 8초까지 기다려 봅니다.
+    this.beat=setInterval(()=>{if(document.hidden)return;this.send({type:'watch'});if(this.seen&&Date.now()-Math.max(this.seen,this.woke||0)>(this.woke>this.seen?8000:9000)){this.seen=0;sink.status(false)}},5000)
     this.first=setTimeout(()=>{if(!this.live)sink.status(false)},4000)
-    this.wake=()=>{if(!document.hidden)this.send({type:'watch'})};document.addEventListener('visibilitychange',this.wake)
+    this.wake=()=>{if(!document.hidden){this.woke=Date.now();this.send({type:'watch'})}};document.addEventListener('visibilitychange',this.wake)
   }
   dial(url){if(this.done)return;const p=new Pipe(url,this.topic+'out',{onopen:()=>this.send({type:'watch'}),onmessage:b=>this.receive(b).catch(()=>{}),onclose:()=>{this.pipes.delete(p);if(!this.done)setTimeout(()=>this.dial(url),5000)}});this.pipes.add(p)}
-  stop(){this.done=true;clearInterval(this.beat);document.removeEventListener('visibilitychange',this.wake);for(const p of [...this.pipes])p.close?.()}
+  stop(){this.done=true;clearInterval(this.beat);clearTimeout(this.first);document.removeEventListener('visibilitychange',this.wake);for(const p of [...this.pipes])p.close?.()}
   send(m){const data=enc.encode(JSON.stringify(m));let ok=false;for(const p of this.pipes)if(p.send(this.topic+'in',data))ok=true;return ok}
   get live(){return !!this.seen&&Date.now()-this.seen<9000}
   // 내가 관람실에서 나눈 말은 이 브라우저에만 둡니다.

@@ -205,7 +205,10 @@ export class Viewer{
   watch(){return this.tell({t:'watch',sid:this.sid,boot:this.boot,bt:this.bt,have:this.have})}
   greet(){this.nonce=id();this.greeted=Date.now();return this.tell({t:'hi',sid:this.sid,nonce:this.nonce})}
   pulse(){
-    if(!this.pipe?.ready||globalThis.document?.hidden)return // 화면을 보지 않을 때는 봇도 보내지 않아 휴대폰이 쉽니다.
+    if(globalThis.document?.hidden){this.slept=true;return} // 화면을 보지 않을 때는 봇도 보내지 않아 휴대폰이 쉽니다.
+    if(!this.pipe?.ready)return
+    // 가려졌다가 다시 보면 끊긴 것으로 치지 않고 5초쯤 기다리며 새로 인사합니다. 오래 가려져 있었으면 예전 시각으로는 봇이 받아 주지 않습니다.
+    if(this.slept){this.slept=false;this.opened=Date.now();if(this.live&&Date.now()-this.heard>4000){this.heard=Date.now()-4000;this.greet();return}}
     if(this.live&&Date.now()-this.heard>9000){this.live=false;this.opened=Date.now();this.display(this.onstatus,false,'빠다봇의 응답이 없습니다')}
     if(this.live)this.watch()
     else if(Date.now()-this.opened>10000)this.pipe.close() // 다른 중계 서버에서 찾아 봅니다.
