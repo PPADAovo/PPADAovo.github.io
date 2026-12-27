@@ -7,7 +7,7 @@ const made=[
   {id:3,name:'3호',phone:'갤럭시 S20',door:'BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA'}
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026122718
+export const BUILD=2026122719
 export const bots=made.filter(b=>b.door)
 export const doors=bots.map(b=>b.door)
 // 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호, !는 3호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
