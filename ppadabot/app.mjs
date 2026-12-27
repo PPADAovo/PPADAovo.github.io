@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f5e1dcc773'
-import {Scene,twice,unpack} from './world.mjs?v=f5e1dcc773'
-import {portrait} from './portrait.mjs?v=f5e1dcc773'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f5e1dcc773'
-import {icon} from './icons.mjs?v=f5e1dcc773'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f5e1dcc773'
-import {Demo} from './demo.mjs?v=f5e1dcc773'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f5e1dcc773'
-import {BUILD,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=f5e1dcc773'
-import {planBoard,askBoard} from './plan.mjs?v=f5e1dcc773'
-import {depotPage} from './depot.mjs?v=f5e1dcc773'
-import {armorPoints,wearOf} from './wear.mjs?v=f5e1dcc773'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f5e1dcc773'
-import {Here} from './here.mjs?v=f5e1dcc773'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3ec14dbe0a'
+import {Scene,twice,unpack} from './world.mjs?v=3ec14dbe0a'
+import {portrait} from './portrait.mjs?v=3ec14dbe0a'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3ec14dbe0a'
+import {icon} from './icons.mjs?v=3ec14dbe0a'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3ec14dbe0a'
+import {Demo} from './demo.mjs?v=3ec14dbe0a'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=3ec14dbe0a'
+import {BUILD,badge,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=3ec14dbe0a'
+import {planBoard,askBoard} from './plan.mjs?v=3ec14dbe0a'
+import {depotPage} from './depot.mjs?v=3ec14dbe0a'
+import {armorPoints,wearOf} from './wear.mjs?v=3ec14dbe0a'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3ec14dbe0a'
+import {Here} from './here.mjs?v=3ec14dbe0a'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -733,7 +733,7 @@ function logs(){
     const d=new Date(r.time),clock=two(d.getHours())+':'+two(d.getMinutes()),t=h('time',{dateTime:r.time,title:d.toLocaleString('ko-KR')},d.toDateString()===today?clock:d.getMonth()+1+'/'+d.getDate()+' '+clock)
     const text=r.type==='presence'?({입장:'님이 들어왔습니다',퇴장:'님이 나갔습니다','접속 중 확인':'님이 접속해 있습니다'}[r.message]||' '+r.message):r.message
     if(r.type==='server')return h('li',{className:r.name==='참여'?'presence':r.name==='사망'?'death':'server'},t,text)
-    return h('li',{className:r.type},t,r.type==='activity'?null:r.type==='presence'?r.name:h('b',{},(r.channel&&r.channel!=='게임'?'['+r.channel+'] ':'')+r.name),text)
+    return h('li',{className:r.type},t,r.type==='activity'?null:r.type==='presence'?badge(r.name,state.marks)+r.name:h('b',{},(r.channel&&r.channel!=='게임'?'['+r.channel+'] ':'')+badge(r.name,state.marks)+r.name),text)
   }),...(rows.length?[]:[h('li',{className:'none'},'아직 기록이 없습니다')]))
   if(stick)log.scrollTop=log.scrollHeight
 }
@@ -820,7 +820,7 @@ const sink={
     }
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
-    if(scene){scene.botName=s.name&&many?s.name+' '+bot.name:s.name;const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
+    if(scene){scene.botName=s.name&&many?'('+markOf(bot.id)+') '+s.name+' '+bot.name:s.name;scene.badge=n=>badge(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
     logs();paint();refresh()
   },
   live(l,gap,at){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(l,gap,at);paint()},
@@ -1175,7 +1175,7 @@ const idOf=door=>bots.find(b=>b.door===door)?.id||1
 // 봇 고르기. 조작실과 관람실 안에서는 바로 바꾸고, 로그인 화면에서는 화면을 새로 엽니다.
 function pickBot(cls=''){
   if(!many)return null
-  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
+  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
 }
 const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
 const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}

@@ -7,17 +7,19 @@ const made=[
   {id:3,name:'3호',phone:'갤럭시 S20',door:'BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA'}
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026122720
+export const BUILD=2026122721
 export const bots=made.filter(b=>b.door)
 export const doors=bots.map(b=>b.door)
-// 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호, !는 3호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
+// 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호, !는 3호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. “모두”는 앞 글자가 무엇이든 다 같이 듣습니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
 export function called(text){
   const m=String(text).match(/^\s*([.>＞!！])\s*([^.>＞!！?？\s][\s\S]*)$/);if(!m||/[!！]/.test(m[1])&&!bots.some(b=>b.id===3))return null
-  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*[둘셋]\s*(?:다|이서|이)|너희(?:들)?|얘들아?)[\s,:!~.]+/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
+  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*[둘셋]\s*(?:다|이서|이)|너희(?:들)?|얘들아?|모두(?:들)?(?!\s*(?:한테|에게|께|버려|버리|없애|부숴|부셔|부수|지워|태워|불태|팔아))|다들|전원)(?:야|는|가)?(?:[\s,:!~.]+|(?=[가-힣]))/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
   const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(rest&&(both||bots.some(b=>b.id===+one[1])))return {ids:both?bots.map(b=>b.id).filter(n=>n<3||!/둘/.test(both[0])):[+one[1]],text:'.'+rest,named:true}
   const id=m[1]==='.'?1:/[!！]/.test(m[1])?3:2;return bots.some(b=>b.id===id)?{ids:[id],text:'.'+m[2]}:null
 }
 // 그 봇에게 시킬 때 앞에 붙이는 글자
+// 게이머태그 앞에 붙일 표. 봇이 알려 준 것(marks)을 먼저 쓰고, 옛 판이라 안 알려 주면 이름으로 압니다. 사람이면 빈 글자입니다.
+export const badge=(name,marks)=>{const m=marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*ovo$/i.test(name)?'>':/^ppada\s*ovo\s*#?8802$/i.test(name)?'!':'');return m?'('+m+') ':''}
 export const markOf=id=>['','.','>','!'][id]||'.'
 // 앞 글자가 붙은 말인지. !는 3호가 있을 때만 앞 글자입니다.
 export const marked=t=>/^\s*[.>＞]/.test(t)||/^\s*[!！]\s*[^!！?？\s]/.test(t)&&bots.some(b=>b.id===3)
