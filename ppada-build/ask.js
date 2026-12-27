@@ -3,6 +3,7 @@
 import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
 import { bots, chosen, choose } from '../ppadabot/doors.mjs'
+import { houseState } from '../ppadabot/plan.mjs'
 import { convert, pack } from './house.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
@@ -14,6 +15,9 @@ let doc, link, online, state, note = '', from = 0, busy = false, looked = false
 let place = '', going = '', asked = false
 const SHUT = { invite: '초대 전용이라 못 들어감', version: '게임 버전이 다름', full: '자리가 꽉 참', closed: '닫힘', expired: '기간이 끝남' }
 let bot = chosen()
+// 봇이 지금 짓는 중인지, 미리 보기를 띄워 뒀는지. 실시간 소식에서 필요한 것만 둡니다.
+let live = {}, liveKey = ''
+const job = () => (state?.connected ? houseState(state.house, live.zone, state.ask, live.act) : null)
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
   e.append(...kids.filter((k) => k || k === 0))
@@ -31,6 +35,8 @@ box.onclose = () => {
   link = null
   online = false
   state = null
+  live = {}
+  liveKey = ''
 }
 addEventListener('focus', () => box.open && !link && look())
 
@@ -60,6 +66,8 @@ function turn(b) {
   link = null
   online = false
   state = null
+  live = {}
+  liveKey = ''
   looked = touched = false
   shown = 0
   way = null
@@ -114,6 +122,12 @@ async function look() {
         online = ok
         tell()
       },
+      onlive: (l) => {
+        if (mine !== bot) return
+        live = { zone: l.zone?.k === 'house' ? l.zone : null, act: l.act }
+        const k = JSON.stringify(job())
+        if (k !== liveKey) (liveKey = k), tell()
+      },
       onstate: (s) => {
         if (mine !== bot) return
         state = s
@@ -161,6 +175,16 @@ function stock(now) {
   const need = now.need || [], left = need.filter((v) => v[1] > v[2])
   return el('div', { id: 'ask-foot' }, el('p', { textContent: left.length ? now.title + '에 쓸 재료를 기다리고 있습니다. 시킨 자리 둘레 10칸 안, 지을 자리 밖에 상자를 놓고 넣어 주세요.' : now.title + ' 재료를 확인하는 중입니다.' }), need.length && el('ul', { className: 'need' }, ...need.map((v) => el('li', { className: v[1] > v[2] ? '' : 'ok' }, el('span', { textContent: v[0] }), el('b', { textContent: v[2].toLocaleString('ko-KR') + ' / ' + v[1].toLocaleString('ko-KR') })))), el('div', { className: 'go' }, act('다 넣었어요', () => send('다 넣었어', '상자를 확인해 달라고 하는 중입니다.'), 'main'), act('그만두기', () => send('그만', '그만두는 중입니다.'))), note && el('p', { className: 'note', role: 'status', textContent: note }))
 }
+// 미리 보기, 작업 중, 기억 중을 조작실과 같은 이름으로 보여 주는 상자
+const NAME = { see: '미리 보기', on: '작업 중', stock: '재료 모으는 중', keep: '기억 중' }
+function status(s) {
+  if (!s) return null
+  const n = (v) => Number(v || 0).toLocaleString('ko-KR'), size = s.size && s.size[0] + ' × ' + s.size[1] + '칸, 높이 ' + s.size[2] + '칸'
+  const text = s.mode === 'see' ? '조작실 화면에 띄워 뒀습니다. ' + (size || '') + (s.bad ? ' · 겹치는 블록이 있어 비워야 합니다.' : '') : s.mode === 'keep' ? n(s.done) + ' / ' + n(s.all) + '칸까지 지었습니다. ' + (s.auto ? '하던 일이 끝나면 알아서 이어 짓습니다.' : '자리와 방향을 기억하고 있습니다.') : s.again ? '빠진 칸을 다시 놓는 중입니다.' : s.all ? n(s.done) + ' / ' + n(s.all) + '칸' : '지을 준비를 하는 중입니다.'
+  return el('div', { className: 'job is-' + s.mode }, el('div', { className: 'top' }, el('b', { textContent: s.title }), el('span', { className: 'chip', textContent: NAME[s.mode] }), s.pct !== undefined && el('span', { className: 'pct', textContent: s.pct + '%' })), s.pct !== undefined && el('progress', { max: 100, value: s.pct, ariaLabel: '진행' }), el('p', { textContent: text }),
+    el('div', { className: 'go' }, s.mode === 'see' && act('미리 보기 끄기', () => send('미리 보기 꺼', '미리 보기를 끄는 중입니다.')), s.mode === 'on' && act('멈추기', () => send('멈춰', '멈추는 중입니다.')), s.mode === 'keep' && act('이어서 짓기', () => send(s.say, '이어서 지으라고 시키는 중입니다.'))))
+}
+const board = () => el('div', { id: 'ask-job' }, online && !going && status(job())) // 굴리지 않아도 보이게 제목 바로 아래에 둡니다.
 const spot = { near: true, at: '', rest: false }
 // 짓던 자리에서 이어 지을 수 있는지. 0 안 됨, 1 둘레에서 찾아봄, 2부터는 봇이 자리를 기억함(진행률 + 2)
 let shown = 0, touched = false
@@ -223,6 +247,7 @@ function draw() {
   box.replaceChildren(
     el('header', {}, el('h2', { id: 'ask-title', textContent: '빠다봇에게 짓게 하기' }), Object.assign(act('×', () => box.close(), 'x'), { ariaLabel: '닫기', disabled: false })),
     el('p', { className: 'what' }, el('b', { textContent: doc.title }), ' ' + max(0) + ' × ' + max(2) + '칸, 블록 ' + doc.cells.length.toLocaleString('ko-KR') + '개'),
+    board(),
     ...(bots.length < 2 ? [] : [el('div', { id: 'ask-who', className: 'where', role: 'radiogroup', ariaLabel: '짓게 할 봇' }, ...bots.map((b) => el('label', {}, el('input', { type: 'radio', name: 'ask-bot', value: b.id, checked: b.id === bot.id, disabled: busy, onchange: () => turn(b) }), b.name + ' · ' + b.phone)))]),
     worlds(),
     ...(gear ? [] : [ways()]),
@@ -239,11 +264,13 @@ function tell() {
   const area = $('ask-world'), next = worlds(), how = $('ask-way'), fresh1 = ways()
   if (how && !how.contains(document.activeElement) && (fresh1.outerHTML !== how.outerHTML || fresh1.querySelector(':checked')?.value !== how.querySelector(':checked')?.value)) how.replaceWith(fresh1)
   if (area && document.activeElement?.id !== 'ask-place' && next.outerHTML !== area.outerHTML) area.replaceWith(next)
+  const top = $('ask-job'), now = board()
+  if (top && top.outerHTML !== now.outerHTML) top.replaceWith(now)
   const fresh = foot()
   if (fresh.outerHTML !== old.outerHTML || fresh.querySelector('progress')?.value !== old.querySelector('progress')?.value) old.replaceWith(fresh)
 }
 function foot() {
-  const now = state?.house?.now, me = (state?.players || []).some((p) => p.owner), goal = target()
+  const s = job(), now = s && /^(on|stock)$/.test(s.mode) ? state.house.now : null, me = (state?.players || []).some((p) => p.owner), goal = target()
   let why = '', more = []
   if (!looked) why = '확인하는 중입니다.'
   else if (!link) (why = bot.name + '는 조작실에 한 번 로그인하면 이 브라우저에서 바로 시킬 수 있습니다.'), more.push(el('a', { href: ROOM, target: '_blank', rel: 'noopener', className: 'button main', textContent: '조작실에서 로그인 ↗' }))
@@ -255,8 +282,7 @@ function foot() {
   else if (doc.id === 'dev-cobble' && !state.house?.cobble) why = '휴대폰의 빠다봇이 예전 판이라 이 장치를 아직 못 짓습니다. 새 판을 설치하세요.'
   else if (now?.stage === 'stock') return stock(now)
   else if (now) {
-    const pct = now.all ? Math.floor((now.done / now.all) * 100) : 0
-    return el('div', { id: 'ask-foot' }, el('p', { textContent: now.title + ' 짓는 중 ' + pct + '%' + (now.again ? ' (빠진 칸 다시 놓는 중)' : '') }), Object.assign(el('progress', { max: now.all || 1, value: now.done })), el('div', { className: 'go' }, act('멈추기', () => send('멈춰', '멈추는 중입니다.'))), note && el('p', { className: 'note', textContent: note }))
+    return el('div', { id: 'ask-foot' }, el('p', { textContent: '하던 집 짓기가 끝나거나 멈추면 다른 도면을 시킬 수 있습니다.' }), note && el('p', { className: 'note', role: 'status', textContent: note }))
   } else if (state.house && !state.house.creative && !state.house.hand && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 서바이벌에서는 못 짓습니다. 새 판을 설치하세요.'
   else if (GEAR[doc.id] && !state.house?.creative) why = '이 장치는 크리에이티브에서만 지을 수 있습니다. 봇을 크리에이티브로 바꿔 주세요.'
   else if (spot.rest) why = ''

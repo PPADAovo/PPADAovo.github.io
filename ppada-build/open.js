@@ -1,6 +1,6 @@
 import { viewer, color, name, wear, picture } from './view.js?v=p16'
 import { usable, order, merge, size } from './plans.js?v=p14'
-import { can, open as ask } from './ask.js?v=p18'
+import { can, open as ask } from './ask.js?v=p19'
 import { setup, hear } from './add.js?v=p14'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)

@@ -30,6 +30,9 @@ aside .inventory{height:100%}
 #ask-way small{display:block;color:var(--muted);font-size:13px;margin-top:2px}#ask-way label{align-items:flex-start}
 #ask .need{list-style:none;margin:0 0 14px;padding:4px 14px;max-height:240px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px}#ask .need li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}#ask .need li:last-child{border:0}#ask .need b{font-variant-numeric:tabular-nums;white-space:nowrap}#ask .need .ok{color:var(--muted)}
 #ask button:disabled{opacity:.45;cursor:default}
+#ask-job{padding:0 20px;word-break:keep-all;color:var(--muted)}#ask-job b,#ask-job .pct{color:var(--ink)}#ask .job{margin:0;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px}#ask .job .top{display:flex;align-items:center;gap:8px}#ask .job .top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ask .chip{flex:none;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#1d4a3f;color:#8ff0d4}#ask .is-see .chip{background:#1c4263;color:#a9d8ff}#ask .is-keep .chip{background:#3d2f63;color:#d3c1ff}#ask .is-stock .chip{background:#553a12;color:var(--gold)}
+#ask .job .pct{margin-left:auto;font-weight:600}#ask .job progress{margin:10px 0 0}#ask .job p{margin:8px 0 0}#ask .job .go{margin-top:12px}#ask .job .go>*{padding:8px 14px}#ask .job .go:empty{display:none}
 #film-open{padding:8px 16px;border-radius:10px;white-space:nowrap;background:var(--mint);color:#08291f;border-color:transparent;font-weight:600}#film-open:hover{background:#96f3d7}
 #film{width:min(460px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
 #film::backdrop{background:#060a0ecc}
@@ -52,4 +55,4 @@ aside .inventory{height:100%}
 <div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
 <footer><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
 <aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div></section></aside></div></main>
-<script type="module" src="open.js?v=p18-video"></script></body></html>
+<script type="module" src="open.js?v=p19"></script></body></html>

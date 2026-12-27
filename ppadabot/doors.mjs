@@ -21,8 +21,13 @@ export function called(text){
 }
 // 그 봇에게 시킬 때 앞에 붙이는 글자
 // 게이머태그 앞에 붙일 표. 봇이 알려 준 것(marks)을 먼저 쓰고, 옛 판이라 안 알려 주면 이름으로 압니다. 사람이면 빈 글자입니다.
-export const badge=(name,marks)=>{const m=marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*ovo$/i.test(name)?'>':/^ppada\s*ovo\s*#?8802$/i.test(name)?'!':'');return m?'('+m+') ':''}
-export const markOf=id=>['','.','>','!','<'][id]||'.'
+const markFor=(name,marks)=>marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*ovo$/i.test(name)?'>':/^ppada\s*ovo\s*#?8802$/i.test(name)?'!':'')
+export const badge=(name,marks)=>{const m=markFor(name,marks);return m?'('+m+') ':''}
+const MARK=['','.','>','!','<']
+export const markOf=id=>MARK[id]||'.'
+// 조작실 머리 위 닉네임 아래에 작게 적는 글자. “1호 (.)”(빠다씨 지시, 2026-12-27 17:48). 사람이면 빈 글자입니다.
+export const rankOf=id=>id+'호 ('+markOf(id)+')'
+export const rank=(name,marks)=>{const id=MARK.indexOf(markFor(name,marks));return id>0?rankOf(id):''}
 // 앞 글자가 붙은 말인지. !는 3호가 있을 때만 앞 글자입니다.
 export const marked=t=>/^\s*[.>＞]/.test(t)||/^\s*[!！]\s*[^!！?？\s]/.test(t)&&bots.some(b=>b.id===3)||/^\s*[<＜]\s*[^<＜\s]/.test(t)&&!HEART.test(t)&&bots.some(b=>b.id===4)
 // 어느 봇을 볼지는 이 브라우저에만 기억합니다.

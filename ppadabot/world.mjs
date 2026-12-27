@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=a5f06c7bf6'
-import {Figures,known,CALL} from './figures.mjs?v=a5f06c7bf6'
-import {Clock,Track,untrail} from './motion.mjs?v=a5f06c7bf6'
-import {planMesh} from './area.mjs?v=a5f06c7bf6'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=e2e7f95af4'
+import {Figures,known,CALL} from './figures.mjs?v=e2e7f95af4'
+import {Clock,Track,untrail} from './motion.mjs?v=e2e7f95af4'
+import {planMesh} from './area.mjs?v=e2e7f95af4'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -688,8 +688,9 @@ export class Scene{
       if(bubble&&now>bubble.until)this.bubbles.delete(key)
       if(!['bot','player','foe'].includes(p.kind)&&!(CALL[p.name]&&this.isMob(p))||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
       let l=this.labels.get(key)
-      if(!l){l=document.createElement('div');l.className='tag '+p.kind;l.append(document.createElement('p'),document.createElement('span'));this.tags.append(l);this.labels.set(key,l)}
-      const name=p.label||this.isMob(p)&&CALL[p.name]||(p.kind==='player'&&this.badge?.(p.name)||'')+p.name;if(l.lastChild.textContent!==name)l.lastChild.textContent=name
+      if(!l){l=document.createElement('div');l.className='tag '+p.kind;l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
+      const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children;if(tag.textContent!==name)tag.textContent=name
+      const rank=key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';if(sub.textContent!==rank)sub.textContent=rank // 닉네임 아래에 “1호 (.)”
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
       const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>(this.land?this.span-3:18)
       l.style.display=q.w<0||far?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-100%)`;l.style.zIndex=key==='me'?9000:Math.max(1,Math.round(8000-q.w*40))
