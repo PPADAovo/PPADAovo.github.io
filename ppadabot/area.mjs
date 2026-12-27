@@ -11,6 +11,8 @@ const wall=(x0,z0,y0,x1,z1,y1,h,c)=>({p:[[x0,y0,z0],[x1,y1,z1],[x1,y1+h,z1],[x0,
 export function zoneAt(g,dx,dz){
   const d=Math.hypot(dx,dz);let at=0;for(const [r,n] of g){if(d<=r+.5)return at+(n>1?Math.floor(((Math.atan2(dz,dx)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*n)%n:0);at+=n}return -1
 }
+// 구역 이름. 가운데는 A0, 왼쪽 위 A, 오른쪽 위 B, 왼쪽 아래 C, 오른쪽 아래 D. 봇의 project.js zoneNames와 같은 셈입니다.
+export function zoneNames(g){const c={A:0,B:0,C:0,D:0},out=[];g.forEach(([,n],j)=>{for(let k=0;k<n;k++){if(!j){out.push('A0');continue}const q='DCAB'[Math.floor(k/n*4)];out.push(q+ ++c[q])}});return out}
 const maps=new Map()
 export function zoneMap(r,g){
   const k=r+':'+JSON.stringify(g);let m=maps.get(k);if(m)return m

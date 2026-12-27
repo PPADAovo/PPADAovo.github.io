@@ -1,4 +1,4 @@
-import {zoneMap,TINT} from './area.mjs?v=4d0a28875d'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=2b0ee75f57'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
@@ -21,13 +21,18 @@ export function planBoard({h,btn,send,place}){
   // 상자는 통째로 접을 수 있습니다. 접으면 제목과 퍼센트만 남고, 접어 둔 것은 이 브라우저가 기억합니다(빠다씨 지시, 2026-12-26).
   let key='',open=null,shown=null,shut=false;try{shut=localStorage.getItem(KEEP)==='1'}catch{}
   const fold=v=>{shut=v;try{localStorage.setItem(KEEP,v?'1':'0')}catch{}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}
-  const tileName=(t,i)=>i+1+'구역 '+['대기','작업 중','완료','못 함','다른 봇이 하는 중'][t[4]]+' '+(t[5]&&!t[2]?'가서 셀 예정':num(t[3])+'/'+num(t[2])+'칸')
+  const tileName=(t,i,l)=>(l?.[i]||i+1)+' 구역 '+['대기','작업 중','완료','못 함','다른 봇이 하는 중'][t[4]]+' '+(t[5]&&!t[2]?'가서 셀 예정':num(t[3])+'/'+num(t[2])+'칸')
+  // 구역 이름은 작은 지도에서는 깨알 같아서, 지도를 누르면 화면 가득 커지고 다시 누르면 돌아옵니다.
+  let big=false;const zoom=e=>{big=!big;e.currentTarget.classList.toggle('big',big);e.currentTarget.title=big?'누르면 작게 보기':'누르면 크게 보기'}
   // 원은 마인크래프트 원 도안처럼 블록 하나를 점 하나로 찍습니다. 파는 칸과 똑같은 모양입니다(빠다씨 지시, 2026-12-27 16:50: “원 그리는 사이트 있잖아 그거처럼”).
   function dots(p){
-    const {r,g,s}=p.zones,own=zoneMap(r,g),W=2*r+1,k=Math.max(1,Math.min(12,Math.floor(720/W))),c=h('canvas',{className:'plan-dots',role:'img','aria-label':'반경 '+r+'칸 원, 구역 '+s.length+'곳 가운데 '+[...s].filter(v=>v==='2').length+'곳 완료'}),q=c.getContext('2d');c.width=c.height=W*k
+    const {r,g,s}=p.zones,own=zoneMap(r,g),W=2*r+1,k=Math.max(1,Math.min(12,Math.floor(1000/W))),c=h('canvas',{className:'plan-dots'+(big?' big':''),role:'button',tabIndex:0,title:'누르면 크게 보기',on:{click:zoom,keydown:e=>{if(e.key==='Enter'||e.key===' '||big&&e.key==='Escape'){e.preventDefault();zoom(e)}}},'aria-label':'반경 '+r+'칸 원, 구역 '+s.length+'곳 가운데 '+[...s].filter(v=>v==='2').length+'곳 완료'}),q=c.getContext('2d');c.width=c.height=W*k
     const ink=(a,m)=>'rgb('+a.map(v=>Math.round(v*m)).join()+')',tone=[[132,138,150],...TINT.slice(1)]
     for(let z=0;z<W;z++)for(let x=0;x<W;x++){const i=own[x+z*W];if(i<0)continue
       const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const X=x+a,Z=z+b;return X<0||Z<0||X>=W||Z>=W||own[X+Z*W]!==i});q.fillStyle=ink(tone[+s[i]]||tone[0],(edge?.72:1)-((x+z)&1?.07:0));q.fillRect(x*k,z*k,k,k)}
+    // 구역 이름을 조각 한가운데에 적습니다. 지금 하는 구역은 크게 적습니다.
+    const names=zoneNames(g),sum=names.map(()=>[0,0,0]);for(let z=0;z<W;z++)for(let x=0;x<W;x++){const v=sum[own[x+z*W]];if(v){v[0]+=x;v[1]+=z;v[2]++}}
+    q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';if(names.length>1)sum.forEach(([x,z,n],i)=>{if(!n)return;const on=s[i]==='1'||s[i]==='4',f=Math.max(20,Math.min(on?52:44,Math.sqrt(n)*k*(on?.42:.36)));q.font='bold '+f+'px Dung,sans-serif';q.lineWidth=f*.26;q.strokeStyle='rgba(16,18,24,.85)';q.fillStyle=on?'#fff':'rgba(255,255,255,.86)';const X=(x/n+.5)*k,Y=(z/n+.5)*k;q.strokeText(names[i],X,Y);q.fillText(names[i],X,Y)})
     return c
   }
   function map(p){
@@ -35,7 +40,7 @@ export function planBoard({h,btn,send,place}){
     const cols=Math.max(...p.tiles.map(t=>t[0]))+1,rows=Math.max(...p.tiles.map(t=>t[1]))+1,grid=h('div',{className:'plan-map',role:'img','aria-label':'구역 '+p.tiles.length+'곳 가운데 '+p.count+'곳 완료'})
     grid.style.gridTemplateColumns='repeat('+cols+',var(--t))';grid.style.gridTemplateRows='repeat('+rows+',var(--t))'
     if(p.round){const [x,z,r]=p.round.map(v=>'calc(var(--t)*'+v.toFixed(3)+')');grid.classList.add('round');grid.style.clipPath='circle('+r+' at '+x+' '+z+')'} // 반경으로 시킨 땅은 네모 계단이 아니라 원으로 보입니다(빠다씨 지시, 2026-12-27: “이건 원이 아니잖아”).
-    p.tiles.forEach((t,i)=>{const c=h('span',{className:LOOK[t[4]]+(t[5]?' far':''),title:tileName(t,i)},h('i',{}));c.style.gridColumn=t[0]+1;c.style.gridRow=t[1]+1;c.firstChild.style.height=(t[4]===2?100:t[2]?Math.min(100,t[3]/t[2]*100):0)+'%';grid.append(c)})
+    p.tiles.forEach((t,i)=>{const c=h('span',{className:LOOK[t[4]]+(t[5]?' far':''),title:tileName(t,i,p.names)},h('i',{}));c.style.gridColumn=t[0]+1;c.style.gridRow=t[1]+1;c.firstChild.style.height=(t[4]===2?100:t[2]?Math.min(100,t[3]/t[2]*100):0)+'%';grid.append(c)})
     return grid
   }
   function acts(p,may){
