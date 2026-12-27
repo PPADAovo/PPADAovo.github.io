@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c3b0c91109'
-import {Scene,twice,unpack} from './world.mjs?v=c3b0c91109'
-import {portrait} from './portrait.mjs?v=c3b0c91109'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c3b0c91109'
-import {icon} from './icons.mjs?v=c3b0c91109'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c3b0c91109'
-import {Demo} from './demo.mjs?v=c3b0c91109'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c3b0c91109'
-import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c3b0c91109'
-import {planBoard,askBoard} from './plan.mjs?v=c3b0c91109'
-import {depotPage} from './depot.mjs?v=c3b0c91109'
-import {armorPoints,wearOf} from './wear.mjs?v=c3b0c91109'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c3b0c91109'
-import {Here} from './here.mjs?v=c3b0c91109'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=adc42d88ff'
+import {Scene,twice,unpack} from './world.mjs?v=adc42d88ff'
+import {portrait} from './portrait.mjs?v=adc42d88ff'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=adc42d88ff'
+import {icon} from './icons.mjs?v=adc42d88ff'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=adc42d88ff'
+import {Demo} from './demo.mjs?v=adc42d88ff'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=adc42d88ff'
+import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=adc42d88ff'
+import {planBoard,askBoard} from './plan.mjs?v=adc42d88ff'
+import {depotPage} from './depot.mjs?v=adc42d88ff'
+import {armorPoints,wearOf} from './wear.mjs?v=adc42d88ff'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=adc42d88ff'
+import {Here} from './here.mjs?v=adc42d88ff'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -19,7 +19,7 @@ const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글�
   e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==false));return e
 }
 const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
-const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localThird=document.querySelector('meta[name=panel-local]')?.dataset.slot==='3'
+const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localThird=document.querySelector('meta[name=panel-local]')?.dataset.slot==='3',beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const localSession='ppadabot.panel'
 let bot=chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
@@ -869,6 +869,7 @@ const pages={
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
+    if(mode==='local')for(const n of beside)group.append(row(n+'호','이 휴대폰에 같이 있는 봇',btn(n+'호 조작실 열기',()=>src.command('.'+n+'호 조작실 열기').then(()=>toast(n+'호 조작실을 여는 중이에요'),e=>toast(e.message)),'small go')))
     if(everyone())group.append(everyone())
     if(mode!=='watch'&&mode!=='demo'){
       if(online && state.phase && ['local','remote'].includes(mode)){
@@ -1155,7 +1156,7 @@ const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bo
 const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
 if(many){paintBots();$('top').append(botBar)}
 // 처음 연결하는 봇에게 필요한 일
-const howTo=b=>h('div',{style:'display:grid;gap:10px'},h('p',{},b.name+'를 처음 쓰려면 '+b.phone+'에서 한 번 등록해야 해요.'),h('ol',{style:'display:grid;gap:8px'},h('li',{},'① '+b.phone+'에 열린 '+b.name+' 조작실에서 봇 계정으로 로그인하고 렐름을 고르기'),h('li',{},'② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기'),h('li',{},'③ 여기서 Google로 로그인')))
+const howTo=b=>h('div',{style:'display:grid;gap:10px'},h('p',{},b.name+'를 처음 쓰려면 '+b.phone+'에서 한 번 등록해야 해요.'),h('ol',{style:'display:grid;gap:8px'},h('li',{},'① '+b.phone+'의 '+b.name+' 조작실에서 봇 계정으로 로그인하고 렐름을 고르기. 안 열려 있으면 Termux에 ppadabot '+b.name+'라고 치면 열려요'),h('li',{},'② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기'),h('li',{},'③ 여기서 Google로 로그인')))
 function firstTime(b){
   const shut=()=>{$('gate').hidden=true;$('gate').replaceChildren()};$('gate').hidden=false
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},b.name+' 연결하기'),howTo(b),btn('Google로 로그인',()=>{choose(b.id);leaveForGoogle(hinted()).catch(()=>{choose(bot.id);toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다')})},'go'),btn(bot.name+' 화면으로 돌아가기',shut)))
