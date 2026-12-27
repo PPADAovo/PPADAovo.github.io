@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=d9c4e867f3'
-import {Scene,twice,unpack} from './world.mjs?v=d9c4e867f3'
-import {portrait} from './portrait.mjs?v=d9c4e867f3'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=d9c4e867f3'
-import {icon} from './icons.mjs?v=d9c4e867f3'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=d9c4e867f3'
-import {Demo} from './demo.mjs?v=d9c4e867f3'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=d9c4e867f3'
-import {bots,doors,chosen,choose,called,markOf} from './doors.mjs?v=d9c4e867f3'
-import {planBoard,askBoard} from './plan.mjs?v=d9c4e867f3'
-import {depotPage} from './depot.mjs?v=d9c4e867f3'
-import {armorPoints,wearOf} from './wear.mjs?v=d9c4e867f3'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=d9c4e867f3'
-import {Here} from './here.mjs?v=d9c4e867f3'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4009fab8ea'
+import {Scene,twice,unpack} from './world.mjs?v=4009fab8ea'
+import {portrait} from './portrait.mjs?v=4009fab8ea'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4009fab8ea'
+import {icon} from './icons.mjs?v=4009fab8ea'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4009fab8ea'
+import {Demo} from './demo.mjs?v=4009fab8ea'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4009fab8ea'
+import {bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=4009fab8ea'
+import {planBoard,askBoard} from './plan.mjs?v=4009fab8ea'
+import {depotPage} from './depot.mjs?v=4009fab8ea'
+import {armorPoints,wearOf} from './wear.mjs?v=4009fab8ea'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4009fab8ea'
+import {Here} from './here.mjs?v=4009fab8ea'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -19,7 +19,7 @@ const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글�
   e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==false));return e
 }
 const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
-const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1'
+const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localThird=document.querySelector('meta[name=panel-local]')?.dataset.slot==='3'
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const localSession='ppadabot.panel'
 let bot=chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
@@ -618,11 +618,11 @@ function toast(text){
 async function send(text,typed=false){try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
-  const t=$('msg').value.trim()
+  let t=$('msg').value.trim();if(localThird)t=t.replace(/^[!！]\s*(?=[^!！?？\s])/,'.') // 3호 휴대폰의 조작실에서는 !로 쳐도 됩니다.
   if(!t)return
   if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
-  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)
-  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >를 한 번 붙여 주세요')
+  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！]/.test(t)&&prefixed(t)
+  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+'를 한 번 붙여 주세요')
   if(await send(marked?t:'대화:'+t,true))$('msg').value=''
 }
 addEventListener('keydown',e=>{
@@ -1097,7 +1097,7 @@ async function route(v,t,typed){
   if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)
   if(bad.length===done.length)throw Error(bad[0][1])
-  const ok=c.ids.filter(id=>!bad.some(b=>b[0]===id));if(bad.length||!ok.includes(bot.id)||ok.length>1)toast((ok.length>1?'둘 다':ok.map(nameOf).join())+'에게 시켰어요'+(bad.length?'. '+bad[0][1]:''))
+  const ok=c.ids.filter(id=>!bad.some(b=>b[0]===id));if(bad.length||!ok.includes(bot.id)||ok.length>1)toast((ok.length===bots.length&&ok.length>1?ALL:ok.map(nameOf).join())+'에게 시켰어요'+(bad.length?'. '+bad[0][1]:''))
 }
 function watch(){
   mode='watch';state={};cur=null
@@ -1149,7 +1149,7 @@ function pickBot(cls=''){
   if(!many)return null
   return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})))
 }
-const bothButton=btn('둘 다',()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 1호와 2호 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 두 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
+const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
 const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
 if(many){paintBots();$('top').append(botBar)}
 // 구글로 들어가기. 다른 방법은 접어 둡니다.

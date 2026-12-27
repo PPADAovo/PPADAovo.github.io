@@ -1,19 +1,24 @@
 // 사이트에서 고를 수 있는 빠다봇. door는 구글 로그인을 받아 줄 그 휴대폰의 공개 열쇠입니다. 비밀이 아니며, 다른 봇이 빠다봇인 척하지 못하게 화면이 이것과 맞춰 봅니다.
 // 휴대폰을 더하면 설치 버튼이 적어 둔 logs/door-모델.txt의 글자를 여기에 넣습니다. id는 관람실 방송 번호이고 gpt-live.js의 phones와 맞춥니다.
-export const bots=[
+// 3호는 S20에 2호와 함께 있습니다. door가 비어 있는 봇은 보이지 않습니다.
+const made=[
   {id:1,name:'1호',phone:'갤럭시 S7',door:'BMXq1Xd5M5iRY1neFn5MMctBZUv4qw82i8F5bEl6nEeSUK86SEKVTmGBJrkiYid7sOWXCRrvOFQxBtxy-lPDokE'},
-  {id:2,name:'2호',phone:'갤럭시 S20',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'}
+  {id:2,name:'2호',phone:'갤럭시 S20',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'},
+  {id:3,name:'3호',phone:'갤럭시 S20',door:'BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA'}
 ]
+export const bots=made.filter(b=>b.door)
 export const doors=bots.map(b=>b.door)
-// 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
+// 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호, !는 3호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
 export function called(text){
-  const m=String(text).match(/^\s*([.>＞])\s*([^.>＞\s][\s\S]*)$/);if(!m)return null
-  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*둘\s*(?:다|이서|이)|너희(?:들)?|얘들아?)[\s,:!~.]+/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
-  const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(rest&&(both||bots.some(b=>b.id===+one[1])))return {ids:both?bots.map(b=>b.id):[+one[1]],text:'.'+rest,named:true}
-  const id=m[1]==='.'?1:2;return bots.some(b=>b.id===id)?{ids:[id],text:'.'+m[2]}:null
+  const m=String(text).match(/^\s*([.>＞!！])\s*([^.>＞!！?？\s][\s\S]*)$/);if(!m||/[!！]/.test(m[1])&&!bots.some(b=>b.id===3))return null
+  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*[둘셋]\s*(?:다|이서|이)|너희(?:들)?|얘들아?)[\s,:!~.]+/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
+  const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(rest&&(both||bots.some(b=>b.id===+one[1])))return {ids:both?bots.map(b=>b.id).filter(n=>n<3||!/둘/.test(both[0])):[+one[1]],text:'.'+rest,named:true}
+  const id=m[1]==='.'?1:/[!！]/.test(m[1])?3:2;return bots.some(b=>b.id===id)?{ids:[id],text:'.'+m[2]}:null
 }
 // 그 봇에게 시킬 때 앞에 붙이는 글자
-export const markOf=id=>id===2?'>':'.'
+export const markOf=id=>['','.','>','!'][id]||'.'
+// 앞 글자가 붙은 말인지. !는 3호가 있을 때만 앞 글자입니다.
+export const marked=t=>/^\s*[.>＞]/.test(t)||/^\s*[!！]\s*[^!！?？\s]/.test(t)&&bots.some(b=>b.id===3)
 // 어느 봇을 볼지는 이 브라우저에만 기억합니다.
 const KEY='pb.bot'
 export const chosen=()=>{let id=0;try{id=Number(localStorage.getItem(KEY))}catch{}return bots.find(b=>b.id===id)||bots[0]}
