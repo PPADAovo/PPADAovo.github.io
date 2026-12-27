@@ -1,17 +1,17 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f99b81ee11'
-import {Scene,twice,unpack} from './world.mjs?v=f99b81ee11'
-import {portrait} from './portrait.mjs?v=f99b81ee11'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f99b81ee11'
-import {icon} from './icons.mjs?v=f99b81ee11'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f99b81ee11'
-import {Demo} from './demo.mjs?v=f99b81ee11'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f99b81ee11'
-import {BUILD,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=f99b81ee11'
-import {planBoard,askBoard} from './plan.mjs?v=f99b81ee11'
-import {depotPage} from './depot.mjs?v=f99b81ee11'
-import {armorPoints,wearOf} from './wear.mjs?v=f99b81ee11'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f99b81ee11'
-import {Here} from './here.mjs?v=f99b81ee11'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f5e1dcc773'
+import {Scene,twice,unpack} from './world.mjs?v=f5e1dcc773'
+import {portrait} from './portrait.mjs?v=f5e1dcc773'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f5e1dcc773'
+import {icon} from './icons.mjs?v=f5e1dcc773'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f5e1dcc773'
+import {Demo} from './demo.mjs?v=f5e1dcc773'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f5e1dcc773'
+import {BUILD,bots,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=f5e1dcc773'
+import {planBoard,askBoard} from './plan.mjs?v=f5e1dcc773'
+import {depotPage} from './depot.mjs?v=f5e1dcc773'
+import {armorPoints,wearOf} from './wear.mjs?v=f5e1dcc773'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f5e1dcc773'
+import {Here} from './here.mjs?v=f5e1dcc773'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -615,10 +615,13 @@ let toastTimer
 // 이 화면보다 옛날 판인 봇이면 한 번 알려 줍니다. 판이 다르면 같은 말도 못 알아듣습니다.
 const old=()=>mode==='remote'&&!!state.phase&&state.phase!=='setup'&&(state.build||0)<BUILD,staleTold=new Set()
 function stale(){if(old()&&!staleTold.has(bot.id)){staleTold.add(bot.id);toast(bot.name+'는 옛날 판이에요. 새로 가르친 말을 못 알아들을 수 있어요. PC에서 새로 깔아 주세요')}}
-function toast(text){
+let asked=null,askedTimer=0
+// 시킨 말이 봇에게 닿았는지 바로 알려 줍니다. 대답이 오면 그 말로 바뀝니다.
+function sent(text){if(mode==='demo')return;const at=Date.now();asked={at,text};if(!$('toast').classList.contains('show'))toast((many?bot.name+'가 ':'')+'받았어요. 대답을 기다리는 중');clearTimeout(askedTimer);askedTimer=setTimeout(()=>{if(asked?.at===at)toast((many?bot.name+'가 ':'')+'받기는 했는데 아직 대답이 없어요. 한 번 더 말해 보세요',7000)},9000)}
+function toast(text,ms=3800){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
-  $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),3800)}
-async function send(text,typed=false){try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
+  $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),ms)}
+async function send(text,typed=false){try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);sent(text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
   let t=$('msg').value.trim();if(localThird)t=t.replace(/^[!！]\s*(?=[^!！?？\s])/,'.') // 3호 휴대폰의 조작실에서는 !로 쳐도 됩니다.
@@ -809,7 +812,12 @@ const sink={
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
     const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
-    if(e&&e.time!==lastEvent){if(!fresh&&lastEvent&&e.say)scene?.say('me',e.text);lastEvent=e.time}
+    if(e&&e.time!==lastEvent){
+      // 여러 줄이 한꺼번에 와도 봇이 한 말을 놓치지 않습니다. 방금 시킨 말의 대답은 화면 가운데에도 띄웁니다(빠다씨 지시, 2026-12-27 16:44).
+      const news=!fresh&&lastEvent?s.events.slice(0,Math.max(1,s.events.findIndex(v=>v.time<=lastEvent)<0?s.events.length:s.events.findIndex(v=>v.time<=lastEvent))).filter(v=>v.say).reverse():[]
+      if(news.length){scene?.say('me',news.at(-1).text);if(asked&&Date.now()-asked.at<60000){toast((many?bot.name+' · ':'')+news.slice(-2).map(v=>v.text).join(' '),7000);if(Date.now()-asked.at>1500)asked=null;clearTimeout(askedTimer)}}
+      lastEvent=e.time
+    }
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
     if(scene){scene.botName=s.name&&many?s.name+' '+bot.name:s.name;const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null}
