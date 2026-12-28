@@ -30,5 +30,12 @@ export function combine(current, incoming, removeAuto) {
   // 기존 직접 판독본은 층 정보와 검토 이력을 유지한다.
   const reviewed = keep.filter(p => p.note !== '건축소' && p.note !== '자동 분석')
   const fresh = incoming.filter(p => !reviewed.some(q => q.id === p.id || (q.title === p.title && q.cells.length === p.cells.length)))
-  return order(merge(keep, fresh))
+  // 같은 영상에서 나온 자동 분석 초안과 검토본이 같은 번호를 쓸 수 있다.
+  // 초안을 지우기로 하지 않았다면 가져온 도면에만 별도 번호를 붙인다.
+  const auto = new Set(keep.filter(p => p.note === '자동 분석').map(p => p.id))
+  const used = new Set(keep.filter(p => p.note === '건축소').map(p => p.id))
+  return order(merge(keep, fresh.map(p => {
+    const id = 'shop:' + p.id
+    return auto.has(p.id) || used.has(id) ? { ...p, id } : p
+  })))
 }

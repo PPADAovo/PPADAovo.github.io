@@ -1,4 +1,4 @@
-import { catalog, combine } from './catalog.js?v=catalog1'
+import { catalog, combine } from './catalog.js?v=catalog2'
 import { viewer, color, name, wear, picture, kinds as sorted, bare } from './view.js?v=p20'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=p19'
