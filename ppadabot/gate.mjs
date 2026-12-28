@@ -28,6 +28,6 @@ export function gateForms(s,{h,btn,send,toast,confirm=()=>true,busy=false}){
   }
   if(s.friends?.pending?.length)out.push(h('h3',{},'받은 친구 요청'),h('ul',{},s.friends.pending.map(n=>h('li',{},h('span',{},n),btn('받기',()=>send('친추 수락 '+n),'small go')))))
   out.push(h('h3',{},'받은 렐름 초대'),g.invites?.length?h('ul',{},g.invites.map(i=>h('li',{},h('span',{},i.name,h('small',{},i.owner+'님의 렐름')),btn('받고 들어가기',()=>go('초대 수락 '+i.id),'small go')))):g.invites?h('p',{},'받은 초대가 없습니다'):null,h('div',{className:'row'},btn(g.invites?'다시 확인':'확인하기',()=>send('받은 초대'),'small')))
-  if(w?.realms)out.push(h('h3',{},'갈 수 있는 렐름'),w.realms.length?h('ul',{},w.realms.map(r=>h('li',{},h('span',{},r.name,h('small',{},r.owner+'님'+(shut[r.block]?' · '+shut[r.block]:''))),w.here===r.key?h('small',{},'지금 여기'):!r.block&&btn('들어가기',()=>go('월드 이동 '+r.key),'small go')))):null,h('div',{className:'row'},btn('목록 새로 읽기',()=>send('월드 목록'),'small')))
+  if(w?.realms)out.push(h('h3',{},'갈 수 있는 렐름'),w.realms.length?h('ul',{},w.realms.map(r=>h('li',{},h('span',{},r.name,h('small',{},[r.owner&&r.owner+'님',shut[r.block]].filter(Boolean).join(' · '))),w.here===r.key?h('small',{},'지금 여기'):!r.block&&btn('들어가기',()=>go('월드 이동 '+r.key),'small go')))):null,h('div',{className:'row'},btn('목록 새로 읽기',()=>send('월드 목록'),'small')))
   return out.filter(Boolean)
 }
