@@ -1,5 +1,5 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {look} from './blocks.mjs?v=8208c7669e'
+import {look} from './blocks.mjs?v=6294b5ec6e'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
@@ -108,7 +108,16 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
     else warn('기존 입력이 있어요. 명령창을 비운 뒤 다시 시도하세요')
   },'go')
   const actions=el('div',null,'survey-actions')
-  actions.append(button('주변 전체',()=>fit(true)),button('선택 맞춤',()=>fit()),apply)
+  const allButton=button('주변 전체',()=>fit(true)),boxButton=button('선택 맞춤',()=>fit())
+  actions.append(allButton,boxButton,apply)
+  let framing='all'
+  function frameMode(mode){
+    framing=mode
+    for(const [button,name] of [[allButton,'all'],[boxButton,'box']]){
+      button.setAttribute('aria-pressed',String(name===mode))
+      button.style.color=name===mode?'#ffeb67':''
+    }
+  }
   top.append(el('b','영역 편집'),size,button('닫기',()=>finish()))
   bottom.append(info,fields,actions);root.append(top,map,bottom);document.body.append(root)
   const owners=new WeakMap()
@@ -138,6 +147,7 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
   function fit(all=false){
     if(!root.open)return
     const box=rect(a,b)
+    frameMode(all?'all':'box')
     if(all){
       for(const t of atlas.tiles.values()){
         box[0]=Math.min(box[0],t.x);box[1]=Math.min(box[1],t.z)
@@ -181,7 +191,8 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
     for(const [i,j] of [a,b]){ctx.fillStyle='#221e17';ctx.fillRect(X(i+.5)-5,Z(j+.5)-5,10,10);ctx.fillStyle='#ffeb67';ctx.fillRect(X(i+.5)-3,Z(j+.5)-3,6,6)}
     ctx.fillStyle='#0a1821d9';ctx.fillRect(8,8,56,25);ctx.fillStyle='white';ctx.fillText('↑ 북쪽',36,26)
     size.textContent=width.toLocaleString('ko-KR')+' × '+depth.toLocaleString('ko-KR')+'칸'
-    info.textContent=warning||(drag?'놓으면 범위 확정 · ':'다시 드래그해 변경 · ')+'빗금은 미탐색 · '+data.bots.length+'대 연결'
+    const span=Math.round(w/k)+' × '+Math.round(h/k)
+    info.textContent=warning||(drag?'놓으면 범위 확정':'화면 '+span+'칸')+' · 빗금은 미탐색 · '+data.bots.length+'대 연결'
     info.classList.toggle('alert',!!warning)
     apply.disabled=drag
   }
@@ -198,7 +209,7 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
     prepare()
     const at=ground(atlas,ray.eye,ray.d,data.bots[0][1][1])
     if(!at){finish();toast('지형을 꾹 눌러 영역을 지정하세요');return}
-    a=at;b=at;drag=true;sync();root.show()
+    a=at;b=at;drag=true;sync();frameMode('drag');root.show()
     const r=map.getBoundingClientRect()
     // 처음 누른 블록은 포인터 밑에 그대로 두고, 양쪽에 보이는 땅을 최대한 담습니다.
     const px=e.clientX-r.left,py=e.clientY-r.top
@@ -215,6 +226,8 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
     draw()
   }
   function point(e){
+    // 표시줄 배치나 화면 크기가 달라져도 손을 가만히 두면 처음 누른 한 칸만 선택합니다.
+    if(e.currentTarget===c)return [a[0]+Math.round((e.clientX-origin[0])/view.k),a[1]+Math.round((e.clientY-origin[1])/view.k)]
     const r=map.getBoundingClientRect()
     return cell(view,e.clientX-r.left,e.clientY-r.top,r.width,r.height)
   }
@@ -234,7 +247,7 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
     if(e.type!=='pointerup'){finish();return}
     b=point(e);drag=false;sync()
     if(e.currentTarget===c){root.close();root.showModal();fit(true)}
-    else fit()
+    else fit(framing==='all')
   }
   c.addEventListener('pointerdown',e=>{
     if(pointer!==null){if(!root.open)finish();return}
@@ -255,9 +268,17 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
     for(const type of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(type,end,true)
   }
   map.oncontextmenu=e=>e.preventDefault()
-  map.onwheel=e=>{e.preventDefault();view.k=clamp(view.k*Math.exp(-e.deltaY*.0015),.15,48);draw()}
+  map.onwheel=e=>{e.preventDefault();if(drag)return;frameMode('zoom');view.k=clamp(view.k*Math.exp(-e.deltaY*.0015),.15,48);draw()}
   root.oncancel=finish
-  addEventListener('resize',()=>{if(root.open&&!drag)fit()})
+  let lastSize=''
+  new ResizeObserver(()=>{
+    if(!root.open||drag)return
+    const size=map.clientWidth+','+map.clientHeight
+    if(size===lastSize)return
+    lastSize=size
+    if(framing==='zoom')draw()
+    else fit(framing==='all')
+  }).observe(map)
   addEventListener('blur',()=>{if(pointer!==null)finish()})
   addEventListener('keydown',e=>{if(root.open){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();finish()}}},true)
   return {reset}
