@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=495067bfba'
-import {Figures,known,CALL} from './figures.mjs?v=495067bfba'
-import {Clock,Track,untrail} from './motion.mjs?v=495067bfba'
-import {planMesh} from './area.mjs?v=495067bfba'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=21bb9a21bd'
+import {Figures,known,CALL} from './figures.mjs?v=21bb9a21bd'
+import {Clock,Track,untrail} from './motion.mjs?v=21bb9a21bd'
+import {planMesh} from './area.mjs?v=21bb9a21bd'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -741,7 +741,7 @@ export class Scene{
   crateNames(m){
     for(const c of this.crates||[]){
       const k=c.at.join(),on=this.closeBy(c);let l=this.crateTags.get(k);if(!on){if(l)l.style.display='none';continue}
-      if(!l){l=document.createElement('div');l.className='tag crate-tag'+(c.ai?' ai':'');if(c.ai){const s=document.createElement('span');s.textContent='AI';l.append(s)}if(c.only){const i=document.createElement('i');try{const v=this.iconOf?.(c.only);if(v)i.append(v)}catch{}l.append(i)}this.tags.append(l);this.crateTags.set(k,l)}
+      if(!l){l=document.createElement('div');l.className='tag crate-tag'+(c.ai?' ai':'');if(c.ai){const s=document.createElement('span');s.textContent='AI';l.append(s)}{const s=document.createElement('b');s.textContent=c.two?'큰':'작은';if(c.two)s.className='big';l.append(s)}if(c.only){const i=document.createElement('i');try{const v=this.iconOf?.(c.only);if(v)i.append(v)}catch{}l.append(i)}this.tags.append(l);this.crateTags.set(k,l)}
       const [X,Z]=c.two||[c.at[0],c.at[2]],q=this.project(m,(c.at[0]+X+1)/2,c.at[1]+.75,(c.at[2]+Z+1)/2);l.style.display=q.w<0?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-50%)`;l.style.zIndex=1
     }
   }

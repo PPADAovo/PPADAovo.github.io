@@ -1,17 +1,18 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=495067bfba'
-import {Scene,twice,unpack} from './world.mjs?v=495067bfba'
-import {portrait} from './portrait.mjs?v=495067bfba'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=495067bfba'
-import {icon} from './icons.mjs?v=495067bfba'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=495067bfba'
-import {Demo} from './demo.mjs?v=495067bfba'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=495067bfba'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=495067bfba'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=495067bfba'
-import {depotPage,crates} from './depot.mjs?v=495067bfba'
-import {armorPoints,wearOf} from './wear.mjs?v=495067bfba'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=495067bfba'
-import {Here} from './here.mjs?v=495067bfba'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=21bb9a21bd'
+import {Scene,twice,unpack} from './world.mjs?v=21bb9a21bd'
+import {portrait} from './portrait.mjs?v=21bb9a21bd'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=21bb9a21bd'
+import {icon} from './icons.mjs?v=21bb9a21bd'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=21bb9a21bd'
+import {Demo} from './demo.mjs?v=21bb9a21bd'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=21bb9a21bd'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=21bb9a21bd'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=21bb9a21bd'
+import {depotPage,crates} from './depot.mjs?v=21bb9a21bd'
+import {gateForms} from './gate.mjs?v=21bb9a21bd'
+import {armorPoints,wearOf} from './wear.mjs?v=21bb9a21bd'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=21bb9a21bd'
+import {Here} from './here.mjs?v=21bb9a21bd'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -790,15 +791,15 @@ function swapAccount(){if(confirm('빠다봇이 렐름에서 나가고, 봇의 M
 function why(b,text){b.why=text;if(text)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
 let card=null
 function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
-  const down=online&&isOff(),key=ok||$('room').hidden?'':online?(down?'off':'out')+state.state+state.canEnter+state.realm+state.account:'dead'+mode
-  if(card?.key===key)return
-  card?.remove();card=null
+  const down=online&&isOff(),key=ok||$('room').hidden?'':online?(down?'off':'out')+state.state+state.canEnter+state.realm+state.account+JSON.stringify([state.gate,state.worlds]):'dead'+mode
+  if(card?.key===key||key&&typing(card))return
+  const unfolded=!!card?.querySelector('.gate-fold')?.open;card?.remove();card=null
   if(!key)return
   card=h('div',{className:'card',id:'away'},...[down?[...switchCard(state.state||'빠다봇이 꺼져 있습니다',state.realm&&'켜면 “'+state.realm+'”에 들어갑니다.'),state.account&&h('p',{},'지금 봇 계정 · '+state.account),/계정|6015|인증|Xbox/.test(state.state||'')&&btn('봇 계정 바꾸기',swapAccount,'small')]
     :online?[h('p',{},state.state||'렐름 밖에 있습니다'),state.canEnter&&btn('지금 들어가기',()=>send(state.power?'켜기':'들어가'),'go')]
     :mode==='watch'?[h('p',{className:'say'},(many?bot.name+'가':'빠다봇이')+' 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),held&&!watchPage?btn('조작 화면으로',()=>unpeek(),'small'):h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
     :mode==='local'?[h('p',{className:'say'},'빠다봇 프로그램이 완전히 꺼져 있습니다'),h('p',{},'갑자기 꺼졌다면 30초쯤 뒤 저절로 다시 켜집니다.'),h('p',{},'직접 켜려면 컴퓨터는 바탕화면의 빠다봇 아이콘을, 휴대폰은 홈 화면의 빠다봇 버튼을 누르세요. 켜지면 이 화면이 이어집니다.')]
-    :[h('p',{className:'say'},(many?bot.name+'('+bot.phone+')를':'빠다봇이 도는 기기를')+' 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')],down&&['watch','remote'].includes(mode)?pickBot('wide'):null].flat().filter(Boolean))
+    :[h('p',{className:'say'},(many?bot.name+'('+bot.phone+')를':'빠다봇이 도는 기기를')+' 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')],online?gateFold(unfolded||!!state.gate?.want||!!state.gate?.busy):null,down&&['watch','remote'].includes(mode)?pickBot('wide'):null].flat().filter(Boolean))
   card.key=key;$('room').append(card)
 }
 setInterval(()=>{if(liveAt&&Date.now()-liveAt>=6500){liveAt=0;paint()}},1000)
@@ -857,8 +858,13 @@ const bossRow=()=>{
 }
 const flipOpen=()=>{if(state.rights.open&&state.rights.named===false){naming=true;refresh(true)}else{naming=false;send('누구나 명령 '+(state.rights.open?'끄기':'켜기'))}}
 const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',flipOpen,state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
+// 접속 칸. 옆 판, 꺼져 있을 때의 안내, 로그인하고 렐름을 고르는 화면이 함께 씁니다.
+const gateKit=()=>gateForms(state,{h,btn,send,toast,confirm:t=>confirm(t),busy:!!state.connected&&!!(state.active||live.zone||live.prog)})
+const gateFold=(open=false)=>state.gate&&mode!=='watch'&&mode!=='demo'?h('details',{className:'gate-fold',open},h('summary',{},'초대 링크나 친구 맵으로 바로 들어가기'),...gateKit()):null
+const typing=root=>root?.contains(document.activeElement)&&document.activeElement.matches('input')
 const pages={
-  depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch'})},
+  gate(){return ['접속',...(online?gateKit():[h('p',{},'빠다봇이 도는 기기를 찾는 중입니다. 연결되면 여기에 칸이 나옵니다.')])]},
+  depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch',redraw:()=>refresh(true)})},
   people(){
     const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
     if(mode==='watch')return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자'))))):h('p',{},'빠다봇 말고는 아무도 없습니다'),h('p',{},'다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.')]
@@ -927,7 +933,7 @@ const pages={
         w.list.length?h('ul',{},w.list.map((m,i)=>h('li',{},h('span',{},m.name,h('small',{},m.host+'님 · '+(shut[m.block]||m.n+'/'+m.max+'명'))),!m.block&&btn('들어가기',()=>{if(confirm('하던 일을 멈추고 '+m.host+'님의 “'+m.name+'” 맵으로 갈까요?'))send((i+1)+'번 맵으로 가')},'small go')))):null,
         h('div',{className:'row'},btn('친구 맵 찾기',()=>send('친구 맵')),w.visit&&w.home&&btn('렐름으로 돌아가기',()=>send('렐름으로 돌아가'),'go')))
       out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 '+(state.worlds?.visit?'들어간 맵은':'고른 렐름은')+' “'+state.realm+'”입니다. '),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
-        state.power&&btn('다른 렐름 고르기',()=>{if(confirm('하던 일을 멈추고 렐름을 다시 고를까요?'))send('렐름 바꾸기')}),
+        btn('접속 탭 열기',()=>sheet('gate'),'go'),state.power&&btn('다른 렐름 고르기',()=>{if(confirm('하던 일을 멈추고 렐름을 다시 고를까요?'))send('렐름 바꾸기')}),
         state.power&&btn('봇 계정 바꾸기',swapAccount),
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
     }
@@ -938,12 +944,13 @@ function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.
 function refresh(force){
   if(!page)return
   if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
-  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,state.gate,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
-  $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
+  $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&page!=='gate'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
 $('b-more').onclick=()=>sheet(page?'': 'more')
 $('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
+if(!watchPage)$('menu').prepend(btn('접속',()=>sheet(page==='gate'?'':'gate'),'',{id:'b-gate',title:'렐름 초대 링크, 친구 추가, 친구 맵'}))
 if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
@@ -962,10 +969,10 @@ let wizKey=''
 function wizard(w){
   if(bag.open)bag.close()
   $('room').hidden=true;$('gate').hidden=false;backdrop(true);sheet(null);document.body.classList.toggle('off',w?.power==='off')
-  const key=JSON.stringify(w);if(key===wizKey)return
-  wizKey=key
+  const key=JSON.stringify([w,state.gate,state.worlds]);if(key===wizKey||wizKey&&typing($('gate').querySelector('.gate-fold')))return
+  const unfolded=!!$('gate').querySelector('.gate-fold')?.open,same=wizKey&&JSON.parse(wizKey)[0]?.n===w?.n;wizKey=key
   if(!w)return $('gate').replaceChildren(h('div',{className:'card'},h('p',{},'준비하는 중입니다')))
-  if(w.power==='off')return $('gate').replaceChildren(h('div',{className:'card',id:'away'},...switchCard(w.title,w.text),!!w.more?.length&&h('div',{className:'more'},w.more.map(o=>btn(o.label,()=>send(o.value),'small')))))
+  if(w.power==='off')return $('gate').replaceChildren(h('div',{className:'card',id:'away'},...switchCard(w.title,w.text),!!w.more?.length&&h('div',{className:'more'},w.more.map(o=>btn(o.label,()=>send(o.value),'small'))),gateFold(unfolded)||''))
   const hint=h('p',{className:'warn'}),answer=async v=>{for(const b of $('gate').querySelectorAll('button'))b.disabled=true;try{await src.answer(w.n,v)}catch(e){hint.textContent=e.message;for(const b of $('gate').querySelectorAll('button'))b.disabled=false}}
   const kids=[w.step&&h('ol',{className:'steps','aria-label':w.step[1]+'단계 중 '+w.step[0]+'단계'},Array.from({length:w.step[1]},(_,i)=>h('li',{className:i<w.step[0]?'done':''}))),h('h1',{},w.title||'잠시만요'),w.text&&h('p',{},w.text)]
   if(w.login){
@@ -974,11 +981,13 @@ function wizard(w){
       h('div',{className:'more'},h('a',{className:'button go',href:w.login.url,target:'_blank',rel:'noopener noreferrer'},'로그인 페이지 열기'),copy))
   }
   for(const n of w.notes||[])kids.push(h('p',{className:'note'},n))
-  if(w.input){const i=h('input',{type:w.input.secret?'password':'text',maxLength:w.input.max||100,placeholder:w.input.placeholder||'',autocomplete:'off',required:true});kids.push(h('form',{className:'stack',on:{submit:e=>{e.preventDefault();if(i.value.trim())answer(i.value.trim())}}},h('label',{},w.input.label,i),h('button',{className:'go'},w.input.button||'다음')));setTimeout(()=>i.focus(),50)}
+  if(w.input){const i=h('input',{type:w.input.secret?'password':'text',maxLength:w.input.max||100,placeholder:w.input.placeholder||'',autocomplete:'off',required:true});kids.push(h('form',{className:'stack',on:{submit:e=>{e.preventDefault();if(i.value.trim())answer(i.value.trim())}}},h('label',{},w.input.label,i),h('button',{className:'go'},w.input.button||'다음')));if(!same)setTimeout(()=>i.focus(),50)}
   if(w.options)kids.push(h('div',{className:'stack'},w.options.map(o=>btn([h('span',{},o.label,o.hint&&h('small',{},o.hint))],()=>answer(o.value),'pick '+(o.main?'go':'')))))
   // 그만두면 꺼진 채로 기다리므로, 그만두기가 있는 화면에는 끄기를 따로 두지 않습니다.
   const more=(w.more||[]).map(o=>btn(o.label,()=>answer(o.value),'small'));if(state.power&&!w.more?.some(o=>o.value==='0'))more.push(btn([icon('power'),h('span',{},'끄기')],flip,'small'))
   if(more.length)kids.push(h('div',{className:'more'},more))
+  // 여기서 링크나 이름을 넣으면 남은 질문은 건너뛰고 바로 들어갑니다.
+  const fold=gateFold(unfolded||!!state.gate?.note||!!state.gate?.want);if(fold){fold.append(h('p',{},'여기에 넣으면 로그인을 이 휴대폰에 저장하고, 다음부터 묻지 않고 바로 들어갑니다.'));kids.push(fold)}
   kids.push(hint);$('gate').replaceChildren(h('div',{className:'card'},...kids.filter(Boolean)))
 }
 // 연결 방식 세 가지 --------------------------------------------------------------

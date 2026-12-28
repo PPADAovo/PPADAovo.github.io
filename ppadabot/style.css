@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=495067bfba) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=21bb9a21bd) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -384,3 +384,17 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 .bots.wide{width:100%;margin:0 0 10px}.bots.wide button{flex:1;min-height:44px}
 @media(max-width:860px),(max-height:480px){#top .bots button{min-height:40px;padding:5px 11px 7px;font-size:14px}}
 .setting-line .bots.pair{width:100%;margin:0}#sheet .setting-line .bots.pair button{flex:1;min-width:0;padding:5px 2px 7px}
+/* 봇이 셋을 넘으면 오른쪽 좁은 칸에서 글자가 겹치므로 아래 줄에 넓게 폅니다. */
+#sheet .setting-line:has(.bots.pair button:nth-child(3)){grid-template-columns:minmax(0,1fr)}
+/* 접속 탭 */
+#sheet .gate-form,.gate-fold .gate-form{display:grid;gap:10px;margin:8px 0}.gate-form .row,.gate-fold .row{display:flex;gap:10px;flex-wrap:wrap}.gate-form .row .go{flex:1}
+.gate-note{padding:9px 12px;margin:0 0 12px;background:#1b1d22;border-left:4px solid #7b808a;color:var(--ink)!important}.gate-note.on{display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:#ffd640}.gate-note.bad{border-color:#ff9a8a}
+.gate-fold{width:100%;text-align:left;border-top:2px solid #3b3e45;padding-top:12px}.gate-fold summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--yellow)}.gate-fold summary::before{content:'▸';margin-right:8px}.gate-fold[open] summary::before{content:'▾'}.gate-fold h3{font:inherit;color:#fff;margin:14px 0 6px}.gate-fold p{margin:0 0 8px}.gate-fold ul{list-style:none;margin:0;padding:0}.gate-fold li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+#room>#away:has(.gate-fold[open]){top:50%;max-height:calc(100% - 32px);overflow-y:auto}#gate .card:has(.gate-fold[open]){max-height:calc(100dvh - 32px);overflow-y:auto}
+#sheet .gate-note button{flex:none;white-space:nowrap}.gate-fold li small{display:block}
+/* 큰 상자와 작은 상자 */
+#sheet .hung{grid-template-columns:1fr}#sheet .hung .box-size{margin:0}
+.box-size{display:inline-flex;align-items:center;justify-content:center;flex:none;height:22px;padding:0 7px;margin-right:7px;color:#fff;background:#6b4a22;box-shadow:inset 0 0 0 2px #a8742e;font-size:14px;line-height:18px;white-space:nowrap}.box-size.big{background:#2c5f8d;box-shadow:inset 0 0 0 2px #60d0ff}
+#sheet .sizes{display:flex;gap:8px;margin:0 0 12px}#sheet .sizes button{flex:1;min-height:40px;padding:5px 8px 7px}
+#sheet .crate{border-left:6px solid #a8742e}#sheet .crate.big{border-left-color:#60d0ff}
+.tag.crate-tag b{padding:0 4px;color:#e9b872;font:inherit;font-size:12px;line-height:14px}.tag.crate-tag b.big{color:#8fdcff}
