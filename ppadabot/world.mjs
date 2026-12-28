@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=f7f5331f76'
-import {Figures,known,CALL} from './figures.mjs?v=f7f5331f76'
-import {Clock,Track,untrail} from './motion.mjs?v=f7f5331f76'
-import {planMesh} from './area.mjs?v=f7f5331f76'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=aa4497b2eb'
+import {Figures,known,CALL} from './figures.mjs?v=aa4497b2eb'
+import {Clock,Track,untrail} from './motion.mjs?v=aa4497b2eb'
+import {planMesh} from './area.mjs?v=aa4497b2eb'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -1273,7 +1273,10 @@ export class Scene{
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0)
     if(this.area.n&&this.mode!=='first'){ // 노란 자리. 뒤가 비쳐 보이게 옅게 칠하고 줄은 또렷하게 긋습니다.
       const q=this.area,k=q.cut;if(this.zone?.b){clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(u.wave,0);gl.bindVertexArray(q.vao)
-      gl.uniform1f(u.alpha,.36);gl.drawElements(gl.TRIANGLES,k,gl.UNSIGNED_INT,0);gl.uniform1f(u.alpha,.95);const e=q.red??q.n;if(e>k)gl.drawElements(gl.TRIANGLES,e-k,gl.UNSIGNED_INT,k*4)
+      // 칠과 줄을 땅보다 조금 앞으로 당겨 그립니다. 블록 면과 같은 깊이라 멀리서 보면 번갈아 보이며 깜빡였습니다(빠다씨, 2026-12-29 01:41). 되돌리지 마세요.
+      gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-16)
+      gl.uniform1f(u.alpha,.36);gl.drawElements(gl.TRIANGLES,k,gl.UNSIGNED_INT,0);gl.polygonOffset(-2,-32);gl.uniform1f(u.alpha,.95);const e=q.red??q.n;if(e>k)gl.drawElements(gl.TRIANGLES,e-k,gl.UNSIGNED_INT,k*4)
+      gl.disable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,0)
       gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);clip(true)
     }
     if(this.ghost.n){ // 지을 집. 먼저 깊이만 적어 안쪽 벽이 겹쳐 보이지 않게 하고, 그 위에 비쳐 보이게 칠합니다.
