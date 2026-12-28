@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=4568d85556) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=8c6a51c7fa) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -187,7 +187,7 @@ button.power svg{width:72px;height:66px}
 #tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .tag{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:5px;white-space:nowrap}
 .tag span{padding:0 5px 1px;background:rgba(0,0,0,.42)}
-.tag.bot span{color:var(--yellow)}.tag.foe span{color:#ff9a90}
+.tag.owner[hidden]{display:none}.tag.owner span{color:#ffc2d8;font-size:12px}.tag.bot span{color:var(--yellow)}.tag.foe span{color:#ff9a90}
 .tag p{max-width:230px;padding:5px 10px 6px;background:#fff;color:#17181b;white-space:normal;text-align:center;box-shadow:0 0 0 2px #17181b}
 .tag p:empty,.tag small:empty{display:none}
 .tag small{margin-top:-5px;padding:0 5px 2px;background:rgba(0,0,0,.6);color:#fff;font:inherit;font-size:12px;line-height:14px} /* 몇 호인지. 이름보다 작게 */
@@ -506,3 +506,9 @@ body:not(.area-key):not(:has(#view.box-aim)) .tag.bot-target{pointer-events:auto
 
 /* 좁은 화면에서는 설정에서 공개 리플레이를 엽니다. */
 @media(max-width:900px){#menu #b-replay{display:none}}
+/* 마인크래프트 지도 */
+.minimap{position:absolute;right:12px;z-index:2;width:max-content;pointer-events:auto;background:#122238d9;box-shadow:0 0 0 2px var(--line);padding:5px}
+.minimap[hidden]{display:none}.minimap header{display:flex;gap:4px;margin:0 0 5px}.minimap header button{min-height:28px;padding:2px 9px 4px;font-size:13px}.minimap header button:first-child{flex:1}
+.minimap canvas{display:block;image-rendering:pixelated}.minimap p{display:flex;gap:8px;justify-content:center;margin:4px 0 0;font-size:11px;line-height:14px;color:#fff}.minimap p span::before{content:'';display:inline-block;width:7px;height:7px;margin-right:3px;background:var(--c)}
+.minimap.folded{padding:3px}.minimap.folded header{margin:0}.minimap.folded :is(canvas,p,header button:not(:first-child)){display:none}
+body.big .minimap{display:none}

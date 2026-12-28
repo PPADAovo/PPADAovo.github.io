@@ -8,7 +8,7 @@ const made=[
   {id:4,name:'4호',phone:'갤럭시 S10+',door:'BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4'} // S10에 4호 설치.cmd가 logs/door-SM-G97….txt에 적어 주는 글자를 넣으면 사이트에 나옵니다.
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026122904
+export const BUILD=2026122910
 export const bots=made.filter(b=>b.door)
 // 자리는 있지만 아직 휴대폰에 안 깐 봇. 단추만 흐리게 보이고, 누르면 무엇이 남았는지 말합니다(빠다씨, 2026-12-27 19:00: “사이트에 사호 모드가 없으니까 그것도 추가하고”).
 export const soon=made.filter(b=>!b.door)

@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=4568d85556'
-import {Figures,known,CALL} from './figures.mjs?v=4568d85556'
-import {Clock,Track,untrail} from './motion.mjs?v=4568d85556'
-import {planMesh} from './area.mjs?v=4568d85556'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=8c6a51c7fa'
+import {Figures,known,CALL} from './figures.mjs?v=8c6a51c7fa'
+import {Clock,Track,untrail} from './motion.mjs?v=8c6a51c7fa'
+import {planMesh} from './area.mjs?v=8c6a51c7fa'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -507,7 +507,7 @@ export class Scene{
     }
     this.raf=requestAnimationFrame(loop)
   }
-  stop(){this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();this.setCrates([])}
+  stop(){this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
   build(){
     const gl=this.gl,sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
@@ -1292,9 +1292,10 @@ export class Scene{
       if(first)return
       const from=i?path[i-1]:this.people.get('me')?.at||p,d=Math.hypot(p[0]-from[0],p[2]-from[2]);for(let k=.9;k<d-.5;k+=1.1)this.box(I(lerp(from[0],p[0],k/d),lerp(from[1],p[1],k/d)+.02,lerp(from[2],p[2],k/d)),0,0,0,.1,.02,.1,[255,255,255],1,.8)})
     if(!SIMPLE&&path.length)this.wake(200)
-    this.crateRects=[]
+    this.crateRects=[];this.ownerSeen=new Set()
     for(const c of this.crates||[])if(this.closeBy(c)){ // 종류별 정리 상자는 하늘색, AI 전용 상자는 노란색 테두리(빠다씨 지시, 2026-12-28)
-      const [lo,hi]=crateBounds(c),m=I(0,0,0),w=.032,col=c.ai?[255,214,64]:[96,208,255]
+      const [lo,hi]=crateBounds(c),m=I(0,0,0),w=.032,col=c.ai?[255,214,64]:c.only?[96,208,255]:[255,150,190] // 주인이 있는 상자는 분홍색
+      if(c.who)this.ownerTag(c,(lo[0]+hi[0])/2,hi[1]+.25,(lo[2]+hi[2])/2)
       if(this.mode==='top'){
         let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
         for(const x of [lo[0],hi[0]])for(const y of [lo[1],hi[1]])for(const z of [lo[2],hi[2]]){
@@ -1306,9 +1307,17 @@ export class Scene{
       if(c.only)this.crateItem(c,lo,hi)
       for(const [i,j,k] of [[0,1,2],[1,0,2],[2,0,1]])for(const a of [lo[j],hi[j]])for(const b of [lo[k],hi[k]]){const p=[0,0,0],s=[w,w,w];p[i]=(lo[i]+hi[i])/2;p[j]=a;p[k]=b;s[i]=hi[i]-lo[i]+w;this.box(m,...p,...s,col,1,.9)}
     }
+    for(const [k,l] of this.ownerTags||[])if(!this.ownerSeen.has(k)){l.remove();this.ownerTags.delete(k)}
     if(first){const q=this.aimed();if(q)this.frameBox(...q)}
     const s=this.chosen
     if(s){const m=I(s[0]+.5,s[1]+.04,s[2]+.5);for(const [x,z,w,d] of [[0,-.47,1,.07],[0,.47,1,.07],[-.47,0,.07,1],[.47,0,.07,1]])this.box(m,x,0,z,w,.06,d,[255,255,255],1,1)}
+  }
+  // 상자 위에 뜨는 주인 이름
+  ownerTag(c,x,y,z){
+    const k=c.at.join(),q=this.project(this.view,x,y,z);this.ownerTags??=new Map();let l=this.ownerTags.get(k);if(q.w<=0||!this.tags){if(l){l.hidden=true;this.ownerSeen.add(k)}return}
+    if(!l){l=document.createElement('div');l.className='tag owner';l.append(document.createElement('span'));this.tags.append(l);this.ownerTags.set(k,l)}
+    this.ownerSeen.add(k);if(l.hidden)l.hidden=false;const t=c.who+'님 상자';if(l.firstChild.textContent!==t)l.firstChild.textContent=t
+    const p='translate('+Math.round(q.x)+'px,'+Math.round(q.y)+'px) translate(-50%,-100%)';if(l._p!==p){l._p=p;l.style.transform=p;l.style.zIndex=Math.max(1,Math.round(7000-q.w*40))}
   }
   setCrates(list){
     const key=JSON.stringify(list);if(key===this.crateKey)return

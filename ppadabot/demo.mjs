@@ -1,4 +1,4 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=4568d85556'
+import {practice,insert,ingredients} from './inventory.mjs?v=8c6a51c7fa'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
@@ -12,7 +12,7 @@ export class Demo{
     this.friend={name:'나',at:[4.5,this.ground(4,3),3.5],yaw:2.4};this.cow={at:[-6.5,this.ground(-7,5),5.5],yaw:1,wait:0};this.base=null;this.pending=['민들레 상점']
     // 눌러 볼 상자. 큰 상자 하나와 작은 상자 하나
     {const y=Math.max(this.ground(-3,-3),this.ground(-2,-3)),z=this.ground(1,-4);for(const [x,k,h,n] of [[-3,y,-3,'chest#sE'],[-2,y,-3,'chest#sW'],[1,z,-4,'chest#s']]){for(let d=1;this.block(x,k-d,h)==='air'&&d<3;d++)this.changed.set(x+','+(k-d)+','+h,'dirt');this.changed.set(x+','+k+','+h,n)}
-      const at=Date.now()-240000;this.depot={kit:[],free:9,need:6,jobs:[],hung:[],ai:[{at:[-3,y,-3],two:[-2,-3]},{at:[1,z,-4],only:'cobblestone'}],boxes:[{at:[-3,y,-3],two:[-2,-3],keep:true,used:6,size:54,seen:at,items:[['oak_log',128],['iron_ingot',37],['bread',24],['torch',64],['coal',18],['iron_sword',1]]},{at:[1,z,-4],keep:true,only:'cobblestone',used:3,size:27,seen:at,items:[['cobblestone',192]]}]}}
+      const at=Date.now()-240000;this.depot={kit:[],free:9,need:6,jobs:[],hung:[],owned:[{at:[1,z,-4],who:'초코우유'}],ai:[{at:[-3,y,-3],two:[-2,-3]},{at:[1,z,-4],only:'cobblestone'}],boxes:[{at:[-3,y,-3],two:[-2,-3],keep:true,used:6,size:54,seen:at,items:[['oak_log',128],['iron_ingot',37],['bread',24],['torch',64],['coal',18],['iron_sword',1]]},{at:[1,z,-4],keep:true,only:'cobblestone',used:3,size:27,seen:at,items:[['cobblestone',192]]}]}}
     this.presence('빠다봇','입장');this.presence('나','접속 중 확인');this.log('연습용 세계입니다. 마음껏 눌러 보세요')
     this.a=setInterval(()=>this.tick(.1),100);this.b=setInterval(()=>this.emit(),250);this.c=setInterval(()=>this.state(),500);this.land();this.emit();this.state()
     on.status(true,'연습용')

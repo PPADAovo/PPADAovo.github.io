@@ -1,21 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4568d85556'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=4568d85556'
-import {portrait} from './portrait.mjs?v=4568d85556'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4568d85556'
-import {icon} from './icons.mjs?v=4568d85556'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4568d85556'
-import {Demo} from './demo.mjs?v=4568d85556'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4568d85556'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=4568d85556'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4568d85556'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=4568d85556'
-import {gateForms} from './gate.mjs?v=4568d85556'
-import {armorPoints,wearOf} from './wear.mjs?v=4568d85556'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4568d85556'
-import {recorder} from './replay.mjs?v=4568d85556'
-import {installBoxes} from './box-area.mjs?v=4568d85556'
-import {installSurvey} from './survey.mjs?v=4568d85556'
-import {Here} from './here.mjs?v=4568d85556'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=8c6a51c7fa'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=8c6a51c7fa'
+import {portrait} from './portrait.mjs?v=8c6a51c7fa'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=8c6a51c7fa'
+import {icon} from './icons.mjs?v=8c6a51c7fa'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=8c6a51c7fa'
+import {Demo} from './demo.mjs?v=8c6a51c7fa'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=8c6a51c7fa'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=8c6a51c7fa'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=8c6a51c7fa'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=8c6a51c7fa'
+import {gateForms} from './gate.mjs?v=8c6a51c7fa'
+import {armorPoints,wearOf} from './wear.mjs?v=8c6a51c7fa'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=8c6a51c7fa'
+import {recorder} from './replay.mjs?v=8c6a51c7fa'
+import {installBoxes} from './box-area.mjs?v=8c6a51c7fa'
+import {installSurvey} from './survey.mjs?v=8c6a51c7fa'
+import {installMinimap} from './minimap.mjs?v=8c6a51c7fa'
+import {Here} from './here.mjs?v=8c6a51c7fa'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -625,6 +626,11 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
   async submit(text){return send(text)}
 }):null
+// 지도. 설정에서 켤 때만 나옵니다.
+const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden,
+  source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
+  rank:(k,p)=>{const v=k==='me'?scene.botRank:p.kind==='bot'||p.kind==='player'?scene.rank?.(p.name):'';return String(v||'').match(/[1-4]호/)?.[0]||''}}):null
+const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 function surveySource(){
   if(watchPage||!['demo','local','remote'].includes(mode)||!online||!state.connected||!live.me||
      !liveAt||Date.now()-liveAt>=6500||$('room').hidden||!scene.land)return null
@@ -1055,6 +1061,7 @@ const pages={
     paintGroup()
     if(groupAvailable())group.append(row('통합 시야','같은 월드와 차원의 봇을 선으로 잇고 가운데를 따라갑니다.',groupButton))
     group.append(row('시점','눌러서 전환 · V',viewButton),
+      row('지도','봇과 사람, 몹의 자리를 위에서 봄',mapButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
     if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))

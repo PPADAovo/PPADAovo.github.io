@@ -4,7 +4,10 @@ const ago=t=>{if(!t)return '아직 안 열어 봄';const m=Math.floor((Date.now(
 // 3D 지도에 테두리와 이름표로 표시할 상자. AI 전용 상자와 액자를 건 종류별 정리 상자입니다.
 export function crates(d){
   const ai=(d?.ai||(d?.boxes||[]).filter(b=>b.keep&&b.at)).map(b=>({at:b.at,...(b.two&&{two:b.two}),...(b.only&&{only:b.only}),ai:true})),has=new Set(ai.flatMap(b=>[b.at.join(),b.two?[b.two[0],b.at[1],b.two[1]].join():'']))
-  return [...ai,...(d?.hung||[]).filter(b=>!has.has(b.at.join())).map(b=>({at:b.at,...(b.two&&{two:b.two}),only:b.only}))]
+  const list=[...ai,...(d?.hung||[]).filter(b=>!has.has(b.at.join())).map(b=>({at:b.at,...(b.two&&{two:b.two}),only:b.only}))]
+  // 표지판을 읽고 기억한 주인. 테두리와 함께 이름표를 띄웁니다(빠다씨 지시, 2026-12-29 01:33).
+  for(const o of d?.owned||[]){const c=list.find(c=>same(c,o.at)||same(o,c.at));if(c)c.who=o.who;else list.push({at:o.at,...(o.two&&{two:o.two}),who:o.who})}
+  return list
 }
 // 지도에서 누른 상자의 카드. d는 창고 소식, at은 누른 칸입니다. 큰 상자는 두 칸 가운데 어느 쪽을 눌러도 같은 상자입니다.
 const same=(b,at)=>!!b&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||!!b.two&&b.two[0]===at[0]&&b.two[1]===at[2])
@@ -17,6 +20,7 @@ export function boxCard(d,at,{seen,h,btn,send,close,itemImage,itemName,go}){
   const kind=v.kind&&v.kind!=='빈 상자'?v.kind+' 상자':v.items&&!v.items.length?'빈 상자':'상자',marks=[v.two?'큰 상자':'작은 상자',v.ai&&'AI 전용',v.crop&&'농작물용',v.framed&&'액자 걸림',v.no&&'쓰지 말라고 한 상자'].filter(Boolean)
   const out=[h('h2',{},kind),h('p',{className:'box-marks'},marks.join(' · '))]
   if(v.tidy)out.push(h('p',{className:'box-tidy'},'AI가 정리해 놓은 상자입니다'+(v.only?'. '+(v.word||itemName(v.only))+'만 넣습니다.':'.')))
+  if(v.owner)out.push(h('p',{className:'box-owner'},'주인: '+v.owner))
   if(v.sign)out.push(h('p',{},'표지판: '+v.sign))
   if(v.items)out.push(v.items.length?h('ul',{className:'box-items'},v.items.map(([n,c,said])=>{const pic=h('i',{});try{const e=itemImage(n);if(e)pic.append(e)}catch{}return h('li',{title:said||itemName(n)},pic,h('span',{},said||itemName(n)),h('b',{},num(c)))})):h('p',{},'비어 있습니다.'),h('p',{},(v.used===null?'':v.used+' / '+v.size+'칸 · ')+ago(v.seen)))
   else out.push(h('p',{},v.may?'아직 안 열어 봐서 무엇이 들었는지 모릅니다.':'주인이 있는 상자라 봇이 마음대로 열지 않습니다.'))
@@ -26,18 +30,19 @@ export function boxCard(d,at,{seen,h,btn,send,close,itemImage,itemName,go}){
 // 지도에서 누른 상자의 속. 봇마다 열어 본 때가 다르므로 여러 봇의 목록(list) 가운데 가장 나중에 본 것을 씁니다(빠다씨 지시, 2026-12-28 11:52: “상자를 클릭해서 무슨 재료가 있는지 확인할 수 있게 해줘”).
 export function crateAt(list,at){
   const on=b=>b?.at&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||b.two&&b.two[0]===at[0]&&b.two[1]===at[2]);let out=null
-  for(const d of list)for(const [l,ai] of [[d?.ai,true],[d?.boxes,null],[d?.hung,false]])for(const b of l||[])if(on(b)){
-    out??={at:b.at,seen:0,items:null,used:null};if(ai??b.keep)out.ai=true;out.two??=b.two;out.only??=b.only;out.word??=b.word;out.size??=b.size
+  for(const d of list)for(const [l,ai] of [[d?.ai,true],[d?.boxes,null],[d?.hung,false],[d?.owned,null]])for(const b of l||[])if(on(b)){
+    out??={at:b.at,seen:0,items:null,used:null};if(ai??b.keep)out.ai=true;out.two??=b.two;out.who??=b.who;out.only??=b.only;out.word??=b.word;out.size??=b.size
     if(b.items&&(b.seen||0)>=out.seen)Object.assign(out,{items:b.items,seen:b.seen||0,used:b.used??out.used,size:b.size||out.size})
   }
   return out
 }
 export function cratePop(c,{h,btn,itemImage,itemName,go,check}){
   const big=isBig(c),pic=n=>{const i=h('i',{});try{const v=itemImage(n);if(v)i.append(v)}catch{}return i}
-  return [h('h2',{},h('span',{className:'box-size'+(big?' big':'')},big?'큰 상자':'작은 상자'),' '+(c.ai?'AI 전용':'종류별 정리')+(c.only?' · '+(c.word||itemName(c.only))+'만':'')),
+  return [h('h2',{},h('span',{className:'box-size'+(big?' big':'')},big?'큰 상자':'작은 상자'),' '+(c.ai?'AI 전용':c.only?'종류별 정리':c.who?c.who+'님 상자':'상자')+(c.only?' · '+(c.word||itemName(c.only))+'만':'')),
+    c.who&&(c.ai||c.only)&&h('p',{className:'box-owner'},'주인: '+c.who),
     h('p',{},(c.used===null||c.used===undefined?'':c.used+' / '+(big?54:27)+'칸 · ')+ago(c.seen)),
     c.items?.length?h('ul',{className:'crate-in'},c.items.map(([n,k,said])=>h('li',{title:said||itemName(n)},pic(n),h('span',{},said||itemName(n)),h('b',{},num(k))))):h('p',{},c.items?'비어 있습니다.':'봇이 아직 열어 보지 않아 속을 모릅니다.'),
-    h('div',{className:'row'},go&&btn('이 상자로 이동',go,'small go'),check&&btn('상자 다시 확인',check,'small'))]
+    h('div',{className:'row'},go&&btn('이 상자로 이동',go,'small go'),check&&btn('상자 다시 확인',check,'small'))].filter(Boolean)
 }
 // 큰 상자는 파란색 “큰”, 작은 상자는 갈색 “작은” 표로 가립니다. 목록은 크기별로 골라 볼 수 있습니다(빠다씨 지시, 2026-12-28: “큰 상자 작은 상자 구분도 안 돼 있고”).
 const isBig=b=>!!b.two||b.size===54
