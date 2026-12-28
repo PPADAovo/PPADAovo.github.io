@@ -1,21 +1,21 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=d79ab69a7a'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=d79ab69a7a'
-import {portrait} from './portrait.mjs?v=d79ab69a7a'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=d79ab69a7a'
-import {icon} from './icons.mjs?v=d79ab69a7a'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=d79ab69a7a'
-import {Demo} from './demo.mjs?v=d79ab69a7a'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=d79ab69a7a'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=d79ab69a7a'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=d79ab69a7a'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=d79ab69a7a'
-import {gateForms} from './gate.mjs?v=d79ab69a7a'
-import {armorPoints,wearOf} from './wear.mjs?v=d79ab69a7a'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=d79ab69a7a'
-import {recorder} from './replay.mjs?v=d79ab69a7a'
-import {installBoxes} from './box-area.mjs?v=d79ab69a7a'
-import {installSurvey} from './survey.mjs?v=d79ab69a7a'
-import {Here} from './here.mjs?v=d79ab69a7a'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4568d85556'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=4568d85556'
+import {portrait} from './portrait.mjs?v=4568d85556'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4568d85556'
+import {icon} from './icons.mjs?v=4568d85556'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4568d85556'
+import {Demo} from './demo.mjs?v=4568d85556'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4568d85556'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=4568d85556'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4568d85556'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=4568d85556'
+import {gateForms} from './gate.mjs?v=4568d85556'
+import {armorPoints,wearOf} from './wear.mjs?v=4568d85556'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4568d85556'
+import {recorder} from './replay.mjs?v=4568d85556'
+import {installBoxes} from './box-area.mjs?v=4568d85556'
+import {installSurvey} from './survey.mjs?v=4568d85556'
+import {Here} from './here.mjs?v=4568d85556'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1045,7 +1045,10 @@ const pages={
     const group=h('div',{className:'setting-list'})
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
     if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
-    group.append(row('공개 리플레이','로그인 없이 보는 실제 작업 모음',publicReplay('button small go')))
+    // 리플레이는 조작실·건축실과 따로 둔 공개 페이지에서 봅니다(빠다씨 지시, 2026-12-29 03:56). 누구나 볼 수 있고 명령은 못 합니다.
+    // /replay/는 녹화 PC의 지난 7일 전체를 중계로 보여 주고, /ppada-replay/는 PC가 꺼져 있어도 열리는 고른 장면 모음입니다.
+    group.append(row('리플레이','지난 7일 다시보기 · 녹화 PC가 켜져 있을 때 · 누구나 볼 수 있음',publicReplay('button small go')))
+    group.append(row('고른 장면 모음','PC가 꺼져 있어도 열리는 짧은 공개 녹화',h('a',{className:'button small',href:clipURL(),target:'_blank',rel:'noopener noreferrer'},'장면 모음 ↗')))
     group.append(h('div',{className:'setting-line replay-entry'},pcReplay()
       ?h('a',{className:'button small',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'이 PC의 7일 녹화 ↗')
       :btn('이 탭에서 90초 되감기',rewind,'small')))
@@ -1106,10 +1109,11 @@ function refresh(force){
 }
 // 녹화한 PC의 별도 창에서만 재생합니다. 사이트는 녹화기 상태나 기록을 읽지 않습니다.
 const pcReplay=()=>mode==='remote'&&/Windows/i.test(navigator.userAgent)
-function replayURL(){
-  const id=Number(localPanel?slotId:bot.id)
-  return 'https://ppadaovo.github.io/ppada-replay/#'+([1,2,3,4].includes(id)?id:1)
-}
+const replayBot=()=>{const id=Number(localPanel?slotId:bot.id);return [1,2,3,4].includes(id)?id:1}
+// 공개 7일 리플레이(녹화 PC 중계). 조작실·건축실과 별개 폴더입니다.
+const replayURL=()=>'https://ppadaovo.github.io/replay/#'+replayBot()
+// 고른 장면 모음(정적 파일). PC가 꺼져 있어도 열립니다.
+const clipURL=()=>'https://ppadaovo.github.io/ppada-replay/#'+replayBot()
 function publicReplay(className='button'){
   return h('a',{className,href:replayURL(),target:'_blank',rel:'noopener noreferrer'},'리플레이 ↗')
 }
@@ -1460,7 +1464,7 @@ function googleGate(why='',back=[]){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true) // 로그인한 적 없는 봇을 골랐을 때도 이 창이 보여야 합니다. 빠지면 빈 화면만 남아 돌아갈 단추도 없습니다.
   const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),back.length?howTo(bot):hint,
-    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실'),publicReplay()))
+    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실'),publicReplay(),h('a',{className:'button',href:clipURL()},'고른 장면 모음 ↗')))
 }
 async function googleBack(hash){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
