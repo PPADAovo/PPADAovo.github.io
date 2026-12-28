@@ -64,6 +64,11 @@ function strands(){
 }
 
 const head=`
+#ifdef FUR_SEAM
+ uniform sampler2D seamPhoto;
+ uniform mat3 seamTransform;
+ varying vec3 vSeam;
+#endif
 uniform sampler2D furStrand,furClump;
 uniform vec4 furTile; // 가닥 지도 폭, 뭉치 지도 폭, 모이는 정도, 뿌리 밝기
 uniform vec3 furTone;uniform vec2 furGrain; // 가닥별 밝기 차이, 기울기
@@ -73,6 +78,10 @@ vec2 furFace(vec3 p,vec3 n){n=abs(n);return n.z>=n.x&&n.z>=n.y?p.xy:n.x>n.y?p.zy
 float furLum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 `;
 const vertexHead=`
+#ifdef FUR_SEAM
+ attribute vec3 seamGuide;
+ varying vec3 vSeam;
+#endif
 uniform mat3 furTo,furBack;uniform vec4 furShape; // 길이, 처짐, 흩어짐, 결의 촘촘함
 uniform float furLayers;
 attribute vec3 furNormal;attribute float furCut;varying float vFurCut;
@@ -82,6 +91,9 @@ function patch(m,u,shell,fine){
  m.onBeforeCompile=s=>{
   Object.assign(s.uniforms,u);
   s.vertexShader=vertexHead+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  #ifdef FUR_SEAM
+   vSeam=seamGuide;
+  #endif
   vec3 furP=furTo*position,furN=normalize(furNormal);
   float furH=${shell?'(float(gl_InstanceID)+1.)/furLayers':'0.'};
   vFurPos=furP;vFurDir=furN;vFurLevel=furH;vFurCut=furCut;
@@ -97,7 +109,14 @@ function patch(m,u,shell,fine){
    #endif
   }`);
   s.fragmentShader=head+s.fragmentShader.replace('#include <map_fragment>',`
-  float furKeep=1.,furMask=1.;
+  float furKeep=1.,furMask=1.,seamWeight=0.;
+  #ifdef FUR_SEAM
+   // 정면 무늬는 남기고 외곽에서는 앞뒤 원단이 같은 색과 털 결로 이어지게 합니다.
+   seamWeight=1.-smoothstep(1.0,6.5,vSeam.z);
+   vec2 sideUV=(seamTransform*vec3(vSeam.xy,1.)).xy;
+   float sideLod=max(0.,log2(float(textureSize(seamPhoto,0).x)/88.));
+   vec3 sideColor=textureLod(seamPhoto,sideUV,sideLod).rgb;
+  #endif
   #ifdef USE_MAP
    vec4 furBase=texture2D(map,vMapUv);
    float furSize=log2(float(textureSize(map,0).x));
@@ -106,6 +125,7 @@ function patch(m,u,shell,fine){
    // 주변보다 뚜렷하게 어두운 선은 자수입니다. 자수 위와 그 안쪽은 털을 눕힙니다.
    furMask=min(smoothstep(.62,.90,furDark),mix(.05,1.,smoothstep(.70,.88,furSpot)));
    // 확대했을 때 흐려진 자수 결을 되살립니다. 자수 실은 원단보다 볼록하고 매끈합니다.
+   furMask=mix(furMask,1.,seamWeight);
    furSew=1.-smoothstep(.12,.62,furMask);
    vec3 furSoft=textureLod(map,vMapUv,1.6).rgb;
    furBase.rgb=clamp(furBase.rgb+(furBase.rgb-furSoft)*mix(.55,1.15,furSew),0.,1.);
@@ -113,7 +133,7 @@ function patch(m,u,shell,fine){
     float thread=furLum(furBase.rgb);
     furTilt.xy+=vec2(dFdx(furMask),dFdy(furMask))*1.1*(1.-abs(furSew*2.-1.)*.6)-vec2(dFdx(thread),dFdy(thread))*1.5*furSew;
     // 봉제선처럼 가늘게 눌린 골
-    furCrease=smoothstep(.965,.80,furDark)*(1.-furSew);
+    furCrease=(1.-smoothstep(.80,.965,furDark))*(1.-furSew)*(1.-seamWeight);
    }
    diffuseColor*=furBase;
   #endif
@@ -134,6 +154,14 @@ function patch(m,u,shell,fine){
     for(int i=-3;i<=3;i++)nap+=textureGrad(furStrand,(q+way*float(i)*gap*1.7)/wide,gx/wide,gy/wide).b;
     nap=clamp((nap/7.-.5)*3.4,-1.,1.)*smoothstep(.5,1.6,gap*1.8/max(1e-6,max(length(gx),length(gy))));
    }
+   #endif
+   // 원단 위에 놓인 자수실의 평행한 결은 확대 시에만 보입니다.
+   #ifdef FUR_FINE
+    float threadCoord=dot(vFurPos.xy,vec2(.86,.51))/(furTile.x/32.);
+    float threadDetail=furSew*(1.-smoothstep(.24,.52,fwidth(threadCoord)));
+    float stitch=sin(threadCoord*6.2832);
+    furTilt.xy+=vec2(.86,.51)*stitch*threadDetail*.14;
+    diffuseColor.rgb*=1.+stitch*threadDetail*.16;
    #endif
    float len=mix(.46,1.,hair.g*hair.g)*mix(1.,.62+.38*tuft.b,furTile.z)*(1.+.22*nap)*furMask*(1.-.45*furCrease);
    #ifdef FUR_SHELL
@@ -159,10 +187,17 @@ function patch(m,u,shell,fine){
    float a=hair.a*6.2832;furTilt+=vec3(cos(a),sin(a),0.)*furGrain.y*furMask*(.35+.65*tip)*grain;
   }`)
   .replace('void main() {','float furLight=1.,furSew=0.,furCrease=0.;vec3 furTilt=vec3(0.);\nvoid main() {')
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.44,furSew);')
+  .replace('#include <color_fragment>',`#include <color_fragment>
+  #ifdef FUR_SEAM
+   diffuseColor.rgb=mix(diffuseColor.rgb,sideColor*.63*furLight,seamWeight);
+  #endif`)
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,.36,furSew);')
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   normal=normalize(normal+furTilt);`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  #ifdef FUR_SEAM
+   totalEmissiveRadiance=mix(totalEmissiveRadiance,sideColor*.352,seamWeight);
+  #endif
   totalEmissiveRadiance*=furLight;`)
   .replace('#include <opaque_fragment>',`
   { // 역광에서 털끝이 밝아지는 효과
@@ -172,8 +207,8 @@ function patch(m,u,shell,fine){
   #include <opaque_fragment>`)
   .replace('#include <dithering_fragment>',shell?'gl_FragColor.a=furKeep;\n#include <dithering_fragment>':'#include <dithering_fragment>');
  };
- m.defines={...m.defines,...shell&&{FUR_SHELL:''},...fine&&{FUR_FINE:''}};
- m.customProgramCacheKey=()=>'fur-13'+(shell?'s':'b')+(fine?'f':'');
+ m.defines={...m.defines,...u.seamPhoto&&{FUR_SEAM:''},...shell&&{FUR_SHELL:''},...fine&&{FUR_FINE:''}};
+ m.customProgramCacheKey=()=>'fur-14'+(u.seamPhoto?'p':'')+(shell?'s':'b')+(fine?'f':'');
  m.needsUpdate=true;
 }
 
@@ -250,11 +285,22 @@ function flyaway(m,to,back,k,mm,count,seed){
   {
    vec3 n=normalize(mat3(modelViewMatrix)*hairNormal);
    float face=abs(dot(n,normalize(mvPosition.xyz)));
-   vHair=mix(.58,.03,smoothstep(.10,.50,face))*(1.-.72*hairAlong);
+   vHair=mix(.54,.012,smoothstep(.08,.46,face))*(1.-.84*hairAlong);
   }`);
-  s.fragmentShader='varying float vHair;\n'+s.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=vHair;\n#include <opaque_fragment>');
+  s.fragmentShader='varying float vHair;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  float strength=vHair;
+  #ifdef USE_MAP
+   // 겹 털뿐 아니라 실루엣 잔털도 자수 밖에서만 보이도록 합니다.
+   vec3 luma=vec3(.3,.59,.11);
+   float lod=log2(float(textureSize(map,0).x));
+   float local=dot(textureLod(map,vMapUv,0.).rgb,luma);
+   float wide=dot(textureLod(map,vMapUv,lod-4.).rgb,luma);
+   strength*=smoothstep(.45,.86,local/max(.02,wide));
+  #endif
+  diffuseColor.a*=strength;
+  #include <opaque_fragment>`);
  };
- look.customProgramCacheKey=()=>'hair-2';
+ look.customProgramCacheKey=()=>'hair-3';
  const hair=new T.LineSegments(line,look);hair.name='flyaway hairs';hair.userData.shell=true;hair.userData.hair=true;hair.frustumCulled=false;hair.renderOrder=2;
  m.add(hair);
 }
@@ -270,6 +316,12 @@ export function coat(root,p){
  const mm=units/Math.min(150,Math.max(72,p.mm?.[1]||height(p.pile||p.n)));
  const trim=multiview(p.n)?patches(root,inverse,panels,mm*1.6):null;
  const [strand,clump]=strands(),all=[];
+ // 고해상도 사진이 뒤늦게 교체되어도 기존 텍스처를 붙잡지 않습니다.
+ const front=root.getObjectByName('plush • front panel');
+ const seam=front?.material.map&&front.geometry.hasAttribute('seamGuide')?{
+  seamPhoto:{get value(){return front.material.map}},
+  seamTransform:{get value(){return front.material.map.matrix}}
+ }:null;
  let longest=0;
  for(const m of panels){
   const k=kinds[multiview(p.n)&&longMesh(m)?'fluffy':kind],to=new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld);
@@ -278,6 +330,15 @@ export function coat(root,p){
   const u={furStrand:{value:strand},furClump:{value:clump},furTile:{value:new T.Vector4(CELLS*k.gap*mm,CLUMPS*k.clump*mm,k.gather,k.root)},
    furTone:{value:new T.Vector3(.20,.19,.18)},furGrain:{value:new T.Vector2(k.shade,k.tilt)},furTo:{value:linear},furBack:{value:back},furShape:{value:new T.Vector4(length,k.fall,k.wild,.42/mm*.62)},furLayers:layers};
 
+  if(seam&&m.geometry.hasAttribute('seamGuide')){
+   Object.assign(u,seam);
+   // 뒷면 사진이 없는 경우에도 같은 천의 반사율과 광택을 유지합니다.
+   if(!m.material.map&&m.material.isMeshPhysicalMaterial){
+    m.material.sheen=front.material.sheen;
+    m.material.sheenColor.copy(front.material.sheenColor);
+    m.material.specularIntensity=front.material.specularIntensity;
+   }
+  }
   const g=m.geometry;g.setAttribute('furNormal',normals(m,new T.Matrix3().getNormalMatrix(to)));g.setAttribute('furCut',clearing(m,to,trim,mm));
   const shell=m.material.clone();
   patch(m.material,u,false,p.viewer);patch(shell,u,true,p.viewer);

@@ -53,6 +53,55 @@ export function rear(back,field,g=84,s=14){
  }
  return out;
 }
+// 사진 끝의 배경과 늘어난 픽셀을 피하도록 봉제선 양쪽에 같은 원단 좌표를 줍니다.
+// 좌표는 깊이로 가중한 안쪽 표본의 중심, 세 번째 성분은 외곽까지의 격자 거리입니다.
+function seamGuide(sample,rim,field,g){
+ const radius=10,dist=new Float32Array(g*g).fill(radius*radius);
+ for(let i=0;i<rim;i++){
+  const x=sample[i][0]*g-.5,y=sample[i][1]*g-.5;
+  for(let v=Math.max(0,Math.ceil(y-radius));v<=Math.min(g-1,y+radius);v++)
+   for(let u=Math.max(0,Math.ceil(x-radius));u<=Math.min(g-1,x+radius);u++){
+    const j=v*g+u;
+    dist[j]=Math.min(dist[j],(u-x)**2+(v-y)**2);
+   }
+ }
+ const guide=new Float32Array(sample.length*3);
+ for(let i=0;i<sample.length;i++){
+  const [s,t]=sample[i],x=s*g-.5,y=t*g-.5;
+  const edge=i<rim?0:Math.sqrt(dist[Math.round(y)*g+Math.round(x)]);
+  let sx=0,sy=0,sum=0;
+  if(edge<radius){
+   for(let v=Math.max(0,Math.ceil(y-radius));v<=Math.min(g-1,y+radius);v++)
+    for(let u=Math.max(0,Math.ceil(x-radius));u<=Math.min(g-1,x+radius);u++){
+     const depth=field[v*g+u],r2=(u-x)**2+(v-y)**2;
+     if(depth<31||r2>=radius*radius)continue;
+     const w=depth*depth*(1-r2/(radius*radius));
+     sx+=(u+.5)*w;sy+=(v+.5)*w;sum+=w;
+    }
+  }
+  guide[3*i]=sum?sx/(g*sum):s;
+  guide[3*i+1]=1-(sum?sy/(g*sum):t);
+  guide[3*i+2]=edge;
+ }
+ return new T.BufferAttribute(guide,3);
+}
+// 8477 왼쪽 금색 장식은 앞에만 있습니다. 가리지 않은 오른쪽 옷감과
+// 사진에 보이는 목띠 높이를 이용해 옆선을 잇고, 앞쪽 장식 끝은 둥글게 남깁니다.
+function charmGuide(guide,sample,front){
+ const out=guide.clone();
+ for(let i=0;i<sample.length;i++){
+  const [x,y]=sample[i],d=guide.getZ(i);
+  if(x>.32||y<.472||y>.935||d>=10)continue;
+  const blend=T.MathUtils.smoothstep(y,.472,.55)*(1-T.MathUtils.smoothstep(y,.83,.935));
+  const half=Math.sqrt(Math.max(0,1-((y-.699)/.163)**2));
+  const depth=T.MathUtils.smoothstep(d,0,9);
+  const clothY=y+(front?.008:-.052)*depth*Math.exp(-(((y-.58)/.12)**2));
+  const band=front?Math.min(10,Math.max(0,(d-1.05-3.1*(1-half))*6)):d*.66;
+  out.setXYZ(i,.725+(front?1:-1)*.045*depth,
+   T.MathUtils.lerp(guide.getY(i),1-clothY,blend),T.MathUtils.lerp(d,band,blend));
+ }
+ return out;
+}
 function fabric(group,p,w,h){
  const field=bytes(p.field),back=p.rearPaint?bytes(p.back):rear(bytes(p.back),field),g=84;
  const fitFn=plushFit(p,field,g);
@@ -126,6 +175,7 @@ function fabric(group,p,w,h){
  // Use measured body depth only for compatible unobstructed views.
  const span=Math.max(...z.map((d,i)=>d+shift[i]))-Math.min(...z.map((d,i)=>-.87*d+shift[i]));
  const fit=p.depthRatio?T.MathUtils.clamp(Math.min(w,h)*p.depthRatio/span,.44,1.42):1;
+ const guide=p.sewn===false?null:seamGuide(sample,rim,field,g);
  for(const front of [true,false]){
   const geo=new T.BufferGeometry(),pos=[];
   for(let i=0;i<z.length;i++){
@@ -135,6 +185,7 @@ function fabric(group,p,w,h){
   }
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.userData.rim=rim;
+  if(guide)geo.setAttribute('seamGuide',p.n===8477?charmGuide(guide,sample,front):guide);
   geo.setIndex(front?faces:faces.slice().reverse());geo.computeVertexNormals();
   const n=geo.getAttribute('normal');
   // Average only close normals of neighbours on a common fabric panel.
@@ -156,7 +207,7 @@ function fabric(group,p,w,h){
     const a=coords[2*next]-coords[2*prev],b=coords[2*next+1]-coords[2*prev+1];
     v.set(b,-a,0);
     if(v.lengthSq()>1e-10)v.normalize();
-    v.z=front?.29:-.29
+    if(!guide)v.z=front?.29:-.29
    }
    if(v.lengthSq()<1e-7)v.set(0,0,front?1:-1);
    v.normalize();n.setXYZ(i,v.x,v.y,v.z);
