@@ -1,0 +1,77 @@
+// 할 땅 전체를 세상에 고정해 그립니다. 봇 둘레만 잘라 보내면 노란 자리가 봇을 따라다니는 것처럼 보였습니다(빠다씨 지시, 2026-12-27 15:56:
+// “그 봇을 따라다니잖아. 지금 평지화할 영역을 표시를 해줘야지. 구역별이면 구역별”, “동그라미 원형이 있고 네모가 있고 다 다른데 이거 고쳐라”).
+// 뼈대는 제미나이가 짰고(빠다씨 지시), 줄이 언덕에 묻히는 것, 큰 원의 울타리, 구역이 없는 일을 고쳐 넣었습니다.
+// z = {k:'plan', y:목표 높이|null, o:[cx,cz,r]|없음, b:[x0,z0,x1,z1], t:[[b에서 잰 x, z, 너비, 길이, 상태]…]}. 상태는 0 대기, 1 작업 중, 2 완료, 3 못 함, 4 다른 봇이 하는 중.
+// 원은 g=[[바깥 반지름, 조각 수]…]와 s(구역마다의 상태 글자)로 받습니다. 마인크래프트 원 도안처럼 블록 한 칸 한 칸을 가운데에서 잰 거리로 넣으므로 봇이 실제로 파는 칸과 똑같습니다(빠다씨 지시, 2026-12-27 16:49: “청크 기준 원형말고 진짜 원을 그리라고 블럭마다”).
+export const TINT=[[255,226,110],[255,150,20],[90,205,120],[235,80,70],[90,150,240]],EDGE=[255,196,0]
+const MOST=45000,CUT=24,FENCE=.8
+const flat=(x0,z0,x1,z1,y,c)=>({p:[[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],c})
+const wall=(x0,z0,y0,x1,z1,y1,h,c)=>({p:[[x0,y0,z0],[x1,y1,z1],[x1,y1+h,z1],[x0,y0+h,z0]],c})
+// 가운데에서 dx, dz만큼 떨어진 블록의 구역 번호. 원 밖이면 -1입니다. 봇의 project.js grid와 같은 셈입니다.
+export function zoneAt(g,dx,dz){
+  const d=Math.hypot(dx,dz);let at=0;for(const [r,n] of g){if(d<=r+.5)return at+(n>1?Math.floor(((Math.atan2(dz,dx)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*n)%n:0);at+=n}return -1
+}
+// 구역 이름. 가운데는 A0, 왼쪽 위 A, 오른쪽 위 B, 왼쪽 아래 C, 오른쪽 아래 D. 봇의 project.js zoneNames와 같은 셈입니다.
+export function zoneNames(g){const c={A:0,B:0,C:0,D:0},out=[];g.forEach(([,n],j)=>{for(let k=0;k<n;k++){if(!j){out.push('A0');continue}const q='DCAB'[Math.floor(k/n*4)];out.push(q+ ++c[q])}});return out}
+const maps=new Map()
+export function zoneMap(r,g){
+  const k=r+':'+JSON.stringify(g);let m=maps.get(k);if(m)return m
+  const W=2*r+1;m=new Int16Array(W*W);for(let z=0;z<W;z++)for(let x=0;x<W;x++)m[x+z*W]=zoneAt(g,x-r,z-r);if(maps.size>5)maps.clear();maps.set(k,m);return m
+}
+function roundMesh(z,H,fill,line){
+  const [cx,cz,r]=z.o,g=z.g?.length?z.g:[[r,1]],W=2*r+1,own=zoneMap(r,g),st=i=>z.g?.length?+z.s?.[i]||0:1,Y=new Float64Array(W*W),X=x=>cx-r+x,Z=c=>cz-r+c,room=()=>fill.length+line.length<MOST
+  for(let k=0;k<W*W;k++)if(own[k]>=0)Y[k]=H(X(k%W),Z(Math.floor(k/W)))
+  // 블록 모서리를 따라 바깥에는 낮은 담, 구역 사이에는 줄을 긋습니다. 같은 높이로 곧게 이어지면 한 장으로 묶습니다.
+  const at=(x,c)=>x<0||c<0||x>=W||c>=W?-1:x+c*W
+  for(const flip of [false,true])for(let v=0;v<=W;v++){
+    let run=null;const end=e=>{if(!run)return;const {a,kind,y,on}=run,V=flip?X(v):Z(v),A=flip?Z(a):X(a),B=flip?Z(e):X(e),w=on?.16:.08,c=on?TINT[1]:EDGE;run=null
+      if(kind===1)line.push(flip?wall(V,A,y+.03,V,B,y+.03,FENCE,EDGE):wall(A,V,y+.03,B,V,y+.03,FENCE,EDGE));else if(room())line.push(flip?flat(V-w,A,V+w,B,y+(on?.08:.05),c):flat(A,V-w,B,V+w,y+(on?.08:.05),c))}
+    for(let u=0;u<=W;u++){
+      let kind=0,y=0,on=false;if(u<W){const p=flip?at(v-1,u):at(u,v-1),q=flip?at(v,u):at(u,v),a=p<0?-1:own[p],b=q<0?-1:own[q];if(a!==b){if(a<0||b<0){kind=1;y=a<0?Y[q]:Y[p]}else{kind=2;y=Math.max(Y[p],Y[q]);on=st(a)===1||st(b)===1}}}
+      if(run&&(kind!==run.kind||y!==run.y||on!==run.on))end(u);if(kind&&!run)run={a:u,kind,y,on}
+    }
+  }
+  const got=new Uint8Array(W*W);for(let k=0;k<W*W;k++)if(own[k]<0)got[k]=1
+  for(let c=0;c<W;c++)for(let x=0;x<W;x++){
+    const k=x+c*W;if(got[k])continue;const y=Y[k],s=st(own[k]),ok=q=>!got[q]&&Y[q]===y&&st(own[q])===s;let a=1,b=1;while(x+a<W&&ok(k+a))a++
+    grow:for(;c+b<W;b++)for(let n=0;n<a;n++)if(!ok(k+b*W+n))break grow
+    for(let n=0;n<b;n++)got.fill(1,k+n*W,k+n*W+a);if(room())fill.push(flat(X(x),Z(c),X(x)+a,Z(c)+b,y+.03,TINT[s]||TINT[0]))
+  }
+}
+export function planMesh(z,heightAt,fallbackY){
+  const fill=[],line=[],none={fill,line},ok=Number.isFinite;if(z?.k!=='plan'||!Array.isArray(z.b)||z.b.length<4||!z.b.every(ok))return none
+  const base=ok(fallbackY)?fallbackY:ok(z.y)?z.y:0,H=(x,q)=>{const v=heightAt?.(x,q);return ok(v)?v:base},[bx0,bz0,bx1,bz1]=z.b
+  if(Array.isArray(z.o)&&z.o.length>2&&z.o.every(ok)){if(z.o[2]>=0&&z.o[2]<=400)roundMesh(z,H,fill,line);return none}
+  const room=()=>fill.length+line.length<MOST,tiles=(Array.isArray(z.t)?z.t:[]).filter(t=>Array.isArray(t)&&t.length>4&&t.every(ok)).map(([a,b,w,d,s])=>[bx0+a,bz0+b,bx0+a+w-1,bz0+b+d-1,s])
+  {
+    const side=(flip,v,a,b,o)=>{for(let c=a;c<=b;){const h=k=>flip?H(v+o,k):H(k,v+o),y=h(c);let e=c+1;while(e<=b&&h(e)===y)e++;line.push(flip?wall(v,c,y+.03,v,e,y+.03,FENCE,EDGE):wall(c,v,y+.03,e,v,y+.03,FENCE,EDGE));c=e}}
+    side(false,bz0,bx0,bx1,0);side(false,bz1+1,bx0,bx1,-1);side(true,bx0,bz0,bz1,0);side(true,bx1+1,bz0,bz1,-1)
+  }
+  // 구역 사이 줄. 양쪽 칸 가운데 높은 쪽에 그어서 언덕에 묻히지 않게 합니다.
+  const rule=(flip,v,a,b,c,w,up)=>{
+    const s=a,e=b
+    const h=k=>flip?Math.max(H(v-1,k),H(v,k)):Math.max(H(k,v-1),H(k,v))
+    for(let p=s;p<e-1e-4&&room();){const y=h(Math.floor(p));let q=Math.min(e,Math.floor(p)+1);while(q<e-1e-4&&h(Math.floor(q))===y)q=Math.min(e,Math.floor(q)+1);line.push(flip?flat(v-w,p,v+w,q,y+up,c):flat(p,v-w,q,v+w,y+up,c));p=q}
+  }
+  const done=new Set()
+  for(const on of [1,0])for(const [x0,z0,x1,z1,s] of tiles)if((s===1)===!!on)for(const [f,v,a,b] of [[false,z0,x0,x1+1],[false,z1+1,x0,x1+1],[true,x0,z0,z1+1],[true,x1+1,z0,z1+1]]){
+    const k=f+','+v+','+a+','+b;if(done.has(k))continue;done.add(k);rule(f,v,a,b,on?TINT[1]:EDGE,on?.16:.08,on?.08:.05) // 옆 구역과 겹치는 줄은 한 번만 긋습니다.
+  }
+  // 바닥 색. 높이가 같은 칸은 묶어서 한 장으로 칠합니다.
+  const all=tiles.length?tiles:[[bx0,bz0,bx1,bz1,1]],Y=new Float64Array(CUT*CUT),got=new Uint8Array(CUT*CUT)
+  for(const [X0,Z0,X1,Z1,s] of all)for(let z0=Z0;z0<=Z1;z0+=CUT)for(let x0=X0;x0<=X1;x0+=CUT){
+    const w=Math.min(CUT,X1-x0+1),d=Math.min(CUT,Z1-z0+1),c=TINT[s]||TINT[0];got.fill(0)
+    for(let j=0;j<d;j++)for(let i=0;i<w;i++){
+      const x=x0+i,q=z0+j,k=i+j*w
+      Y[k]=H(x,q)
+    }
+    for(let j=0;j<d;j++)for(let i=0;i<w;i++){
+      const k=i+j*w,y=Y[k];if(got[k])continue
+      let a=1,b=1;while(i+a<w&&!got[k+a]&&Y[k+a]===y)a++
+      grow:for(;j+b<d;b++)for(let n=0;n<a;n++)if(got[k+b*w+n]||Y[k+b*w+n]!==y)break grow
+      for(let n=0;n<b;n++)got.fill(1,k+n*w,k+n*w+a)
+      if(room())fill.push(flat(x0+i,z0+j,x0+i+a,z0+j+b,y+.03,c))
+    }
+  }
+  return none
+}

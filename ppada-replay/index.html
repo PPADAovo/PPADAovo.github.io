@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122324">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>빠다봇 리플레이</title>
+<meta name="description" content="빠다봇 1~4호의 실제 작업을 입체 화면에서 돌려 보세요. 로그인 없이 장면과 시점을 선택할 수 있습니다.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="player.css">
+<link rel="preload" as="font" type="font/woff2" href="font.woff2" crossorigin>
+</head>
+<body>
+<canvas id="view" aria-label="빠다봇 작업 장면. 드래그로 회전하고 휠이나 두 손가락으로 확대합니다."></canvas>
+<div id="tags" aria-hidden="true"></div>
+<header>
+  <h1><img src="mark.svg" width="32" height="32" alt="">빠다봇 <span>리플레이</span></h1>
+  <nav aria-label="공개 녹화 선택"><a href="#1">1호</a><a href="#2">2호</a><a href="#3">3호</a><a href="#4">4호</a></nav>
+  <div class="tools">
+    <button id="share" title="현재 장면 링크 복사" aria-label="현재 장면 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg><span>장면 공유</span></button>
+    <button id="more" aria-haspopup="dialog" aria-label="리플레이 안내 및 파일"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.4"/></svg></button>
+  </div>
+</header>
+<main id="loading" role="status">장면을 불러오는 중…</main>
+<div id="toast" role="status" hidden></div>
+<footer>
+  <div class="summary"><div><small id="source">공개 녹화</small><h2 id="title"></h2></div>
+    <div class="angles" role="group" aria-label="카메라 시점"><button data-camera="top" aria-pressed="true">위에서</button><button data-camera="back">뒤에서</button><button data-camera="first">1인칭</button></div>
+  </div>
+  <div class="track"><div id="marks"></div><input type="range" min="0" max="60000" value="0" step="1" id="seek" aria-label="재생 위치"></div>
+  <div class="row">
+    <button id="play" aria-label="재생" title="재생 또는 일시정지 (스페이스)">
+      <svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M6 4H10V20H6ZM14 4H18V20H14Z"/></svg>
+    </button>
+    <button id="prev" aria-label="10초 뒤로" title="10초 뒤로 (←)">−10초</button>
+    <button id="next" aria-label="10초 앞으로" title="10초 앞으로 (→)">+10초</button>
+    <output id="time">00:00 / 01:00</output>
+    <button id="action" title="다음 작업으로 이동">다음 작업 <span>›</span></button>
+    <select id="speed" aria-label="재생 속도"><option value=".25">0.25배</option><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="1.5">1.5배</option><option value="2">2배</option><option value="4">4배</option><option value="8">8배</option><option value="16">16배</option></select>
+  </div>
+</footer>
+<dialog id="about" aria-labelledby="heading">
+  <div class="row"><h2 id="heading">리플레이 안내</h2><button id="close">닫기</button></div>
+  <p>1~4호의 서로 다른 작업을 약 1분씩 담았어요. 이름과 스킨, 채팅, 원래 위치와 시각을 제외하고 주변 지형을 단순화했어요.</p>
+  <p>화면을 끌면 회전하고, 휠이나 두 손가락으로 확대할 수 있어요. 노란 표시가 작업 시점이에요. ‘장면 공유’로 지금 보는 순간을 보낼 수 있어요.</p>
+  <h3>파일로 보기</h3>
+  <p>이곳에서 저장한 리플레이 JSON 파일은 기기 안에서만 열려요. PC의 7일 녹화 원본은 지원하지 않아요.</p>
+  <div class="row"><a id="save" download>공개본 저장</a><button id="open">내 파일 열기</button></div>
+  <input type="file" accept=".json,application/json" hidden id="file">
+  <p id="fileError" role="alert" hidden></p>
+</dialog>
+<noscript>리플레이를 보려면 자바스크립트를 켜 주세요.</noscript>
+<script type="module" src="player.mjs"></script>
+</body></html>

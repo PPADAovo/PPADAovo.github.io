@@ -1045,9 +1045,10 @@ const pages={
     const group=h('div',{className:'setting-list'})
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
     if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
+    group.append(row('공개 리플레이','로그인 없이 보는 실제 작업 모음',publicReplay('button small go')))
     group.append(h('div',{className:'setting-line replay-entry'},pcReplay()
-      ?h('a',{className:'button small go',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'리플레이')
-      :btn('리플레이',rewind,'small go')))
+      ?h('a',{className:'button small',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'이 PC의 7일 녹화 ↗')
+      :btn('이 탭에서 90초 되감기',rewind,'small')))
     paintGroup()
     if(groupAvailable())group.append(row('통합 시야','같은 월드와 차원의 봇을 선으로 잇고 가운데를 따라갑니다.',groupButton))
     group.append(row('시점','눌러서 전환 · V',viewButton),
@@ -1105,7 +1106,15 @@ function refresh(force){
 }
 // 녹화한 PC의 별도 창에서만 재생합니다. 사이트는 녹화기 상태나 기록을 읽지 않습니다.
 const pcReplay=()=>mode==='remote'&&/Windows/i.test(navigator.userAgent)
+function replayURL(){
+  const id=Number(localPanel?slotId:bot.id)
+  return 'https://ppadaovo.github.io/ppada-replay/#'+([1,2,3,4].includes(id)?id:1)
+}
+function publicReplay(className='button'){
+  return h('a',{className,href:replayURL(),target:'_blank',rel:'noopener noreferrer'},'리플레이 ↗')
+}
 function rewind(){sheet(null);close();tape.start()}
+if(!watchPage)$('b-more').before(btn('리플레이',()=>window.open(replayURL(),'_blank','noopener,noreferrer'),'',{id:'b-replay',title:'공개 리플레이를 새 창에서 열기'}))
 $('b-more').onclick=()=>sheet(page?'': 'more')
 $('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
 if(!watchPage)$('menu').prepend(btn('자동 접속',()=>sheet(page==='gate'?'':'gate'),'',{id:'b-gate',title:'렐름 초대 링크, 친구 추가, 친구 맵'}))
@@ -1451,7 +1460,7 @@ function googleGate(why='',back=[]){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true) // 로그인한 적 없는 봇을 골랐을 때도 이 창이 보여야 합니다. 빠지면 빈 화면만 남아 돌아갈 단추도 없습니다.
   const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),back.length?howTo(bot):hint,
-    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))
+    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실'),publicReplay()))
 }
 async function googleBack(hash){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
@@ -1481,7 +1490,7 @@ function lock(){
     const pass=h('input',{type:'password',autocomplete:'current-password',required:true})
     const f=h('form',{className:'card',on:{submit:async e=>{e.preventDefault();hint.textContent='';try{const key=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(box.iv)},await lockKey(pass.value,un(box.salt)),un(box.data)));connect(await derive(key))}catch{hint.textContent='암호가 맞지 않습니다';pass.select()}}}},
       h('h1',{},'빠다봇 조작실'),h('label',{},'암호',pass),hint,h('button',{className:'go'},'열기'),h('div',{className:'more'},btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();lock()}},'small')))
-    f.append(watch);$('gate').replaceChildren(f);pass.focus();return
+    f.append(watch,publicReplay());$('gate').replaceChildren(f);pass.focus();return
   }
   const key=h('input',{autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:40,placeholder:'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX',required:true}),pass=h('input',{type:'password',autocomplete:'new-password',minLength:10,required:true}),keep=h('input',{type:'checkbox',checked:true})
   const passBox=h('label',{},'다음에 열 때 쓸 암호 (10자 이상)',pass);keep.onchange=()=>{passBox.hidden=!keep.checked;pass.required=keep.checked}
@@ -1490,7 +1499,7 @@ function lock(){
     if(!k)return hint.textContent='연결 키가 맞지 않습니다. 25자를 다시 확인하세요'
     if(keep.checked)try{const salt=rand(16),iv=rand(12),data=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await lockKey(pass.value,salt),te.encode(k)));localStorage.setItem(BOX,JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(data)}))}catch{return hint.textContent='이 브라우저에 저장하지 못했습니다. 저장 표시를 끄고 다시 해 보세요'}
     connect(await derive(k))
-  }}},h('h1',{},'빠다봇 조작실'),watch,h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결')))
+  }}},h('h1',{},'빠다봇 조작실'),watch,publicReplay(),h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결')))
 }
 const stayedBots=async()=>{const has=await Promise.all(bots.map(b=>stayed(b.id)));return bots.filter((b,i)=>has[i])},anyStayed=async()=>(await stayedBots()).length>0
 if(top===self){
