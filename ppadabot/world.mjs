@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=a507c41b1c'
-import {Figures,known,CALL} from './figures.mjs?v=a507c41b1c'
-import {Clock,Track,untrail} from './motion.mjs?v=a507c41b1c'
-import {planMesh} from './area.mjs?v=a507c41b1c'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=f8f44474be'
+import {Figures,known,CALL} from './figures.mjs?v=f8f44474be'
+import {Clock,Track,untrail} from './motion.mjs?v=f8f44474be'
+import {planMesh} from './area.mjs?v=f8f44474be'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
