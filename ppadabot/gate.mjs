@@ -9,7 +9,7 @@ export function gateForms(s,{h,btn,send,toast,confirm=()=>true,busy=false}){
   if(!g)return [h('p',{className:'gate-note bad'},'이 봇에는 아직 새 판이 안 깔려서 링크로 바로 들어가기를 못 씁니다. 휴대폰에 새 판을 깔면 여기에 칸이 생깁니다.')]
   const go=async(text,done)=>{if(busy&&!confirm('하던 일을 멈추고 옮길까요?'))return;if(await send(text))done?.()}
   if(g.want)out.push(h('div',{className:'gate-note on'},h('span',{},'“'+g.want.name+'”'+(g.want.kind==='friend'?'님의 맵이':'이')+' 열리기를 기다리는 중'),btn('그만',()=>send('접속 취소'),'small')))
-  if(g.busy)out.push(h('p',{className:'gate-note on',role:'status'},'가입하고 들어가는 중입니다. 누를 것은 없습니다.'))
+  if(g.busy)out.push(h('p',{className:'gate-note on',role:'status'},s.setup?.login?'넣어 둔 곳을 기억하고 있습니다. 위의 로그인만 끝나면 저절로 들어갑니다.':'가입하고 들어가는 중입니다. 누를 것은 없습니다.'))
   else if(g.note)out.push(h('p',{className:'gate-note',role:'status'},g.note))
   const link=h('input',{className:'gate-link',value:typed.link,maxLength:240,autocomplete:'off',autocapitalize:'none',spellcheck:false,enterkeyhint:'go','aria-label':'렐름 초대 링크',placeholder:'https://realms.gg/…',on:{input:e=>{typed.link=e.target.value}}})
   const join=async only=>{
