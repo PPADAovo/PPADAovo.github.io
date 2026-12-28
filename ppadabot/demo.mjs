@@ -1,4 +1,4 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=a82449d17d'
+import {practice,insert,ingredients} from './inventory.mjs?v=4705232cff'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
@@ -10,6 +10,9 @@ export class Demo{
     this.on=on;this.changed=new Map();this.pos=[.5,0,.5];this.pos[1]=this.ground(0,0);this.yaw=.6;this.pitch=0;this.bag={나무:3,돌:12,석탄:4,철:2,다이아:0};this.history=[];this.events=[];this.t=2400
     this.inventory=this.startBag();this.floor=[];this.serial=0
     this.friend={name:'나',at:[4.5,this.ground(4,3),3.5],yaw:2.4};this.cow={at:[-6.5,this.ground(-7,5),5.5],yaw:1,wait:0};this.base=null;this.pending=['민들레 상점']
+    // 눌러 볼 상자. 큰 상자 하나와 작은 상자 하나
+    {const y=Math.max(this.ground(-3,-3),this.ground(-2,-3)),z=this.ground(1,-4);for(const [x,k,h,n] of [[-3,y,-3,'chest#sE'],[-2,y,-3,'chest#sW'],[1,z,-4,'chest#s']]){for(let d=1;this.block(x,k-d,h)==='air'&&d<3;d++)this.changed.set(x+','+(k-d)+','+h,'dirt');this.changed.set(x+','+k+','+h,n)}
+      const at=Date.now()-240000;this.depot={kit:[],free:9,need:6,jobs:[],hung:[],ai:[{at:[-3,y,-3],two:[-2,-3]},{at:[1,z,-4],only:'cobblestone'}],boxes:[{at:[-3,y,-3],two:[-2,-3],keep:true,used:6,size:54,seen:at,items:[['oak_log',128],['iron_ingot',37],['bread',24],['torch',64],['coal',18],['iron_sword',1]]},{at:[1,z,-4],keep:true,only:'cobblestone',used:3,size:27,seen:at,items:[['cobblestone',192]]}]}}
     this.presence('빠다봇','입장');this.presence('나','접속 중 확인');this.log('연습용 세계입니다. 마음껏 눌러 보세요')
     this.a=setInterval(()=>this.tick(.1),100);this.b=setInterval(()=>this.emit(),250);this.c=setInterval(()=>this.state(),500);this.land();this.emit();this.state()
     on.status(true,'연습용')
@@ -75,7 +78,7 @@ export class Demo{
     const inventory=this.inventory,counts=ingredients(inventory)
     for(const [name,id] of Object.entries(drops))this.bag[name]=counts.get(id)||0
     this.on.state({phase:'live',connected:!this.off,power:this.off?'off':'on',canEnter:!!this.off,realm:'연습용 세계',state:this.off?'빠다봇을 껐습니다':'접속 중',owner:'나',name:'빠다봇',tag:'연습용 봇',base:this.base,tool:'iron_pickaxe',bag:{...this.bag},players:[{name:'나',owner:true,near:true}],access:'나',active:'나',
-      inventory,history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null})
+      inventory,history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:true,pending:this.seen?this.pending:null,at:this.seen||0,note:''},ai:null,depot:this.depot})
   }
   act(){const j=this.job;return j?j.kind+' '+(this.digging?'캐는 중':'찾아가는 중'):this.follow?'나 따라가는 중':this.route?'이동 중':this.paused?'멈춰 있음':'쉬는 중'}
   walk(x,z,then){ // 연습용이므로 높이 차이만 따라가는 간단한 길입니다.

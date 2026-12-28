@@ -6,6 +6,22 @@ export function crates(d){
   const ai=(d?.ai||(d?.boxes||[]).filter(b=>b.keep&&b.at)).map(b=>({at:b.at,...(b.two&&{two:b.two}),...(b.only&&{only:b.only}),ai:true})),has=new Set(ai.flatMap(b=>[b.at.join(),b.two?[b.two[0],b.at[1],b.two[1]].join():'']))
   return [...ai,...(d?.hung||[]).filter(b=>!has.has(b.at.join())).map(b=>({at:b.at,...(b.two&&{two:b.two}),only:b.only}))]
 }
+// 지도에서 누른 상자의 속. 봇마다 열어 본 때가 다르므로 여러 봇의 목록(list) 가운데 가장 나중에 본 것을 씁니다(빠다씨 지시, 2026-12-28 11:52: “상자를 클릭해서 무슨 재료가 있는지 확인할 수 있게 해줘”).
+export function crateAt(list,at){
+  const on=b=>b?.at&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||b.two&&b.two[0]===at[0]&&b.two[1]===at[2]);let out=null
+  for(const d of list)for(const [l,ai] of [[d?.ai,true],[d?.boxes,null],[d?.hung,false]])for(const b of l||[])if(on(b)){
+    out??={at:b.at,seen:0,items:null,used:null};if(ai??b.keep)out.ai=true;out.two??=b.two;out.only??=b.only;out.word??=b.word;out.size??=b.size
+    if(b.items&&(b.seen||0)>=out.seen)Object.assign(out,{items:b.items,seen:b.seen||0,used:b.used??out.used,size:b.size||out.size})
+  }
+  return out
+}
+export function cratePop(c,{h,btn,itemImage,itemName,go,check}){
+  const big=isBig(c),pic=n=>{const i=h('i',{});try{const v=itemImage(n);if(v)i.append(v)}catch{}return i}
+  return [h('h2',{},h('span',{className:'box-size'+(big?' big':'')},big?'큰 상자':'작은 상자'),' '+(c.ai?'AI 전용':'종류별 정리')+(c.only?' · '+(c.word||itemName(c.only))+'만':'')),
+    h('p',{},(c.used===null||c.used===undefined?'':c.used+' / '+(big?54:27)+'칸 · ')+ago(c.seen)),
+    c.items?.length?h('ul',{className:'crate-in'},c.items.map(([n,k,said])=>h('li',{title:said||itemName(n)},pic(n),h('span',{},said||itemName(n)),h('b',{},num(k))))):h('p',{},c.items?'비어 있습니다.':'봇이 아직 열어 보지 않아 속을 모릅니다.'),
+    h('div',{className:'row'},go&&btn('이 상자로 이동',go,'small go'),check&&btn('상자 다시 확인',check,'small'))]
+}
 // 큰 상자는 파란색 “큰”, 작은 상자는 갈색 “작은” 표로 가립니다. 목록은 크기별로 골라 볼 수 있습니다(빠다씨 지시, 2026-12-28: “큰 상자 작은 상자 구분도 안 돼 있고”).
 const isBig=b=>!!b.two||b.size===54
 let only='' // '' 모두, 'big', 'small'

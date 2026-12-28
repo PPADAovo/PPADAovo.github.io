@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=a82449d17d'
-import {Figures,known,CALL} from './figures.mjs?v=a82449d17d'
-import {Clock,Track,untrail} from './motion.mjs?v=a82449d17d'
-import {planMesh} from './area.mjs?v=a82449d17d'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=4705232cff'
+import {Figures,known,CALL} from './figures.mjs?v=4705232cff'
+import {Clock,Track,untrail} from './motion.mjs?v=4705232cff'
+import {planMesh} from './area.mjs?v=4705232cff'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -815,6 +815,8 @@ export class Scene{
       for(let i=0;i<3;i++){const t1=(lo[i]-m.eye[i])/d[i],t2=(hi[i]-m.eye[i])/d[i];a=Math.max(a,Math.min(t1,t2));b=Math.min(b,Math.max(t1,t2))}
       if(a<=b&&a<best){best=a;who=p}
     }
+    // 테두리로 표시한 상자는 이름표나 상자를 손가락으로 대충 눌러도 골라집니다.
+    const rc=this.canvas.getBoundingClientRect();let crate=null,near=20;for(const c of this.crates||[])if(this.closeBy(c)){const [X,Z]=c.two||[c.at[0],c.at[2]];for(const y of [.45,.75]){const q=this.project(m,(c.at[0]+X+1)/2,c.at[1]+y,(c.at[2]+Z+1)/2),k=Math.hypot(q.x-(cx-rc.left),q.y-(cy-rc.top));if(q.w>=0&&k<near){near=k;crate=c.at}}}
     // 빛줄기가 처음 닿는 블록과 그 면
     const [W,H,D]=L.s,q=m.eye.map((v,i)=>v-L.o[i]),cell=q.map(Math.floor),st=d.map(Math.sign),dt=d.map(v=>Math.abs(1/v)),t=q.map((v,i)=>(st[i]>0?cell[i]+1-v:v-cell[i])*dt[i]),top=this.cut===null?H-1:this.cut
     for(let i=0,T=0,side=-1;i<220&&T<best;i++){
@@ -822,7 +824,7 @@ export class Scene{
       if(y<0)break
       if(side>=0&&x>=0&&z>=0&&x<W&&z<D&&y<=top){ // 눈이 들어 있는 첫 칸은 보지 않고, 울타리와 작은 장식은 살 사이로 뒤를 봅니다.
         const at=[x+L.o[0],y+L.o[1],z+L.o[2]],b=this.looks[L.v[x+z*W+y*W*D]]
-        if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);break}
+        if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);const c=(this.crates||[]).find(c=>c.at[1]===at[1]&&(c.at[0]===at[0]&&c.at[2]===at[2]||c.two&&c.two[0]===at[0]&&c.two[1]===at[2]));if(c)crate=c.at;break}
       }
       const k=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);cell[k]+=st[k];T=t[k];t[k]+=dt[k];side=k
     }
@@ -830,7 +832,7 @@ export class Scene{
     if(who)spot=this.reach(who.at[0],who.at[2],who.at[1],false,1.3)
     // 벽 바로 앞에 서서 그 벽을 누르면 벽 너머 그쪽으로 돌아갑니다.
     if(!who&&(spot===undefined||wall&&spot&&Math.hypot(spot[0]+.5-me[0],spot[2]+.5-me[2])<1.6))spot=this.toward(d,m.eye)||spot||null
-    this.onpick({kind:'go',at:spot,name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
+    this.onpick({kind:'go',at:spot,...(crate&&!who&&{crate}),name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
   }
   use(x,y,z){const L=this.land,[W,H,D]=L.s;x-=L.o[0];y-=L.o[1];z-=L.o[2];return x<0||y<0||z<0||x>=W||y>=H||z>=D?SHUT:this.uses[L.v[x+z*W+y*W*D]]}
   // 봇이 설 수 있는 칸: 발밑은 단단하고 발과 머리는 비었으며, 둘레 한 칸에 용암이나 불, 선인장, 아직 받지 못한 땅이 없습니다.

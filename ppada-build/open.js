@@ -1,4 +1,4 @@
-import { viewer, color, name, wear, picture } from './view.js?v=p16'
+import { viewer, color, name, wear, picture, kinds as sorted, bare } from './view.js?v=p20'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=p19'
 import { setup, hear } from './add.js?v=p14'
@@ -34,9 +34,9 @@ const btn = (text, run, cls = '') => {
 function render() {
   const cells = doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
     kinds = new Map()
-  for (const c of cells) kinds.set(c[3], (kinds.get(c[3]) || 0) + 1)
+  for (const id of sorted(cells)) kinds.set(id, (kinds.get(id) || 0) + 1) // 상자는 큰 상자와 작은 상자를 따로 셉니다.
   $('summary').replaceChildren(
-    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(cells.length)], ['종류', kinds.size + '종'], ...(doc.note ? [['상태', doc.note]] : [])].map(([k, v]) => {
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(cells.length)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(doc.note ? [['상태', doc.note]] : [])].map(([k, v]) => {
       const s = document.createElement('span'),
         t = document.createElement('small')
       t.textContent = k
@@ -68,12 +68,13 @@ function render() {
           code = document.createElement('small'),
           total = document.createElement('b')
         swatch.className = 'swatch'
-        swatch.style.background = color(id)
-        const art = picture(id)
+        swatch.style.background = color(bare(id))
+        const art = picture(bare(id)),
+          big = id.endsWith(':big')
         if (art) swatch.append(art)
-        code.textContent = id
+        code.textContent = bare(id) + (big ? ' · 상자 ' + num(count) + '칸을 둘씩 붙임' : '')
         words.append(name(id), code)
-        total.textContent = num(count)
+        total.textContent = num(big ? count / 2 : count)
         b.append(swatch, words, total)
         return b
       }),

@@ -1,19 +1,19 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=a82449d17d'
-import {Scene,twice,unpack} from './world.mjs?v=a82449d17d'
-import {portrait} from './portrait.mjs?v=a82449d17d'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=a82449d17d'
-import {icon} from './icons.mjs?v=a82449d17d'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=a82449d17d'
-import {Demo} from './demo.mjs?v=a82449d17d'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=a82449d17d'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=a82449d17d'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=a82449d17d'
-import {depotPage,crates} from './depot.mjs?v=a82449d17d'
-import {gateForms} from './gate.mjs?v=a82449d17d'
-import {armorPoints,wearOf} from './wear.mjs?v=a82449d17d'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=a82449d17d'
-import {installSurvey} from './survey.mjs?v=a82449d17d'
-import {Here} from './here.mjs?v=a82449d17d'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4705232cff'
+import {Scene,twice,unpack} from './world.mjs?v=4705232cff'
+import {portrait} from './portrait.mjs?v=4705232cff'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4705232cff'
+import {icon} from './icons.mjs?v=4705232cff'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4705232cff'
+import {Demo} from './demo.mjs?v=4705232cff'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4705232cff'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=4705232cff'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4705232cff'
+import {depotPage,crates,crateAt,cratePop} from './depot.mjs?v=4705232cff'
+import {gateForms} from './gate.mjs?v=4705232cff'
+import {armorPoints,wearOf} from './wear.mjs?v=4705232cff'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4705232cff'
+import {installSurvey} from './survey.mjs?v=4705232cff'
+import {Here} from './here.mjs?v=4705232cff'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -614,6 +614,8 @@ function walk(at){
 }
 function picked(hit,x,y){
   if($('room').hidden)return
+  // 상자 속을 보여 주는 창이 떠 있어도 두 번 누르면 이동하고, 다른 상자를 누르면 그 상자로 바뀝니다.
+  const peeking=!!opened?.crate;if(peeking){close();if(!hit?.crate)return}
   if(opened||document.body.classList.contains('big')){document.body.classList.remove('big');return close()} // 열린 것이 있으면 닫기만 합니다.
   if(!hit)return
   const at={left:x,right:x,top:y,bottom:y},why=$('stop').why
@@ -621,6 +623,7 @@ function picked(hit,x,y){
   // 화면을 돌리거나 살피다가 스친 것으로 하던 일을 끊지 않게, 두 번 눌러야 갑니다.
   clearTimeout(tapping)
   if(!again(x,y)){
+    if(hit.crate&&crateLook(hit,at,why))return
     if(hit.at&&!hit.here&&!why&&scene){scene.chosen=hit.at;scene.wake(900);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===hit.at)scene.chosen=null},800)}
     if(taps<3)tapping=setTimeout(()=>{taps++;toast(mode==='watch'?'두 번 누르면 그쪽으로 갑니다':'두 번 누르면 이동 · 꾹 누르면 영역 편집')},700)
     return
@@ -630,6 +633,13 @@ function picked(hit,x,y){
   const go=()=>{walk(hit.at);if(hit.name)toast(hit.name+'님 쪽으로 갑니다')},j=live.prog
   if(j)return pop(at,h('p',{},j[0]+' '+j[1]+'/'+j[2]+' 캐는 중입니다'),btn('멈추고 이쪽으로 가기',()=>{close();go()},'go'))
   go()
+}
+// 지도에서 AI 전용 상자나 종류별 정리 상자를 한 번 누르면 속에 든 것을 보여 줍니다.
+function crateLook(hit,at,why){
+  const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot)
+  const c=crateAt(all,hit.crate);if(!c)return false
+  pop({...at,crate:c.at},...cratePop(c,{h,btn,itemImage,itemName,go:mode!=='watch'&&hit.at&&!hit.here&&!why&&(()=>{close();walk(hit.at)}),check:mode!=='watch'&&!why&&(()=>{close();send('상자 확인해')})}))
+  return true
 }
 function pop(anchor,...kids){
   const p=$('pop');close();p.replaceChildren(...kids.filter(Boolean));p.hidden=false;opened=anchor;anchor.classList?.add('open')
