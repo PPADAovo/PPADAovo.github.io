@@ -1,5 +1,5 @@
 // 기본 그림은 CC0 The Pixel Pack입니다. 없는 재료는 아래에서 직접 그립니다.
-import {pixelPack} from './pixel-pack.mjs?v=c1e0f1ec2b'
+import {pixelPack} from './pixel-pack.mjs?v=d576b75729'
 // 무늬 한 장은 16x16이고 점마다 [밝기, 둘째 색 비율, 불투명]을 가집니다. 실제 색은 블록마다 따로 칠합니다.
 export const N=16
 const hash=(x,y,s)=>{let h=(x*374761393+y*668265263+s*1274126177)|0;h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return (h>>>0)/4294967296}
@@ -69,6 +69,11 @@ const paint={
   bedfoot:(x,y)=>y===15?[.8,0,1]:x===0||x===15?[.86,0,1]:[.9+smooth(x,y,196,8,4)*.1+(y===3?.05:0),0,1],
   lamp:(x,y)=>x<=5||x>=10||y<=9||y===15?[.9+hash(x,y,201)*.2,0,1]:[x===7||x===8?1.15:.95,1,1],
   fire:(x,y)=>{const up=15-y,h=6+smooth(x,3,205,4,16)*7+hash(x,1,206)*4;return up<h?[1.05-hash(x,y,207)*.12,Math.min(1,Math.max(0,up/h*1.35-.25+hash(x,y,208)*.2)),1]:[1,0,0]},
+  beam:()=>[1,0,1],
+  crystal:(x,y)=>{const d=Math.min(x,y,15-x,15-y);return [d===0?.77:1,d<2||d>4?.95:.3,1]},
+  cage:(x,y)=>[.9+hash(x,y,200)*.15,(x+y)%4===0?1:0,x%5===0||y%5===0?1:0],
+  rift:(x,y)=>[1,hash(x,y,213),1],
+  voidsky:(x,y)=>[1,hash(x,y,214)>.94?1:0,1],
   bedside:(x,y)=>y<11?[y===0?1.05:y===10?.8:.9+hash(x,y,197)*.06,0,1]:[y===11?.95:.78+hash(x>>1,y,198)*.1,0,1]
 }
 export const LAYERS=Object.keys(paint)
@@ -91,10 +96,84 @@ const same=(tex,c1,c2,more)=>cube(tex,tex,c1,c2,more)
 const plant=(tex,c1,c2=c1,more={})=>({shape:'cross',tex:[at[tex],at[tex]],c1:rgb(c1),c2:rgb(c2),...more})
 const part=(b,shape)=>({...b,shape,solid:false})
 // 이름에 맞는 첫 규칙을 씁니다. 모르는 블록은 이름마다 조금씩 다른 돌로 보입니다.
+// 한 칸 안의 상자 좌표는 왼쪽 아래에서 오른쪽 위까지 0~16이다.
+function model(material,parts,extra={}){
+  return {...material,shape:'boxes',solid:false,custom:true,boxes:parts.map(a=>a.slice(0,6).map(x=>x/16).concat(a.slice(6))),...extra}
+}
+const pins=[[4,4],[12,12],[12,4],[4,12]]
+const copperColor=n=>/oxidized/.test(n)?0x54a78b:/weathered/.test(n)?0x709d80:/exposed/.test(n)?0x9d7259:0xc37251
+function specialBlock(n,t=''){
+  const plain=(c,k='soft',v=c)=>same(k,c,v),lit=t==='1'
+  switch(n){
+    case 'portal':case 'nether_portal':return model(plain(0x7126a8,'rift',0xcb79ff),[t==='z'?[7.4,0,0,8.6,16,16]:[0,0,7.4,16,16,8.6]],{glow:1,light:10,fx:'rift',axis:t})
+    case 'end_portal':case 'end_gateway':return model(plain(0x031621,'voidsky',0x47b8a7),[[0,0,0,16,n==='end_portal'?12:16,16]],{glow:1,light:10,fx:'end'})
+    case 'end_portal_frame':return model(plain(0xc8c994,'tile'),[[0,0,0,16,10,16],[0,10,0,16,13,16,0,'dark_prismarine'],...(lit?[[4,13,4,12,16,12,.45,'emerald_block'],[6,16,6,10,16.2,10,0,'obsidian']]:[])])
+    case 'beacon':return model(plain(0xacf7f0,'glass'),[[0,0,0,16,16,16,.38],[1,0,1,15,3,15,0,'obsidian'],[3,3,3,13,13,13,1,'beacon_core',true]],{glow:.8,light:13,fx:'beacon',active:t})
+    case 'beacon_core':return {...plain(0x41dcd4,'crystal',0xd1fff5),custom:true}
+    case 'conduit':return model(plain(0xe1b786,'crystal',0x197e87),[[4,4,4,12,12,12,.85,null,true]],{fx:'conduit',light:12})
+    case 'brewing_stand':return model(plain(0x685c53,'rock'),[[7,1,7,9,15,9,0,'gold_block'],[2,9,7,14,11,9],[7,9,8,9,11,14],...[[3,5],[13,5],[8,13]].flatMap(([x,z],i)=>[[x-3,0,z-3,x+3,2,z+3],...(t[i]==='1'?[[x-2,2,z-2,x+2,7,z+2,.5,'magenta_stained_glass'],[x-1,7,z-1,x+1,10,z+1,.3,'glass']]:[])])],{fx:t.includes('1')?'brew':null})
+    case 'cauldron':case 'lava_cauldron':{
+      const level=Math.min(6,parseInt(t)||0),lava=t.includes('lava')||n==='lava_cauldron'
+      return model(plain(0x514e53,'tile'),[[2,3,2,14,4,14],[0,3,0,2,16,16],[14,3,0,16,16,16],[2,3,0,14,16,2],[2,3,14,14,16,16],...pins.map(([x,z])=>[x-3,0,z-3,x+3,3,z+3]),...(level?[[2,4,2,14,5+level*1.67,14,lava?1:0,lava?'lava':t.includes('snow')?'snow_block':'water']]:[])],{light:level&&lava?12:0})
+    }
+    case 'enchanting_table':return model(plain(0x20172e,'slate'),[[0,0,0,16,10,16],[0,10,0,16,12,16,0,'red_wool'],...pins.map(([x,z])=>[x-2,10,z-2,x+2,12.2,z+2,.6,'diamond_block'])],{light:5,fx:'book'})
+    case 'mob_spawner':case 'trial_spawner':case 'vault':return model(plain(n==='mob_spawner'?0x283446:0xa86a44,'cage',0x40636c),[[0,0,0,16,16,16,0,null,true],[5,5,5,11,11,11,.75,'magma']],{fx:'cage',light:5})
+    case 'respawn_anchor':return {...plain(0x301e43,'crystal',+t?0xc075fa:0x615074),custom:true,light:(+t||0)*3,glow:+t?.7:0,fx:+t?'rift':null}
+    case 'redstone_wire':{
+      const power=Math.max(0,Math.min(15,parseInt(t)||0)),arms={n:[7,0,0,9,.32,7],s:[7,0,9,9,.32,16],w:[0,0,7,7,.32,9],e:[9,0,7,16,.32,9]}
+      return model(plain((76+power*11)*65536+0x0906,'flat'),[[6,0,6,10,.34,10],...Object.keys(arms).filter(k=>!t||t.includes(k)).map(k=>arms[k])],{glow:power/15,fx:power?'red':null})
+    }
+    case 'composter':return model(plain(0x976236,'plank'),[[0,0,0,16,2,16],[0,2,0,2,16,16],[14,2,0,16,16,16],[2,2,0,14,16,2],[2,2,14,14,16,16]])
+    case 'lectern':return model(plain(0xae7641,'plank'),[[0,0,0,16,2,16],[5,2,5,11,12,11],[1,11,0,15,13,6],[1,12,6,15,14,11],[1,13,11,15,15,16]])
+    case 'grindstone':return model(plain(0x93908b,'rock'),[[2,0,6,5,10,10,0,'spruce_planks'],[11,0,6,14,10,10,0,'spruce_planks'],[5,4,2,11,16,14]])
+    case 'heavy_core':return model(plain(0x4c505a,'crystal',0xa6b6bf),[[4,0,4,12,8,12,0,null,true]])
+    case 'daylight_detector':case 'daylight_detector_inverted':return model(plain(n.endsWith('inverted')?0x51788e:0xf2e8d4,'cage',0x928576),[[0,0,0,16,5,16,0,'oak_planks'],[0,5,0,16,6,16],[.15,5,.15,15.85,5.9,15.85,0,'quartz_block']])
+    case 'sniffer_egg':case 'turtle_egg':{
+      const big=n==='sniffer_egg',q=big?2:5
+      return model(plain(big?0x918068:0xe0dec2,'ore',0x3a876b),[[q,0,q,16-q,big?10:5,16-q],[q+1,big?10:5,q+1,15-q,big?14:7,15-q]])
+    }
+    case 'tripwire_hook':return model(plain(0x8c754f),[[4,1,0,12,10,3],[7,4,2,9,6,9,0,'iron_block'],[6,3,8,10,7,10,0,'iron_block']])
+    case 'lever':return model(plain(0x878584,'rock'),[[4,0,5,12,3,11],[lit?9:4,3,7,lit?12:7,11,9,0,'oak_planks']],{fx:lit?'red':null})
+    case 'hopper':return model(plain(0x565659,'tile'),[[0,10,0,16,16,2],[0,10,14,16,16,16],[0,10,2,2,16,14],[14,10,2,16,16,14],[0,9,0,16,10,16],[3,4,3,13,9,13],[6,0,6,10,4,10]])
+    case 'bell':return model(plain(0xeab636,'tile'),[[1,0,6,3,16,10,0,'oak_planks'],[13,0,6,15,16,10,0,'oak_planks'],[1,14,6,15,16,10,0,'oak_planks'],[5,6,5,11,14,11],[4,4,4,12,6,12]])
+    case 'dragon_egg':return model(plain(0x130e20,'rock',0x532469),[[4,0,4,12,2,12],[2,2,2,14,8,14],[3,8,3,13,12,13],[5,12,5,11,15,11],[7,15,7,9,16,9]])
+    case 'end_rod':return model(plain(0xfff5d1),[[6,0,6,10,2,10,0,'purpur_block'],[7,2,7,9,16,9,1]],{light:12,fx:'rod'})
+    case 'scaffolding':return model(plain(0xcaa464,'plank'),[[0,14,0,16,16,16,0,'scaffold_grid'],...pins.map(([x,z])=>[x<8?0:14,0,z<8?0:14,x<8?2:16,14,z<8?2:16])])
+    case 'scaffold_grid':return {...plain(0xe2b269,'cage',0x916426),custom:true}
+    case 'flower_pot':case 'decorated_pot':return model(plain(0xa95237,'bricks',0x793823),n==='flower_pot'?[[5,0,5,11,6,11],[6,6,6,10,6.1,10,0,'dirt']]:[[1,0,1,15,13,15],[5,13,5,11,16,11],[4,15,4,12,16,12]])
+  }
+  if(/^(soul_)?campfire$/.test(n)){
+    const soul=n.startsWith('soul'),burn=t!=='off',fire=soul?'soul_fire':'fire'
+    return model(plain(0x50311c),[[1,0,0,5,4,16,0,'spruce_log#z'],[11,0,0,15,4,16,0,'spruce_log#z'],[0,3,1,16,7,5,0,'spruce_log#x'],[0,3,11,16,7,15,0,'spruce_log#x'],...(burn?[[7.7,2,1,8.3,17,15,1,fire,true],[1,2,7.7,15,17,8.3,1,fire,true]]:[])],{light:burn?13:0,fx:burn?soul?'soulcamp':'camp':null})
+  }
+  if(/candle(_cake)?$|^cake$|^sea_pickle$/.test(n)){
+    const cake=n.endsWith('cake'),pickle=n==='sea_pickle',burn=t.endsWith('y'),count=Math.min(4,parseInt(t)||1)
+    const parts=cake?[[1+(n==='cake'?Math.min(6,+t||0)*2:0),0,1,15,7,15,0,'brown_terracotta'],[1+(n==='cake'?Math.min(6,+t||0)*2:0),7,1,15,8,15,0,'white_wool']]:[]
+    if(n!=='cake')for(let i=0;i<count;i++){
+      const x=count===1?8:pins[i][0]+(pins[i][0]<8?1:-1),z=count===1?8:pins[i][1]+(pins[i][1]<8?1:-1),y=cake?8:0,h=y+6-(i%3),r=pickle?2:1
+      parts.push([x-r,y,z-r,x+r,h,z+r],[x-.55,h,z-.55,x+.55,h+1.8,z+.55,burn?1:0,burn?pickle?'beacon_core':'flame':'coal_block'])
+    }
+    return model(plain(pickle?0x76a141:dye(n)||0xe7dbb2),parts,{light:burn?count*3:0})
+  }
+  if(/(sensor|shrieker)$/.test(n)&&n.includes('sculk'))return model(plain(0x0b333d,'rock'),[[0,0,0,16,8,16],...pins.map(([x,z])=>[x-1,8,z-1,x+1,15,z+1,lit?1:.25,lit?'beacon_core':'dark_prismarine'])],{fx:lit?'conduit':null,light:lit?5:0})
+  if(/copper_bulb$/.test(n))return {...plain(copperColor(n),'crystal',lit?0xffdb86:0x67453f),custom:true,glow:lit?.92:0,light:lit?13:0}
+  if(/(repeater|comparator)$/.test(n)){
+    const on=n.startsWith('powered')
+    return model(plain(0xb9b7b4,'tile'),[[0,0,0,16,2,16],...[5,11].map(z=>[7,2,z-1,9,6,z+1,on?1:0,on?'flame#red':'red_terracotta'])],{fx:on?'red':null})
+  }
+  if(/lightning_rod$/.test(n))return model(plain(copperColor(n),'tile'),[[6,0,6,10,2,10],[7,2,7,9,12,9],[6,12,6,10,16,10]])
+  if(/colored_torch_/.test(n))return plant('torch',dye(n.slice(14)+'_')||0xfbe090,0x885832,{light:12,glow:1})
+  if(/anvil$/.test(n))return model(plain(0x54545a,'tile'),[[2,0,2,14,4,14],[5,4,4,11,10,12],[2,10,0,14,16,16]])
+  if(/amethyst_(cluster|bud)$/.test(n))return {...plant('blade',0xa378d9,0xd6aeff),custom:true,glow:.48,light:4,fx:'amethyst'}
+}
+
+
 const RULES=[
   [/^(air|cave_air|void_air|light_block.*|barrier|structure_void|moving_block|unknown)$/,()=>null],
-  [/^(flowing_)?water$|bubble_column/,(n,t)=>({deep:t?+t:0,shape:'fluid',tex:[at.water,at.water],c1:rgb(0x3f76e4),c2:rgb(0x3f76e4),water:true})],
-  [/^(flowing_)?lava$/,()=>({shape:'cube',tex:[at.lava,at.lava],c1:rgb(0xd9480f),c2:rgb(0xffd34d),solid:true,glow:1,light:12})],
+  [/^(flowing_)?water$|bubble_column/,(n,t)=>({fx:n==='bubble_column'?'bubble':null,down:t==='1',custom:true,deep:n==='bubble_column'?0:+t||0,shape:'fluid',tex:[at.water,at.water],c1:rgb(0x3f76e4),c2:rgb(0x3f76e4),water:true})],
+  [/^(flowing_)?lava$/,(n,t)=>({shape:'fluid',custom:true,deep:+t||0,tex:[at.lava,at.lava],c1:rgb(0xd9480f),c2:rgb(0xffd34d),solid:false,lava:true,glow:1,light:12})],
+  [/^(trip_wire|tripwire|string)$/,()=>model(same('flat',0x888680),[[0,1,7.8,16,1.4,8.2],[7.8,1,0,8.2,1.4,16]])],
+  [/^invisible_bedrock$/,()=>null],
   [/^(grass_block|grass)$/,()=>({...cube('turf','turfside',DIRT,GRASS),top:rgb(GRASS)})],
   [/^(podzol)$/,()=>({...cube('turf','turfside',DIRT,0x6e4c24),top:rgb(0x6e4c24)})],[/^mycelium$/,()=>({...cube('turf','turfside',DIRT,0x786a74),top:rgb(0x786a74)})],
   [/farmland/,(n,t)=>({...cube('furrow','soil',DIRT),top:rgb(t==='w'?0x523318:0x9a7148),shape:'low',solid:false})],[/^(grass_path|dirt_path)$/,()=>({...cube('soil','soil',0xa88a4c),shape:'low',solid:false})],
@@ -104,7 +183,7 @@ const RULES=[
   [/^bedrock$/,()=>same('cobble',0x555558)],[/obsidian/,n=>same('slate',n.includes('crying')?0x3a1470:0x1d1530,0,{})],
   [/^(raw_)?(iron|gold|copper|diamond|emerald|lapis|redstone|netherite|coal)_block$|copper(_bulb|_grate)?$/,n=>same('tile',{iron:0xdedede,gold:0xf6d13d,copper:0xc06b4f,diamond:0x62ded8,emerald:0x2acb59,lapis:0x1f44a0,redstone:0xaf1a06,netherite:0x443f42,coal:0x1a1a1b}[Object.keys({iron:1,gold:1,copper:1,diamond:1,emerald:1,lapis:1,redstone:1,netherite:1,coal:1}).find(k=>n.includes(k))])],
   [/^(short_grass|tall_grass|tallgrass|fern|large_fern|short_dry_grass|tall_dry_grass|bush)$/,n=>plant('blade',/dry/.test(n)?0xc2a25a:/fern/.test(n)?0x5f9a45:0x7dbb55)],
-  [/^web$/,()=>plant('blade',0xe5e9ea)],[/^enchanting_table$/,()=>({...same('blocks',0x322e39),solid:false,shape:'boxes',boxes:[[0,0,0,1,.75,1]],light:4})],[/^(lit_)?redstone_lamp$/,n=>same('gravel',0x8a5a34,0,n[0]==='l'?{light:13,glow:.95}:{})],
+  [/^web$/,()=>plant('blade',0xe5e9ea)],[/^(lit_)?redstone_lamp$/,n=>same('gravel',0x8a5a34,0,n[0]==='l'?{light:13,glow:.95}:{})],
   [/^(seagrass|kelp|tall_seagrass)/,()=>plant('blade',0x3f9a4a)],[/^deadbush$|^dead_bush$/,()=>plant('blade',0x9a7440)],[/^vine|hanging_roots|cave_vines|weeping|twisting|glow_lichen|sculk_vein/,()=>plant('blade',0x4c7d2c)],
   [/^(dandelion|yellow_flower|sunflower)$/,()=>plant('bloom',0xffe23d,0x4f8f35)],[/^(poppy|red_flower|rose_bush|red_tulip)$/,()=>plant('bloom',0xe23b2e,0x4f8f35)],[/^(cornflower|blue_orchid)$/,()=>plant('bloom',0x4f7fe8,0x4f8f35)],
   [/tulip|allium|azure_bluet|oxeye_daisy|lily_of_the_valley|lilac|peony|torchflower|pitcher|spore_blossom|eyeblossom|wither_rose|pink_petals|wildflowers|double_plant/,n=>plant('bloom',{o:0xf5a03c,a:0xb878e0,w:0xf2f2ea,l:0xf4f6f2,p:0xf1a7d5,t:0xf2f2ea}[n[0]]||0xf0b0d8,0x4f8f35)],
@@ -113,11 +192,10 @@ const RULES=[
   [/^(reeds|sugar_cane|bamboo)$/,n=>({...plant('crop',0x8fc25a,0x9fd06a)})],
   [/torch$/,(n,t)=>({...plant('torch',/soul/.test(n)?0x9ff3f0:/redstone/.test(n)?0xff5a3a:0xffd75e,0x8a6a3c),shape:'boxes',boxes:(([x,z,y])=>[[7/16+x,y,7/16+z,9/16+x,y+.5,9/16+z,.25],[7/16+x,y+.5,7/16+z,9/16+x,y+10/16,9/16+z,1,/soul/.test(n)?'flame#soul':/redstone/.test(n)?'flame#red':'flame']])({w:[-.36,0,.2],e:[.36,0,.2],n:[0,-.36,.2],s:[0,.36,.2]}[t]||[0,0,0]),light:/redstone/.test(n)?6:12,glow:1})],
   [/^flame$/,(n,t)=>({...same('flat',t==='soul'?0xb8fbff:t==='red'?0xff6a4a:0xfff2b0),solid:false})],
+  [/^sea_lantern$/,()=>same('crystal',0x8dbdb0,0xd5fff6,{custom:true,glow:1,light:14})],
   [/lantern$/,n=>({...same('lamp',/copper/.test(n)?0x9a5a3e:0x3d424e,/soul/.test(n)?0x8ff0ee:0xffce6a),shape:'boxes',solid:false,light:14,boxes:[[.3125,0,.3125,.6875,.4375,.6875,.9],[.375,.4375,.375,.625,.5625,.625,0,'coal_block'],[.47,.5625,.47,.53,.75,.53,0,'coal_block']]})],
-  [/campfire$/,n=>({...same('bark',0x5a4630),shape:'boxes',solid:false,light:13,boxes:[[.0625,0,0,.3125,.25,1,0,'spruce_log#z'],[.6875,0,0,.9375,.25,1,0,'spruce_log#z'],[0,.19,.0625,1,.4375,.3125,0,'spruce_log#x'],[0,.19,.6875,1,.4375,.9375,0,'spruce_log#x'],[.48,.1,.12,.52,1,.88,1,/soul/.test(n)?'soul_fire':'fire'],[.12,.1,.48,.88,1,.52,1,/soul/.test(n)?'soul_fire':'fire']]})],
-  [/^(soul_)?fire$/,n=>({...plant('fire',n[0]==='s'?0xc8ffff:0xffe88a,n[0]==='s'?0x1fb0b8:0xee6414),light:13,glow:1})],
-  [/^candle|candle$/,()=>({...same('soft',0xf0e2c0),shape:'boxes',solid:false,light:8,boxes:[[.4375,0,.4375,.5625,.375,.5625,.3],[.47,.375,.47,.53,.5,.53,1,'flame']]})],
-  [/rail$/,()=>({shape:'plate',tex:[at.rail,at.rail],c1:rgb(0xb9b9b9),c2:rgb(0x8a6239)})],[/^(redstone_wire|tripwire|string)/,()=>null],[/ladder/,(n,t)=>({...plant('ladder',0xa9824c),shape:'boxes',boxes:[{2:[0,0,.94,1,1,1],3:[0,0,0,1,1,.06],4:[.94,0,0,1,1,1],5:[0,0,0,.06,1,1]}[t]||[0,0,.94,1,1,1]]})],
+  [/^(soul_)?fire$/,n=>({...plant('fire',n[0]==='s'?0xc8ffff:0xffe88a,n[0]==='s'?0x1fb0b8:0xee6414),light:13,glow:1,custom:true,fx:n[0]==='s'?'soul':'fire'})],
+  [/rail$/,()=>({shape:'plate',tex:[at.rail,at.rail],c1:rgb(0xb9b9b9),c2:rgb(0x8a6239)})],[/ladder/,(n,t)=>({...plant('ladder',0xa9824c),shape:'boxes',boxes:[{2:[0,0,.94,1,1,1],3:[0,0,0,1,1,.06],4:[.94,0,0,1,1,1],5:[0,0,0,.06,1,1]}[t]||[0,0,.94,1,1,1]]})],
   [/^snow_layer$/,(n,t)=>({shape:'boxes',boxes:[[0,0,0,1,(1+(+t||0))/8,1]],tex:[at.soft,at.soft],c1:rgb(0xf4fafb),c2:rgb(0xf4fafb)})],[/snow/,()=>same('soft',0xf2f8fa)],[/ice$/,n=>same('soft',n.includes('blue')?0x74a7f7:n.includes('packed')?0x8db3fa:0x9cc3fb)],
   [/_leaves(_flowered)?$/,n=>{const c=/azalea/.test(n)?0x5f8a34:wood(n)[2],t=/spruce/.test(n)?'needle':'leaf';return {...same(t,c),leaf:true,solid:false,shape:'leaves'}}],
   [/^stripped_|_stripped/,n=>cube('rings','plank',wood(n)[0],wood(n)[0])],
@@ -157,6 +235,35 @@ const RULES=[
 ]
 // 계단, 반 블록, 울타리처럼 재료 이름을 물려받는 블록의 바탕
 function base(n){
+  if(/sulfur|cinnabar|soulshale/.test(n)){
+    const c=n.includes('sulfur')?0xc5a94e:n.includes('cinnabar')?0xb64439:0x463739
+    return n.endsWith('_spike')?plant('blade',c):same(n.startsWith('polished')?'tile':n.startsWith('chiseled')?'crystal':'rock',c,mix(c,0x231b32,.3))
+  }
+  if(/^(noteblock|jukebox)$/.test(n))return same('blocks',0x7b432d,0x422720)
+  if(/tnt$/.test(n))return same('layers',n==='tnt'?0xe44532:0x4277aa,0xf4f0dd)
+  if(/weighted_pressure_plate/.test(n))return same('tile',n.startsWith('heavy')?0xc1c7cc:0xf8cf52)
+  if(/bee_nest|beehive/.test(n))return same('layers',0xe1b665,0x6b4722)
+  if(n==='nether_wart_block')return same('gravel',0x8d1523)
+  if(n==='golden_dandelion')return plant('bloom',0xdd8f13,0xffeb71)
+  if(n==='dried_ghast')return same('layers',0xaaa29b)
+  if(/allow|deny|border_block|reserved6|info_update|placeholder|netherreactor/.test(n))return same('crystal',/allow|netherreactor/.test(n)?0x419ba6:0xb13f47,0xd7cec1)
+  if(/chemical_heat|chalkboard|compound_creator|camera|material_reducer|lab_table/.test(n))return same('tile',n==='chalkboard'?0x35514b:0x8497ab)
+  if(n.includes('copper'))return same(/bars|chain|grate/.test(n)?'cage':'tile',copperColor(n),0x655949)
+  if(/coral/.test(n)){
+    const c=/dead_/.test(n)?0x85837c:/tube/.test(n)?0x385ec9:/bubble/.test(n)?0x9f40b7:/brain/.test(n)?0xe06394:/fire/.test(n)?0xc6362a:0xdbc341
+    return /block$/.test(n)?same('gravel',c):plant('blade',c)
+  }
+  if(/sponge/.test(n))return same('gravel',n==='sponge'?0xdcd25c:0xaaa046)
+  if(/slime|honey/.test(n))return same('tile',/slime/.test(n)?0x86cc62:0xe99a25)
+  if(/skeleton|skull|_head$/.test(n))return same('tile',/wither|dragon/.test(n)?0x3d3348:/creeper|zombie/.test(n)?0x4e8c43:0xd4b898)
+  if(/mushroom_block/.test(n))return same('ore',n.startsWith('red')?0xd3352e:0x93694e,0xffecde)
+  if(/command_block|structure_block|jigsaw|target|crafter|lodestone/.test(n))return same('crystal',/chain/.test(n)?0x429e83:/repeating/.test(n)?0x8e58b2:/target/.test(n)?0xbf3333:/command/.test(n)?0xd78453:0x545063,0xd7c8ab)
+  if(/bone_block|turtle_egg/.test(n))return same('layers',0xe4e0c9)
+  if(/resin/.test(n))return same('gravel',0xe97825)
+  if(/ice|icicle/.test(n))return same('tile',0x97bce0)
+  if(/(?:sprouts|shrub|bush|dripleaf|frog_spawn|leaf_litter)/.test(n))return plant('blade',/red|nether/.test(n)?0xb95c32:0x799741)
+  if(/chorus/.test(n))return same('rock',0x754c77)
+  if(/(sign|banner|lectern|cocoa|dried_kelp|heart)/.test(n))return same('plank',n==='dried_kelp_block'?0x394432:0xa37642)
   if(/cobble/.test(n))return same('cobble',n.includes('mossy')?0x76876a:0x8b8b8b)
   if(/nether_brick/.test(n))return same('bricks',n.startsWith('red')?0x5a0b0d:0x34191e,0x1e0d10)
   if(/end_(stone_)?brick/.test(n))return same('blocks',0xdfe4a8)
@@ -195,13 +302,14 @@ function base(n){
   if(/^(stone|infested|normal_stone|stone_)/.test(n))return same('rock',STONE)
   const w=Object.keys(WOOD).find(k=>n.includes(k))
   if(w||/planks|wooden|wood/.test(n))return same('plank',wood(n)[0])
+  if(/^element_/.test(n))return same('crystal',[0x488481,0xbb8054,0x657190,0x9886b8,0xc3b77c,0x72a96b][Number(n.slice(8))%6],0xe5eef7)
   let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0
   return same('soft',mix(0x8d8d8f,[0x9a8a78,0x7a8a94,0x8a7a90,0x86907a][h%4],.6))
 }
 function mix(a,b,t){const x=rgb(a),y=rgb(b),c=x.map((v,i)=>Math.round(v+(y[i]-v)*t));return c[0]<<16|c[1]<<8|c[2]}
 const known=new Map()
 export function look(name){
-  if(!known.has(name)){const [n,tag]=name.split('#');known.set(name,RULES.find(([r])=>r.test(n))[1](n,tag))}
+  if(!known.has(name)){const [n,tag]=name.split('#');known.set(name,specialBlock(n,tag)??RULES.find(([r])=>r.test(n))[1](n,tag))}
   return known.get(name)
 }
 // 그림 꾸러미 ------------------------------------------------------------------

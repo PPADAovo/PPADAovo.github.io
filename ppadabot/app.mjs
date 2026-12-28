@@ -1,20 +1,20 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c1e0f1ec2b'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=c1e0f1ec2b'
-import {portrait} from './portrait.mjs?v=c1e0f1ec2b'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c1e0f1ec2b'
-import {icon} from './icons.mjs?v=c1e0f1ec2b'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c1e0f1ec2b'
-import {Demo} from './demo.mjs?v=c1e0f1ec2b'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c1e0f1ec2b'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c1e0f1ec2b'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c1e0f1ec2b'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=c1e0f1ec2b'
-import {gateForms} from './gate.mjs?v=c1e0f1ec2b'
-import {armorPoints,wearOf} from './wear.mjs?v=c1e0f1ec2b'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c1e0f1ec2b'
-import {recorder} from './replay.mjs?v=c1e0f1ec2b'
-import {installSurvey} from './survey.mjs?v=c1e0f1ec2b'
-import {Here} from './here.mjs?v=c1e0f1ec2b'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=d576b75729'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=d576b75729'
+import {portrait} from './portrait.mjs?v=d576b75729'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=d576b75729'
+import {icon} from './icons.mjs?v=d576b75729'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=d576b75729'
+import {Demo} from './demo.mjs?v=d576b75729'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=d576b75729'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=d576b75729'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=d576b75729'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=d576b75729'
+import {gateForms} from './gate.mjs?v=d576b75729'
+import {armorPoints,wearOf} from './wear.mjs?v=d576b75729'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=d576b75729'
+import {recorder} from './replay.mjs?v=d576b75729'
+import {installSurvey} from './survey.mjs?v=d576b75729'
+import {Here} from './here.mjs?v=d576b75729'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1228,9 +1228,11 @@ function together(l,draw=true){
   for(const f of list){
     f.told??=new Set();for(const v of f.looks.values())if(!f.told.has(v.id)){f.told.add(v.id);scene.learn(v)}
     const n=same(f.state.tag),m=f.live.me
+    const observed=e.find(v=>v[1]==='player'&&same(v[2])===n)
+    if(observed&&m[6])e[e.indexOf(observed)]=[...observed.slice(0,12),m[6]]
     if(!names.has(n)){ // 멀리 있어서 내 봇에게는 안 보이는 다른 봇
       names.add(n);const g=f.state.inventory,skin='bot'+f.b.id;if(f.skin&&!f.told.has(skin)){f.told.add(skin);scene.learn({...f.skin,id:skin})}
-      put([lastId.get(n)??skin,'player',f.state.tag,m[0],m[1],m[2],m[3],m[5]||0,m[3],m[4],f.skin?skin:0,g?[g.hotbar?.[g.selected],g.gear?.[4],...(g.gear||[]).slice(0,4)].map(v=>v?.name||'').join():0],f.b.id)
+      put([lastId.get(n)??skin,'player',f.state.tag,m[0],m[1],m[2],m[3],m[5]||0,m[3],m[4],f.skin?skin:0,g?[g.hotbar?.[g.selected],g.gear?.[4],...(g.gear||[]).slice(0,4)].map(v=>v?.name||'').join():0,m[6]],f.b.id)
     }
     for(const v of f.live.e||[]){
       if(v[1]==='player'){const k=same(v[2]);if(names.has(k))continue;names.add(k)}
