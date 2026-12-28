@@ -1,19 +1,19 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=6294b5ec6e'
-import {Scene,twice,unpack} from './world.mjs?v=6294b5ec6e'
-import {portrait} from './portrait.mjs?v=6294b5ec6e'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6294b5ec6e'
-import {icon} from './icons.mjs?v=6294b5ec6e'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6294b5ec6e'
-import {Demo} from './demo.mjs?v=6294b5ec6e'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=6294b5ec6e'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=6294b5ec6e'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=6294b5ec6e'
-import {depotPage,crates} from './depot.mjs?v=6294b5ec6e'
-import {gateForms} from './gate.mjs?v=6294b5ec6e'
-import {armorPoints,wearOf} from './wear.mjs?v=6294b5ec6e'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=6294b5ec6e'
-import {installSurvey} from './survey.mjs?v=6294b5ec6e'
-import {Here} from './here.mjs?v=6294b5ec6e'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=ca884e7892'
+import {Scene,twice,unpack} from './world.mjs?v=ca884e7892'
+import {portrait} from './portrait.mjs?v=ca884e7892'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=ca884e7892'
+import {icon} from './icons.mjs?v=ca884e7892'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=ca884e7892'
+import {Demo} from './demo.mjs?v=ca884e7892'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=ca884e7892'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=ca884e7892'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=ca884e7892'
+import {depotPage,crates} from './depot.mjs?v=ca884e7892'
+import {gateForms} from './gate.mjs?v=ca884e7892'
+import {armorPoints,wearOf} from './wear.mjs?v=ca884e7892'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=ca884e7892'
+import {installSurvey} from './survey.mjs?v=ca884e7892'
+import {Here} from './here.mjs?v=ca884e7892'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1248,7 +1248,7 @@ if(many){paintBots();$('top').append(botBar)}
 // 창을 띄우지 않고 로그인을 이어 갑니다(빠다씨 지시, 2026-12-28 09:44: “자동으로 로그인 되게 해. 안 될 때는 이런 거 띄우지 말고”). 안 되면 들어갈 수 있는 봇으로 돌아오고 짧게만 알립니다.
 const QUIET='ppadabot.quiet',NOTE='ppadabot.note',jot=(k,v)=>{try{v===undefined?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}},peeked=k=>{try{return sessionStorage.getItem(k)||''}catch{return ''}}
 async function quietly(b){
-  const was=bot.id;if(Date.now()-Number(peeked(QUIET+b.id)||0)<60000)return toast(b.name+'가 답하지 않아요. '+b.phone+'에서 빠다봇이 켜져 있는지 봐 주세요')
+  const was=bot.id;if(Date.now()-Number(peeked(QUIET+b.id)||0)<60000)return toast(b.name+'가 답하지 않아요. '+b.phone+'에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요')
   jot(QUIET+b.id,Date.now());toast(b.name+'에 로그인하는 중이에요');if(!choose(b.id))return
   try{await leaveForGoogle(hinted(),false,true)}catch{choose(was);toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다')}
 }
@@ -1256,10 +1256,10 @@ async function quietly(b){
 async function openAny(note=''){
   const list=await stayedBots(),b=list.find(b=>b.id===bot.id)||list[0];if(!b)return false
   if(b.id!==bot.id){if(!choose(b.id))return false;if(note)jot(NOTE,note);location.replace('control.html');return true}
-  connect(await stayed(b.id));if(note)setTimeout(()=>toast(note),600);return true
+  connect(await stayed(b.id));if(note)setTimeout(()=>toast(note,9000),600);return true
 }
 // 처음 연결하는 봇에게 필요한 일
-const howTo=b=>h('div',{style:'display:grid;gap:10px'},h('p',{},b.name+'를 처음 쓰려면 '+b.phone+'에서 한 번 등록해야 해요.'),h('ol',{style:'display:grid;gap:8px'},h('li',{},'① '+b.phone+'의 '+b.name+' 조작실에서 봇 계정으로 로그인하고 렐름을 고르기. 안 열려 있으면 Termux에 ppadabot '+b.name+'라고 치면 열려요'),h('li',{},'② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기'),h('li',{},'③ 여기서 Google로 로그인')))
+const howTo=b=>h('div',{style:'display:grid;gap:10px'},h('p',{},b.name+'를 처음 쓰려면 '+b.phone+'에서 한 번 등록해야 해요.'),h('ol',{style:'display:grid;gap:8px'},h('li',{},'① '+b.phone+'의 '+b.name+' 조작실에서 봇 계정으로 로그인하고 렐름을 고르기. 안 열려 있으면 '+(b.id===3?'Termux에 ppadabot '+b.name+'라고 치면':'Termux 아이콘을 누르면')+' 열려요'),h('li',{},'② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기'),h('li',{},'③ 여기서 Google로 로그인')))
 function firstTime(b){
   const shut=()=>{$('gate').hidden=true;$('gate').replaceChildren()};$('gate').hidden=false
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},b.name+' 연결하기'),howTo(b),btn('Google로 로그인',()=>{choose(b.id);leaveForGoogle(hinted()).catch(()=>{choose(bot.id);toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다')})},'go'),btn(bot.name+' 화면으로 돌아가기',shut)))
@@ -1280,7 +1280,7 @@ async function googleBack(hash){
     const kept=new Map(),got=await knockAll({...trip,guest:false},{doors,on:async(d,key)=>{const keys=await derive(key);kept.set(d,keys);await stay(keys,idOf(d))}});remember(emailOf(trip.token))
     if(kept.has(bot.door))return connect(kept.get(bot.door))
     // 고른 봇만 답이 없으면 까닭을 알려 줍니다. 말없이 다른 봇으로 넘어가면 로그인이 안 된 것처럼 보입니다.
-    if(await openAny(bot.name+'가 답하지 않아요. '+bot.phone+'에서 빠다봇이 켜져 있는지 봐 주세요'))return
+    if(await openAny(bot.name+'가 답하지 않아요. '+bot.phone+'에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요'))return
     const other=bots.find(b=>got.has(b.door)),go=id=>{choose(id);location.replace('control.html')}
     $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'로그인은 됐어요'),h('p',{className:'warn',role:'alert'},bot.name+'('+bot.phone+')만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요.'),
       btn(other.name+' 조작실 열기',()=>go(other.id),'go'),btn(bot.name+' 다시 로그인',()=>leaveForGoogle(hinted()).catch(()=>toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다'))),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))}
