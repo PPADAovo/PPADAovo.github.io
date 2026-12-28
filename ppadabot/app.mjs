@@ -1,20 +1,20 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=2c2b4a9cff'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=2c2b4a9cff'
-import {portrait} from './portrait.mjs?v=2c2b4a9cff'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=2c2b4a9cff'
-import {icon} from './icons.mjs?v=2c2b4a9cff'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=2c2b4a9cff'
-import {Demo} from './demo.mjs?v=2c2b4a9cff'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=2c2b4a9cff'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=2c2b4a9cff'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=2c2b4a9cff'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=2c2b4a9cff'
-import {gateForms} from './gate.mjs?v=2c2b4a9cff'
-import {armorPoints,wearOf} from './wear.mjs?v=2c2b4a9cff'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=2c2b4a9cff'
-import {recorder} from './replay.mjs?v=2c2b4a9cff'
-import {installSurvey} from './survey.mjs?v=2c2b4a9cff'
-import {Here} from './here.mjs?v=2c2b4a9cff'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c1e0f1ec2b'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=c1e0f1ec2b'
+import {portrait} from './portrait.mjs?v=c1e0f1ec2b'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c1e0f1ec2b'
+import {icon} from './icons.mjs?v=c1e0f1ec2b'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c1e0f1ec2b'
+import {Demo} from './demo.mjs?v=c1e0f1ec2b'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c1e0f1ec2b'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c1e0f1ec2b'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c1e0f1ec2b'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=c1e0f1ec2b'
+import {gateForms} from './gate.mjs?v=c1e0f1ec2b'
+import {armorPoints,wearOf} from './wear.mjs?v=c1e0f1ec2b'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c1e0f1ec2b'
+import {recorder} from './replay.mjs?v=c1e0f1ec2b'
+import {installSurvey} from './survey.mjs?v=c1e0f1ec2b'
+import {Here} from './here.mjs?v=c1e0f1ec2b'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -564,7 +564,7 @@ function switchCard(text,hint){return [h('button',{type:'button',className:'powe
 const VIEWS={back:'뒤에서',first:'1인칭',top:'위에서'}
 let seat='back';try{const v=localStorage.getItem('pb.view');if(Object.hasOwn(VIEWS,v))seat=v}catch{}
 const viewButton=btn(VIEWS[seat],()=>nextView(),'',{id:'b-view',title:'시점 바꾸기 (V)'})
-function nextView(){const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try{localStorage.setItem('pb.view',seat)}catch{}scene?.show(seat);viewButton.textContent=VIEWS[seat];toast('시점 · '+VIEWS[seat])}
+function nextView(){groupStarted=true;const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try{localStorage.setItem('pb.view',seat)}catch{}scene?.show(seat);viewButton.textContent=VIEWS[seat];toast('시점 · '+VIEWS[seat])}
 // 갑옷. 관전할 때 스킨이 보이도록 숨기는 것이 기본이고, 설정에서 켜고 끕니다.
 let armored=false;try{armored=localStorage.getItem('pb.armor')==='on'}catch{}
 const armorButton=btn(armored?'켜짐':'꺼짐',()=>wearArmor(),'',{id:'b-armor',title:'갑옷 보이기','aria-pressed':String(armored)})
@@ -913,10 +913,11 @@ const sink={
   },
   live(l,gap,at){liveAt=Date.now();live=l;if(state.connected){
     const scope=JSON.stringify([mode,slotId||bot.id,state.worlds?.here||state.realm,l.dim])
-    tape.record(scope,l)
-    if(!tape.active)scene?.setLive(together(l),gap,at)
+    const joined=together(l,!tape.active)
+    tape.record(scope,joined)
+    if(!tape.active)scene?.setLive(joined,gap,at)
   }paint()},
-  look(v){return scene?.learn(v)},
+  look(v){if(v.wide&&tape.active)return;return scene?.learn(v)},
   land(l){tape.land(l)},
   note(text){toast(text)},speak(text){scene?.say('me',text)},
   death(d){if(/^[A-Za-z0-9+/=]+$/.test(d?.image||'')){picture='data:image/png;base64,'+d.image;refresh(true)}else toast('저장된 사망 지도가 없습니다')}
@@ -1059,7 +1060,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(){tape.reset();if(!scene)return;survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(){tape.reset();if(!scene)return;scene.separate([]);survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
@@ -1178,8 +1179,9 @@ function feed(b){
   const f={b,on:null,text:'',looks:new Map()},mine=()=>cur===f;feeds.set(b.id,f)
   f.sink={
     status(ok,text){f.on=ok;f.text=text;if(mine())return sink.status(ok,text)},
-    state(s){if(s.skin)f.skin=s.skin;f.state=s;f.on=true;if(mine())return sink.state(s)},
-    live(l,gap,at){f.live=l;f.at=at;f.got=Date.now();if(mine())return sink.live(l,gap,at)},
+    state(s){if(f.state&&(f.state.worlds?.here||f.state.realm)!==(s.worlds?.here||s.realm)){f.land=f.live=f.wide=null;if(mine())wipe()}
+      if(s.skin)f.skin=s.skin;f.state=s;f.on=true;if(mine())return sink.state(s)},
+    live(l,gap,at){if(f.live&&f.live.dim!==l.dim){f.wide=f.land=null;if(mine())wipe()}f.live=l;f.at=at;f.got=Date.now();if(mine())return sink.live(l,gap,at)},
     look(v){if(v.wide){f.wide=v;if(mine())return sink.look(v);return}f.looks.delete(v.id);f.looks.set(v.id,v);if(f.looks.size>40)f.looks.delete(f.looks.keys().next().value);if(mine())return sink.look(v)},
     land(l){f.land=l;if(mine())return sink.land(l)},
     note(t){if(mine())sink.note(t)},speak(t){if(mine())sink.speak(t)},death(d){if(mine())return sink.death(d)}
@@ -1187,12 +1189,39 @@ function feed(b){
   return f
 }
 // 같은 월드에 있는 다른 봇이 보는 땅과 사람, 동물까지 한 화면에 합칩니다(빠다씨 지시, 2026-12-27 19:30). 렐름 이름이 같고 서로의 접속자 명단에 있어야 같은 월드로 봅니다. 관람실은 봇마다 좌표를 다르게 숨겨 보내서 합치지 않습니다.
-const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),AWAY=800,lastId=new Map()
+const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),lastId=new Map()
 const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
-const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s))&&(f.live.dim||'overworld')===(l.dim||'overworld')&&Math.hypot(f.live.me[0]-l.me[0],f.live.me[2]-l.me[2])<AWAY)
-function together(l){
+const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
+function together(l,draw=true){
   if(!scene)return l
-  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];scene.others(list.map(f=>({id:f.b.id,land:f.land,wide:f.wide,me:f.live.me})));if(!list.length)return l
+  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];const peers=list.map(f=>({id:f.b.id,land:f.land,wide:f.wide?.id===f.live.far?f.wide:null,me:f.live.me}))
+  const apart=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&f.on&&f.live?.me&&f.land&&f.state?.connected&&Date.now()-f.got<12000&&!list.includes(f)).map(f=>({
+    id:f.b.id,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[f.state.worlds?.here||f.state.realm,f.live.dim].join('/'),
+    why:f.live.dim!==l.dim?'다른 차원':f.state.worlds?.here!==state.worlds?.here?'다른 월드':'별도 시야'
+  })):[]
+  const wide=cur?.wide?.id===l.far?cur?.wide:null
+  const world=JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
+  if(draw){
+    scene.memoryScope(mode==='watch'?null:world)
+    if(scene.wideRequest&&scene.wideRequest!==l.far)scene.noWide()
+    if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
+    scene.others(peers)
+    scene.pickBot=id=>{const b=bots.find(q=>q.id===id);if(b)swap(b)}
+    scene.numbers=new Map([[state.tag,bot.id],...list.map(f=>[f.state.tag,f.b.id])])
+    scene.separate(apart)
+    if(mode==='remote'&&(list.length||apart.length)&&!groupStarted&&!scene.draft&&!scene.zone){
+      groupStarted=true
+      if(seat==='top'||!scene.chose){scene.groupView();seat='top';viewButton.textContent=VIEWS.top}
+    }
+    if(groupButton){
+      groupButton.hidden=mode==='watch'
+      groupButton.textContent='통합 시야 '+(1+list.length+apart.length)
+      groupButton.setAttribute('aria-pressed',String(!!scene.group))
+      groupButton.title='밝은 곳은 현재 시야, 어두운 곳은 이전 지형 · '+[l,...list.map(f=>f.live)].map((v,i)=>[i?list[i-1].b.id:bot.id,'호 ',v.chunks?.granted||'?', '청크'].join('')).join(' · ')
+    }
+  }
+  l={...l,team:{peers,wide,apart}}
+  if(!list.length)return l
   const e=(l.e||[]).slice(),ids=new Set(e.map(v=>v[0])),names=new Set([same(state.tag)]);for(const v of e)if(v[1]==='player'){names.add(same(v[2]));lastId.set(same(v[2]),v[0])}
   const put=(v,k)=>{if(ids.has(v[0]))v=[k+':'+v[0],...v.slice(1)];ids.add(v[0]);e.push(v)}
   for(const f of list)for(const v of f.live.e||[])if(v[1]==='player'&&!lastId.has(same(v[2])))lastId.set(same(v[2]),v[0])
@@ -1215,7 +1244,7 @@ function together(l){
 function replay(f){
   if(cur!==f)tape.reset()
   cur=f;src=f.src;if(f.state)sink.state({...f.state,...(f.skin&&{skin:f.skin})});if(f.on!==true)sink.status(false,f.text||undefined)
-  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
+  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide&&f.wide.id===f.live?.far)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
 }
 async function swap(b){
   if(b.id===bot.id)return
@@ -1292,7 +1321,7 @@ function guestOpen(v){
 async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 // 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
-function clearView(){src?.stop?.();src=null;blank()}
+function clearView(){scene?.memoryScope(null);groupStarted=false;src?.stop?.();src=null;blank()}
 function blank(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
 const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
 const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
@@ -1319,7 +1348,16 @@ function pickBot(cls=''){
   return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})),...soon.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>toast(b.name+'는 아직 '+b.phone+'에 깔리지 않았어요. 다 깔면 여기서 바로 열려요'),'soon',{title:b.name+' · '+b.phone+' · 설치 전'})))
 }
 const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
-const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
+let groupStarted=false
+const groupButton=btn('통합 시야',()=>{
+  if(!scene?.land||scene.draft)return toast('지형을 받은 뒤 도면 편집을 마치고 사용해 주세요')
+  groupStarted=true
+  scene.groupView(!scene.group)
+  seat='top';viewButton.textContent=VIEWS.top
+  groupButton.setAttribute('aria-pressed',String(scene.group))
+  toast(scene.group?'밝은 곳은 현재 시야 · 어두운 곳은 이전 지형':'선택한 봇을 따라갑니다')
+},'',{id:'b-group','aria-pressed':'false',hidden:true})
+const botBar=h('div',{className:'botbar'}),paintBots=()=>{const bar=pickBot();bar.append(bothButton,groupButton);botBar.replaceChildren(bar)}
 if(many){paintBots();$('top').append(botBar)}
 // 창을 띄우지 않고 로그인을 이어 갑니다(빠다씨 지시, 2026-12-28 09:44: “자동으로 로그인 되게 해. 안 될 때는 이런 거 띄우지 말고”). 안 되면 들어갈 수 있는 봇으로 돌아오고 짧게만 알립니다.
 const QUIET='ppadabot.quiet',NOTE='ppadabot.note',jot=(k,v)=>{try{v===undefined?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}},peeked=k=>{try{return sessionStorage.getItem(k)||''}catch{return ''}}
