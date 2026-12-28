@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=91c82190d9) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=a507c41b1c) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -416,28 +416,24 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #sheet .sizes{display:flex;gap:8px;margin:0 0 12px}#sheet .sizes button{flex:1;min-height:40px;padding:5px 8px 7px}
 #sheet .crate{border-left:6px solid #a8742e}#sheet .crate.big{border-left-color:#60d0ff}
 
-/* 조작실의 영역 편집 지도 */
-.survey[open]{position:fixed;inset:0;z-index:10000;display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;background:#19242c;color:white;overflow:hidden;overscroll-behavior:contain}
-.survey header,.survey footer,.survey-fields,.survey-actions{display:flex;align-items:center;justify-content:center;gap:10px}
-.survey header{justify-content:space-between;padding:max(8px,env(safe-area-inset-top)) 14px 8px;border-bottom:2px solid #52616a}
-.survey strong{color:#ffea71;font-size:20px}
-.survey canvas{width:100%;height:100%;min-height:0;min-width:0;touch-action:none;cursor:crosshair;background:repeating-linear-gradient(135deg,#25353f 0 6px,#30434f 6px 8px)}
-.survey footer{flex-wrap:wrap;padding:8px 10px max(10px,env(safe-area-inset-bottom));border-top:2px solid #52616a}
-.survey footer span{color:#c8dbe2;text-align:center;font-size:15px;flex-basis:100%}
-.survey footer .alert{color:#ffbe83}
-.survey label{font-size:14px;color:#c8dbe2}
-.survey input{width:86px;display:block;background:#10191e;color:white;border:1px solid #60717c;padding:5px;font-size:16px;appearance:textfield}
-.survey input::-webkit-inner-spin-button{appearance:none}
-.survey input:invalid{border-color:#ff8877}
-.survey button{min-height:36px;padding:5px 12px}
-.survey :focus-visible{outline:2px solid #ffea71;outline-offset:1px}
+/* 평지화할 땅을 3D 화면에서 고르기 */
+.land-pick{position:fixed;z-index:900;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(96vw,760px);display:grid;gap:9px;padding:12px 14px;background:#222932f2;color:white;border:2px solid #0e1116;box-shadow:inset 0 0 0 2px #62717e}
+.land-pick[hidden]{display:none}
+.land-pick>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.land-pick>div:first-child button{margin-left:auto}
+.land-pick strong{color:#ffea71}
+.land-pick>span{color:#c8dbe2;font-size:15px;line-height:1.45}
+.land-pick button{min-height:38px;padding:6px 13px;font-size:15px}
+.land-pick button[aria-pressed=true]{color:#ffeb67;outline:2px solid #ffeb67;outline-offset:-2px}
+.land-pick .go{margin-left:auto}
+.land-pick .go:disabled{opacity:.5}
+.land-dot{position:fixed;left:-8px;top:-8px;width:16px;height:16px;z-index:899;background:white;border:3px solid #221e17;pointer-events:none}
+.land-dot[hidden]{display:none}
+.land-picking :is(#bars,#acts,#log,#say,#hotbar,#stop){visibility:hidden}
 @media(max-width:550px),(max-height:480px){
-  .survey footer,.survey header,.survey-actions,.survey-fields{gap:5px}
-  .survey footer,.survey header{padding:5px 7px}
-  .survey-fields{max-width:100%}
-  .survey input{width:min(21vw,90px);padding:3px}
-  .survey button{font-size:14px;padding:3px 7px;min-height:32px}
-  .survey footer span{font-size:13px;line-height:16px}
+ .land-pick{padding:8px 9px;gap:6px;width:96vw}
+ .land-pick>span{font-size:13px}
+ .land-pick button{font-size:13px;padding:4px 8px;min-height:34px}
 }
 
 /* 지도에서 상자를 눌렀을 때 뜨는 카드 */

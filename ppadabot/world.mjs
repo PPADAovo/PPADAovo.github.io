@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=91c82190d9'
-import {Figures,known,CALL} from './figures.mjs?v=91c82190d9'
-import {Clock,Track,untrail} from './motion.mjs?v=91c82190d9'
-import {planMesh} from './area.mjs?v=91c82190d9'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=a507c41b1c'
+import {Figures,known,CALL} from './figures.mjs?v=a507c41b1c'
+import {Clock,Track,untrail} from './motion.mjs?v=a507c41b1c'
+import {planMesh} from './area.mjs?v=a507c41b1c'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -621,10 +621,10 @@ export class Scene{
     for(const far of [false,true])for(const e of this.extra.values()){
       const p=far?e.wide:e.near,L=far?p.next||p.land:p.from;if(p.job||!p.dirty||!L||now-p.at<(this.replayTime?320:far?4200:1400))continue
       if(far){const id=p.nextId;p.next=null;p.dirty=false;p.at=this.tended=now
-        this.queueFar(p,L,()=>{p.land=L;p.id=id;this.stamp(p.slot,L,true);if(this.zone?.k==='plan')this.paintZone()});return}
+        this.queueFar(p,L,()=>{p.land=L;p.id=id;this.stamp(p.slot,L,true);if(this.shown?.k==='plan')this.paintZone()});return}
       p.land=L;p.dirty=false;p.at=this.tended=now;const looks=p.looks=L.p.map(look)
       if(!far&&(p.under=this.roofed(L,looks,e.me))){p.solid.n=p.fluid.n=0;continue} // 땅속에 있는 봇의 가까운 땅은 위에서 보면 돌덩이라서, 겉면(먼 땅)만 보여 줍니다.
-      this.stamp(p.slot,L,far);this.mesh({land:L,looks,coats:L.p.map(n=>this.skinOf(n)),far,to:p});if(far&&this.zone?.k==='plan')this.paintZone();this.wake(300);return
+      this.stamp(p.slot,L,far);this.mesh({land:L,looks,coats:L.p.map(n=>this.skinOf(n)),far,to:p});if(far&&this.shown?.k==='plan')this.paintZone();this.wake(300);return
     }
   }
   roofed(L,looks,m){const [W,H,D]=L.s,x=Math.floor(m[0])-L.o[0],z=Math.floor(m[2])-L.o[2];if(x<0||z<0||x>=W||z>=D)return false;for(let y=Math.max(0,Math.round(m[1])-L.o[1]+2);y<H;y++)if(looks[L.v[x+z*W+y*W*D]]?.solid)return true;return false}
@@ -641,7 +641,7 @@ export class Scene{
   paintWide(){
     const land=this.wideLand;if(!land){if(this.wide)this.wide.n=0;return}
     const p=this.wideTiles??={tiles:new Map()};if(p.solid!==this.wide){p.solid=this.wide;p.tiles=new Map()}
-    this.queueFar(p,land,()=>{this.wideShown=land;this.stamp(1,land,true);if(this.zone?.k==='plan'&&this.land)this.paintZone()})
+    this.queueFar(p,land,()=>{this.wideShown=land;this.stamp(1,land,true);if(this.shown?.k==='plan'&&this.land)this.paintZone()})
   }
   noWide(){this.wideRequest=this.wideId=null;this.wideLand=this.wideShown=null;this.wide.n=0;if(this.wideTiles){this.jobs?.delete(this.wideTiles);this.leave(this.wideTiles);this.wideTiles=null}}
   // 먼 땅은 32칸 타일로 나눠 바뀐 타일만 다시 만듭니다. 전에는 봇이 한 칸만 캐도 300만 칸을 다시 만들어 화면이 0.6초씩 멈췄습니다(빠다씨, 2026-12-29 01:06: “왜 이렇게 렉 걸려?”). 되돌리지 마세요.
@@ -840,10 +840,13 @@ export class Scene{
     if(this.mode!=='top'&&!this.chose)this.show('top') // 봇 뒤에서 보는 화면이면 위에서 보는 화면으로 바꿨다가 끝나면 되돌립니다.
     this.whole={was,dist,at:[(b[0]+b[3])/2,(b[1]+b[4])/2-1,(b[2]+b[5])/2],far:z.k==='plan'?this.fit(b)*(z.o?.78:1):Math.min(480,this.fit(b)*1.48)};this.chose=false;if(this.mode==='top')Object.assign(this.goal,{dist:this.whole.far,pitch:z.k==='house'?.8:.62});this.wake(1500)
   }
+  // 지금 땅에 칠할 자리. 평지화할 땅을 고르는 동안에는 고르고 있는 자리를 칠합니다(survey.mjs).
+  get shown(){return this.draft?.zone||this.pickZone||this.zone}
+  setPick(z){this.pickZone=z||null;if(this.land)this.paintZone();this.wake(400)}
   setZone(z){const k=z?JSON.stringify(z):'';if(k===this.zoneKey)return;this.zoneKey=k
     if(this.draft&&(z?.on||z?.g?.ticket!==this.draft.ticket))this.endDraft()
     if(this.zone?.k==='house'&&z?.k!=='house'){this.mapAt=null;this.mapTool=''}
-    this.zone=z||null;this.frameAll(z);if(this.land){this.paintZone();this.paintGhost()}this.wake(300)}
+    this.zone=z||null;if(!this.pickZone)this.frameAll(z);if(this.land){this.paintZone();this.paintGhost()}this.wake(300)}
   // 땅 겉면의 높이. 자세히 받은 땅, 멀리 받은 겉면 차례로 찾고, 둘 다 없으면 null입니다.
   topOf(L,looks,cut){
     const {o,s:[W,H,D],v}=L,seen=new Map();return (x,z)=>{const a=x-o[0],c=z-o[2];if(a<0||c<0||a>=W||c>=D)return null;const i=a+c*W;let y=seen.get(i);if(y!==undefined)return y
@@ -857,7 +860,7 @@ export class Scene{
     put(fill,.9);this.area.cut=A.ni;put(line,1);this.area.red=A.ni;this.upload(this.area,A,this.gl.STATIC_DRAW)
   }
   paintZone(){
-    const A=this.m.area,z=this.draft?.zone||this.zone,L=this.land;A.clear();this.area.n=this.area.cut=0;if(z?.k==='plan'&&L)return this.paintPlan(z);if(!z?.r?.length||!L)return
+    const A=this.m.area,z=this.shown,L=this.land;A.clear();this.area.n=this.area.cut=0;if(z?.k==='plan'&&L)return this.paintPlan(z);if(!z?.r?.length||!L)return
     const {o,s:[W,H,D],v}=L,top=this.cut===null?H-1:Math.min(H-1,this.cut),own=new Int16Array(W*D).fill(-1),high=new Float32Array(W*D),R=z.r
     R.forEach((r,n)=>{for(let c=Math.max(0,r[1]-o[2]);c<=Math.min(D-1,r[3]-o[2]);c++)for(let a=Math.max(0,r[0]-o[0]);a<=Math.min(W-1,r[2]-o[0]);a++){
       const i=a+c*W;let y=r[5]
@@ -1241,7 +1244,7 @@ export class Scene{
     // 캐릭터 스킨이 차지했던 텍스처 단위에 지형 범위 마스크를 되돌린다.
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0)
     if(this.area.n&&this.mode!=='first'){ // 노란 자리. 뒤가 비쳐 보이게 옅게 칠하고 줄은 또렷하게 긋습니다.
-      const q=this.area,k=q.cut;if(this.zone?.b){clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(u.wave,0);gl.bindVertexArray(q.vao)
+      const q=this.area,k=q.cut;if(this.shown?.b){clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(u.wave,0);gl.bindVertexArray(q.vao)
       // 칠과 줄을 땅보다 조금 앞으로 당겨 그립니다. 블록 면과 같은 깊이라 멀리서 보면 번갈아 보이며 깜빡였습니다(빠다씨, 2026-12-29 01:41). 되돌리지 마세요.
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-16)
       gl.uniform1f(u.alpha,.36);gl.drawElements(gl.TRIANGLES,k,gl.UNSIGNED_INT,0);gl.polygonOffset(-2,-32);gl.uniform1f(u.alpha,.95);const e=q.red??q.n;if(e>k)gl.drawElements(gl.TRIANGLES,e-k,gl.UNSIGNED_INT,k*4)

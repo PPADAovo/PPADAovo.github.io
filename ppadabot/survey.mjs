@@ -1,5 +1,5 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {look} from './blocks.mjs?v=91c82190d9'
+import {look} from './blocks.mjs?v=a507c41b1c'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
@@ -82,211 +82,127 @@ export function ground(atlas,eye,d,base){
   return dy<-.05&&t>0&&t<1800?[Math.floor(x+dx*t),Math.floor(z+dz*t)]:null
 }
 
-export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
-  const c=scene.canvas,el=(tag,text,cls)=>{
-    const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n
-  }
-  const root=el('dialog',null,'survey'),map=el('canvas'),ctx=map.getContext('2d')
-  root.setAttribute('aria-label','영역 편집');map.setAttribute('aria-label','북쪽이 위인 주변 지도. 드래그해서 영역을 바꾸세요')
-  const top=el('header'),bottom=el('footer'),size=el('strong'),info=el('span'),fields=el('div',null,'survey-fields')
+// 원은 가운데와 반지름, 네모는 마주 보는 두 귀퉁이로 고릅니다.
+export const MAXR=200
+export const reach=(a,b)=>Math.min(MAXR,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])))
+export const roundDraft=([x,z],r)=>'X '+x+' Z '+z+' 반경 '+r+'칸 원형으로 평지화해줘'
+export function area(shape,a,b){
+  if(shape==='round'){const r=reach(a,b);return {k:'plan',y:null,o:[a[0],a[1],r],b:[a[0]-r,a[1]-r,a[0]+r,a[1]+r]}}
+  return {k:'plan',y:null,b:rect(a,b)}
+}
+// 평지화할 땅을 3D 화면 그대로 놓고 고릅니다. 위에서 본 평면 지도로는 무슨 지형인지 알 수 없었습니다(빠다씨 지시, 2026-12-29 03:13: “자유 시점으로 보되 여기서 이제 선택할 수 있게끔”, “원형이랑 네모랑 선택”). 되돌리지 마세요.
+export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
+  const c=scene.canvas,el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   const button=(label,fn,style)=>{const b=el('button',label,style);b.type='button';b.onclick=fn;return b}
-  const inputs=['시작 X','시작 Z','끝 X','끝 Z'].map(label=>{
-    const f=el('label',label),n=el('input');n.type='number';n.step=1;n.min=-30000000;n.max=30000000;n.required=true
-    f.append(n);fields.append(f)
-    n.onchange=()=>{
-      if(inputs.some(i=>!i.checkValidity()))return
-      const [x,z,u,v]=inputs.map(i=>i.valueAsNumber)
-      a=[x,z];b=[u,v];fit()
-    }
-    return n
-  })
-  const apply=button('평지화 명령 넣기',()=>{
-    for(const i of inputs)if(!i.reportValidity())return
-    if(!refresh()||!root.open)return
-    const box=rect(a,b)
-    if(insert(draft(box)))finish()
-    else warn('기존 입력이 있어요. 명령창을 비운 뒤 다시 시도하세요')
-  },'go')
-  const actions=el('div',null,'survey-actions')
-  const allButton=button('주변 전체',()=>fit(true)),boxButton=button('선택 맞춤',()=>fit())
-  actions.append(allButton,boxButton,apply)
-  let framing='all'
-  function frameMode(mode){
-    framing=mode
-    for(const [button,name] of [[allButton,'all'],[boxButton,'box']]){
-      button.setAttribute('aria-pressed',String(name===mode))
-      button.style.color=name===mode?'#ffeb67':''
-    }
-  }
-  top.append(el('b','영역 편집'),size,button('닫기',()=>finish()))
-  bottom.append(info,fields,actions);root.append(top,map,bottom);document.body.append(root)
-  const owners=new WeakMap()
-  let atlas=new Atlas(),key='',last=[],data,view,a,b,pointer=null,hold=null,origin,warning='',warnTimer,drag=false
-  const warn=text=>{warning=text;draw();clearTimeout(warnTimer);warnTimer=setTimeout(()=>{warning='';draw()},3200)}
-  function reset(){
-    finish();key='';atlas=new Atlas();last=[];data=null
-  }
+  const root=el('div',null,'land-pick'),size=el('strong'),info=el('span');root.hidden=true;root.setAttribute('role','group');root.setAttribute('aria-label','평지화할 땅 고르기')
+  const shapes={box:button('네모',()=>setShape('box')),round:button('원형',()=>setShape('round'))},tools={draw:button('땅 고르기',()=>setTool('draw')),look:button('시점 돌리기',()=>setTool('look'))}
+  const go=button('여기 평지화하기',apply,'go'),row=(...l)=>{const d=el('div');d.append(...l);return d}
+  root.append(row(el('b','평지화하기'),size,button('닫기',()=>finish())),info,row(shapes.box,shapes.round,tools.draw,tools.look,go));document.body.append(root)
+  const dots=[0,1].map(()=>{const d=el('i',null,'land-dot');d.hidden=true;document.body.append(d);return d})
+  const owners=new WeakMap(),pts=new Map()
+  let atlas=new Atlas(),key='',last=[],data=null,on=false,shape='box',tool='draw',a=null,b=null,drag=null,undo=null,was='',raf=0,painted='',paintAt=0,hold=null,from=null
+  try{if(localStorage.getItem('pb.land-shape')==='round')shape='round'}catch{}
+  function reset(){finish();key='';atlas=new Atlas();last=[];data=null}
   function refresh(){
-    const s=source()
-    if(!s){if(key)reset();return false}
+    const s=source();if(!s){if(key)reset();return false}
     if(key!==s.key){if(key)reset();key=s.key}
-    data=s
-    const lands=sameScope(owners,s.scope,s.lands)
+    data=s;const lands=sameScope(owners,s.scope,s.lands)
     if(lands.length!==last.length||lands.some((l,i)=>l!==last[i])){
-      // 먼 땅부터 덧칠하여 겹친 곳은 가까운 봇의 정밀 지형을 우선합니다.
-      // 정밀 지형만 갱신된 경우 변하지 않은 넓은 지도는 다시 읽지 않습니다.
-      let start=0
-      if(last.length===lands.length)while(lands[start]===last[start]&&start<lands.length)start++
-      for(const l of lands.slice(start))atlas.add(l)
-      last=lands
+      // 먼 땅부터 덧칠하여 겹친 곳은 가까운 봇의 정밀 지형을 우선합니다. 바뀌지 않은 넓은 땅은 다시 읽지 않습니다.
+      let start=0;if(last.length===lands.length)while(lands[start]===last[start]&&start<lands.length)start++
+      for(const l of lands.slice(start))atlas.add(l);last=lands;painted=''
     }
-    if(root.open)draw()
     return !!atlas.tiles.size
   }
-  setInterval(()=>{if(!document.hidden)refresh()},750)
-  function fit(all=false){
-    if(!root.open)return
-    const box=rect(a,b)
-    frameMode(all?'all':'box')
-    if(all){
-      for(const t of atlas.tiles.values()){
-        box[0]=Math.min(box[0],t.x);box[1]=Math.min(box[1],t.z)
-        box[2]=Math.max(box[2],t.x+31);box[3]=Math.max(box[3],t.z+31)
-      }
-    }
-    view=fitMap(box,map.clientWidth,map.clientHeight);draw()
+  setInterval(()=>{if(on&&!document.hidden)refresh()},750)
+  const mark=(set,k)=>{for(const n in set)set[n].setAttribute('aria-pressed',String(n===k))}
+  function setShape(k){
+    // 모양을 바꿔도 고른 땅의 가운데는 그대로 둡니다.
+    if(k!==shape&&a){if(k==='round'){const [x,z,u,v]=rect(a,b),r=Math.max(1,Math.round(Math.max(u-x,v-z)/2));a=[Math.round((x+u)/2),Math.round((z+v)/2)];b=[a[0]+Math.min(r,MAXR),a[1]]}else{const r=reach(a,b),m=a;a=[m[0]-r,m[1]-r];b=[m[0]+r,m[1]+r]}}
+    shape=k;try{localStorage.setItem('pb.land-shape',k)}catch{}mark(shapes,k);tell()
   }
-  function draw(){
-    if(!root.open||!view||!data)return
-    const w=map.clientWidth,h=map.clientHeight,dpr=Math.min(devicePixelRatio||1,2)
-    if(!w||!h)return
-    if(map.width!==Math.round(w*dpr)||map.height!==Math.round(h*dpr)){map.width=Math.round(w*dpr);map.height=Math.round(h*dpr)}
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=false
-    const k=view.k,X=x=>Math.round(w/2+(x-view.x)*k),Z=z=>Math.round(h/2+(z-view.z)*k)
-    for(const t of atlas.tiles.values()){
-      const x=X(t.x),z=Z(t.z),r=X(t.x+SIDE),s=Z(t.z+SIDE)
-      if(r>0&&s>0&&x<w&&z<h)ctx.drawImage(atlas.image(t),x,z,r-x,s-z)
-    }
-    if(k>=8){
-      ctx.fillStyle='#08141e24'
-      for(let x=X(0)%k;x<w;x+=k)ctx.fillRect(Math.round(x),0,1,h)
-      for(let z=Z(0)%k;z<h;z+=k)ctx.fillRect(0,Math.round(z),w,1)
-    }
-    const [x,z,u,v]=rect(a,b),width=u-x+1,depth=v-z+1
-    const frame=([l,m,r,s])=>[X(l),Z(m),X(r+1)-X(l),Z(s+1)-Z(m)]
-    const plan=data.zone
-    if(plan?.k==='plan'&&plan.b){
-      ctx.strokeStyle='#fff6bb';ctx.setLineDash([5,5]);ctx.lineWidth=2
-      if(plan.o){const [cx,cz,r]=plan.o;ctx.beginPath();ctx.arc(X(cx+.5),Z(cz+.5),(r+.5)*k,0,Math.PI*2);ctx.stroke()}
-      else ctx.strokeRect(...frame(plan.b))
-      ctx.setLineDash([])
-    }
-    const box=frame([x,z,u,v]);ctx.fillStyle='#ffd53936';ctx.fillRect(...box)
-    ctx.lineWidth=4;ctx.strokeStyle='#362906';ctx.strokeRect(...box);ctx.lineWidth=2;ctx.strokeStyle='#ffe550';ctx.strokeRect(...box)
-    ctx.font='16px Dung, sans-serif';ctx.textAlign='center'
-    for(const [id,m] of data.bots){
-      const i=X(m[0]),j=Z(m[2]);ctx.fillStyle='#132434';ctx.fillRect(i-15,j-22,30,19)
-      ctx.fillStyle='#86edff';ctx.fillText(id+'호',i,j-8);ctx.fillRect(i-3,j-3,6,6)
-    }
-    for(const [i,j] of [a,b]){ctx.fillStyle='#221e17';ctx.fillRect(X(i+.5)-5,Z(j+.5)-5,10,10);ctx.fillStyle='#ffeb67';ctx.fillRect(X(i+.5)-3,Z(j+.5)-3,6,6)}
-    ctx.fillStyle='#0a1821d9';ctx.fillRect(8,8,56,25);ctx.fillStyle='white';ctx.fillText('↑ 북쪽',36,26)
-    size.textContent=width.toLocaleString('ko-KR')+' × '+depth.toLocaleString('ko-KR')+'칸'
-    const span=Math.round(w/k)+' × '+Math.round(h/k)
-    info.textContent=warning||(drag?'놓으면 범위 확정':'화면 '+span+'칸')+' · 빗금은 미탐색 · '+data.bots.length+'대 연결'
-    info.classList.toggle('alert',!!warning)
-    apply.disabled=drag
+  function setTool(k){tool=k;mark(tools,k);c.classList.toggle('box-aim',on&&k==='draw');tell()}
+  function tell(){
+    if(!on)return
+    if(!a)size.textContent='';else if(shape==='round')size.textContent='반경 '+reach(a,b)+'칸';else{const [x,z,u,v]=rect(a,b);size.textContent=(u-x+1)+' × '+(v-z+1)+'칸'}
+    info.textContent=tool==='look'?'끌어서 돌리고, 휠이나 두 손가락으로 확대해서 둘러보세요. 하얀 점은 끌어서 옮길 수 있어요.':!a?(shape==='round'?'원의 가운데를 누르고 바깥으로 끄세요':'땅을 누르고 끌어서 네모를 그리세요')+(phone.matches?' · 두 손가락으로 이동·확대':' · 오른쪽 단추로 이동, 휠로 확대')
+      :shape==='round'?'가운데 X '+a[0]+', Z '+a[1]+' · 다시 끌면 새로 그려요':(([x,z,u,v])=>'X '+x+'~'+u+', Z '+z+'~'+v+' · 다시 끌면 새로 그려요')(rect(a,b))
+    go.disabled=!a||!!drag
   }
-  function sync(){
-    ;[...a,...b].forEach((v,i)=>inputs[i].value=v)
+  const phone=matchMedia('(pointer:coarse)')
+  const spot=e=>{const r=scene.screenRay(e.clientX,e.clientY);return r&&data?ground(atlas,r.eye,r.d,data.bots[0][1][1]):null}
+  const ends=()=>a?[a,shape==='round'?b:b]:[]
+  function place(){
+    // 두 점은 땅에 붙어 보이게 매 화면 다시 놓습니다.
+    const m=scene.view,box=c.getBoundingClientRect()
+    dots.forEach((d,i)=>{const p=ends()[i];if(!on||!p||!m){d.hidden=true;return}const y=atlas.height(...p)??data?.bots[0][1][1]??64,q=scene.project(m,p[0]+.5,y,p[1]+.5);d.hidden=!(q.w>0&&q.x>=0&&q.y>=0&&q.x<=box.width&&q.y<=box.height);d._x=q.x+box.left;d._y=q.y+box.top;d.style.transform='translate('+Math.round(d._x)+'px,'+Math.round(d._y)+'px)'})
+  }
+  function loop(now){
+    if(!on)return;raf=requestAnimationFrame(loop);if(!enabled())return finish()
+    const k=a?JSON.stringify([shape,a,b]):'';if(k!==painted&&now-paintAt>(drag?90:0)){painted=k;paintAt=now;scene.setPick(a?area(shape,a,b):{k:'none'})}
+    place()
+  }
+  const near=e=>{let best=-1,d=phone.matches?30:18;dots.forEach((n,i)=>{if(n.hidden)return;const q=Math.hypot(n._x-e.clientX,n._y-e.clientY);if(q<d){d=q;best=i}});return best}
+  function begin(e){
+    const i=near(e);undo=a?[a,b]:null
+    if(i>=0){if(shape==='round'&&i===0)drag={id:e.pointerId,move:[...a],b:[...b]};else{if(i===0)[a,b]=[b,a];drag={id:e.pointerId}}}
+    else{if(tool!=='draw')return false;const at=spot(e);if(!at){toast('땅이 보이는 데를 눌러 주세요');return true}a=at;b=[...at];drag={id:e.pointerId}}
+    tell();return true
+  }
+  function follow(e){
+    const at=spot(e);if(!at)return
+    if(drag.move){a=at;b=[drag.b[0]+at[0]-drag.move[0],drag.b[1]+at[1]-drag.move[1]]}
+    else if(shape==='round'){const d=Math.hypot(at[0]-a[0],at[1]-a[1]);b=d>MAXR?[Math.round(a[0]+(at[0]-a[0])/d*MAXR),Math.round(a[1]+(at[1]-a[1])/d*MAXR)]:at}
+    else b=[clamp(at[0],a[0]-2*MAXR,a[0]+2*MAXR),clamp(at[1],a[1]-2*MAXR,a[1]+2*MAXR)]
+    tell()
+  }
+  const back=()=>{[a,b]=undo||[null,null];drag=null;tell()}
+  function open(){
+    if(on)return;if(!enabled()||!refresh())return toast('먼저 지형을 불러와 주세요')
+    prepare();on=true;a=b=drag=null;painted='-';was=scene.group?'group':scene.mode
+    if(scene.group||scene.mode!=='top')scene.show('top')
+    const me=data.bots[0][1];scene.mapAt=[me[0],me[1],me[2]];Object.assign(scene.goal,{pitch:.8,dist:Math.max(scene.goal.dist,62)}) // 봇이 움직여도 고르던 땅이 밀리지 않게 화면을 그 자리에 둡니다.
+    root.hidden=false;document.body.classList.add('land-picking');setShape(shape);setTool('draw');scene.wake(900);raf=requestAnimationFrame(loop)
   }
   function finish(){
-    clearTimeout(hold);hold=null;pointer=null;drag=false;warning=''
-    if(root.open)root.close()
+    clearTimeout(hold);hold=null;pts.clear();if(!on)return
+    on=false;cancelAnimationFrame(raf);root.hidden=true;for(const d of dots)d.hidden=true;c.classList.remove('box-aim');document.body.classList.remove('land-picking');scene.setPick(null);scene.mapAt=null
+    if(was==='group')scene.groupView?.();else if(was&&was!=='top')scene.show(was);scene.wake(600)
   }
-  function start(e){
-    const ray=scene.screenRay(e.clientX,e.clientY)
-    if(!ray||!refresh()||pointer!==e.pointerId)return
-    prepare()
-    const at=ground(atlas,ray.eye,ray.d,data.bots[0][1][1])
-    if(!at){finish();toast('지형을 꾹 눌러 영역을 지정하세요');return}
-    a=at;b=at;drag=true;sync();frameMode('drag');root.show()
-    const r=map.getBoundingClientRect()
-    // 처음 누른 블록은 포인터 밑에 그대로 두고, 양쪽에 보이는 땅을 최대한 담습니다.
-    const px=e.clientX-r.left,py=e.clientY-r.top
-    let k=12
-    for(const t of atlas.tiles.values()){
-      const dx=t.x-a[0]-.5,dz=t.z-a[1]-.5
-      if(dx<0)k=Math.min(k,px/-dx)
-      if(dx+SIDE>0)k=Math.min(k,(r.width-px)/(dx+SIDE))
-      if(dz<0)k=Math.min(k,py/-dz)
-      if(dz+SIDE>0)k=Math.min(k,(r.height-py)/(dz+SIDE))
-    }
-    k=Math.max(Math.min(r.width,r.height)/250,k)
-    view={x:a[0]+.5-(e.clientX-r.left-r.width/2)/k,z:a[1]+.5-(e.clientY-r.top-r.height/2)/k,k}
-    draw()
+  async function apply(){
+    if(!a||!refresh()||!on)return
+    if(shape==='round'&&reach(a,b)<1)return toast('원을 조금 더 크게 그려 주세요')
+    const text=shape==='round'?roundDraft(a,reach(a,b)):draft(rect(a,b));go.disabled=true
+    try{if(await submit(text)!==false)finish()}finally{tell()}
   }
-  function point(e){
-    // 표시줄 배치나 화면 크기가 달라져도 손을 가만히 두면 처음 누른 한 칸만 선택합니다.
-    if(e.currentTarget===c)return [a[0]+Math.round((e.clientX-origin[0])/view.k),a[1]+Math.round((e.clientY-origin[1])/view.k)]
-    const r=map.getBoundingClientRect()
-    return cell(view,e.clientX-r.left,e.clientY-r.top,r.width,r.height)
-  }
-  function move(e){
-    if(e.pointerId!==pointer)return
-    if(!root.open){
-      if(Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>(e.pointerType==='mouse'?6:12))finish()
-      return
-    }
-    e.stopImmediatePropagation();b=point(e);sync();draw()
-  }
-  function end(e){
-    if(e.pointerId!==pointer)return
-    clearTimeout(hold);hold=null;pointer=null
-    if(!root.open)return
-    e.stopImmediatePropagation();e.preventDefault()
-    if(e.type!=='pointerup'){finish();return}
-    b=point(e);drag=false;sync()
-    if(e.currentTarget===c){root.close();root.showModal();fit(true)}
-    else fit(framing==='all')
-  }
+  // 고르는 동안의 손짓. 한 손가락(왼쪽 단추)은 땅 고르기이고, 두 손가락과 오른쪽 단추, 휠은 화면을 움직입니다.
   c.addEventListener('pointerdown',e=>{
-    if(pointer!==null){if(!root.open)finish();return}
-    if(!e.isPrimary||e.button!==0||!enabled()||!source())return
-    pointer=e.pointerId;origin=[e.clientX,e.clientY]
-    hold=setTimeout(()=>{if(enabled()&&pointer===e.pointerId)start(e)},460)
+    if(!on){
+      // 3D 화면에서 땅을 꾹 눌러도 바로 고르기가 시작됩니다.
+      clearTimeout(hold);hold=null;if(!e.isPrimary||e.button!==0||e.ctrlKey||!enabled()||!source())return
+      from=e;hold=setTimeout(()=>{hold=null;if(!enabled()||!refresh())return;const at=spot(from);if(!at)return;scene.cancelGesture();open();a=at;b=[...at];drag={id:from.pointerId};pts.set(from.pointerId,[from.clientX,from.clientY]);tell()},460);return
+    }
+    if(e.pointerType!=='mouse'||e.button===0){pts.set(e.pointerId,[e.clientX,e.clientY])}
+    if(pts.size===2&&drag){back();e.stopImmediatePropagation();return}
+    if(pts.size>1){e.stopImmediatePropagation();return}
+    if(e.button!==0||e.shiftKey)return
+    if(begin(e)){e.stopImmediatePropagation();e.preventDefault();c.setPointerCapture(e.pointerId)}
+    else pts.delete(e.pointerId) // 시점 돌리기에서는 화면이 스스로 처리합니다.
   },true)
-  map.onpointerdown=e=>{
-    if(pointer!==null||e.button!==0||!e.isPrimary)return
-    map.setPointerCapture(e.pointerId);pointer=e.pointerId;drag=true
-    const p=point(e),near=q=>Math.hypot(p[0]-q[0],p[1]-q[1])*view.k<14
-    if(near(a)&&(!near(b)||Math.hypot(p[0]-a[0],p[1]-a[1])<Math.hypot(p[0]-b[0],p[1]-b[1])))a=b
-    else if(!near(b))a=p
-    b=p;sync();draw()
-  }
-  for(const n of [c,map]){
-    n.addEventListener('pointermove',move,true)
-    for(const type of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(type,end,true)
-  }
-  map.oncontextmenu=e=>e.preventDefault()
-  map.onwheel=e=>{e.preventDefault();if(drag)return;frameMode('zoom');view.k=clamp(view.k*Math.exp(-e.deltaY*.0015),.15,48);draw()}
-  root.oncancel=finish
-  let lastSize=''
-  new ResizeObserver(()=>{
-    if(!root.open||drag)return
-    const size=map.clientWidth+','+map.clientHeight
-    if(size===lastSize)return
-    lastSize=size
-    if(framing==='zoom')draw()
-    else fit(framing==='all')
-  }).observe(map)
-  addEventListener('blur',()=>{if(pointer!==null)finish()})
-  addEventListener('keydown',e=>{if(root.open){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();finish()}}},true)
-  function open(){
-    if(!enabled()||!refresh())return toast('먼저 지형을 불러와 주세요')
-    prepare()
-    const [x,,z]=data.bots[0][1]
-    a=[Math.floor(x),Math.floor(z)];b=[...a]
-    sync();root.showModal();fit(true)
-  }
-  return {reset,open}
+  c.addEventListener('pointermove',e=>{
+    if(hold&&from?.pointerId===e.pointerId&&Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY)>(e.pointerType==='mouse'?6:12)){clearTimeout(hold);hold=null}
+    const p=on&&pts.get(e.pointerId);if(!p)return
+    e.stopImmediatePropagation();const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY
+    if(pts.size===2){const o=[...pts.values()].find(q=>q!==p),x=p[0]-o[0],y=p[1]-o[1],d=Math.hypot(x,y);if(d>3)scene.zoom(Math.max(3,Math.hypot(x-dx,y-dy))/d);scene.pan(dx/2,dy/2);scene.wake(400);return}
+    if(drag?.id===e.pointerId)follow(e)
+  },true)
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,e=>{
+    clearTimeout(hold);hold=null;if(!on||!pts.delete(e.pointerId))return
+    e.stopImmediatePropagation();if(drag?.id!==e.pointerId)return
+    if(type==='pointercancel')return back()
+    drag=null;tell()
+  },true)
+  addEventListener('blur',()=>{pts.clear();if(drag)back()})
+  addEventListener('keydown',e=>{if(on&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();if(drag)back();else finish()}},true)
+  return {reset,open,close:finish,get on(){return on}}
 }
