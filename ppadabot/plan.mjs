@@ -1,10 +1,10 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=cdc2055fdb'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=33e63e66d1ab'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
   function paint(q,{may=false}={}){
-    const id=q?q.at+q.text:'';if(!may||!q||sent===id){box.hidden=true;key='';return}
-    if(key===id){box.hidden=false;return}key=id;box.hidden=false
+    const id=q?q.at+q.text:'';if(!may||!q||sent===id){if(!box.hidden)box.hidden=true;key='';return}
+    if(key===id){if(box.hidden)box.hidden=false;return}key=id;box.hidden=false
     const say=text=>async()=>{sent=id;box.hidden=true;await send(text)}
     box.replaceChildren(h('p',{},q.text,q.alt&&h('span',{className:'alt'},' '+q.alt)),h('div',{className:'plan-acts'},btn(q.yes,say('응'),'small go'),btn(q.no,say('아니'),'small')))
   }
@@ -25,7 +25,11 @@ export function planBoard({h,btn,send,place}){
   // 구역 이름은 작은 지도에서는 깨알 같아서, 지도를 누르면 화면 가득 커지고 다시 누르면 돌아옵니다.
   let big=false;const zoom=e=>{big=!big;e.currentTarget.classList.toggle('big',big);e.currentTarget.title=big?'누르면 작게 보기':'누르면 크게 보기'}
   // 원은 마인크래프트 원 도안처럼 블록 하나를 점 하나로 찍습니다. 파는 칸과 똑같은 모양입니다(빠다씨 지시, 2026-12-27 16:50: “원 그리는 사이트 있잖아 그거처럼”).
+  // 구역의 모양이나 상태가 바뀔 때만 원형 지도를 다시 칠합니다.
+  let savedDots=null,dotsKey=''
   function dots(p){
+    const key=JSON.stringify([p.zones.r,p.zones.g,p.zones.s])
+    if(savedDots&&key===dotsKey)return savedDots
     const {r,g,s}=p.zones,own=zoneMap(r,g),W=2*r+1,k=Math.max(1,Math.min(12,Math.floor(1000/W))),c=h('canvas',{className:'plan-dots'+(big?' big':''),role:'button',tabIndex:0,title:'누르면 크게 보기',on:{click:zoom,keydown:e=>{if(e.key==='Enter'||e.key===' '||big&&e.key==='Escape'){e.preventDefault();zoom(e)}}},'aria-label':'반경 '+r+'칸 원, 구역 '+s.length+'곳 가운데 '+[...s].filter(v=>v==='2').length+'곳 완료'}),q=c.getContext('2d');c.width=c.height=W*k
     const ink=(a,m)=>'rgb('+a.map(v=>Math.round(v*m)).join()+')',tone=[[132,138,150],...TINT.slice(1)]
     for(let z=0;z<W;z++)for(let x=0;x<W;x++){const i=own[x+z*W];if(i<0)continue
@@ -33,7 +37,7 @@ export function planBoard({h,btn,send,place}){
     // 구역 이름을 조각 한가운데에 적습니다. 지금 하는 구역은 크게 적습니다.
     const names=zoneNames(g),sum=names.map(()=>[0,0,0]);for(let z=0;z<W;z++)for(let x=0;x<W;x++){const v=sum[own[x+z*W]];if(v){v[0]+=x;v[1]+=z;v[2]++}}
     q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';if(names.length>1)sum.forEach(([x,z,n],i)=>{if(!n)return;const on=s[i]==='1'||s[i]==='4',f=Math.max(20,Math.min(on?52:44,Math.sqrt(n)*k*(on?.42:.36)));q.font='bold '+f+'px Dung,sans-serif';q.lineWidth=f*.26;q.strokeStyle='rgba(16,18,24,.85)';q.fillStyle=on?'#fff':'rgba(255,255,255,.86)';const X=(x/n+.5)*k,Y=(z/n+.5)*k;q.strokeText(names[i],X,Y);q.fillText(names[i],X,Y)})
-    return c
+    savedDots=c;dotsKey=key;return c
   }
   function map(p){
     if(p.zones)return dots(p)
@@ -52,7 +56,10 @@ export function planBoard({h,btn,send,place}){
     return null
   }
   function paint(p,{may=false,small=false}={}){
-    shown=[p,{may,small}];box.hidden=!p?.tiles?.length;if(box.hidden){key='';return}
+    shown=[p,{may,small}]
+    const hide=!p?.tiles?.length
+    if(box.hidden!==hide)box.hidden=hide
+    if(hide){key='';savedDots=null;return}
     const wide=open??!small,folded=shut&&p.state!=='ask',k=JSON.stringify(folded?[p.title,p.state,p.pct,p.tail,may]:[p,may,wide]);if(k===key)return;key=k
     const pct=p.state==='done'?100:p.pct,left=Math.max(0,p.total-p.done),row=(a,b)=>[h('dt',{},a),h('dd',{},b)]
     const toggle=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'작업 상자 펼치기':'작업 상자 접기',on:{click:()=>fold(!folded)}},h('b',{},p.title),!folded&&h('span',{className:'plan-state is-'+p.state},NAMES[p.state]||''),h('span',{className:'plan-pct'},pct+'%'),p.state!=='ask'&&h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
@@ -163,7 +170,7 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
   function paint(s,{may=false}={}){
     if(waiting&&(!may||s?.ticket!==waiting)){waiting='';clearTimeout(timer)}
     if(scene?.draft&&(!may||s?.ticket!==scene.draft.ticket))scene.endDraft()
-    shown=[s,{may}];box.hidden=!s;if(!s){key='';return}
+    shown=[s,{may}];if(box.hidden!==!s)box.hidden=!s;if(!s){key='';return}
     const folded=s.mode==='see'&&s.ticket?collapsedTicket===s.ticket:shut&&!(s.mode==='see'&&s.ask),k=JSON.stringify([s,may,folded,sent,scene?.zone?.k,scene?.mapTool,!!scene?.draft,waiting]);if(k===key)return;key=k
     box.className='dark is-'+s.mode+(folded?' folded':'')
     const head=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'집 상자 펼치기':'집 상자 접기',on:{click:()=>{if(s.mode==='see'&&s.ticket)collapsedTicket=folded?null:s.ticket;else{shut=!folded;try{localStorage.setItem(FOLD,shut?'1':'0')}catch{}}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}}},h('b',{},s.title),h('span',{className:'plan-state is-'+s.mode},HOUSE[s.mode]),s.pct!==undefined&&h('span',{className:'plan-pct'},s.pct+'%'),h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
