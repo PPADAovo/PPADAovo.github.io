@@ -54,6 +54,7 @@ export function recorder({h,btn,scene,onReturn,toast}){
   return {
     get active(){return active},
     start(){
+      if(active)return
       if(!scene||tape.frames.length<2)return toast('지형과 움직임이 들어온 뒤 다시 시도해 주세요')
       frames=tape.frames.slice();active=true;bar.hidden=false;document.body.classList.add('rewinding')
       scene.others([]);scene.noWide();scene.setCrates([]);scene.scanUntil=0

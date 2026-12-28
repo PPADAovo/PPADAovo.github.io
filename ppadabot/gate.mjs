@@ -14,7 +14,7 @@ export function gateForms(s,{h,btn,send,toast,confirm=()=>true,busy=false,scope=
     try{if(await send(text))done?.()}finally{typed.pending=false}
   }
   // 붙여 넣기만 자동 제출합니다. 한글 조합이나 키 입력 도중에는 Enter를 기다립니다.
-  const field=(key,attrs,accept)=>h('input',{...attrs,value:typed[key],autocomplete:'off',autocapitalize:'none',spellcheck:false,enterkeyhint:'go',on:{
+  const field=(key,attrs,accept)=>h('input',{...attrs,'data-entry':scope+'-'+key,value:typed[key],autocomplete:'off',autocapitalize:'none',spellcheck:false,enterkeyhint:'go',on:{
     input:e=>{typed[key]=e.target.value},
     paste:e=>{
       if(!e.isTrusted||!e.clipboardData)return
@@ -25,7 +25,12 @@ export function gateForms(s,{h,btn,send,toast,confirm=()=>true,busy=false,scope=
       e.preventDefault();typed[key]=el.value=v;accept()
     }
   }})
-  const clear=(el,key)=>{const original=el.value;return ()=>{if(typed[key]===original){typed[key]=el.value='';el.blur()}}}
+  const clear=(el,key)=>{const original=el.value;return ()=>{
+    if(typed[key]!==original)return
+    typed[key]=el.value=''
+    el.blur()
+    for(const current of globalThis.document?.querySelectorAll?.('[data-entry="'+scope+'-'+key+'"]')||[])if(current.value===original)current.value=''
+  }}
   const g=s.gate,out=[]
   if(!g)return [h('p',{className:'gate-note bad'},'이 봇에는 아직 새 판이 안 깔려서 링크로 바로 들어가기를 못 씁니다. 휴대폰에 새 판을 깔면 여기에 칸이 생깁니다.')]
   const go=submit
