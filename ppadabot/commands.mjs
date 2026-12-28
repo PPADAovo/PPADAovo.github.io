@@ -20,8 +20,10 @@ const plain = x=>String(x??'').replace(/[0-9#*]\ufe0f?\u20e3/gu,'')
   .replace(/(?:\^[_.]?\^;?|[ㅠㅜ]{2,}|[:;=]-?[)(])+(?=\s|[!?.~,;]|$)/g,'')
   .replace(/(?<![A-Za-z0-9])(?:[:;=]-?[DPp]|T[_.]?T|>[_.]?<|-_+-)+(?=\s|[!?.~,;]|$)/g,'').replace(/ {2,}/g,' ').replace(/ +([!?.,])(?![가-힣A-Za-z0-9])/g,'$1').trim()
 // 외부 채팅은 여기서만 명령으로 전환합니다. 호출명만으로는 작동하지 않습니다.
+// 받침 없는 글자를 고쳐 치다 남은 홀소리를 합칩니다. “가져거ㅏ”는 “가져가”, “가져ㄱㅏ”는 “가져가”입니다(빠다씨 화면, 2026-12-28 10:15).
+const mend=s=>s.replace(/([가-힣])ㅏ(?=\s|[!?.~]|$)/g,(v,c)=>{const k=c.charCodeAt(0)-0xAC00;return k%28||Math.floor(k%588/28)!==4?v:String.fromCharCode(0xAC00+Math.floor(k/588)*588)}).replace(/([ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ])([ㅏ-ㅣ])(?=\s|[!?.~]|$)/g,(v,a,b)=>String.fromCharCode(0xAC00+'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'.indexOf(a)*588+(b.charCodeAt(0)-0x314F)*28))
 function addressed(input){
-  const t=clean(input)
+  const t=mend(clean(input))
   if(/^\\>>\s*학습(?:\s*(?:종료|상태))?\s*$/.test(t))return t.slice(1)
   if(/^>>\s*[^.>＞\s]/.test(t))return t
   return /^[.>]\s*[^.>＞\s]/.test(t)?t.slice(1).trim().replace(/(?<=[가-힣0-9])\s*[\\\]\[`|;=+₩'"ㄱ-ㅎㅏ-ㅣ]+$/,''):null // 엔터 옆 글쇠가 같이 눌린 것은 뗍니다.
