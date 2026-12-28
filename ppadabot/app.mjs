@@ -1,20 +1,20 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=e99a78c9e2'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=e99a78c9e2'
-import {portrait} from './portrait.mjs?v=e99a78c9e2'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=e99a78c9e2'
-import {icon} from './icons.mjs?v=e99a78c9e2'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e99a78c9e2'
-import {Demo} from './demo.mjs?v=e99a78c9e2'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=e99a78c9e2'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=e99a78c9e2'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=e99a78c9e2'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=e99a78c9e2'
-import {gateForms} from './gate.mjs?v=e99a78c9e2'
-import {armorPoints,wearOf} from './wear.mjs?v=e99a78c9e2'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=e99a78c9e2'
-import {recorder} from './replay.mjs?v=e99a78c9e2'
-import {installSurvey} from './survey.mjs?v=e99a78c9e2'
-import {Here} from './here.mjs?v=e99a78c9e2'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=6dc544bffe'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=6dc544bffe'
+import {portrait} from './portrait.mjs?v=6dc544bffe'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6dc544bffe'
+import {icon} from './icons.mjs?v=6dc544bffe'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6dc544bffe'
+import {Demo} from './demo.mjs?v=6dc544bffe'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=6dc544bffe'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=6dc544bffe'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=6dc544bffe'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=6dc544bffe'
+import {gateForms} from './gate.mjs?v=6dc544bffe'
+import {armorPoints,wearOf} from './wear.mjs?v=6dc544bffe'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=6dc544bffe'
+import {recorder} from './replay.mjs?v=6dc544bffe'
+import {installSurvey} from './survey.mjs?v=6dc544bffe'
+import {Here} from './here.mjs?v=6dc544bffe'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -964,6 +964,8 @@ const pages={
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
     if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
     group.append(row('CCTV 다시보기','이 화면에서 본 최근 90초까지',btn('되감기',()=>{sheet(null);close();tape.start()},'small go')))
+    // 녹화한 PC의 별도 창에서만 재생한다. 사이트는 녹화기 상태나 기록을 읽지 않는다.
+    if(mode==='remote'&&/Windows/i.test(navigator.userAgent))group.append(row('PC 녹화 기록','녹화기를 켠 이 컴퓨터에서 최근 7일',h('a',{className:'button small go',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'7일 보기')))
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))

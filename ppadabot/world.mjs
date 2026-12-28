@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=e99a78c9e2'
-import {Figures,known,CALL} from './figures.mjs?v=e99a78c9e2'
-import {Clock,Track,untrail} from './motion.mjs?v=e99a78c9e2'
-import {planMesh} from './area.mjs?v=e99a78c9e2'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=6dc544bffe'
+import {Figures,known,CALL} from './figures.mjs?v=6dc544bffe'
+import {Clock,Track,untrail} from './motion.mjs?v=6dc544bffe'
+import {planMesh} from './area.mjs?v=6dc544bffe'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
