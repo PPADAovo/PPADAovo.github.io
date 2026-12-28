@@ -1,4 +1,5 @@
-// 블록의 모양과 무늬. 모든 무늬는 여기서 계산해 그린 것이며 게임의 원본 그림을 쓰지 않습니다.
+// 기본 그림은 CC0 The Pixel Pack입니다. 없는 재료는 아래에서 직접 그립니다.
+import {pixelPack} from './pixel-pack.mjs?v=2c2b4a9cff'
 // 무늬 한 장은 16x16이고 점마다 [밝기, 둘째 색 비율, 불투명]을 가집니다. 실제 색은 블록마다 따로 칠합니다.
 export const N=16
 const hash=(x,y,s)=>{let h=(x*374761393+y*668265263+s*1274126177)|0;h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return (h>>>0)/4294967296}
@@ -983,7 +984,7 @@ export function shade(name,layer,up){
   const m=even[layer]??=(()=>{let v=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++)v+=Math.min(1.275,paint[LAYERS[layer]](x,y)[0]);return v/N/N})()
   return rgb(parseInt(h,16)).map(q=>Math.min(255,Math.round(q/m)))
 }
-export const useArt=a=>{now=a||OURS;stamps.clear()}
+export const useArt=a=>{now=a||standard;stamps.clear()}
 const LOOSE=/(boat|sign|ball|bucket|_dye|_seeds|nugget|shard|(?<!concrete_)powder|dust|_ingot|scrap|template|horse_armor|sherd|banner|spawn_egg|_arrow|bottle|potion|minecart|_book|_rod|_smithing.*|disc.*)$/
 const thin=n=>{const b=look(n);return /^(cross|rows|plate)$/.test(b?.shape)||b?.link==='pane'||/(^|_)(ladder|torch|lever|waterlily|vine|web|chain|door)$|_door$|^(vine|web)$/.test(n)&&!/trapdoor/.test(n)}
 // 블록으로 보일 물건인지. 납작한 것과 이름을 모르는 것은 아닙니다.
@@ -1159,7 +1160,7 @@ export class Pack{
     if(n==='flame'||/torch$/.test(n)){const soul=n==='flame'?t==='soul':/soul/.test(n),red=n==='flame'?t==='red':/redstone/.test(n),k=soul?g('soul_torch'):red?g('redstone_torch_on','redstone_torch'):g('torch_on','torch');return k&&one(k)}
     let up=P('up'),side=P('side'),down=P('down')
     if(/^(grass_block|grass)$/.test(n)){up=up||g('grass_block_top','grass_top');side=side||g('grass_block_side','grass_side');down=down||g('dirt');const over=g('grass_block_side_overlay');if(!up||!side||!down)return null
-      return [[up,this.grey(up)?turf:WHITE],...Array(4).fill([side+'~'+hex6(TURF)+(over?'&'+over.slice(1):''),WHITE]),[down,WHITE]]}
+      return [[up,this.grey(up)?turf:WHITE],...Array(4).fill([this===standard?side:side+'~'+hex6(TURF)+(over?'&'+over.slice(1):''),WHITE]),[down,WHITE]]}
     if(/^(tall_grass|large_fern)$/.test(n)){const low=e?.down&&this.path(e.down,n,t)||g(n+'_bottom'),high=e?.up&&this.path(e.up,n,t)||g(n+'_top');return low&&high?[[low,turf],...Array(5).fill([high,turf])]:null}
     if(/_door$|^wooden_door$/.test(n)&&!/trap/.test(n)){const m=n==='wooden_door'?'oak_door':n,k=t.includes('2')?e?.side&&this.path(e.side,n,t)||g(m+'_top'):e?.down&&this.path(e.down,n,t)||g(m+'_bottom');return k&&one(k)}
     if(!up){ // 이름표가 없는 꾸러미는 파일 이름으로 짐작합니다.
@@ -1168,7 +1169,7 @@ export class Pack{
       const flat={short_grass:['short_grass','grass','tallgrass'],wheat:['wheat_stage'+(+t||0),'wheat_stage_'+(+t||0)],carrots:['carrots_stage'+([0,0,1,1,2,2,2,3][+t]||0)],potatoes:['potatoes_stage'+([0,0,1,1,2,2,2,3][+t]||0)],farmland:[t==='w'?'farmland_moist':'farmland','farmland_'+(t==='w'?'wet':'dry')]}[n]||[]
       side=g(...all,...flat,...(JAVA[n]?[m]:[]),n+'_side',n,m+'_side',m,base,base+'s',/_log$/.test(n)?'log_'+ow:'',/_wool$/.test(n)?'wool_colored_'+n.replace('_wool',''):'')
       if(!side)return null
-      up=g(...all,...flat,n+'_top',n+'_end',m+'_top',base+'_top',/_log$/.test(n)?'log_'+ow+'_top':'')||side;down=g(...all,n+'_bottom',m+'_bottom')||(n==='farmland'?g('dirt'):up)
+      up=g(n+'_top',...all,...flat,n+'_top',n+'_end',m+'_top',base+'_top',/_log$/.test(n)?'log_'+ow+'_top':'')||side;down=g(...all,n+'_bottom',m+'_bottom')||(n==='farmland'?g('dirt'):up)
       if(n==='farmland')side=g('dirt')||side
     }
     side=side||up;down=down||up
@@ -1193,6 +1194,8 @@ export class Pack{
 // 고른 그림은 이 브라우저에만 남습니다.
 const shelf=(mode,work)=>new Promise((ok,no)=>{const r=indexedDB.open('ppadabot-art',1);r.onupgradeneeded=()=>r.result.createObjectStore('art');r.onerror=()=>no(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('art',mode),q=work(t.objectStore('art'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}})
 // 기본 파일과 선택 리소스팩을 따로 보관합니다. 이전 버전의 pack 키도 그대로 읽습니다.
+const standard=new Pack(pixelPack())
+now=standard
 export const basePack=()=>shelf('readonly',s=>s.get('base'))
 export const keptPack=async()=>{try{return await shelf('readonly',s=>s.get('pack'))||await basePack()||null}catch{return null}}
 export const keepPack=p=>shelf('readwrite',s=>{

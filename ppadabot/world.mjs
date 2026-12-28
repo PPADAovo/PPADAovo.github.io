@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=1afb99ba8c'
-import {Figures,known,CALL} from './figures.mjs?v=1afb99ba8c'
-import {Clock,Track,untrail} from './motion.mjs?v=1afb99ba8c'
-import {planMesh} from './area.mjs?v=1afb99ba8c'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=2c2b4a9cff'
+import {Figures,known,CALL} from './figures.mjs?v=2c2b4a9cff'
+import {Clock,Track,untrail} from './motion.mjs?v=2c2b4a9cff'
+import {planMesh} from './area.mjs?v=2c2b4a9cff'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -476,6 +476,22 @@ export class Scene{
     if(this.land&&this.roof()!==this.cut)this.mesh()
     this.wake((gap||400)+this.clock.delay+400)
   }
+  // 녹화본은 다음 장면을 미리 알 수 있어 위치와 동작만 먼저 보간합니다.
+  previewMotion(live,T){
+    for(const [id,list] of untrail(live.tr&&{...live.tr,t:T})){
+      const p=this.people.get(id)
+      if(p&&!p.gone)for(const [at,v] of list)p.track.add(at,v)
+    }
+    const m=live.me
+    this.people.get('me')?.track.add(T,[...m.slice(0,5),m[3]])
+    for(const [id,,,x,y,z,yaw,,head,pitch] of live.e||[]){
+      const p=this.people.get(String(id));if(p&&!p.gone)p.track.add(T,[x,y,z,yaw,pitch||0,head??yaw])
+    }
+    for(const [dt,id,w] of live.tr?.a||[]){
+      const p=this.people.get(String(id)),t=T+dt
+      if(p&&!p.acts.some(a=>a[1]===w&&Math.abs(a[0]-t)<30))p.acts.push([t,w])
+    }
+  }
   // 재생 시각에 맞춰 한 사람(동물)의 자리와 걸음을 정합니다.
   walk(p,T,now,dt){
     p.track.trim(T-400);const v=p.track.smooth(T);if(!v)return
@@ -566,7 +582,7 @@ export class Scene{
   // 1인칭에서 보이는 손과 든 물건. 물건을 들면 물건만, 맨손이면 팔이 보입니다. 자리와 각도는 게임의 오른손 구도를 따르고, 좁은 화면에서는 안쪽으로 모읍니다.
   hand(m,me,now){
     const q=.72*m.w/m.h/m.fl,low=Math.min(.42,this.insets.b/m.h*1.1),x=Math.min(.42,q*.5),k=clamp(x/.42,.5,1)*.84,walk=me.amount,rad=Math.PI/180
-    const p=me.dig?now/300%1:0,far=Math.sin(Math.sqrt(p)*Math.PI),near=Math.sin(p*p*Math.PI),cam=new Float32Array([...m.Rt,0,...m.Up,0,...m.dir,0,...m.eye,1])
+    const p=this.replayTime?me.hit||0:me.dig?now/300%1:0,far=Math.sin(Math.sqrt(p)*Math.PI),near=Math.sin(p*p*Math.PI),cam=new Float32Array([...m.Rt,0,...m.Up,0,...m.dir,0,...m.eye,1])
     const at=chain(cam,move(x+Math.sin(me.step*.6662)*walk*.02-far*.22*k,-.5+(m.w<m.h?low*.72:0)-Math.abs(Math.cos(me.step*.6662))*walk*.02+Math.sin(Math.sqrt(p)*Math.PI*2)*.12,-.72-Math.sin(p*Math.PI)*.2),size(k))
     if(this.held){
       const dir=chain(at,rotY((45-near*20)*rad),rotZ(-far*20*rad),rotX(-far*80*rad),rotY(-45*rad))
@@ -672,10 +688,10 @@ export class Scene{
     const gl=this.gl,cv=this.canvas,dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr)
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
     if(!w||!h)return
-    const T=this.clock.step(now,dt)
+    const T=this.replayTime?this.replayTime(now):this.clock.step(now,dt)
     if(T!==null)for(const [k,p] of this.people){
       if(p.gone&&T>=p.gone){this.people.delete(k);this.labels.get(k)?.remove();this.labels.delete(k);continue}
-      this.walk(p,T,now,dt)
+      this.walk(p,T,this.replayTime?T:now,this.replayTime?Math.min(.15,dt*this.replaySpeed()):dt)
     }
     if(this.clock.waiting)this.wake(120)
     const me=this.people.get('me'),aim=this.mode==='top'?(this.mapAt||this.whole?.at||me?.at):me?.at
@@ -704,6 +720,7 @@ export class Scene{
       if(p.kind!=='item'&&p!==me&&Math.hypot(p.at[0]-m.eye[0],p.at[2]-m.eye[2])<.75&&m.eye[1]>p.at[1]-.3&&m.eye[1]<p.at[1]+2.7)continue // 눈앞을 통째로 가리는 사람은 그리지 않습니다.
       this.person(p,now)
     }
+    this.drawReplay?.(T)
     this.marks(now)
     for(const p of this.people.values())if(p.kind==='item')this.shadow(p,.18)
     this.upload(this.moving,M,gl.DYNAMIC_DRAW)
@@ -851,7 +868,7 @@ export class Scene{
       let l=this.labels.get(key)
       if(!l){l=document.createElement('div');l.className='tag '+(foe?'foe':p.kind);l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children;if(tag.textContent!==name)tag.textContent=name
-      const rank=key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';if(sub.textContent!==rank)sub.textContent=rank // 닉네임 아래에 “1호 (.)”
+      const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';if(sub.textContent!==rank)sub.textContent=rank // 닉네임 아래에 “1호 (.)”
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
       const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2]):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
       l.style.display=q.w<=0||far?'none':''
