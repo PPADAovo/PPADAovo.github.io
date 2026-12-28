@@ -5,7 +5,7 @@ const made=[
   {id:1,name:'1호',phone:'갤럭시 S7',door:'BMXq1Xd5M5iRY1neFn5MMctBZUv4qw82i8F5bEl6nEeSUK86SEKVTmGBJrkiYid7sOWXCRrvOFQxBtxy-lPDokE'},
   {id:2,name:'2호',phone:'갤럭시 S20',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'},
   {id:3,name:'3호',phone:'갤럭시 S20',door:'BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA'},
-  {id:4,name:'4호',phone:'갤럭시 S10',door:''} // S10에 4호 설치.cmd가 logs/door-SM-G97….txt에 적어 주는 글자를 넣으면 사이트에 나옵니다.
+  {id:4,name:'4호',phone:'갤럭시 S10+',door:'BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4'} // S10에 4호 설치.cmd가 logs/door-SM-G97….txt에 적어 주는 글자를 넣으면 사이트에 나옵니다.
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
 export const BUILD=2026122728
