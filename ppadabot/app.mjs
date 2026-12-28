@@ -1,20 +1,20 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cb89f3097d'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=cb89f3097d'
-import {portrait} from './portrait.mjs?v=cb89f3097d'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cb89f3097d'
-import {icon} from './icons.mjs?v=cb89f3097d'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=cb89f3097d'
-import {Demo} from './demo.mjs?v=cb89f3097d'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=cb89f3097d'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=cb89f3097d'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=cb89f3097d'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=cb89f3097d'
-import {gateForms} from './gate.mjs?v=cb89f3097d'
-import {armorPoints,wearOf} from './wear.mjs?v=cb89f3097d'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cb89f3097d'
-import {recorder} from './replay.mjs?v=cb89f3097d'
-import {installSurvey} from './survey.mjs?v=cb89f3097d'
-import {Here} from './here.mjs?v=cb89f3097d'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c6470273de'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=c6470273de'
+import {portrait} from './portrait.mjs?v=c6470273de'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c6470273de'
+import {icon} from './icons.mjs?v=c6470273de'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c6470273de'
+import {Demo} from './demo.mjs?v=c6470273de'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c6470273de'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c6470273de'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c6470273de'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=c6470273de'
+import {gateForms} from './gate.mjs?v=c6470273de'
+import {armorPoints,wearOf} from './wear.mjs?v=c6470273de'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c6470273de'
+import {recorder} from './replay.mjs?v=c6470273de'
+import {installSurvey} from './survey.mjs?v=c6470273de'
+import {Here} from './here.mjs?v=c6470273de'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -932,7 +932,7 @@ function greetHere(){
     crowd.replaceChildren(h('b',{},all+'명'),' 보는 중',h('small',{},' 조작 '+n.control+' · 관전 '+n.watch));crowd.title='조작실을 연 사람 '+n.control+'명, 관람실에서 보는 사람 '+n.watch+'명'
   })}catch{}
 }
-function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat);scene.dress(armored)}fit()}
+function enter(){paintCCTV();greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;scene.show(seat);scene.dress(armored)}fit()}
 
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null
@@ -983,9 +983,8 @@ const pages={
     if(many&&mode!=='demo')group.append(row('봇 바꾸기','지금 '+bot.name+' · '+bot.phone,pickBot('pair')))
     if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
     if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
-    group.append(row('CCTV 다시보기','이 화면에서 본 최근 90초까지',btn('되감기',()=>{sheet(null);close();tape.start()},'small go')))
-    // 녹화한 PC의 별도 창에서만 재생한다. 사이트는 녹화기 상태나 기록을 읽지 않는다.
-    if(mode==='remote'&&/Windows/i.test(navigator.userAgent))group.append(row('PC 녹화 기록','녹화기를 켠 이 컴퓨터에서 최근 7일',h('a',{className:'button small go',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'7일 보기')))
+    if(pcReplay())group.append(row('CCTV · 7일 다시보기','이 PC에 녹화된 '+bot.name+' 기록을 새 창에서 열어요',archiveLink('7일 보기','small go')))
+    group.append(row('CCTV · 최근 90초','이 화면에서 본 장면을 되감아요',btn('되감기',rewind,'small go')))
     group.append(row('시점','눌러서 전환 · V',viewButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
@@ -1039,6 +1038,19 @@ function refresh(force){
   const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,state.gate,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
   pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
   $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&page!=='gate'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
+}
+// 녹화한 PC의 별도 창에서만 재생합니다. 사이트는 녹화기 상태나 기록을 읽지 않습니다.
+const pcReplay=()=>mode==='remote'&&/Windows/i.test(navigator.userAgent)
+const archiveLink=(label,cls)=>h('a',{className:'button '+cls,href:'http://127.0.0.1:18786/#'+bot.id,
+  target:'_blank',rel:'noopener noreferrer',title:bot.name+' CCTV · 이 PC의 7일 다시보기 (새 창)'},label)
+function rewind(){sheet(null);close();tape.start()}
+function paintCCTV(){
+  if(watchPage)return
+  const action=pcReplay()?archiveLink('CCTV','go'):btn('CCTV',rewind,'go',{title:'이 화면의 최근 90초 다시보기'})
+  action.id='b-cctv'
+  action.setAttribute('aria-label','CCTV · '+(pcReplay()?bot.name+' 7일 다시보기 (새 창)':'최근 90초 다시보기'))
+  $('b-cctv')?.remove()
+  $('b-depot').before(action)
 }
 $('b-more').onclick=()=>sheet(page?'': 'more')
 $('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
@@ -1213,7 +1225,7 @@ async function swap(b){
   let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
   if(!f||mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
   const at=page;cur=null;src=null;blank();bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
-  paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
+  paintBots();paintCCTV();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
   replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
 }
 // 같은 휴대폰의 다른 봇 조작실로 이 화면이 직접 넘어갑니다.

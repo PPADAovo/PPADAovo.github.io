@@ -1,4 +1,4 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=cb89f3097d'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=c6470273de'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''

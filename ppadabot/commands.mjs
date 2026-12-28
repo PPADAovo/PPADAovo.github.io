@@ -57,7 +57,7 @@ const actions={
   이리와:'come',이리와줘:'come',이리와봐:'come',여기로와:'come',와:'come',
   집:'base',집설정:'base',집지정:'base',여기가집이야:'base',여기집이야:'base',채굴장:'quarry',채굴장지정:'quarry',채굴장설정:'quarry',여기가채굴장이야:'quarry',여기채굴장이야:'quarry',
   복귀:'back',기지로가:'back',집으로가:'back',기지로돌아와:'back',돌아와:'back',돌아와줘:'back',줘:'give',건네줘:'give',
-  따라와:'follow',따라와줘:'follow',따라와라:'follow',나따라와:'follow',
+  따라와:'follow',따라와줘:'follow',따라와라:'follow',나따라와:'follow',같이와:'follow',같이와줘:'follow',나랑같이와:'follow',
   기지:'base',기지설정:'base',여기가기지야:'base',가방:'bag',가방보여줘:'bag',인벤:'bag',인벤토리:'bag',어디야:'where',어디있어:'where'
 }
 // 정해 둔 말이 아니어도 뜻이 분명한 말투는 알아듣습니다. 띄어쓰기와 문장 부호를 뺀 글로 견줍니다.
