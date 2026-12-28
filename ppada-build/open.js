@@ -1,7 +1,6 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
-import { viewer, color, name, wear, picture, kinds as sorted, bare } from './view.js?v=p20'
 import { usable, order, merge, size } from './plans.js?v=p14'
-import { can, open as ask } from './ask.js?v=p19'
+import { can, open as ask } from './ask.js?v=position1'
 import { setup, hear } from './add.js?v=p14'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
@@ -23,7 +22,56 @@ let plans = [],
   all = true,
   flat = false,
   focus = ''
-const scene = viewer($('scene'), () => {})
+// 3D 번들이 도착하지 않거나 그래픽 장치가 멈춰도 좌표 선택과 층별 확인은 유지한다.
+let scene, color = () => '#63bda9', name = id => id, wear = async () => {}, picture = () => null
+let sorted = cells => cells.map(c=>c[3]), bare = id => id
+let fallback = false
+function useFloor() {
+  if (fallback) return
+  fallback = true
+  const notice = $('boot-error')
+  notice.firstChild.textContent = '입체 모형을 불러오지 못해 위에서 본 도면을 표시합니다. 좌표는 그대로 정할 수 있습니다. '
+  notice.hidden = false
+  const canvas = document.createElement('canvas')
+  canvas.id = 'scene'
+  canvas.setAttribute('aria-label','위에서 본 도면')
+  for (const old of $('space').querySelectorAll('canvas')) old.remove()
+  $('space').prepend(canvas)
+  $('iso').textContent = '위에서 보기'
+  const ctx = canvas.getContext('2d')
+  let data, zoom=1
+  function paint() {
+    if (!ctx || !data || !canvas.clientWidth) return
+    const w=canvas.width=canvas.clientWidth*2, h=canvas.height=canvas.clientHeight*2
+    const k=Math.min(w/(W+2),h/(D+2))*zoom
+    const top = new Map()
+    for(const c of data.cells){
+      const key=c[0]+c[2]*W
+      if(!top.has(key)||top.get(key)[1]<c[1])top.set(key,c)
+    }
+    for(const [x,y,z,id] of top.values()){
+      ctx.fillStyle=color(id)
+      const a=(w-W*k)/2+x*k,b=(h-D*k)/2+z*k
+      ctx.fillRect(a,b,k,k)
+      ctx.strokeStyle='rgba(0,0,0,.24)'
+      ctx.strokeRect(a,b,k,k)
+      if(data.focus===id){ctx.strokeStyle='#fff';ctx.strokeRect(a+1,b+1,k-2,k-2)}
+    }
+  }
+  new ResizeObserver(paint).observe(canvas)
+  scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
+}
+try {
+  const view = await import('./view.js?v=p20')
+  ;({color,name,wear,picture,kinds:sorted,bare}=view)
+  scene = view.viewer($('scene'), () => {})
+  $('space').addEventListener('webglcontextlost', () => {
+    useFloor()
+    if(doc)render()
+  }, true)
+} catch {
+  useFloor()
+}
 const btn = (text, run, cls = '') => {
   const b = document.createElement('button')
   b.textContent = text
@@ -80,7 +128,7 @@ function render() {
         return b
       }),
   )
-  scene.set({
+  const data = {
     villa: doc.modelRevision === 'villa-3',
     full: all,
     W,
@@ -90,7 +138,8 @@ function render() {
     flat,
     focus,
     ground: doc.ground,
-  })
+  }
+  try { scene.set(data) } catch { useFloor(); scene.set(data) }
 }
 function pick(from, to, full = false) {
   low = from
@@ -106,7 +155,10 @@ async function turn(to, id) {
   side = to
   $('houses').classList.toggle('on', to === 'houses')
   $('gear').classList.toggle('on', to === 'gear')
-  if (to === 'gear' && !devices.length) devices = (await import('./devices.js?v=p14')).devices
+  if (to === 'gear' && !devices.length) {
+    try { devices = (await import('./devices.js?v=p14')).devices }
+    catch { $('boot-error').hidden = false; return turn('houses', doc?.id) }
+  }
   if (side !== to) return
   if (shelf().length) return show(id)
   doc = undefined

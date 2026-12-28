@@ -4,12 +4,12 @@ import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
 import { bots, chosen, choose } from '../ppadabot/doors.mjs'
 import { houseState } from '../ppadabot/plan.mjs'
-import { convert, pack } from './house.js?v=p18'
+import { convert, pack, sound } from './house.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
 // 장치는 봇이 회로 도면을 따로 가진 것만 됩니다.
 const GEAR = { 'dev-door3': '3x3 문 지어', 'dev-door7': '피스톤 문 지어', 'dev-cobble': '조약돌 생성기 지어' }
-let doc, link, online, state, note = '', from = 0, busy = false, looked = false
+let doc, link, online, state, note = '', from = 0, busy = false, looked = false, session = 0, planId
 // 짓게 할 봇. 조작실에서 고른 봇과 같은 것을 기억합니다.
 // 지을 월드. 비어 있으면 봇이 지금 있는 곳입니다. going은 옮겨 가는 중인 곳입니다.
 let place = '', going = '', asked = false
@@ -18,6 +18,12 @@ let bot = chosen()
 // 봇이 지금 짓는 중인지, 미리 보기를 띄워 뒀는지. 실시간 소식에서 필요한 것만 둡니다.
 let live = {}, liveKey = ''
 const job = () => (state?.connected ? houseState(state.house, live.zone, state.ask, live.act) : null)
+// 도면함은 shop: 접두사도 쓰지만 빠다봇은 영문, 숫자, 밑줄, 붙임표 64자까지만 받는다.
+async function transferId(id) {
+  if (/^[A-Za-z0-9_-]{1,64}$/.test(id) && !Object.hasOwn(Object.prototype, id)) return id
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id))
+  return 'studio-' + [...new Uint8Array(bytes).slice(0, 24)].map(n => n.toString(16).padStart(2, '0')).join('')
+}
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
   e.append(...kids.filter((k) => k || k === 0))
@@ -28,9 +34,23 @@ const box = el('dialog', { id: 'ask' })
 box.setAttribute('aria-labelledby', 'ask-title')
 document.body.append(box)
 box.onclick = (e) => {
-  if (e.target === box) box.close() // 값을 돌려주면 안쪽 단추의 원래 동작까지 막힙니다.
+  if (e.target !== box) return
+  const r = box.getBoundingClientRect()
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) box.close()
 }
+function fitBox() {
+  if (!box.open || !window.visualViewport) return
+  const {height, offsetTop} = window.visualViewport
+  box.style.setProperty('--visible', height + 'px')
+  box.style.setProperty('--center', offsetTop + height / 2 + 'px')
+  if ($('ask-position')?.contains(document.activeElement)) revealPosition()
+}
+window.visualViewport?.addEventListener('resize',fitBox)
+window.visualViewport?.addEventListener('scroll',fitBox)
 box.onclose = () => {
+  if (box.open) return
+  session++
+  busy = false
   link?.stop()
   link = null
   online = false
@@ -41,7 +61,14 @@ box.onclose = () => {
 addEventListener('focus', () => box.open && !link && look())
 
 export function open(d) {
+  const ticket = ++session
   doc = d
+  planId = null
+  transferId(d.id).then(id => {
+    if (ticket !== session) return
+    planId = id
+    tell()
+  }).catch(() => { if(ticket === session){ note = '도면 번호를 확인할 수 없습니다. 다시 열어 주세요.'; tell() } })
   bot = chosen()
   spot.near = !GEAR[d.id]
   spot.rest = touched = false
@@ -54,6 +81,7 @@ export function open(d) {
   looked = false
   if (!box.open) box.showModal()
   draw()
+  fitBox()
   look()
 }
 // 다른 봇으로 바꿉니다. 앞 봇의 연결을 먼저 끊어야 도면이 엉뚱한 봇에게 가지 않습니다.
@@ -82,7 +110,9 @@ function turn(b) {
 function spots() {
   const w = state?.worlds
   if (!state?.realm) return []
-  const all = [...(w?.realms || []).map((r) => ({ ...r, hint: r.owner && r.owner + '님의 렐름' })), ...(w?.realms ? w.list : []).filter((m) => m.key).map((m) => ({ ...m, hint: m.host + '님이 연 친구 맵' }))]
+  const realms = Array.isArray(w?.realms) ? w.realms : []
+  const friends = w?.realms && Array.isArray(w.list) ? w.list : []
+  const all = [...realms.filter(r=>r?.key).map((r) => ({ ...r, hint: r.owner && r.owner + '님의 렐름' })), ...friends.filter((m) => m?.key).map((m) => ({ ...m, hint: m.host + '님이 연 친구 맵' }))]
   const here = all.find((v) => v.key === w?.here) || { key: w?.here || 'here', name: state.realm }
   return [{ ...here, block: '', here: true }, ...all.filter((v) => v.key !== here.key)]
 }
@@ -112,24 +142,24 @@ async function move(v) {
   }, 120000)
 }
 async function look() {
-  const mine = bot, keys = await stayed(mine.id)
-  if (mine !== bot) return // 확인하는 사이에 다른 봇으로 바꿨습니다.
+  const mine = bot, ticket = session, keys = await stayed(mine.id).catch(()=>null)
+  if (mine !== bot || ticket !== session || !box.open) return
   looked = true
   if (keys && !link && box.open)
     link = new Viewer(keys, {
       onstatus: (ok) => {
-        if (mine !== bot) return
+        if (mine !== bot || ticket !== session) return
         online = ok
         tell()
       },
       onlive: (l) => {
-        if (mine !== bot) return
-        live = { zone: l.zone?.k === 'house' ? l.zone : null, act: l.act }
+        if (mine !== bot || ticket !== session || !l) return
+        live = { zone: l.zone?.k === 'house' ? {...l.zone,r:Array.isArray(l.zone.r)?l.zone.r:[]} : null, act: l.act }
         const k = JSON.stringify(job())
         if (k !== liveKey) (liveKey = k), tell()
       },
       onstate: (s) => {
-        if (mine !== bot) return
+        if (mine !== bot || ticket !== session || !s) return
         state = s
         const r = rest()
         if (r !== shown) {
@@ -191,21 +221,24 @@ let shown = 0, touched = false
 const rest = () => {
   const h = state?.house, l = h?.left
   if (!h?.find || !doc || GEAR[doc.id]) return 0
-  return l?.key === doc.id && l.all ? 2 + Math.floor((l.done / l.all) * 100) : 1
+  return l?.key && l.key === planId && l.all ? 2 + Math.floor((l.done / l.all) * 100) : 1
 }
 const coords = () => {
   const m = spot.at.match(/^\s*(-?\d{1,8})[\s,]+(-?\d{1,4})[\s,]+(-?\d{1,8})\s*$/)
   return m && m.slice(1).join(' ')
 }
 async function send(text, doing, done = bot.name + '에게 전했습니다.') {
+  const ticket = session
   busy = true
   note = doing
   from = Date.now()
   tell()
   try {
     await link.command('.' + text)
+    if (ticket !== session) return
     note = done
   } catch (e) {
+    if (ticket !== session) return
     note = e.message
     from = 0
     going = ''
@@ -215,7 +248,10 @@ async function send(text, doing, done = bot.name + '에게 전했습니다.') {
 }
 // 미리 보기는 짓지 않고, 조작실 화면에 범위와 건물 모양만 띄웁니다.
 async function start(look = false) {
+  if (busy || !link || !state?.connected || !online || going || !box.open || !planId) return
+  const ticket = session, id = planId, connection = link, realm = state.worlds?.here || state.realm
   const place1 = spot.near ? '여기' : coords()
+  if (!spot.rest && !place1) return
   const where = look ? place1 : spot.rest ? '이어서' : (state?.house?.hand ? (hand() ? '서바이벌 ' : '크리에이티브 ') : '') + place1
   if (GEAR[doc.id]) return send(GEAR[doc.id] + ' ' + place1, '보내는 중입니다.')
   busy = true
@@ -223,22 +259,62 @@ async function start(look = false) {
   from = 0
   tell()
   try {
-    await link.ask({ t: 'plan', id: doc.id, data: await pack(convert(doc)) })
+    const plan = convert(doc)
+    if (!sound(plan)) throw Error('도면의 크기나 블록 정보를 확인하세요. 도면을 전송하지 않았습니다.')
+    const data = await pack(plan)
+    if (ticket !== session || connection !== link || !box.open) return
+    if (data.length > 140000) throw Error('도면이 너무 커서 전송할 수 없습니다.')
+    await connection.ask({ t: 'plan', id, data })
+    if (ticket !== session || connection !== link || !box.open) return
+    if (!online || !state?.connected || (state.worlds?.here || state.realm) !== realm) throw Error('연결이나 월드가 바뀌었습니다. 위치를 다시 확인해 주세요.')
   } catch (e) {
+    if (ticket !== session) return
     busy = false
     note = e.message
     return tell()
   }
-  if (look) return send('도면 ' + doc.id + ' 보기 ' + where, '미리 보기를 띄우는 중입니다.', '조작실 화면에 범위와 모양을 띄웠습니다.')
-  return send('도면 ' + doc.id + ' 지어 ' + where, '짓기를 시키는 중입니다.')
+  if (look) return send('도면 ' + id + ' 보기 ' + where, '미리 보기를 띄우는 중입니다.', '조작실에 미리 보기를 요청했습니다.')
+  return send('도면 ' + id + ' 지어 ' + where, '짓기를 시키는 중입니다.')
 }
 const act = (text, run, cls = '', off = false) => el('button', { type: 'button', textContent: text, onclick: run, className: cls, disabled: off || busy })
+function revealPosition() {
+  const area = $('ask-fields'), row = $('ask-position')
+  if (!area || !row) return
+  const a = area.getBoundingClientRect(), b = row.getBoundingClientRect()
+  if (b.bottom > a.bottom) area.scrollTop += b.bottom - a.bottom + 10
+  else if (b.top < a.top) area.scrollTop -= a.top - b.top + 10
+}
+function position() {
+  const hint = el('small', {id:'ask-help',role:'status'})
+  const input = el('input', {id:'ask-at',placeholder:'예: 372 63 -83',value:spot.at,autocomplete:'off',maxLength:64,ariaLabel:'좌표'})
+  input.setAttribute('aria-describedby',hint.id)
+  function check(apply = false) {
+    const value = coords()
+    input.setAttribute('aria-invalid',String(!value && !!spot.at))
+    hint.textContent = value ? (apply?'적용됨 · ':'')+'X '+value.split(' ')[0]+'   Y '+value.split(' ')[1]+'   Z '+value.split(' ')[2] :
+      'X Y Z를 띄어 적으세요. Y는 발이 놓이는 높이입니다.'
+    if (apply && value) input.value = spot.at = value
+    if (apply && !value) input.focus()
+  }
+  input.oninput = () => { spot.at=input.value;note='';from=0;check();tell() }
+  const apply = () => { check(true);tell();revealPosition() }
+  input.onkeydown = e => { if (e.key==='Enter' && !e.isComposing) { e.preventDefault();apply() } }
+  check()
+  return el('div',{id:'ask-position'},el('div',{},input,act('좌표 적용',apply)),hint)
+}
 function draw() {
   if (!box.open || !doc) return
+  const scroll = $('ask-fields')?.scrollTop || 0
+  const keepPosition = $('ask-position')?.contains(document.activeElement)
+  const focused = document.activeElement?.id === 'ask-at' && $('ask-at')
   const gear = !!GEAR[doc.id], max = (a) => doc.cells.reduce((m, c) => Math.max(m, c[a]), 0) + 1
   if (gear) spot.near = false
   const pick = (near, text) => {
-    const r = el('input', { type: 'radio', name: 'ask-spot', checked: !spot.rest && spot.near === near, onchange: () => ((spot.near = near), (spot.rest = false), (touched = true), draw()) })
+    const r = el('input', { type: 'radio', name: 'ask-spot', checked: !spot.rest && spot.near === near, onchange: () => {
+      spot.near = near; spot.rest = false; touched = true; note=''; from=0
+      draw()
+      if(!near){ $('ask-at')?.focus({preventScroll:true}); revealPosition() }
+    } })
     return el('label', {}, r, text)
   }
   const old = rest(),
@@ -246,14 +322,21 @@ function draw() {
   if (!old) spot.rest = false
   box.replaceChildren(
     el('header', {}, el('h2', { id: 'ask-title', textContent: '빠다봇에게 짓게 하기' }), Object.assign(act('×', () => box.close(), 'x'), { ariaLabel: '닫기', disabled: false })),
+    el('div',{id:'ask-fields'},
     el('p', { className: 'what' }, el('b', { textContent: doc.title }), ' ' + max(0) + ' × ' + max(2) + '칸, 블록 ' + doc.cells.length.toLocaleString('ko-KR') + '개'),
     board(),
     ...(bots.length < 2 ? [] : [el('div', { id: 'ask-who', className: 'where', role: 'radiogroup', ariaLabel: '짓게 할 봇' }, ...bots.map((b) => el('label', {}, el('input', { type: 'radio', name: 'ask-bot', value: b.id, checked: b.id === bot.id, disabled: busy, onchange: () => turn(b) }), b.name + ' · ' + b.phone)))]),
     worlds(),
     ...(gear ? [] : [ways()]),
-    el('div', { className: 'where' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), !spot.rest && !spot.near && el('input', { id: 'ask-at', placeholder: 'X Y Z  예: 372 63 -83', value: spot.at, inputMode: 'text', autocomplete: 'off', ariaLabel: '좌표', oninput: (e) => ((spot.at = e.target.value), tell()) })),
+    el('div', { className: 'where', id:'ask-location' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), !spot.rest && !spot.near && position())),
     foot(),
   )
+  $('ask-fields').scrollTop=scroll
+  if (focused && $('ask-at')) {
+    $('ask-at').focus({preventScroll:true})
+    $('ask-at').setSelectionRange(focused.selectionStart,focused.selectionEnd)
+  }
+  if (keepPosition) revealPosition()
   const who = $('ask-who')
   if (who) for (const r of who.querySelectorAll('input')) r.checked = Number(r.value) === bot.id
 }
@@ -261,6 +344,11 @@ function draw() {
 function tell() {
   const old = $('ask-foot')
   if (!box.open || !old) return
+  // 미리 보기 상태가 뒤늦게 들어와 위에 카드가 생겨도 좌표 입력 줄을 가리지 않는다.
+  const fields = $('ask-fields'), at = $('ask-position')
+  const keepPosition = at && (at.contains(document.activeElement) ||
+    (at.getBoundingClientRect().top >= fields.getBoundingClientRect().top &&
+     at.getBoundingClientRect().bottom <= fields.getBoundingClientRect().bottom + 1))
   const area = $('ask-world'), next = worlds(), how = $('ask-way'), fresh1 = ways()
   if (how && !how.contains(document.activeElement) && (fresh1.outerHTML !== how.outerHTML || fresh1.querySelector(':checked')?.value !== how.querySelector(':checked')?.value)) how.replaceWith(fresh1)
   if (area && document.activeElement?.id !== 'ask-place' && next.outerHTML !== area.outerHTML) area.replaceWith(next)
@@ -268,6 +356,8 @@ function tell() {
   if (top && top.outerHTML !== now.outerHTML) top.replaceWith(now)
   const fresh = foot()
   if (fresh.outerHTML !== old.outerHTML || fresh.querySelector('progress')?.value !== old.querySelector('progress')?.value) old.replaceWith(fresh)
+  $('ask-fields').inert = busy
+  if (keepPosition) revealPosition()
 }
 function foot() {
   const s = job(), now = s && /^(on|stock)$/.test(s.mode) ? state.house.now : null, me = (state?.players || []).some((p) => p.owner), goal = target()
@@ -278,6 +368,7 @@ function foot() {
   else if (going) why = bot.name + '가 월드를 옮기는 중입니다. 이 창을 열어 두면 도착했다고 알려 줍니다.'
   else if (goal && !goal.here) (why = bot.name + '는 지금 ' + (state.connected ? state.realm + '에 있습니다. ' : '들어가 있는 곳이 없습니다. ') + '먼저 ' + to(goal.name) + ' 보내세요. 하던 일은 멈춥니다.'), more.push(act(to(goal.name) + ' 보내기', () => move(goal), 'main'))
   else if (!state.connected) why = bot.name + '가 렐름 밖에 있습니다. 조작실에서 먼저 들어가게 하세요.'
+  else if (!planId) why = '도면 번호를 확인하는 중입니다.'
   else if (!state.house?.can && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 도면을 못 받습니다. 새 판을 설치하세요.'
   else if (doc.id === 'dev-cobble' && !state.house?.cobble) why = '휴대폰의 빠다봇이 예전 판이라 이 장치를 아직 못 짓습니다. 새 판을 설치하세요.'
   else if (now?.stage === 'stock') return stock(now)
@@ -287,7 +378,7 @@ function foot() {
   else if (GEAR[doc.id] && !state.house?.creative) why = '이 장치는 크리에이티브에서만 지을 수 있습니다. 봇을 크리에이티브로 바꿔 주세요.'
   else if (spot.rest) why = ''
   else if (spot.near && !me) why = '게임에 들어와 있어야 서 있는 자리를 압니다. 좌표로 정할 수도 있습니다.'
-  else if (!spot.near && !coords()) why = '좌표 세 개를 띄어 적으세요. Y는 발이 놓이는 높이입니다.'
+  else if (!spot.near && !coords()) why = '좌표 세 개를 입력하면 아래 버튼이 활성화됩니다.'
   const ready = !why
   return el(
     'div',
