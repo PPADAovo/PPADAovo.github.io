@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=8462e34e53'
-import {Figures,known,CALL} from './figures.mjs?v=8462e34e53'
-import {Clock,Track,untrail} from './motion.mjs?v=8462e34e53'
-import {planMesh} from './area.mjs?v=8462e34e53'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=8208c7669e'
+import {Figures,known,CALL} from './figures.mjs?v=8208c7669e'
+import {Clock,Track,untrail} from './motion.mjs?v=8208c7669e'
+import {planMesh} from './area.mjs?v=8208c7669e'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -236,7 +236,7 @@ export class Scene{
     for(const q of list){
       let e=this.extra.get(q.id);if(!e){if(this.free.length<2)continue;this.extra.set(q.id,e={near:this.part(),wide:this.part()})}
       e.me=q.me;if(q.land&&e.near.from!==q.land){e.near.from=e.near.land=q.land;e.near.dirty=true}
-      const w=q.wide;if(w&&e.wide.from!==w.id){e.wide.from=w.id;unpack(w.house).then(h=>{if(e.wide.from===w.id&&this.extra.get(q.id)===e){e.wide.land=h;e.wide.dirty=true;this.wake(300)}}).catch(()=>{})}
+      const w=q.wide;if(w&&e.wide.from!==w.id){e.wide.from=w.id;unpack(w.house).then(h=>{if(e.wide.from===w.id&&this.extra.get(q.id)===e){e.wide.id=w.id;e.wide.land=h;e.wide.dirty=true;this.wake(300)}}).catch(()=>{})}
       if(!w&&e.wide.land){e.wide.land=e.wide.from=null;e.wide.solid.n=0}
     }
   }
@@ -262,9 +262,9 @@ export class Scene{
   get around(){const l=this.layers.map(p=>p.land);return l.length?[Math.min(...l.map(v=>v.o[0])),0,Math.min(...l.map(v=>v.o[2])),Math.max(...l.map(v=>v.o[0]+v.s[0])),0,Math.max(...l.map(v=>v.o[2]+v.s[2]))]:null}
   seen(x,z){return this.layers.some(({land:{o,s}})=>x>o[0]+1&&z>o[2]+1&&x<o[0]+s[0]-1&&z<o[2]+s[2]-1)}
   // 먼 지형: 가까운 지형(49칸) 바깥을 땅 겉면만 그립니다. 가까운 지형과 겹치는 데는 셰이더가 지웁니다.
-  async spread(l){try{const h=await unpack(l.house);this.wideLand=h;this.paintWide();if(this.zone?.k==='plan'&&this.land)this.paintZone();this.wake(300)}catch{}}
+  async spread(l){try{this.wideRequest=l.id;const h=await unpack(l.house);if(this.wideRequest!==l.id)return;this.wideId=l.id;this.wideLand=h;this.paintWide();if(this.zone?.k==='plan'&&this.land)this.paintZone();this.wake(300)}catch{}}
   paintWide(){const land=this.wideLand;if(!land){if(this.wide)this.wide.n=0;return}this.mesh({land,looks:land.p.map(look),coats:land.p.map(n=>this.skinOf(n)),far:true});this.stamp(1,land,true)}
-  noWide(){this.wideLand=null;this.wide.n=0}
+  noWide(){this.wideRequest=this.wideId=null;this.wideLand=null;this.wide.n=0}
   mesh(G=null){
     const T=G||this,land=T.land,{o,s:[W,H,D],v}=land,looks=T.looks,coats=T.coats,S=G?G.far||G.to?this.m.wide:this.m.ghost:this.m.solid,F=G?G.to&&!G.far?this.m.wet:S:this.m.fluid,WD=W*D;S.clear();F.clear()
     const cut=G?null:this.cut=this.roof(),top=cut===null?H-1:Math.min(H-1,cut)
@@ -764,6 +764,7 @@ export class Scene{
   // 손가락과 마우스 -------------------------------------------------------------
   input(){
     const c=this.canvas,pts=new Map();let moved=0,gap=0,from=[0,0]
+    this.cancelGesture=()=>{pts.clear();moved=99;gap=0}
     const loose=e=>e.pointerType==='mouse'?6:12 // 손가락은 누르는 동안에도 조금 움직입니다.
     c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){moved=0;from=[e.clientX,e.clientY]}gap=0;this.spin=0;this.wake(400)})
     c.addEventListener('pointermove',e=>{
@@ -797,10 +798,15 @@ export class Scene{
     for(const [i,j,k] of [[0,1,2],[1,0,2],[2,0,1]])for(const a of [lo[j]-e,hi[j]+e])for(const b2 of [lo[k]-e,hi[k]+e]){const p=[0,0,0],s=[w,w,w];p[i]=(lo[i]+hi[i])/2;p[j]=a;p[k]=b2;s[i]=hi[i]-lo[i]+w;this.box(M,...p,...s,c,1,.02)}
   }
   // 누른 쪽에서 봇이 갈 자리를 고릅니다. 땅은 그 자리, 벽은 그 앞, 물은 물가, 하늘은 그 방향으로 스무 칸 앞입니다.
-  pick(cx,cy){
-    const m=this.view,L=this.land,me=this.spot;if(!m||!L||!me)return this.onpick(null,cx,cy)
+  screenRay(cx,cy){
+    const m=this.view;if(!m)return null
     const r=this.canvas.getBoundingClientRect(),nx=(cx-r.left)/m.w*2-1-m.ox,ny=1-(cy-r.top)/m.h*2-m.oy,ax=nx*m.w/m.h/m.fl,ay=ny/m.fl
     const d=[0,1,2].map(i=>m.Rt[i]*ax+m.Up[i]*ay-m.dir[i]),n=Math.hypot(...d);d.forEach((v,i)=>d[i]=v/n)
+    return {d,eye:m.eye}
+  }
+  pick(cx,cy){
+    const m=this.view,L=this.land,me=this.spot;if(!m||!L||!me)return this.onpick(null,cx,cy)
+    const {d}=this.screenRay(cx,cy)
     let who=null,best=99,spot,wall=false
     for(const p of this.people.values()){
       // 1인칭과 뒤에서 볼 때 봇은 앞을 가릴 뿐이고, 바로 앞에 선 사람도 화면을 거의 다 가리므로 지나칩니다.

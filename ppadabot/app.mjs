@@ -1,18 +1,19 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=8462e34e53'
-import {Scene,twice,unpack} from './world.mjs?v=8462e34e53'
-import {portrait} from './portrait.mjs?v=8462e34e53'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=8462e34e53'
-import {icon} from './icons.mjs?v=8462e34e53'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=8462e34e53'
-import {Demo} from './demo.mjs?v=8462e34e53'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=8462e34e53'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=8462e34e53'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=8462e34e53'
-import {depotPage,crates} from './depot.mjs?v=8462e34e53'
-import {gateForms} from './gate.mjs?v=8462e34e53'
-import {armorPoints,wearOf} from './wear.mjs?v=8462e34e53'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=8462e34e53'
-import {Here} from './here.mjs?v=8462e34e53'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=8208c7669e'
+import {Scene,twice,unpack} from './world.mjs?v=8208c7669e'
+import {portrait} from './portrait.mjs?v=8208c7669e'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=8208c7669e'
+import {icon} from './icons.mjs?v=8208c7669e'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=8208c7669e'
+import {Demo} from './demo.mjs?v=8208c7669e'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=8208c7669e'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=8208c7669e'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=8208c7669e'
+import {depotPage,crates} from './depot.mjs?v=8208c7669e'
+import {gateForms} from './gate.mjs?v=8208c7669e'
+import {armorPoints,wearOf} from './wear.mjs?v=8208c7669e'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=8208c7669e'
+import {installSurvey} from './survey.mjs?v=8208c7669e'
+import {Here} from './here.mjs?v=8208c7669e'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -576,7 +577,35 @@ function basePop(anchor){
 // 화면을 눌렀을 때 --------------------------------------------------------------
 // 누른 쪽으로 바로 걷습니다. 캐던 중이면 하던 일이 끊기므로 한 번 물어봅니다.
 let steer,steered=0,marked,taps=0,tapping
-const again=twice()
+let again=twice()
+const survey=scene&&!watchPage?installSurvey(scene,{
+  source:surveySource,toast,
+  enabled:()=>!opened&&!page&&!bag.open&&!document.body.classList.contains('big')&&!$('stop').why,
+  prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
+  insert(text){
+    const field=$('msg')
+    if(field.value.trim())return false
+    field.value=(mode==='remote'?markOf(bot.id):'.')+text
+    requestAnimationFrame(()=>{field.focus();toast('명령을 확인하고 보내기를 눌러 주세요')})
+    return true
+  }
+}):null
+function surveySource(){
+  if(watchPage||!['demo','local','remote'].includes(mode)||!online||!state.connected||!live.me||
+     !liveAt||Date.now()-liveAt>=6500||$('room').hidden||!scene.land)return null
+  const world=state.worlds?.here||state.realm,dim=live.dim||'overworld'
+  const key=JSON.stringify([mode,bot.id,world,dim]),bots=[[mode==='local'?slotId||1:bot.id,live.me]]
+  const far=[],near=[]
+  if(mode==='remote'&&many&&cur)for(const [id,e] of scene.extra){
+    const f=feeds.get(id)
+    if(!f||!sameWorld(state,live,f)||state.worlds?.here&&f.state?.worlds?.here&&state.worlds.here!==f.state.worlds.here)continue
+    bots.push([id,f.live.me])
+    if(e.wide.id&&e.wide.id===f.live.far)far.push(e.wide.land)
+    if(e.near.land===f.land)near.push(e.near.land)
+  }
+  if(scene.wideId&&scene.wideId===live.far)far.push(scene.wideLand)
+  return {key,scope:JSON.stringify([mode,world,dim]),bots,lands:[...far,...near,scene.land],zone:live.zone}
+}
 function walk(at){
   if(scene){scene.chosen=at;scene.wake(2600);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===at)scene.chosen=null},2500)}
   // 연달아 누르면 마지막에 누른 곳만 보냅니다. 원격 조작은 10초에 15번까지 받습니다.
@@ -593,7 +622,7 @@ function picked(hit,x,y){
   clearTimeout(tapping)
   if(!again(x,y)){
     if(hit.at&&!hit.here&&!why&&scene){scene.chosen=hit.at;scene.wake(900);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===hit.at)scene.chosen=null},800)}
-    if(taps<3)tapping=setTimeout(()=>{taps++;toast('두 번 누르면 그쪽으로 갑니다')},700)
+    if(taps<3)tapping=setTimeout(()=>{taps++;toast(mode==='watch'?'두 번 누르면 그쪽으로 갑니다':'두 번 누르면 이동 · 꾹 누르면 영역 편집')},700)
     return
   }
   if(why)return toast(why)
@@ -805,13 +834,13 @@ function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
 setInterval(()=>{if(liveAt&&Date.now()-liveAt>=6500){liveAt=0;paint()}},1000)
 const sink={
   status(ok,text){
-    online=ok;if(!ok){liveAt=0;state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
+    online=ok;if(!ok){survey?.reset();liveAt=0;state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
     paint()
   },
   state(s){
     mergeChat(s.chat)
     const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;stale()
-    if(!s.connected)liveAt=0
+    if(!s.connected){liveAt=0;survey?.reset()}
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
     const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
@@ -955,7 +984,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(){if(!scene)return;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(){if(!scene)return;survey?.reset();scene.noWide();scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
