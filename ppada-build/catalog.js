@@ -1,0 +1,34 @@
+import { usable, order, merge } from './plans.js?v=p14'
+
+// 건축소에서 내보낸 파일은 브라우저에서만 읽는다. 잘못된 항목 하나라도 있으면 저장 전에 멈춘다.
+export function catalog(file) {
+  const fail = () => { throw Error('건축소 도면 묶음을 확인하세요. 저장된 목록은 그대로입니다.') }
+  if (file?.type !== 'ppada-shop' || !Array.isArray(file.plans) || !file.plans.length || file.plans.length > 200) fail()
+  const ids = new Set()
+  let total = 0
+  return order(file.plans.map(p => {
+    if (!p || typeof p.id !== 'string' || !/^[a-zA-Z0-9_-]{1,90}$/.test(p.id) || p.id.startsWith('dev-') || ids.has(p.id) ||
+      typeof p.title !== 'string' || !p.title.trim() || !Array.isArray(p.cells) || (total += p.cells.length) > 500000) fail()
+    ids.add(p.id)
+    const seen = new Set()
+    const cells = p.cells.map(c => {
+      if (!Array.isArray(c) || c.length !== 5 || typeof c[3] !== 'string' || !/^[a-z][a-z0-9_]{0,59}$/.test(c[3]) ||
+          typeof c[4] !== 'string' || !/^[A-Za-z0-9_+.-]{0,60}$/.test(c[4])) fail()
+      const key = c.slice(0,3).join(',')
+      if (seen.has(key)) fail()
+      seen.add(key)
+      return [...c, 0, 'seen', '']
+    })
+    const row = { ...p, cells, note: '건축소', modelRevision: typeof p.modelRevision === 'string' ? p.modelRevision.slice(0,60) : '' }
+    if (!usable(row)) fail()
+    return row
+  }))
+}
+
+export function combine(current, incoming, removeAuto) {
+  const keep = current.filter(p => !removeAuto || p.note !== '자동 분석')
+  // 기존 직접 판독본은 층 정보와 검토 이력을 유지한다.
+  const reviewed = keep.filter(p => p.note !== '건축소' && p.note !== '자동 분석')
+  const fresh = incoming.filter(p => !reviewed.some(q => q.id === p.id || (q.title === p.title && q.cells.length === p.cells.length)))
+  return order(merge(keep, fresh))
+}

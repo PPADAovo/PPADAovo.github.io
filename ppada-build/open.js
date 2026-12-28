@@ -1,3 +1,4 @@
+import { catalog, combine } from './catalog.js?v=catalog1'
 import { viewer, color, name, wear, picture, kinds as sorted, bare } from './view.js?v=p20'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=p19'
@@ -174,7 +175,7 @@ addEventListener('message', (e) => {
   if (e.data.state !== 'done') return
   const good = (Array.isArray(e.data.plans) ? e.data.plans : []).filter(usable)
   if (!good.length) return say('건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
-  plans = order(merge([], good))
+  plans = order(merge(plans.filter(p => p.note === '건축소' && !good.some(g => g.title === p.title)), good))
   turn('houses', e.data.fresh || doc?.id)
   keep()
   if (e.data.skin instanceof Blob && e.data.skin.size < 3e6) {
@@ -232,6 +233,64 @@ const dressUp = (blob) =>
 table('readonly', (s) => s.get('skin'))
   .then((b) => b && dressUp(b))
   .catch(() => {})
+
+// 사이트의 개인 도면함만 변경한다. 백업과 새 목록을 하나의 트랜잭션으로 저장한다.
+const library = $('library')
+const report = text => { $('lib-info').textContent = text }
+let incoming = []
+function describe() {
+  const count = plans.filter(p => p.note === '자동 분석').length
+  const n = combine(plans, incoming, $('remove-auto').checked).length
+  report('현재 ' + plans.length + '개 중 자동 분석 ' + count + '개 · 가져올 도면 ' + incoming.length + '개 · 정리 후 ' + n + '개')
+  $('apply-catalog').disabled = !incoming.length && !($('remove-auto').checked && count)
+}
+$('manage').onclick = async () => {
+  incoming = []
+  $('catalog-file').value = ''
+  $('remove-auto').checked = false
+  $('restore-catalog').hidden = !(await table('readonly', s => s.getKey('before-catalog')).catch(() => null))
+  describe()
+  library.showModal()
+}
+$('remove-auto').onchange = describe
+$('catalog-file').onchange = async e => {
+  const file = e.target.files[0]
+  incoming = []
+  $('apply-catalog').disabled = true
+  if (!file) return describe()
+  try {
+    if (file.size > 24000000) throw Error()
+    const rows = catalog(JSON.parse(await file.text()))
+    if (e.target.files[0] !== file) return
+    incoming = rows
+    describe()
+  } catch {
+    report('건축소 도면 묶음 JSON 파일을 확인하세요. 목록을 바꾸지 않았습니다.')
+  }
+}
+async function updateLibrary(restore) {
+  const old = { plans, last: doc?.id, side }
+  const next = restore ? await table('readonly', s => s.get('before-catalog')) :
+    { plans: combine(plans, incoming, $('remove-auto').checked), last: doc?.id, side: 'houses' }
+  if (!next || !Array.isArray(next.plans) || !next.plans.every(usable)) throw Error()
+  await table('readwrite', s => {
+    s.put(old, 'before-catalog')
+    return s.put(next, 'all')
+  })
+  plans = next.plans
+  incoming = []
+  library.close()
+  await turn(next.side === 'gear' ? 'gear' : 'houses', next.last)
+}
+for (const id of ['apply-catalog', 'restore-catalog']) {
+  $(id).onclick = async () => {
+    $('apply-catalog').disabled = $('restore-catalog').disabled = true
+    try { await updateLibrary(id === 'restore-catalog') }
+    catch { report('목록을 바꾸지 못했습니다. 브라우저 저장 공간을 확인하세요.') }
+    finally { $('apply-catalog').disabled = $('restore-catalog').disabled = false }
+  }
+}
+
 const kept = await table('readonly', (s) => s.get('all')).catch(() => null)
 if (!doc && kept?.plans?.length) {
   plans = order(kept.plans.filter(usable))
