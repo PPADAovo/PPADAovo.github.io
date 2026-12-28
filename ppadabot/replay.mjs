@@ -38,7 +38,7 @@ export function recorder({h,btn,scene,onReturn,toast}){
   let active=false,timer=null,index=0,frames=[]
   const seek=h('input',{type:'range',min:0,max:0,step:1,value:0,'aria-label':'녹화 시점',on:{input:e=>{pause();show(+e.target.value)}}})
   const time=h('output',{}),play=btn('재생',()=>timer?pause():resume(),'small')
-  const bar=h('div',{id:'replay-bar',hidden:true},h('b',{},'다시보기'),play,seek,time,btn('실시간',()=>leave(true),'small go'))
+  const bar=h('div',{id:'replay-bar',hidden:true},h('b',{},'리플레이'),play,seek,time,btn('실시간',()=>leave(true),'small go'))
   document.body.append(bar)
   const clear=()=>{scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
   function show(i){

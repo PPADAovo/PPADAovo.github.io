@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=34cb7e3d53'
-import {Figures,known,CALL} from './figures.mjs?v=34cb7e3d53'
-import {Clock,Track,untrail} from './motion.mjs?v=34cb7e3d53'
-import {planMesh} from './area.mjs?v=34cb7e3d53'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=cdc2055fdb'
+import {Figures,known,CALL} from './figures.mjs?v=cdc2055fdb'
+import {Clock,Track,untrail} from './motion.mjs?v=cdc2055fdb'
+import {planMesh} from './area.mjs?v=cdc2055fdb'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -393,6 +393,43 @@ export function groupFrame(coords,canvas,insets,yaw,pitch){
    Math.atan2(a[2]-center[2],a[0]-center[0])-Math.atan2(b[2]-center[2],b[0]-center[0]))}
 }
 
+// 화면 출력만 제한합니다. 게임·조작 입력·녹화의 시간축은 그대로 둡니다.
+export class RenderBudget{
+  constructor(mobile=false,light=false){
+    this.mobile=mobile;this.light=light
+    this.rates=mobile?(light?[24,20,15]:[30,24,20]):[60,45,30]
+    this.level=0;this.next=0;this.rate=0;this.last=0
+  }
+  scale(w,h,ratio){
+    const pixels=this.mobile?(this.light?720000:1100000):3686400
+    return Math.min(2,ratio||1,Math.sqrt(pixels/Math.max(1,w*h)))
+  }
+  due(now,busy,focused){
+    const rate=busy?(focused?this.rates[this.level]:this.mobile?8:12):this.mobile?5:8
+    if(this.rate!==rate||now-this.last>500){
+      this.rate=rate;this.next=now;this.since=now;this.samples=0;this.slow=0;this.cost=0;this.good=0
+    }
+    // 유지할 주기에 맞춰 예약해 90/120/144/240Hz에서도 오차가 쌓이지 않게 합니다.
+    if(now+.6<this.next)return false
+    const step=1000/rate
+    this.next=Math.max(now+step*.5,this.next+step)
+    if(this.samples&&now-this.last>step*1.65)this.slow++
+    this.last=now;this.samples++
+    return true
+  }
+  spent(ms){
+    if(this.rate!==this.rates[this.level])return
+    this.cost+=ms
+    if(this.last-this.since<2000)return
+    // 한 번의 큰 지형 로딩만으로 낮추지 않고, 여유가 6초간 이어질 때 복원합니다.
+    const load=this.cost/this.samples*this.rate/1000,slow=this.slow/this.samples
+    if(load>.68||slow>.24){this.level=Math.min(2,this.level+1);this.good=0}
+    else if(load<.38&&slow<.06){if(++this.good>=3){this.level=Math.max(0,this.level-1);this.good=0}}
+    else this.good=0
+    this.samples=0;this.slow=0;this.cost=0;this.since=this.last
+  }
+}
+
 export class Scene{
   // 다른 월드의 지형에는 현재 월드 좌표를 사용하지 않습니다.
   separate(list){
@@ -520,7 +557,9 @@ export class Scene{
     svg.style.display=''
     const d='M'+points.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L')+(points.length>2?'Z':'')
     if(svg.firstChild.getAttribute('d')!==d)svg.firstChild.setAttribute('d',d)
-    svg.lastChild.setAttribute('cx',c.x);svg.lastChild.setAttribute('cy',c.y)
+    const dot=svg.lastChild,x=c.x.toFixed(1),y=c.y.toFixed(1)
+    if(dot.getAttribute('cx')!==x)dot.setAttribute('cx',x)
+    if(dot.getAttribute('cy')!==y)dot.setAttribute('cy',y)
   }
   constructor(canvas,{onpick=()=>{},tags}={}){
     Object.assign(this,{canvas,onpick,tags,cam:{yaw:.72,pitch:.8,dist:30},goal:{yaw:.72,pitch:.8,dist:30},mode:'top',set:false,touched:-1e9,held:null,focus:null,insets:{l:0,r:0,t:0,b:0},people:new Map(),path:[],shapes:new Map(),day:6000,dim:'overworld',labels:new Map(),busyUntil:0,cut:null,bubbles:new Map(),clock:new Clock(),given:new Map(),outfit:null,armor:false})
@@ -531,7 +570,15 @@ export class Scene{
     canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.worldKey=null;this.memory=null;this.build();if(this.land)this.setLand(this.land);this.paintWide()})
     keptPack().then(p=>{if(p)this.wearPack(p)})
     this.last=performance.now()
-    const loop=now=>{this.raf=requestAnimationFrame(loop);if(!this.lost&&!document.hidden)this.frame(now)}
+    const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches
+    const budget=this.budget=new RenderBudget(mobile,navigator.deviceMemory<=4||navigator.hardwareConcurrency<=4)
+    const loop=now=>{
+      this.raf=requestAnimationFrame(loop)
+      if(this.lost||document.hidden||!budget.due(now,now<=this.busyUntil,document.hasFocus()))return
+      const start=performance.now()
+      this.frame(now)
+      budget.spent(performance.now()-start)
+    }
     this.raf=requestAnimationFrame(loop)
   }
   stop(){this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();this.setCrates([])}
@@ -1091,9 +1138,8 @@ export class Scene{
   project(m,x,y,z){const v=m.vp,cw=v[3]*x+v[7]*y+v[11]*z+v[15];return {x:((v[0]*x+v[4]*y+v[8]*z+v[12])/cw*.5+.5)*m.w,y:(.5-(v[1]*x+v[5]*y+v[9]*z+v[13])/cw*.5)*m.h,d:(v[2]*x+v[6]*y+v[10]*z+v[14])/cw*.5+.5,w:cw}}
   frame(now){
     const dt=Math.min(.1,(now-this.last)/1000)
-    if(now>this.busyUntil&&now-this.last<90)return // 움직임이 없으면 초당 10번만 그려 배터리를 아낍니다.
     this.last=now
-    const gl=this.gl,cv=this.canvas,dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr)
+    const gl=this.gl,cv=this.canvas,dpr=this.budget?.scale(cv.clientWidth,cv.clientHeight,devicePixelRatio)??1,w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr)
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
     if(!w||!h)return
     const T=this.replayTime?this.replayTime(now):this.clock.step(now,dt)
@@ -1301,16 +1347,18 @@ export class Scene{
       if(!show||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
       let l=this.labels.get(key)
       if(!l){l=document.createElement('div');l.className='tag '+(foe?'foe':p.kind);l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
-      const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children;if(tag.textContent!==name)tag.textContent=name
-      const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,statusText(p.effects),p.flags&64?'불붙음':''].filter(Boolean).join(' · ');if(sub.textContent!==note)sub.textContent=note // 닉네임 아래에 “1호 (.)”
+      const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children
+      const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,statusText(p.effects),p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
+      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-4])호/)?.[1])
+      const title=num?num+'호':name,detail=num?'':note
+      if(tag.textContent!==title)tag.textContent=title
+      if(sub.textContent!==detail)sub.textContent=detail
       const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2]):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
       l.style.display=q.w<=0||far?'none':''
       if(l.style.display==='none')continue
       const at=this.labelPoint(m,p,q,l)
       if(compact&&!say){
-        const num=this.numbers?.get(p.name)||rank.match(/([1-4])호/)?.[1]
-        if(num){tag.textContent=num+'호';sub.textContent=''}
         const width=num?44:Math.max(45,Math.min(220,name.length*9+8))
         const here=y=>used.some(a=>Math.abs(a.x-at.x)<(a.width+width)/2&&Math.abs(a.y-y)<22)
         let y=at.y
