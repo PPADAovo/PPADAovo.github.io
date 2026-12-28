@@ -1,20 +1,20 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c70347d157'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=c70347d157'
-import {portrait} from './portrait.mjs?v=c70347d157'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c70347d157'
-import {icon} from './icons.mjs?v=c70347d157'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c70347d157'
-import {Demo} from './demo.mjs?v=c70347d157'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c70347d157'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c70347d157'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c70347d157'
-import {depotPage,crates,crateAt,cratePop} from './depot.mjs?v=c70347d157'
-import {gateForms} from './gate.mjs?v=c70347d157'
-import {armorPoints,wearOf} from './wear.mjs?v=c70347d157'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c70347d157'
-import {recorder} from './replay.mjs?v=c70347d157'
-import {installSurvey} from './survey.mjs?v=c70347d157'
-import {Here} from './here.mjs?v=c70347d157'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=e99a78c9e2'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=e99a78c9e2'
+import {portrait} from './portrait.mjs?v=e99a78c9e2'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=e99a78c9e2'
+import {icon} from './icons.mjs?v=e99a78c9e2'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e99a78c9e2'
+import {Demo} from './demo.mjs?v=e99a78c9e2'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=e99a78c9e2'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=e99a78c9e2'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=e99a78c9e2'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=e99a78c9e2'
+import {gateForms} from './gate.mjs?v=e99a78c9e2'
+import {armorPoints,wearOf} from './wear.mjs?v=e99a78c9e2'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=e99a78c9e2'
+import {recorder} from './replay.mjs?v=e99a78c9e2'
+import {installSurvey} from './survey.mjs?v=e99a78c9e2'
+import {Here} from './here.mjs?v=e99a78c9e2'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -618,11 +618,12 @@ function picked(hit,x,y){
   if(tape.active)return
   if($('room').hidden)return
   // 상자 속을 보여 주는 창이 떠 있어도 두 번 누르면 이동하고, 다른 상자를 누르면 그 상자로 바뀝니다.
-  const peeking=!!opened?.crate;if(peeking){close();if(!hit?.crate)return}
+  const peeking=!!opened?.crate;if(peeking){close();if(!hit?.crate&&hit?.kind!=='box')return}
   if(opened||document.body.classList.contains('big')){document.body.classList.remove('big');return close()} // 열린 것이 있으면 닫기만 합니다.
   if(!hit)return
   const at={left:x,right:x,top:y,bottom:y},why=$('stop').why
   if(hit.kind==='bot')return basePop(at)
+  if(hit.kind==='box'){if(['local','remote'].includes(mode)&&online&&state.connected&&(state.build||0)>=2026122810){clearTimeout(tapping);if(again(x,y)&&hit.at&&!why)return walk(hit.at);return boxPop(at,hit)}hit={kind:'go',at:hit.at,crate:hit.box}} // 관람실과 체험판, 옛 판인 봇은 받은 목록에 있는 상자만 보여 줍니다.
   // 화면을 돌리거나 살피다가 스친 것으로 하던 일을 끊지 않게, 두 번 눌러야 갑니다.
   clearTimeout(tapping)
   if(!again(x,y)){
@@ -637,6 +638,13 @@ function picked(hit,x,y){
   if(j)return pop(at,h('p',{},j[0]+' '+j[1]+'/'+j[2]+' 캐는 중입니다'),btn('멈추고 이쪽으로 가기',()=>{close();go()},'go'))
   go()
 }
+// 상자를 누르면 뜨는 카드. 봇에게서 소식이 오면 그 자리에서 바뀝니다(빠다씨, 2026-12-28 13:20).
+let boxed=null
+function boxPop(at,hit){
+  const key=hit.box.join(' ');boxed=null;drawBox(at,hit);boxed={at:opened,x:at,hit,tag:''};src.command('>상자 보기 '+key,false).catch(()=>toast('상자를 확인하지 못했습니다'))
+}
+function drawBox(at,hit){const go=hit.at&&!$('stop').why?()=>walk(hit.at):null;const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot);pop({...at,crate:hit.box},...boxCard(state.depot,hit.box,{seen:crateAt(all,hit.box),h,btn,send,close,itemImage,itemName,go}))}
+function redrawBox(){if(!boxed||$('pop').hidden||opened!==boxed.at){boxed=null;return}const tag=JSON.stringify(state.depot?.look||null);if(tag===boxed.tag)return;const b=boxed;drawBox(b.x,b.hit);boxed={...b,at:opened,tag}}
 // 지도에서 AI 전용 상자나 종류별 정리 상자를 한 번 누르면 속에 든 것을 보여 줍니다.
 function crateLook(hit,at,why){
   const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot)
@@ -880,6 +888,7 @@ const sink={
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
     if(scene&&!tape.active){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=n=>rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null;scene.setCrates(s.connected?crates(s.depot):[])}
+    if(!tape.active)redrawBox()
     logs();paint();refresh()
   },
   live(l,gap,at){liveAt=Date.now();live=l;if(state.connected){

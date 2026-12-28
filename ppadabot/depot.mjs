@@ -6,6 +6,23 @@ export function crates(d){
   const ai=(d?.ai||(d?.boxes||[]).filter(b=>b.keep&&b.at)).map(b=>({at:b.at,...(b.two&&{two:b.two}),...(b.only&&{only:b.only}),ai:true})),has=new Set(ai.flatMap(b=>[b.at.join(),b.two?[b.two[0],b.at[1],b.two[1]].join():'']))
   return [...ai,...(d?.hung||[]).filter(b=>!has.has(b.at.join())).map(b=>({at:b.at,...(b.two&&{two:b.two}),only:b.only}))]
 }
+// 지도에서 누른 상자의 카드. d는 창고 소식, at은 누른 칸입니다. 큰 상자는 두 칸 가운데 어느 쪽을 눌러도 같은 상자입니다.
+const same=(b,at)=>!!b&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||!!b.two&&b.two[0]===at[0]&&b.two[1]===at[2])
+export function boxCard(d,at,{seen,h,btn,send,close,itemImage,itemName,go}){
+  // 봇이 답하기 전에는 목록에 있던 것을 먼저 보여 주고, 다른 봇이 나중에 열어 봤으면 그 봇이 본 것을 씁니다.
+  let v=d?.look&&same(d.look,at)?d.look:null;const spot=at.join(' ')
+  if(seen?.items&&(!v||!v.gone&&(seen.seen||0)>(v.seen||0)))v={size:27,may:true,...v,...(!v&&{at,ai:!!seen.ai,only:seen.only,word:seen.word,two:seen.two,size:seen.size||27,tidy:!!(seen.only||seen.ai&&seen.items.length),kind:seen.only?seen.word||itemName(seen.only):seen.items.length===1?itemName(seen.items[0][0]):''}),items:seen.items,seen:seen.seen,used:seen.used??null}
+  if(v?.gone)return [h('p',{},'그 자리에 상자가 없습니다.')]
+  if(!v)return [h('h2',{},'상자'),h('p',{role:'status'},'무슨 상자인지 확인하는 중입니다')]
+  const kind=v.kind&&v.kind!=='빈 상자'?v.kind+' 상자':v.items&&!v.items.length?'빈 상자':'상자',marks=[v.two?'큰 상자':'작은 상자',v.ai&&'AI 전용',v.crop&&'농작물용',v.framed&&'액자 걸림',v.no&&'쓰지 말라고 한 상자'].filter(Boolean)
+  const out=[h('h2',{},kind),h('p',{className:'box-marks'},marks.join(' · '))]
+  if(v.tidy)out.push(h('p',{className:'box-tidy'},'AI가 정리해 놓은 상자입니다'+(v.only?'. '+(v.word||itemName(v.only))+'만 넣습니다.':'.')))
+  if(v.sign)out.push(h('p',{},'표지판: '+v.sign))
+  if(v.items)out.push(v.items.length?h('ul',{className:'box-items'},v.items.map(([n,c,said])=>{const pic=h('i',{});try{const e=itemImage(n);if(e)pic.append(e)}catch{}return h('li',{title:said||itemName(n)},pic,h('span',{},said||itemName(n)),h('b',{},num(c)))})):h('p',{},'비어 있습니다.'),h('p',{},(v.used===null?'':v.used+' / '+v.size+'칸 · ')+ago(v.seen)))
+  else out.push(h('p',{},v.may?'아직 안 열어 봐서 무엇이 들었는지 모릅니다.':'주인이 있는 상자라 봇이 마음대로 열지 않습니다.'))
+  out.push(h('div',{className:'stack'},v.ai?btn('AI 전용 풀기',()=>send('상자 해제 '+spot)):btn('AI 전용으로 지정',()=>send('상자 지정 '+spot),'go'),v.may&&btn(v.items?'다시 열어 보고 확인':'열어 보고 확인',()=>send('상자 열기 '+spot)),go&&btn('이쪽으로 가기',()=>{close();go()})))
+  return out.filter(Boolean)
+}
 // 지도에서 누른 상자의 속. 봇마다 열어 본 때가 다르므로 여러 봇의 목록(list) 가운데 가장 나중에 본 것을 씁니다(빠다씨 지시, 2026-12-28 11:52: “상자를 클릭해서 무슨 재료가 있는지 확인할 수 있게 해줘”).
 export function crateAt(list,at){
   const on=b=>b?.at&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||b.two&&b.two[0]===at[0]&&b.two[1]===at[2]);let out=null

@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=c70347d157'
-import {Figures,known,CALL} from './figures.mjs?v=c70347d157'
-import {Clock,Track,untrail} from './motion.mjs?v=c70347d157'
-import {planMesh} from './area.mjs?v=c70347d157'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=e99a78c9e2'
+import {Figures,known,CALL} from './figures.mjs?v=e99a78c9e2'
+import {Clock,Track,untrail} from './motion.mjs?v=e99a78c9e2'
+import {planMesh} from './area.mjs?v=e99a78c9e2'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -912,9 +912,9 @@ export class Scene{
       if(side>=0&&x>=0&&z>=0&&x<W&&z<D&&y<=top){ // 눈이 들어 있는 첫 칸은 보지 않고, 울타리와 작은 장식은 살 사이로 뒤를 봅니다.
         const at=[x+L.o[0],y+L.o[1],z+L.o[2]],b=this.looks[L.v[x+z*W+y*W*D]]
         if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){
-          const c=isChest(L.p[L.v[x+z*W+y*W*D]])&&(this.crates||[]).find(c=>c.at[1]===at[1]&&(c.at[0]===at[0]&&c.at[2]===at[2]||c.two&&c.two[0]===at[0]&&c.two[1]===at[2]))
+          const n=L.p[L.v[x+z*W+y*W*D]]||'',c=isChest(n)&&(this.crates||[]).find(c=>c.at[1]===at[1]&&(c.at[0]===at[0]&&c.at[2]===at[2]||c.two&&c.two[0]===at[0]&&c.two[1]===at[2]))
           if(!c||hitsBox(m.eye,d,...crateBounds(c),best)){
-            who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);if(c)crate=c.at;break
+            who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);if(c||/^(?:(?:trapped_|\w*copper_)?chest|barrel)(?:#|$)/.test(n))crate=c?c.at:at;break // 표시가 없는 상자도 누르면 무슨 상자인지 보여 줍니다(빠다씨, 2026-12-28 13:20).
           }
         }
       }
@@ -924,7 +924,8 @@ export class Scene{
     if(who)spot=this.reach(who.at[0],who.at[2],who.at[1],false,1.3)
     // 벽 바로 앞에 서서 그 벽을 누르면 벽 너머 그쪽으로 돌아갑니다.
     if(!who&&(spot===undefined||wall&&spot&&Math.hypot(spot[0]+.5-me[0],spot[2]+.5-me[2])<1.6))spot=this.toward(d,m.eye)||spot||null
-    this.onpick({kind:'go',at:spot,...(crate&&!who&&{crate}),name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
+    if(crate&&!who)return this.onpick({kind:'box',box:crate,at:spot},cx,cy) // 상자를 누르면 무슨 상자인지 보여 줍니다.
+    this.onpick({kind:'go',at:spot,name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
   }
   use(x,y,z){const L=this.land,[W,H,D]=L.s;x-=L.o[0];y-=L.o[1];z-=L.o[2];return x<0||y<0||z<0||x>=W||y>=H||z>=D?SHUT:this.uses[L.v[x+z*W+y*W*D]]}
   // 봇이 설 수 있는 칸: 발밑은 단단하고 발과 머리는 비었으며, 둘레 한 칸에 용암이나 불, 선인장, 아직 받지 못한 땅이 없습니다.
