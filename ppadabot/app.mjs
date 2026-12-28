@@ -1,359 +1,1460 @@
-var $t=e=>e.replace(/^minecraft:/,"");function gt(e){let t=$t(e);return/_helmet$|_head$|_skull$|^carved_pumpkin$/.test(t)?5:/_chestplate$|^elytra$/.test(t)?6:/_leggings$/.test(t)?7:/_boots$/.test(t)?8:t==="shield"||t==="totem_of_undying"?45:0}var io=(e,t)=>e>=9||gt(t)===e,Tn=e=>e.maxStackSize||e.stackSize||(gt(e.name)||e.wear!=null||/(?:_sword|_axe|_pickaxe|_shovel|_spear|_hoe|_boat|_bed|bow|_bucket|shears|fishing_rod|trident|flint_and_steel|mace|spyglass|potion)$/.test(e.name)?1:/^(bucket|snowball|egg|ender_pearl)$/.test(e.name)?16:64),ca=(e,t)=>Array.from({length:t},(o,n)=>n+e),Cn=ca(9,27),Ao=ca(36,9),In=[...Cn,...Ao];function ro(e,t){if(t>=9&&t<36)return e.main[t-9];if(t>=36&&t<=44)return e.hotbar[t-36];if(t===45||t>=5&&t<=8)return e.gear[t===45?4:t-5];throw Error("잘못된 가방 칸입니다")}function ao(e,t,o){t>=9&&t<36?e.main[t-9]=o:t>=36&&t<=44?e.hotbar[t-36]=o:e.gear[t===45?4:t-5]=o}function Bo(e,t,o){let n=ro(e,t);ao(e,t,n.count===o?null:{...n,count:n.count-o})}function da(e,t){return e.name===t.name&&e.glint===t.glint&&e.wear===t.wear&&Tn(e)>1}function lo(e,t,o=In){let n=t.count;for(let s of[!1,!0])for(let a of o){let i=ro(e,a);if(s?i:!i||!da(t,i))continue;let r=Math.min(n,Tn(t)-(i?.count||0));if(!(r<=0)&&(ao(e,a,{...t,count:(i?.count||0)+r}),n-=r,!n))return 0}return n}var lt=e=>e&&/_planks$/.test(e),Ln=e=>e&&/_(log|wood|stem|hyphae)$/.test(e)&&!/^(melon|pumpkin|mushroom|bamboo)_/.test(e),Er=e=>e.replace(/^stripped_/,"").replace(/_(log|wood|stem|hyphae)$/,"_planks"),Lo=e=>[e,e,e,e],Cr=e=>[e,null,e,null],An={stone:"stone_bricks",sand:"sandstone",red_sand:"red_sandstone",string:"white_wool",glowstone_dust:"glowstone",snowball:"snow_block",clay_ball:"clay",brick:"bricks",nether_brick:"nether_bricks",quartz:"quartz_block",prismarine_shard:"prismarine"},Bn={sugar_cane:["sugar",1],bone:["bone_meal",3],pumpkin:["pumpkin_seeds",4],melon_slice:["melon_seeds",1],iron_ingot:["iron_nugget",9],gold_ingot:["gold_nugget",9],dandelion:["yellow_dye",1],poppy:["red_dye",1]};function Kt(e){let t=new Map;for(let o of[...e.main,...e.hotbar])o&&t.set(o.name,(t.get(o.name)||0)+o.count);return t}function co(e,t){let o=Kt(e),n=new Map;for(let s of t)s&&n.set(s,(n.get(s)||0)+1);return n.size?Math.min(...Array.from(n,([s,a])=>Math.floor((o.get(s)||0)/a))):0}function fa(e){let t=e.map(r=>r&&$t(r)),o=t.map((r,l)=>r?l:-1).filter(r=>r>=0),n=o.map(r=>t[r]),[s,a]=n,i=(r,l=1)=>({name:r,count:l});if(n.length===1){if(Ln(s))return i(Er(s),4);if(Object.hasOwn(Bn,s))return i(...Bn[s]);if(lt(s))return i(s.replace(/planks$/,"button"))}if(n.length===2){let r=o[1]-o[0];if(r===2){if(lt(s)&&lt(a))return i("stick",4);if((s==="coal"||s==="charcoal")&&a==="stick")return i("torch",4);if(s==="redstone"&&a==="stick")return i("redstone_torch");if(s==="bamboo"&&a===s)return i("stick");if(s==="stick"&&a==="cobblestone")return i("lever")}if(s==="iron_ingot"&&a===s&&(r===3||o[0]===1&&o[1]===2))return i("shears");if(n.includes("iron_ingot")&&n.includes("flint"))return i("flint_and_steel");if(n.includes("pumpkin")&&n.includes("torch"))return i("jack_o_lantern");if(Math.floor(o[0]/2)===Math.floor(o[1]/2)&&s===a){if(lt(s))return i(s.replace(/planks$/,"pressure_plate"));if(s==="stone")return i("stone_pressure_plate");if(s.endsWith("_wool"))return i(s.replace(/wool$/,"carpet"),3)}}if(n.length===3){if(["sugar","spider_eye","brown_mushroom"].every(r=>n.includes(r)))return i("fermented_spider_eye");if(["sugar","egg","pumpkin"].every(r=>n.includes(r)))return i("pumpkin_pie")}if(n.length===4){if(n.every(lt))return i("crafting_table");if(n.every(r=>r===s)){if(Object.hasOwn(An,s))return i(An[s],s==="stone"?4:1);if(s.endsWith("_log"))return i(s.replace(/_log$/,"_wood"),3)}}return null}function ua(e){let t=Kt(e),o=[...t.keys()],n=(u,y)=>o.find(f=>u($t(f)))||y,s=n(Ln,"oak_log"),a=n(lt,"oak_planks"),i=n(u=>u==="coal"||u==="charcoal","coal"),r=o.filter(u=>lt($t(u))).flatMap(u=>Array(Math.min(t.get(u),4)).fill(u));for(;r.length<4;)r.push(a);let l=[[s],[r[0],null,r[1]],r,[i,null,"stick"],["sugar_cane"],["bone"],Lo("stone"),Lo("sand"),Lo("string"),["iron_ingot",null,null,"flint"],[null,"iron_ingot","iron_ingot"],["pumpkin"]];for(let u of o){let y=$t(u);(Ln(y)&&u!==s||Object.hasOwn(Bn,y)||lt(y))&&l.push([u]),(Object.hasOwn(An,y)||y.endsWith("_log"))&&l.push(Lo(u)),(lt(y)||y==="stone"||y.endsWith("_wool"))&&l.push([u,u])}l.push(["stick",null,"cobblestone"],["redstone",null,"stick"],Cr("bamboo"),["pumpkin","torch"],["sugar","egg","pumpkin"],["sugar","spider_eye","brown_mushroom"]);let d=new Set,h=[];for(let[u,y]of l.entries()){let f=Array.from({length:4},(W,D)=>y[D]?n(p=>p===$t(y[D]),y[D]):null),m=f.join("|"),b=fa(f),x=co(e,f);!b||d.has(m)||u>=12&&!x||(d.add(m),h.push({...b,pattern:f,times:x}))}return h.sort((u,y)=>+!!y.times-+!!u.times)}function ha(e,t){let o=t.split(" ").map(s=>s==="-"?null:s);if(o.length!==4)return null;let n=fa(o);return n&&co(e,o)?{key:t,...n}:null}function Lr(e,t,o){let n=t.split(" ").map(r=>r==="-"?null:r),s=ha(e,t);if(!s)throw Error("조합이나 재료 수량을 확인하세요");let a=o?co(e,n):1,i=0;for(;i<a;){let r={...e,main:e.main.slice(),hotbar:e.hotbar.slice()};for(let l of n)if(l){let d=In.find(h=>ro(r,h)?.name===l);if(!d)throw Error("재료가 부족합니다");Bo(r,d,1)}if(lo(r,{name:s.name,count:s.count}))break;e.main=r.main,e.hotbar=r.hotbar,i++}if(!i)throw Error("결과를 넣을 빈칸이 필요합니다");return{crafted:{name:s.name,count:i*s.count}}}function pa(e,t){let[o,...n]=t.split(" "),s={};if(o==="look"||o==="craft"){let a=n.slice(0,4).join(" ");o==="craft"&&(s=Lr(e,a,n[4]==="all")),e.pattern=a}else if(o==="hold"){if(!Ao.includes(+n[0]))throw Error("핫바 칸을 확인하세요");e.selected=+n[0]-36}else{let a=+n[0],i=ro(e,a);if(!i||i.name!==n.at(-1))throw Error("아이템이 바뀌었습니다");if(o==="drop"){let r=n[1]==="all"?i.count:Number(n[1]);if(!Number.isInteger(r)||r<1||r>i.count)throw Error("수량을 확인하세요");Bo(e,a,r),s.dropped={...i,count:r}}else if(o==="quick"){let r=Cn.includes(a)?Ao:Ao.includes(a)?Cn:In,l=lo(e,i,r);if(l===i.count)throw Error("옮길 공간이 없습니다");Bo(e,a,i.count-l)}else if(o==="move"){let r=+n[1],l=ro(e,r);if(a===r)return s;if(!io(r,i.name))throw Error("그 칸에 장착할 수 없습니다");let d=n[2]==="one"?1:n[2]==="half"?Math.ceil(i.count/2):i.count;if(l&&!da(i,l)){if(d!==i.count||!io(a,l.name))throw Error("이 두 칸은 교환할 수 없습니다");ao(e,a,l),ao(e,r,i)}else{let h=Math.min(d,(r<9?1:Tn(i))-(l?.count||0));if(h<1)throw Error("이미 가득 찬 칸입니다");Bo(e,a,h),ao(e,r,{...i,count:h+(l?.count||0)})}}else throw Error("지원하지 않는 가방 동작입니다")}return e.preview=e.pattern?ha(e,e.pattern):null,s}import{Scene as El,twice as zs,unpack as Ys,asksMonsters as Cl}from"./world.mjs?v=9e3a8af0a35a";var ma={iron:["#f5f7fa","#c7ccd1","#9399a3","#626879"],golden:["#fff3a1","#ffcf35","#cb841c","#935313"],diamond:["#b6fffa","#50e4de","#22a9b2","#18647a"],leather:["#d49768","#ae6c40","#794226","#522d21"],netherite:["#b6a5aa","#72636d","#4b3f4c","#342c38"],copper:["#ffcc98","#e68e60","#b25836","#823c23"],chainmail:["#d5d5db","#aaaab3","#686875","#49495a"],turtle:["#b5e474","#79b55a","#4c853c","#315533"]},ga=(e,t)=>Object.assign(document.createElement("canvas"),{width:e,height:t});function wa(e,t){let o=ga(216,288),n=o.getContext("2d"),s=ga(64,64),a=s.getContext("2d");e.prepend(o);let i=[],r=null,l=.35,d=.25,h;function u(){if(h=null,!e.closest("dialog").open)return;let f=t(),m=f?.slim?3:4;r!==f&&(r=f,r&&a.putImageData(new ImageData(new Uint8ClampedArray(r.d),64,64),0,0)),n.resetTransform(),n.clearRect(0,0,216,288),n.imageSmoothingEnabled=!1,n.translate(108,145),n.scale(7.55,7.55);let b=l*.39,x=d*.16;function W(v,A,$,C,M,R,I,Z,Y,ee,j,K=!1){let ne=K?l*.8:b,q=K?d*.47:x,V=Math.cos(ne),J=Math.sin(ne),me=Math.cos(q),T=Math.sin(q),U=A*Math.cos(b),ie=$*Math.cos(x)+A*Math.sin(b)*Math.sin(x),fe=ma[j?.replace(/^minecraft:/,"").split("_")[0]];function Oe(Je,Ot,$e,Rn,no,Gn,En,Co,_,N,B,P,we,ue){let ce=(ye,Ke,Be)=>[ye*V+Be*J,Ke*me+(ye*J-Be*V)*T];n.save(),n.translate(U,ie),n.transform(...ce(Rn,no,Gn),...ce(En,Co,_),...ce(Je,Ot,$e));function z(ye,Ke=0,Be=0,Dt=N,so=B){n.fillStyle=ye,n.fillRect(Ke,Be,Dt,so)}if(r)n.drawImage(s,I+P,Z+we,N,B,0,0,N,B),n.drawImage(s,Y+P,ee+we,N,B,0,0,N,B);else if(K){if(z("#edaf79"),z("#b96d49",0,6,N,2),z("#4f3024",0,0,N,2),!ue){for(let ye of[1,5])z("#fff",ye,4,2,1),z("#244061",ye===1?2:5,4,1,1);z("#d48c5e",3,5,2,1),z("#874a37",3,6,2,1)}z("#f4ac23",0,0,N,2),z("#ffd741",0,2,N,1),ue||z("#fff5c8",3,0,2,2)}else v==="leg"?(z("#364b6e"),z("#273957",0,9,N,1),z("#503c32",0,10,N,2)):(z("#317ac5"),z("#2465a9",0,4,N,2),v==="arm"?z("#da9768",0,6,N,6):(z("#f4b733",1,0,1,9),z("#f4b733",6,0,1,9),z("#e3a536",0,9,N,2)));function Ae(ye,Ke,Be){z(ye[1],0,Ke,N,Be),z(ye[0],0,Ke,N,1),z(ye[2],0,Ke+Be-2,N,1),z(ye[3],0,Ke+Be-1,N,1),z(ye[0],0,Ke+1,1,Math.max(1,Be-3)),z(ye[2],N-1,Ke+1,1,Be-2)}if(fe)if(K){if(Ae(fe,0,ue?B:4),!ue)for(let ye of[0,7])z(fe[2],ye,4,1,3)}else v==="arm"?Ae(fe,0,6):v==="leg"?Ae(fe,0,10):(Ae(fe,0,B),z(fe[3],2,0,4,1),z(fe[2],3,1,2,1));let nt=ma[i[3]?.name.replace(/^minecraft:/,"").split("_")[0]];v==="leg"&&nt&&Ae(nt,7,5),ue&&z("rgba(10,13,25,.30)"),n.restore()}J>0?Oe(-C/2,-M/2,-R/2,0,0,1,0,1,0,R,M,0,R,!0):J<0&&Oe(C/2,-M/2,R/2,0,0,-1,0,1,0,R,M,C+R,R,!0),T>0?Oe(-C/2,-M/2,-R/2,1,0,0,0,0,1,C,R,R,0,!0):T<0&&Oe(-C/2,M/2,R/2,1,0,0,0,0,-1,C,R,R+C,0,!0),Oe(-C/2,-M/2,R/2,1,0,0,0,1,0,C,M,R,R,!1)}if(i[1]?.name.endsWith("elytra"))for(let v of[-1,1]){n.save(),n.translate(v*3,-7),n.rotate(-v*.29);for(let[A,$,C]of[["#504b62",6,19],["#878399",5,17],["#c6c3d3",1,15]])n.fillStyle=A,n.fillRect(v>0?0:-$,0,$,C);n.restore()}let D=v=>W("arm",v*(4+m/2),-2,m,12,4,...v<0?[40,16,40,32]:[32,48,48,48],i[1]?.name),p=b>=0?1:-1;D(p);for(let v of[p,-p])W("leg",2*v,10,4,12,4,...v<0?[0,16,0,32]:[16,48,0,48],i[2]?.name);W("body",0,-2,8,12,4,16,16,16,32,i[1]?.name),D(-p),W("head",0,-11.45,8,8,8,0,0,32,0,i[0]?.name,!0)}function y(f){f&&(i=f),h||(h=requestAnimationFrame(u))}return e.closest("dialog").addEventListener("pointermove",f=>{if(f.pointerType!=="mouse")return;let m=o.getBoundingClientRect();l=Math.tanh((f.clientX-m.left-m.width/2)/m.width),d=Math.tanh((f.clientY-m.top-m.height*.2)/m.height),y()}),y}import{basePack as md,clearBase as gd,readItemPngs as wd,keptPack as Ll,useArt as Al,Pack as Bl,art as Tl,pictureKey as Xi,blockIcon as Il,itemIcon as dn,readPack as yd,keepPack as bd}from"./blocks.mjs?v=79e4dcb69a88";var wt={miner:[`
-.....yyyyyy.....
-....yYYWWYYy....
-....YyyWWyyY....
-...yYYYYYYYYy...
-....hssssssh....
-....hswsswsh....
-....ssessess....
-....sSSssSSs....
-.....ssmmss.....
-.bbbybssssbybbb.
-.BBbyybbbbYYbBB.
-.BBbybbbbbbYbBB.
-.BBbybbbbbbYbBB.
-.BBbybbBBbbYbBB.
-.ddsYbbbbbbYsdd.
-.sssYYyWWyYYsss.
-.dssbdddddbbsdd.
-.dssPPppppPPssd.
-.SSsPPppppPPSss.
-....PPPppPPP....
-....ppPppPpp....
-....ppPppPpp....
-....ppPppPpp....
-....ppPppPpp....
-....PPPppPPP....
-....pppppppp....
-....kkkKKkkk....
-....KKKKKKKK....`,{y:"#c07816",Y:"#ffcc36",W:"#fffcca",s:"#e3a978",h:"#583023",w:"#fff",e:"#282334",S:"#b66f4c",m:"#955039",b:"#3686d3",B:"#225eb0",d:"#c48260",p:"#324567",P:"#273454",k:"#523f35",K:"#302928"}],book:[`
-.......oo...
-......oLLo..
-....ooLLGoo.
-..ooLLGGGGo.
-.oLggGGGGGo.
-ogGGGGGGoWo.
-oDGGGGooWWo.
-oDDGooWWooo.
-.oDoWWWoo...
-..ooWoo.....
-...oo.......`,{o:"#22252a",L:"#ade687",g:"#528645",G:"#67af4c",D:"#376335",W:"#e0e5d7"}],helmet:[`
-..oooooo..
-.oGGGGGGo.
-oGGGGGGGgo
-oGGGGGGGgo
-ogo....ogo
-ogo....ogo
-.oo....oo.`,{o:"#20252b",G:"#e7edee",g:"#a3a3a7"}],leggings:[`
-.oooooooo.
-.oGGGGGgo.
-.oGGGGGgo.
-.oGGooGgo.
-.oGgo.oGo.
-.oGgo.oGo.
-.oGgo.oGo.
-.oGgo.oGo.
-.ooo..ooo.`,{o:"#20252b",G:"#e7edee",g:"#a3a3a7"}],boots:[`
-.ooo..ooo.
-.oGo..oGo.
-.oGo..oGo.
-.oGo..oGo.
-oGGo..oGGo
-oggo..oggo
-oooo..oooo`,{o:"#20252b",G:"#e7edee",g:"#a3a3a7"}],shield:[`
-.oooooooo.
-oGGGGGGGGo
-ogbbbbbbgo
-ogbbbbbbgo
-ogbbbbbbgo
-ogbbbbbbgo
-.ogbbbbgo.
-.ogbbbbgo.
-..ogbbgo..
-...oggo...
-....oo....`,{o:"#20252b",G:"#e7edee",g:"#a3a3a7",b:"#8e623a"}],shovel:[`
-........oooo
-.......oGGGo
-......oGGGgo
-......oGggo.
-......oggo..
-.....obo....
-....obo.....
-...obo......
-..obo.......
-.obo........
-obo.........
-.o..........`,{o:"#17140f",G:"#e7edee",g:"#a3a3a7",b:"#b28048"}],carrot:[`
-........oo..
-.......oLooo
-.......oHLLo
-....ooooLLoo
-...oHHMooLo.
-...oMHMMoo..
-..oHHMMDDo..
-..oMMMDDoo..
-.oHHMDoo....
-.oMMoo......
-oDoo........
-oo..........`,{o:"#43230e",L:"#59a52d",H:"#ffd359",M:"#fc8628",D:"#cd480f"}],beef:[`
-.....oooo...
-...ooWWWWoo.
-..oWMRRRRMWo
-.oWMRRDDRRWo
-.oWRRDMMRRWo
-oWRRMRRRRMWo
-oWMRRRWWWWDo
-oDWWWWDDDDdo
-odDDDDddooo.
-.odddooo....
-..ooo.......`,{o:"#401926",W:"#ffd4ac",M:"#ff897a",R:"#d94a53",D:"#9a3343",d:"#652633"}],bag:[`
-....oooo....
-...o....o...
-..oooooooo..
-.oLLLLLLLLo.
-.oBBBBBBBBo.
-oBoBBBBBBoBo
-oBoWWWWWBoBo
-oBoBBBBBBoBo
-oBooooooooBo
-.oBBBBBBBBo.
-.oooooooooo.`,{o:"#1b1616",L:"#f8c77c",B:"#b77343",W:"#fff1ad"}],sword:[`
-.........ooo
-........oGGo
-.......oGGgo
-......oGGgo.
-.....oGGgo..
-..ooogGgo...
-..oGoggo....
-...oGoo.....
-..oboGGo....
-.obo.oo.....
-ogo.........
-.o..........`,{o:"#19191d",b:"#bd7e40",G:"#e7edee",g:"#a3a3a7"}],axe:[`
-.......ooo......
-......oHGGoo....
-.....oHGGGGGo...
-....oHGGGGggBo..
-....oGGGGggbSoo.
-.....oGGggbSGGo.
-......oogbSGGGo.
-.......obSoGgo..
-......obSo.oo...
-.....obSo.......
-....obSo........
-...obSo.........
-..obSo..........
-.obSo...........
-oBSo............
-.oo.............`,{o:"#351f16",b:"#b58146",B:"#795027",S:"#603a1f",G:"#d8dddf",g:"#989a9f",H:"#fff0bd"}],chest:[`
-ooo......ooo
-oGGo....oGGo
-oGGGooooGGGo
-oGGGGGGGGGgo
-ogGGGGGGGggo
-.ooGGGGGgoo.
-..oGGGGGgo..
-..oGGGGGgo..
-..oggggggo..
-..oooooooo..`,{o:"#222329",G:"#e7edee",g:"#a3a3a7"}],apple:[`
-.....o.ooo..
-.....ooLLo..
-..ooo.ooo...
-.oRRRooRRoo.
-oRWWRRRRRRDo
-oRWRRRRRRRDo
-oRRRRRRRRRDo
-oRRRRRRRRDDo
-.oRRRRRRDDo.
-.oDRRRRDDDo.
-..ooDDDDoo..
-....oooo....`,{o:"#371a16",L:"#8dbb39",R:"#ef4232",W:"#ffd3a7",D:"#a32125"}],bread:[`
-......oooo..
-....ooHMMMo.
-...oHHLHMMMo
-..oLMHHHMMDg
-.oHHLMHMMDDg
-oHMHHMMMDDg.
-oHHMMMDDDg..
-oMMMDDDDg...
-.oDDDDgg....
-..oggg......`,{o:"#412411",g:"#512a13",M:"#e4a143",L:"#9c551e",H:"#ffdb78",D:"#ac621f"}],torch:[`
-......o...
-.....oYo..
-....oYRYo.
-....oWYYo.
-....oWWYo.
-....oLLo..
-...oBBo...
-...oLBo...
-..oBBo....
-..oLBo....
-.oBBo.....
-.ooo......`,{o:"#422716",R:"#ff7123",Y:"#ffbb1c",W:"#fffaa7",B:"#9c5b26",L:"#e4a455"}],stick:[`
-........oo.
-.......oLBo
-......oLBo.
-.....oLBo..
-....oLBo...
-...oLBo....
-..oLBo.....
-.oLBo......
-oLBo.......
-.oo........`,{o:"#452709",B:"#98623e",L:"#e4ae69"}],heart:[`
-.oo...oo.
-oRRo.oRRo
-oPWRoRRRo
-oRWRRRRRo
-oRRRRRRDo
-.oRRRRDo.
-..oRRDo..
-...oDo...
-....o....`,{o:"#1a0f10",R:"#e2333a",P:"#ff8f8b",W:"#ffd0cc",D:"#a81d2e"},{R:"#3b3436",P:"#3b3436",W:"#3b3436",D:"#2c2729"}],armor:[`
-ooo...ooo
-oWMo.oMMo
-oWMMoMMDo
-oMMMMMMDo
-.oMMMMDo.
-.oWMMMDo.
-.oWMMMDo.
-.oMMMDDo.
-..ooooo..`,{o:"#15181c",W:"#f4f7f8",M:"#c3cbd0",D:"#8a949b"},{W:"#3b3f45",M:"#33373d",D:"#2a2d32"}],meat:[`
-.....ooo.
-...ooHHMo
-..oHHMMMo
-..oHMMMMo
-..oMMMMDo
-.oBoMMDo.
-oWWBoDo..
-oWWo.o...
-.oo......`,{o:"#1a120d",H:"#e9a05c",M:"#c0662f",D:"#8a3f20",B:"#d8c9ad",W:"#fbf3e0"},{H:"#3b3632",M:"#3b3632",D:"#2c2825",B:"#3b3632",W:"#3b3632"}],coal:[`
-....ooooo...
-..oogkkkkoo.
-.ogkkkkkkkko
-.okkkhkkkkko
-okkkkkkkgkko
-okhkkgkkkkko
-okkkkkkkkhko
-okkkkkhkkko.
-.okgkkkkkko.
-.okkkkkkoo..
-..ooooooo...`,{o:"#0c0c0e",k:"#2b2b30",h:"#17171a",g:"#5e5f69"}],iron:[`
-............
-...ooooo....
-.oofffiioo..
-offfiiiiijo.
-ofiiijjiiijo
-oiiffiiiijjo
-oiiiiiijjjo.
-.oijjiiijjo.
-..oojjjjoo..
-....oooo....`,{o:"#4a3326",f:"#ffe3cd",i:"#dcae8e",j:"#a9795c"}],gem:[`
-............
-..oooooooo..
-.owwqqqqQQo.
-owwqqqqqqQQo
-oqqqQQQQqqqo
-.oqqqQQqqqo.
-..oqqqqqqo..
-...oqqqqo...
-....oqqo....
-.....oo.....`,{o:"#0c3b44",w:"#e4fffb",q:"#5fe3dc",Q:"#2ba6b0"}],pick:[`
-....ooooo...
-...oGGGGGoo.
-....ooobGGgo
-......obSoGo
-.....obSo.Go
-....obSo.oGo
-...obSo..ogo
-..obSo....o.
-.obSo.......
-obSo........
-.oo.........`,{o:"#17140f",b:"#a77b45",S:"#7a5630",G:"#c9ced3",g:"#8f979e"}],farm:[`
-..Y...Y...Y.
-.YYy.YYy.YYy
-.YyY.YyY.YyY
-.YYy.YYy.YYy
-.Yyo.Yyo.Yyo
-..G...G...G.
-.GG..GG..GG.
-..G...G...G.
-..Gg..Gg..Gg
-bbbbbbbbbbbb
-bdbbdbbdbbdb
-oooooooooooo`,{o:"#2a1c10",Y:"#e9c84e",y:"#b98f2a",G:"#7f9a34",g:"#5d7424",b:"#7a5230",d:"#4f3219"}],come:[`
-.....WW.....
-.....WW.....
-.....WW.....
-.....WW.....
-.WW..WW..WW.
-..WW.WW.WW..
-...WWWWWW...
-....WWWW....
-.....WW.....
-............
-.WWWWWWWWWW.`,{W:"#ffffff"}],follow:[`
-..WW........
-.WWWW.......
-.WWWW.......
-..WW....WW..
-.......WWWW.
-.WW....WWWW.
-.WW.....WW..
-............
-........WW..
-........WW..
-............`,{W:"#ffffff"}],home:[`
-.....WW.....
-....WWWW....
-...WWWWWW...
-..WWWWWWWW..
-.WWWWWWWWWW.
-...WWWWWW...
-...WW..WW...
-...WW..WW...
-...WW..WW...
-............`,{W:"#ffffff"}],give:[`
-.....WW.....
-.....WW.....
-...WWWWWW...
-....WWWW....
-.....WW.....
-WW........WW
-WW........WW
-WW........WW
-WWWWWWWWWWWW
-WWWWWWWWWWWW`,{W:"#ffffff"}],stop:[`
-............
-..WWWWWWWW..
-..WWWWWWWW..
-..WWWWWWWW..
-..WWWWWWWW..
-..WWWWWWWW..
-..WWWWWWWW..
-..WWWWWWWW..
-..WWWWWWWW..
-............`,{W:"#ffffff"}],power:[`
-.....WW.....
-.....WW.....
-..WW.WW.WW..
-.WWW.WW.WWW.
-WWW..WW..WWW
-WW...WW...WW
-WW........WW
-WW........WW
-WWW......WWW
-.WWWW..WWWW.
-...WWWWWW...`,{W:"#ffffff"}]},[Ar]=wt.apple;wt.golden_apple=[Ar,{o:"#5a3508",L:"#91cf40",R:"#ffc426",W:"#fffad0",D:"#d6780e"}];wt.enchanted_golden_apple=[`
-..W..o.ooo..
-.WWW.ooLLo..
-..Woo.ooo...
-.oRRRooRRoo.
-oRWWRRRRRRDo
-oRWRRRRRRPDo
-oRRRRRRPPPRo
-oRRRRPPPRDDo
-.oRPPPRRDDo.
-.oDRRRRDDWo.
-..ooDDDWWWoo
-....oooo.W..`,{o:"#722bc3",L:"#dd9aff",R:"#ffcb38",W:"#fffbff",D:"#e57762",P:"#ffc9ff"}];wt.golden_carrot=[wt.carrot[0],{o:"#583404",L:"#df9321",H:"#ffffbf",M:"#ffda32",D:"#db880c"}];wt.cooked_beef=[wt.beef[0],{o:"#331c12",W:"#e49f5e",M:"#cc7333",R:"#9c4928",D:"#74311b",d:"#4f2114"}];var ya={wooden:["#b98a50","#7f5a2f"],stone:["#a6a6a6","#6f6f6f"],copper:["#e58a5f","#a5553a"],iron:["#e4e8ea","#9ba4aa"],golden:["#ffe36b","#d09a1e"],diamond:["#7ff0ea","#2fa7ae"],netherite:["#6a6166","#3b353a"]},ba="http://www.w3.org/2000/svg";function Te(e,{part:t=1,metal:o,outline:n=!1}={}){let[s,a,i]=wt[e],r=s.trim().split(`
-`),l=Math.max(...r.map(y=>y.length)),d={...a};if(o&&ya[o]&&([d.G,d.g]=ya[o]),n)for(let y of Object.keys(d))d[y]=y==="o"?"#373737":"transparent";let h=document.createElementNS(ba,"svg");h.setAttribute("viewBox",`0 0 ${l} ${r.length}`),h.setAttribute("shape-rendering","crispEdges"),h.setAttribute("aria-hidden","true");let u={};r.forEach((y,f)=>[...y].forEach((m,b)=>{if(m===".")return;let x=i&&i[m]&&(t===0||t<1&&b>l/2-.6)?i[m]:d[m];u[x]=(u[x]||"")+`M${b} ${f}h1v1h-1z`}));for(let[y,f]of Object.entries(u)){let m=document.createElementNS(ba,"path");m.setAttribute("fill",y),m.setAttribute("d",f),h.append(m)}return h}var bt=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"],Pn="0123456789ABCDEFGHJKMNPQRSTVWXYZ",yt=new TextEncoder,va=new TextDecoder("utf-8",{fatal:!0}),Io=e=>crypto.getRandomValues(new Uint8Array(e)),at=e=>Array.from(e,t=>t.toString(16).padStart(2,"0")).join(""),ka=()=>at(Io(16));function jo(e){let t=new AbortController;return setTimeout(()=>t.abort(),e),t.signal}var Br=e=>Pn[[...e].reduce((t,o,n)=>(t+Pn.indexOf(o)*(n*2+1))%32,7)];function On(e){let t=String(e??"").toUpperCase().replace(/[\s-]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1");return t.length===25&&[...t].every(o=>Pn.includes(o))&&Br(t.slice(0,24))===t[24]?t:null}async function Po(e){let t=On(e);if(!t)throw Error("연결 키가 올바르지 않습니다");let o=await crypto.subtle.importKey("raw",yt.encode(t),"HKDF",!1,["deriveBits","deriveKey"]),n=d=>({name:"HKDF",hash:"SHA-256",salt:yt.encode("ppadabot-remote-v1"),info:yt.encode(d)}),s=d=>crypto.subtle.deriveKey(n(d),o,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"]),[a,i,r]=await Promise.all([s("up"),s("down"),crypto.subtle.deriveBits(n("room"),o,128)]),l="ppadabot/"+at(new Uint8Array(r));return{up:{key:a,topic:l+"/u"},down:{key:i,topic:l+"/d"}}}async function Oo(e,t){let o=Io(12),n=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:o,additionalData:yt.encode(e.topic)},e.key,yt.encode(JSON.stringify(t)))),s=new Uint8Array(12+n.length);return s.set(o),s.set(n,12),s}async function $o(e,t){if(t.length<29)return null;try{let o=JSON.parse(va.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:t.slice(0,12),additionalData:yt.encode(e.topic)},e.key,t.slice(12))));return o&&typeof o=="object"?o:null}catch{return null}}var To=e=>{let t=yt.encode(e);return[t.length>>8,t.length&255,...t]};function jn(e,...t){let o=t.reduce((r,l)=>r+l.length,0),n=[],s=o;do{let r=s%128;s=Math.floor(s/128),s&&(r|=128),n.push(r)}while(s);let a=new Uint8Array(1+n.length+o);a[0]=e,a.set(n,1);let i=1+n.length;for(let r of t)a.set(r,i),i+=r.length;return a}var st=class{constructor(t,o,{onopen:n=()=>{},onmessage:s=()=>{},onclose:a=()=>{},max:i=4e5}={}){Object.assign(this,{url:t,ready:!1,max:i});let r=new Uint8Array(0),l=!1,d=this.ws=new WebSocket(t,"mqtt");d.binaryType="arraybuffer";let h=()=>{if(!l){l=!0,this.ready=!1,clearInterval(this.beat),clearTimeout(this.wait);try{d.close()}catch{}a()}};this.close=h,this.wait=setTimeout(h,12e3),d.onopen=()=>d.send(jn(16,To("MQTT"),[4,2,0,45],To("pb"+at(Io(9))))),d.onerror=d.onclose=h,d.onmessage=u=>{if(l||typeof u.data=="string")return;this.heard=Date.now();let y=new Uint8Array(u.data),f=new Uint8Array(r.length+y.length);if(f.set(r),f.set(y,r.length),r=f,r.length>i+1e3)return h();for(;;){let m=0,b=1,x=1,W;do{if(b>=r.length)return;W=r[b++],m+=(W&127)*x,x*=128}while(W&128&&b<5);if(r.length<b+m)return;let D=r[0]>>4,p=r[0]&15,v=r.slice(b,b+m);if(r=r.slice(b+m),D===2){if(v[1]!==0)return h();d.send(jn(130,[0,1],To(o),[0]))}else if(D===9){if(v[2]===128)return h();clearTimeout(this.wait),this.ready=!0,this.heard=Date.now(),this.beat=setInterval(()=>{Date.now()-this.heard>7e4?h():d.send(new Uint8Array([192,0]))},25e3),n()}else if(D===3){let A=v[0]<<8|v[1];s(v.slice(2+A+(p&6?2:0)))}}}}send(t,o){return!this.ready||this.ws.readyState!==1||o.length>this.max?!1:(this.ws.send(jn(48,To(t),o)),!0)}},$n="ppadabot.local-panel",uo=/^[0-9a-f]{48}$/;function xa(e,t){return new Promise((o,n)=>{let s=indexedDB.open($n,1);s.onupgradeneeded=()=>s.result.createObjectStore("session"),s.onerror=()=>n(s.error),s.onsuccess=()=>{let a=s.result;try{let i=a.transaction("session",e),r=t(i.objectStore("session"));i.oncomplete=()=>{a.close(),o(r.result)},i.onabort=()=>{a.close(),n(i.error)}}catch(i){a.close(),n(i)}}})}async function Wa(e,t=o=>xa("readwrite",n=>n.put(o,"current"))){if(!uo.test(e))return;let o=await crypto.subtle.generateKey({name:"AES-GCM",length:256},!1,["encrypt","decrypt"]),n=Io(12),s=await crypto.subtle.encrypt({name:"AES-GCM",iv:n},o,yt.encode(e));await t({key:o,iv:n,data:s})}async function Tr(e=()=>xa("readonly",t=>t.get("current"))){let t=await e();if(!t)return null;let{key:o,iv:n,data:s}=t,a=va.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:n},o,s));return uo.test(a)?a:null}async function Ma({session:e=null,read:t=Tr,ask:o,check:n=async s=>(await fetch("/state",{headers:{"X-Miner":s},signal:jo(4e3)})).ok}={}){let s=async a=>{try{return typeof a=="string"&&uo.test(a)&&await n(a)}catch{return!1}};if(await s(e))return e;try{let a=await t();if(await s(a))return a}catch{}try{if(!o)return await Ir(600,s);let a=await o();return await s(a)?a:null}catch{return null}}function _a(e){if(typeof BroadcastChannel>"u"||!uo.test(e))return()=>{};let t;try{t=new BroadcastChannel($n)}catch{return()=>{}}return t.onmessage=({data:o})=>{o==="request"&&t.postMessage(e)},()=>t.close()}function Ir(e=600,t=()=>!0){return typeof BroadcastChannel>"u"?Promise.resolve(null):new Promise(o=>{let n=new BroadcastChannel($n),s=new Map,a=!1,i=l=>{a||(a=!0,clearTimeout(r),n.close(),o(l))},r=setTimeout(async()=>{n.onmessage=null,await Promise.all(s.values()),i(null)},e);n.onmessage=({data:l})=>{typeof l!="string"||!uo.test(l)||s.has(l)||s.set(l,Promise.resolve().then(()=>t(l)).then(d=>{d&&i(l)},()=>{}))},n.postMessage("request")})}var fo=class{constructor(t,{relays:o=bt,onstatus:n=()=>{},onstate:s=()=>{},onlive:a=()=>{},onworld:i=()=>{},ondeath:r=()=>{},onlook:l=()=>{}}={}){Object.assign(this,{keys:t,relays:o,onstatus:n,onstate:s,onlive:a,onworld:i,ondeath:r,onlook:l,have:{s:-1,w:-1,l:[]},turn:0,sid:ka(),seq:0,waiting:new Map,live:!1,stopped:!1}),this.dial(),this.timer=setInterval(()=>this.pulse(),2500)}dial(){if(this.stopped)return;this.boot=null,this.nonce=null,this.live=!1,this.display(this.onstatus,!1,"빠다봇을 찾는 중");let t=Date.now(),o=this.pipe=new st(this.relays[this.turn%this.relays.length],this.keys.down.topic,{onopen:()=>{this.opened=Date.now(),this.greet()},onmessage:n=>{this.queue=(this.queue||Promise.resolve()).then(()=>this.receive(n,o)).catch(()=>{})},onclose:()=>{this.pipe!==o||this.stopped||(this.live=!1,this.turn++,this.display(this.onstatus,!1,"연결이 끊겨 다시 연결하는 중"),this.redial=setTimeout(()=>this.dial(),Math.max(1500,4e3-(Date.now()-t))))}})}async display(t,...o){try{return await t.apply(this,o),!0}catch{return!1}}async tell(t){return this.pipe.send(this.keys.up.topic,await Oo(this.keys.up,t))}watch(){return this.tell({t:"watch",sid:this.sid,boot:this.boot,bt:this.bt,have:this.have})}greet(){return this.nonce=ka(),this.greeted=Date.now(),this.tell({t:"hi",sid:this.sid,nonce:this.nonce})}pulse(){if(globalThis.document?.hidden){this.slept=!0;return}if(this.pipe?.ready){if(this.slept&&(this.slept=!1,this.opened=Date.now(),this.live&&Date.now()-this.heard>4e3)){this.heard=Date.now()-4e3,this.greet();return}this.live&&Date.now()-this.heard>9e3&&(this.live=!1,this.opened=Date.now(),this.display(this.onstatus,!1,"빠다봇의 응답이 없습니다")),this.live?this.watch():Date.now()-this.opened>1e4?this.pipe.close():Date.now()-this.greeted>2400&&this.greet()}}async receive(t,o){let n=await $o(this.keys.down,t);if(!(!n||o!==this.pipe||this.stopped)){if(n.t==="hi"){if(!this.nonce||n.nonce!==this.nonce)return;this.nonce=null,this.boot=n.boot,this.n=n.n,this.bt=n.bt,this.heard=Date.now(),this.live=!0,this.have={s:-1,w:-1,l:this.have.l},this.display(this.onstatus,!0,"연결됨"),await this.watch();return}if(!(!this.boot||n.boot!==this.boot||!(n.n>this.n))){if(this.n=n.n,this.bt=n.bt,this.heard=Date.now(),n.t==="state")n.s&&await this.display(this.onstate,n.s)&&(this.have.s=n.sv),n.world&&await this.display(this.onworld,n.world)&&(this.have.w=n.wv),n.look?.id&&await this.display(this.onlook,n.look)&&!this.have.l.includes(n.look.id)&&(this.have.l=[...this.have.l,n.look.id].slice(-60),this.watch()),n.live&&await this.display(this.onlive,n.live,n.bt);else if(n.t==="death")await this.display(this.ondeath,n.death);else if(n.t==="ack"&&n.sid===this.sid){let s=this.waiting.get(n.seq);s&&(this.waiting.delete(n.seq),clearTimeout(s.timer),n.ok?s.yes(n.page):s.no(Error(n.why||"거절됨")))}}}}ask(t){if(!this.live)return Promise.reject(Error("빠다봇과 연결되지 않았습니다"));let o=++this.seq;return new Promise((n,s)=>{let a=setTimeout(()=>{this.waiting.delete(o),s(Error("전달 여부를 확인하지 못했습니다. 상태를 보고 다시 보내 주세요"))},7e3);this.waiting.set(o,{yes:n,no:s,timer:a}),this.tell({...t,sid:this.sid,boot:this.boot,bt:this.bt,seq:o})})}command(t){return this.ask({t:"cmd",text:t})}answer(t,o){return this.ask({t:"answer",step:t,value:o})}archive(t){return this.ask({t:"archive",before:t})}death(){return this.ask({t:"death"})}stop(){this.stopped=!0,clearInterval(this.timer),clearTimeout(this.redial),this.pipe?.close();for(let t of this.waiting.values())clearTimeout(t.timer),t.no(Error("연결을 닫았습니다"));this.waiting.clear()}};var Kn={나무:"oak_log",돌:"cobblestone",석탄:"coal",철:"raw_iron",다이아:"diamond"},ho=41,Ko=41,qn=22,qo=20,zn=(e,t,o)=>{let n=(d,h)=>{let u=d*374761393+h*668265263+o*69069|0;return u=Math.imul(u^u>>>13,1274126177),((u^u>>>16)>>>0)/4294967296},s=Math.floor(e),a=Math.floor(t),i=e-s,r=t-a,l=d=>d*d*(3-2*d);return(n(s,a)*(1-l(i))+n(s+1,a)*l(i))*(1-l(r))+(n(s,a+1)*(1-l(i))+n(s+1,a+1)*l(i))*l(r)},po=(e,t,o)=>zn(e*17.31+.5,t*23.17+.5,o),mo=class{constructor(t){this.on=t,this.changed=new Map,this.pos=[.5,0,.5],this.pos[1]=this.ground(0,0),this.yaw=.6,this.pitch=0,this.bag={나무:3,돌:12,석탄:4,철:2,다이아:0},this.history=[],this.events=[],this.t=2400,this.inventory=this.startBag(),this.floor=[],this.serial=0,this.friend={name:"나",at:[4.5,this.ground(4,3),3.5],yaw:2.4},this.cow={at:[-6.5,this.ground(-7,5),5.5],yaw:1,wait:0},this.base=null,this.pending=["민들레 상점"];{let o=Math.max(this.ground(-3,-3),this.ground(-2,-3)),n=this.ground(1,-4);for(let[a,i,r,l]of[[-3,o,-3,"chest#sE"],[-2,o,-3,"chest#sW"],[1,n,-4,"chest#s"]]){for(let d=1;this.block(a,i-d,r)==="air"&&d<3;d++)this.changed.set(a+","+(i-d)+","+r,"dirt");this.changed.set(a+","+i+","+r,l)}let s=Date.now()-24e4;this.depot={kit:[],free:9,need:6,jobs:[],hung:[],ai:[{at:[-3,o,-3],two:[-2,-3]},{at:[1,n,-4],only:"cobblestone"}],boxes:[{at:[-3,o,-3],two:[-2,-3],keep:!0,used:6,size:54,seen:s,items:[["oak_log",128],["iron_ingot",37],["bread",24],["torch",64],["coal",18],["iron_sword",1]]},{at:[1,n,-4],keep:!0,only:"cobblestone",used:3,size:27,seen:s,items:[["cobblestone",192]]}]}}this.presence("빠다봇","입장"),this.presence("나","접속 중 확인"),this.log("연습용 세계입니다. 마음껏 눌러 보세요"),this.a=setInterval(()=>this.tick(.1),100),this.b=setInterval(()=>this.emit(),250),this.c=setInterval(()=>this.state(),500),this.land(),this.emit(),this.state(),t.status(!0,"연습용")}stop(){clearInterval(this.a),clearInterval(this.b),clearInterval(this.c)}height(t,o){return Math.hypot(t+9,o+7)<4.6?60:62+Math.floor(zn(t/13+40,o/13+40,3)*5.4+zn(t/5+9,o/5+9,4)*1.3)}ground(t,o){let n=80;for(;n>50&&/^(air|water|short_grass|dandelion|poppy|torch)$/.test(this.block(t,n-1,o));)n--;return n}tree(t,o){for(let n=-2;n<=2;n++)for(let s=-2;s<=2;s++){let a=t+n,i=o+s;if((a*7+i*13)%5===0&&po(a,i,8)>.87&&Math.hypot(a+9,i+7)>6.5&&Math.hypot(a,i)>3.5&&Math.hypot(a-9,i+9)>5)return[a,i,this.height(a,i),4+Math.floor(po(a,i,9)*2)]}return null}block(t,o,n){let s=this.changed.get(t+","+o+","+n);if(s)return s;let a=this.height(t,n);if(t>=7&&t<=11&&n>=-11&&n<=-7){let d=t===7||t===11||n===-11||n===-7;if(o===64)return"oak_planks";if(o>=65&&o<68&&d)return n===-7&&t===9&&o<67?"air":(t+n)%4===0&&o===66?"glass":(t===7||t===11)&&(n===-11||n===-7)?"oak_log":"cobblestone";if(o===68)return"spruce_planks";if(o>=65&&o<68)return t===8&&n===-10&&o===65?"chest":t===10&&n===-10&&o===65?"crafting_table":"air"}if(o===a&&t===6&&n===-6)return"torch";if(o<a-3)return po(t+o*3,n-o,5)>.955?o<58?"diamond_ore":"coal_ore":"stone";if(o<a-1)return a<=61?"sand":"dirt";if(o===a-1)return a<=61?"sand":a>66?"stone":"grass_block";if(o<62)return"water";let r=this.tree(t,n);if(r&&a>61){let[l,d,h,u]=r,y=o-h,f=Math.max(Math.abs(t-l),Math.abs(n-d));if(t===l&&n===d&&y<u)return"oak_log";if(y>=u-2&&y<u&&f<=2&&!(f===2&&Math.abs(t-l)===2&&Math.abs(n-d)===2&&po(t+o,n,3)>.4)||y>=u&&y<u+2&&f<=1&&(y===u||Math.abs(t-l)+Math.abs(n-d)<2))return"oak_leaves"}if(o===a&&a>61&&a<=66){let l=po(t,n,12);if(l>.9)return"short_grass";if(l>.885)return"dandelion";if(l>.87)return"poppy"}return"air"}land(){let t=[Math.floor(this.pos[0])-qo,Math.floor(this.pos[1])-8,Math.floor(this.pos[2])-qo],o=["air"],n=new Uint8Array(ho*Ko*qn);for(let s=0;s<qn;s++)for(let a=0;a<Ko;a++)for(let i=0;i<ho;i++){let r=this.block(t[0]+i,t[1]+s,t[2]+a),l=o.indexOf(r);l<0&&(l=o.push(r)-1),n[i+a*ho+s*ho*Ko]=l}this.origin=t,this.on.land({o:t,s:[ho,qn,Ko],p:o,v:n})}presence(t,o){this.history.unshift({time:new Date().toISOString(),type:"presence",name:t,message:o})}log(t){this.events.unshift({time:new Date().toISOString(),text:t,say:!0}),this.events.length=Math.min(60,this.events.length)}emit(){let t=this.route?[...this.route]:[],o=this.friend,n=this.cow;this.off||this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[["f","player",o.name,...o.at,o.yaw,0],["c","animal","cow",...n.at,n.yaw,0],...this.floor.map(s=>[s.id,"item",s.it.name,...s.xyz,0,0])],path:t,day:this.t%24e3,dim:"overworld",dig:!!this.digging,hp:18,food:15,level:7,xp:.42,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)}startBag(){let t=(a,i=1)=>i?{name:a,count:i}:null,o=(a,i,r)=>({name:a,count:1,left:i,max:r,...i<r&&{wear:Math.round(100*i/r)}}),n=this.bag,s={hotbar:[o("iron_pickaxe",163,250),o("stone_sword",24,131),t("oak_log",n.나무),t("cobblestone",n.돌),t("torch",16),null,t("apple",3),null,t("bread",5)],main:Array(27).fill(null),gear:[null,o("iron_chestplate",205,240),o("iron_leggings",71,225),null,o("shield",336,336)],craft:Array(4).fill(null),selected:0};return s.main.splice(0,6,t("coal",n.석탄),t("raw_iron",n.철),t("diamond",n.다이아),t("dirt",18),t("oak_planks",6),t("stick",4)),s.main.splice(6,3,t("chest"),t("sugar_cane",64),t("arrow",23)),s.main.splice(9,6,{...t("bow"),wear:76},t("shield"),{...t("elytra"),wear:92},t("firework_rocket",12),t("golden_apple",5),t("water_bucket")),s.main.splice(18,4,t("wheat",2),t("potato"),t("beetroot_seeds",6),t("stone_bricks",32)),s.main.splice(15,3,t("iron_helmet"),t("diamond_leggings"),t("leather_boots")),s.main.splice(22,3,t("golden_chestplate"),t("iron_ingot",4),t("flint")),s}putDown(t){let o=this.pos[0]-Math.sin(this.yaw)*1.6,n=this.pos[2]-Math.cos(this.yaw)*1.6;this.floor.push({id:"loose"+ ++this.serial,it:t,xyz:[o,this.ground(Math.floor(o),Math.floor(n)),n],born:this.t})}inventoryCommand(t){if(this.off)throw Error("빠다봇이 꺼져 있습니다");let o=pa(this.inventory,t);return o.dropped&&this.putDown(o.dropped),this.state(),o}state(){let t=this.inventory,o=Kt(t);for(let[n,s]of Object.entries(Kn))this.bag[n]=o.get(s)||0;this.on.state({phase:"live",connected:!this.off,power:this.off?"off":"on",canEnter:!!this.off,realm:"연습용 세계",state:this.off?"빠다봇을 껐습니다":"접속 중",owner:"나",name:"빠다봇",tag:"연습용 봇",base:this.base,tool:"iron_pickaxe",bag:{...this.bag},players:[{name:"나",owner:!0,near:!0}],access:"나",active:"나",inventory:t,history:this.history.slice(0,100),events:this.events,deathInfo:null,friends:{can:!0,pending:this.seen?this.pending:null,at:this.seen||0,note:""},ai:null,depot:this.depot})}act(){let t=this.job;return t?t.kind+" "+(this.digging?"캐는 중":"찾아가는 중"):this.follow?"나 따라가는 중":this.route?"이동 중":this.paused?"멈춰 있음":"쉬는 중"}walk(t,o,n){let s=Math.floor(this.pos[0]),a=Math.floor(this.pos[2]),i=(y,f)=>y+","+f,r=new Map([[i(s,a),null]]),l=[[s,a]],d=null,h=1e9;for(let y=0;y<l.length&&y<2600;y++){let[f,m]=l[y],b=Math.hypot(f-t,m-o);if(b<h&&(h=b,d=[f,m],!b))break;let x=this.ground(f,m);for(let[W,D]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){let p=[f+W,m+D],v=i(...p);r.has(v)||Math.abs(this.ground(...p)-x)>1||this.block(p[0],this.ground(...p)-1,p[1])==="water"||this.block(p[0],this.ground(...p),p[1])==="water"||W&&D&&(Math.abs(this.ground(f+W,m)-x)>1||Math.abs(this.ground(f,m+D)-x)>1)||(r.set(v,[f,m]),l.push(p))}}let u=[];for(let y=d;y;y=r.get(i(...y)))u.unshift(y);u.shift(),this.route=u.map(([y,f])=>[y+.5,this.ground(y,f),f+.5]).filter((y,f,m)=>!f||f===m.length-1||Math.sign(m[f+1][0]-y[0])!==Math.sign(y[0]-m[f-1][0])||Math.sign(m[f+1][2]-y[2])!==Math.sign(y[2]-m[f-1][2])||m[f+1][1]!==y[1]||m[f-1][1]!==y[1]),this.then=n,this.route.length||(this.route=null,n?.())}face(t,o,n){this.look=[Math.atan2(this.pos[0]-t,this.pos[2]-n),Math.atan2(o-this.pos[1]-1.62,Math.hypot(t-this.pos[0],n-this.pos[2]))]}tick(t){if(this.t+=t*20,!this.off&&this.floor.length&&(this.floor=this.floor.filter(s=>{if(this.t-s.born>6e3)return!1;if(this.t-s.born<20||Math.hypot(...s.xyz.map((i,r)=>i-this.pos[r]))>1.1)return!0;let a=lo(this.inventory,s.it);return s.it.count=a,a>0})),this.route){let s=this.route[0],a=Math.hypot(s[0]-this.pos[0],s[2]-this.pos[2]),i=4.3*t;if(this.look=[Math.atan2(this.pos[0]-s[0],this.pos[2]-s[2]),-.1],a<=i){if(this.pos=[...s],this.route.shift(),!this.route.length){this.route=null;let r=this.then;this.then=null,r?.()}}else this.pos[0]+=(s[0]-this.pos[0])/a*i,this.pos[2]+=(s[2]-this.pos[2])/a*i,this.pos[1]+=(this.ground(Math.floor(this.pos[0]),Math.floor(this.pos[2]))-this.pos[1])*.6}else this.digging||this.face(this.friend.at[0],this.friend.at[1]+1.6,this.friend.at[2]);this.look&&(this.yaw+=Math.atan2(Math.sin(this.look[0]-this.yaw),Math.cos(this.look[0]-this.yaw))*.3,this.pitch+=(this.look[1]-this.pitch)*.3);let o=this.friend;o.yaw+=Math.atan2(Math.sin(Math.atan2(o.at[0]-this.pos[0],o.at[2]-this.pos[2])-o.yaw),Math.cos(Math.atan2(o.at[0]-this.pos[0],o.at[2]-this.pos[2])-o.yaw))*.2;let n=this.cow;if((n.wait-=t)<0){n.wait=2+Math.random()*4;let s=Math.random()*6.28,a=n.at[0]+Math.sin(s)*2,i=n.at[2]+Math.cos(s)*2,r=this.ground(Math.floor(a),Math.floor(i));Math.abs(r-n.at[1])<=1&&this.block(Math.floor(a),r,Math.floor(i))!=="water"&&Math.hypot(a+6,i-5)<6&&(n.at=[a,r,i],n.yaw=Math.atan2(-Math.sin(s),-Math.cos(s)))}if(this.digging&&(this.digging.left-=t)<0){let s=this.digging,a=this.job;this.digging=null,this.changed.set(s.at.join(","),"air"),lo(this.inventory,{name:Kn[a.kind],count:1})&&this.putDown({name:Kn[a.kind],count:1}),a.have++,this.land(),a.have>=a.n?this.done("목표 달성"):this.seek()}this.follow&&!this.route&&Math.hypot(o.at[0]-this.pos[0],o.at[2]-this.pos[2])>3.4&&this.walk(Math.floor(o.at[0])-2,Math.floor(o.at[2])),Math.hypot(this.pos[0]-(this.origin[0]+qo+.5),this.pos[2]-(this.origin[2]+qo+.5))>2.5&&this.land()}done(t){let o=this.job;this.job=null,this.log(`${t}. ${o.kind} ${o.have}개를 모았어. 돌아갈게.`);let n=this.base||o.from;this.walk(n[0],n[2],()=>this.log("도착했어."))}seek(){let t={나무:/_log$/,돌:/^(stone|cobblestone)$/,석탄:/coal_ore/,철:/iron_ore/,다이아:/diamond_ore/}[this.job.kind],o=this.pos.map(Math.floor),n=null,s=1e9;for(let i=-16;i<=16;i++)for(let r=-16;r<=16;r++)for(let l=-3;l<=4;l++){let d=[o[0]+i,o[1]+l,o[2]+r];if(!(d[0]>=7&&d[0]<=11&&d[2]>=-11&&d[2]<=-7)&&t.test(this.block(...d))&&[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([h,u,y])=>/^(air|short_grass)$/.test(this.block(d[0]+h,d[1]+u,d[2]+y)))){let h=Math.hypot(i,l*1.5,r);h<s&&(s=h,n=d)}}if(!n)return this.done("근처에서 더 못 찾았어");let a=()=>{this.face(n[0]+.5,n[1]+.5,n[2]+.5),this.digging={at:n,left:this.job.kind==="나무"?1.5:.9}};s<3.2?a():this.walk(n[0],n[2],a)}async command(t){let o=t.trim(),n=i=>this.log(i);this.history.unshift({time:new Date().toISOString(),type:"command",name:"조작실",message:o});let s=()=>{this.route=this.then=this.job=this.digging=null,this.follow=!1},a;if(/^(켜기|끄기)$/.test(o))s(),this.off=o==="끄기",this.presence("빠다봇",this.off?"퇴장":"입장");else{if(this.off)throw Error("빠다봇이 꺼져 있습니다");/멈춰|정지|그만/.test(o)?(s(),this.paused=!0,n("멈췄어. 다음 지시까지 쉴게.")):(a=o.match(/^(나무|돌|석탄|철|다이아)\D*(\d+)?/))?(s(),this.paused=!1,this.job={kind:a[1],n:+(a[2]||8),have:0,from:this.pos.map(Math.floor)},n(`${a[1]} ${this.job.n}개 구해 볼게.`),this.seek()):(a=o.match(/^이동\s*(-?\d+)[ ,]+(-?\d+)[ ,]+(-?\d+)/))?(s(),this.paused=!1,n(`(${a[1]}, ${a[2]}, ${a[3]}) 이동 중`),this.walk(+a[1],+a[3],()=>n("도착했어."))):/이리/.test(o)?(s(),this.paused=!1,n("이동 중"),this.walk(Math.floor(this.friend.at[0])-1,Math.floor(this.friend.at[2]),()=>n("도착했어."))):/따라/.test(o)?(s(),this.paused=!1,this.follow=!0,n("따라가는 중")):/복귀/.test(o)?this.base?(s(),n("기지로 복귀 중"),this.walk(this.base[0],this.base[2],()=>n("도착했어."))):n("기지를 먼저 지정해 줘."):/기지/.test(o)?(this.base=this.pos.map(Math.floor),n("지금 내 위치를 기지로 지정했어.")):/^줘/.test(o)?n("앞에 떨어뜨렸어. 주워 줘!"):/친추 목록/.test(o)?(this.seen=Date.now(),n("받은 친구 요청 "+this.pending.length+"개")):(a=o.match(/^친추 수락 (.+)/))?(this.pending=this.pending.filter(i=>i!==a[1]),n(a[1]+"님과 친구가 됐어.")):(a=o.match(/^친추 (.+)/))?n(a[1]+"님에게 친구 요청을 보냈어. (연습용이라 실제로 보내지 않습니다)"):n("연습용 세계에서는 아직 못 하는 말이에요")}this.state()}async death(){}};var jr="125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com",Sa=new TextEncoder,Da={name:"ECDH",namedCurve:"P-256"},Na=async e=>new Uint8Array(await crypto.subtle.digest("SHA-256",e)),Ra=e=>btoa(String.fromCharCode(...e)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,""),Yo=e=>Uint8Array.from(atob(e.replaceAll("-","+").replaceAll("_","/")),t=>t.charCodeAt(0)),Pr=async e=>Ra(await Na(e)),Yn=async e=>new Uint8Array(await crypto.subtle.exportKey("raw",e)),Or=async e=>"ppadabot/door/"+at(await Na(Yo(e))).slice(0,32);async function Ga(e,t,o,n){let s=await crypto.subtle.importKey("raw",await crypto.subtle.deriveBits({name:"ECDH",public:await crypto.subtle.importKey("raw",t,Da,!1,[])},e,256),"HKDF",!1,["deriveKey"]),a=await Or(o),i=o+" "+Ra(n),r=async(l,d)=>({topic:a+"/"+l,key:await crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:Sa.encode("ppadabot-door-v1"),info:Sa.encode(l+" "+i)},s,{name:"AES-GCM",length:256},!1,d)});return{up:await r("u",["encrypt","decrypt"]),down:await r("d",["encrypt","decrypt"])}}var $r="ppadabot.google",ct=(e,t)=>new Promise((o,n)=>{let s=indexedDB.open($r,1);s.onupgradeneeded=()=>s.result.createObjectStore("trip"),s.onerror=()=>n(s.error),s.onsuccess=()=>{let a=s.result,i=a.transaction("trip",e),r=t(i.objectStore("trip"));i.oncomplete=()=>{a.close(),o(r.result)},i.onabort=()=>{a.close(),n(i.error)}}});async function kt(e="",t=!1,o=!1){let n=await crypto.subtle.generateKey(Da,!1,["deriveBits"]),s=at(crypto.getRandomValues(new Uint8Array(16)));await ct("readwrite",i=>i.put({pair:n,state:s,guest:t,quiet:o,at:Date.now()},"now"));let a={client_id:jr,redirect_uri:new URL("control.html",location.href.split("#")[0]).href,response_type:"id_token",scope:"openid email",nonce:await Pr(await Yn(n.publicKey)),state:s,...e?{login_hint:e}:{prompt:"select_account"},...o&&{prompt:"none"}};location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+new URLSearchParams(a))}var Ea=e=>/[#&](id_token|error)=/.test(e)&&/[#&]state=/.test(e);async function Ca(e){let t=new URLSearchParams(e.slice(1)),o=await ct("readonly",s=>s.get("now")).catch(()=>null);await ct("readwrite",s=>s.delete("now")).catch(()=>{});let n=s=>Object.assign(Error(s),{guest:!!o?.guest,quiet:!!o?.quiet});if(!o||o.state!==t.get("state")||Date.now()-o.at>9e5)throw n("로그인을 처음부터 다시 해 주세요");if(t.get("error"))throw n(t.get("error")==="access_denied"?"구글 로그인을 취소했습니다":"구글이 로그인을 받아 주지 않았습니다 ("+t.get("error").slice(0,40)+")");return{token:t.get("id_token"),pair:o.pair,guest:!!o.guest,quiet:!!o.quiet}}var Xn=e=>e>1?"stay."+e:"stay",La=(e,t=1)=>(globalThis.navigator?.storage?.persist?.().catch(()=>{}),ct("readwrite",o=>o.put({keys:e,at:Date.now()},Xn(t)))).catch(()=>{}),Aa=()=>ct("readwrite",e=>{for(let t=1;t<10;t++)e.delete(Xn(t))}).catch(()=>{}),dt=(e=1)=>ct("readonly",t=>t.get(Xn(e))).then(t=>t?.keys?.up?.key&&t.keys.down?.key?t.keys:null).catch(()=>null),Ba=e=>{try{return JSON.parse(new TextDecoder().decode(Yo(e.split(".")[1]))).email||""}catch{return""}};async function Kr({token:e,pair:t,guest:o},{doors:n,relays:s=bt,wait:a=2e4}){let i=await Yn(t.publicKey),r=[],l,d;try{return await new Promise((h,u)=>{l=setTimeout(()=>u(Error([...f.values()][0]||"빠다봇이 응답하지 않습니다. 빠다봇이 켜져 있고 설정에서 구글 로그인이 켜져 있는지 확인하세요")),a);let y=[],f=new Map;d=setInterval(()=>y.forEach(m=>m()),4e3);for(let m of n)Ga(t.privateKey,Yo(m),m,i).then(b=>{let x=async W=>{let D=await Oo(b.up,{token:e,...o&&{guest:!0}}),p=new Uint8Array(65+D.length);p.set(i),p.set(D,65),W.send(b.up.topic,p)};for(let W of s){let D=new st(W,b.down.topic,{max:8e3,onopen:()=>x(D).catch(()=>{}),onmessage:async p=>{let v=await $o(b.down,p);if(v){if(o&&v.guest)return h({door:m,me:v.guest});if(!o&&v.key)return h(v.key);!o&&/관람실 말고/.test(v.why||"")||(f.set(m,v.why||"들어갈 수 없습니다"),f.size===n.length&&u(Error(f.get(m))))}}});r.push(D),y.push(()=>{D.ready&&x(D).catch(()=>{})})}},u)})}finally{clearTimeout(l),clearInterval(d);for(let h of r)h.close()}}async function Hn(e,{doors:t,grace:o=3500,on:n=()=>{},...s}){let a=new Map,i=[],r,l=new Promise(h=>{r=h}),d=Promise.all(t.map(h=>Kr(e,{...s,doors:[h]}).then(async u=>{a.set(h,u),await n(h,u),r()},u=>{i.push(u)})));if(await Promise.race([d,l.then(()=>new Promise(h=>setTimeout(h,o)))]),!a.size)throw i.find(h=>!/응답하지 않습니다/.test(h.message))||i[0];return a}var Fn=(e,t)=>ct("readwrite",o=>o.put({pair:e,door:t[0],doors:t,at:Date.now()},"guest")),Jn=()=>ct("readwrite",e=>e.delete("guest")).catch(()=>{}),Ta=()=>ct("readonly",e=>e.get("guest")).then(e=>e?.pair?.privateKey&&e.door?{...e,doors:e.doors||[e.door]}:null).catch(()=>null),zo=class{constructor({pair:t,door:o},{relays:n=bt,onme:s=()=>{},ongone:a=()=>{}}={}){Object.assign(this,{pipes:new Set,wait:new Map,last:0,me:null,onme:s,ongone:a}),this.ready=(async()=>{this.page=await Yn(t.publicKey),this.ways=await Ga(t.privateKey,Yo(o),o,this.page);for(let i of n)this.dial(i)})(),this.beat=setInterval(()=>{!document.hidden&&!this.me?.name&&this.ask({do:"me"}).catch(()=>{})},5e3)}dial(t){if(this.done)return;let o=new st(t,this.ways.down.topic,{max:8e3,onopen:()=>{this.me||this.ask({do:"me"}).catch(()=>{})},onmessage:async n=>{let s=await $o(this.ways.down,n);if(!s||!this.wait.has(s.to))return;let{yes:a,timer:i}=this.wait.get(s.to);this.wait.delete(s.to),clearTimeout(i),s.gone?(this.stop(),this.ongone()):s.me&&(this.me=s.me,this.onme(s.me)),a(s)},onclose:()=>{this.pipes.delete(o),this.done||setTimeout(()=>this.dial(t),5e3)}});this.pipes.add(o)}async ask(t,o=12e3){await this.ready;let n=this.last=Math.max(Date.now(),this.last+1),s=await Oo(this.ways.up,{...t,at:n}),a=new Uint8Array(65+s.length);return a.set(this.page),a.set(s,65),await new Promise((i,r)=>{this.wait.set(n,{yes:i,timer:setTimeout(()=>{this.wait.delete(n),r(Error("빠다봇이 응답하지 않아요. 조금 뒤에 다시 해 주세요"))},o)});let l=!1;for(let d of this.pipes)d.ready&&d.send(this.ways.up.topic,a)!==!1&&(l=!0);l||(clearTimeout(this.wait.get(n).timer),this.wait.delete(n),r(Error("빠다봇과 연결하는 중이에요. 잠시 뒤 다시 해 주세요")))})}stop(){this.done=!0,clearInterval(this.beat);for(let t of[...this.pipes])t.close();for(let t of this.wait.values())clearTimeout(t.timer);this.wait.clear()}};var Ia=[{id:1,name:"1호",phone:"갤럭시 S7",door:"BMXq1Xd5M5iRY1neFn5MMctBZUv4qw82i8F5bEl6nEeSUK86SEKVTmGBJrkiYid7sOWXCRrvOFQxBtxy-lPDokE"},{id:2,name:"2호",phone:"갤럭시 S20",door:"BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic"},{id:3,name:"3호",phone:"갤럭시 S20",door:"BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA"},{id:4,name:"4호",phone:"갤럭시 S10+",door:"BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4"}],ja=2026122823,Q=Ia.filter(e=>e.door),Pa=Ia.filter(e=>!e.door),go=Q.map(e=>e.door),Oa=/^\s*[<＜]\s*(?:3(?:\s*[^\d\s가-힣]*$|\s+[^\d\s-])|[-=~_](?!\d))/;function Xo(e){let t=String(e).match(/^\s*([.>＞!！<＜])\s*([^.>＞!！<＜?？\s][\s\S]*)$/);if(!t||/[!！]/.test(t[1])&&!Q.some(r=>r.id===3)||/[<＜]/.test(t[1])&&(!Q.some(r=>r.id===4)||Oa.test(e)))return null;let o=t[2].match(/^(?:(?:너희|니네|너네)?\s*[둘셋넷]\s*(?:다|이서|이)|너희(?:들)?|얘들아?|모두(?:들)?(?!\s*(?:한테|에게|께|버려|버리|없애|부숴|부셔|부수|지워|태워|불태|팔아))|다들|전원)(?:야|는|가)?(?:[\s,:!~.]+|(?=[가-힣]))/),n=o?null:t[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/),s=o||n,a=s&&t[2].slice(s[0].length).trim();if(a&&(o||Q.some(r=>r.id===+n[1])))return{ids:o?Q.map(r=>r.id).filter(r=>r<3||(r<4||!/셋/.test(o[0]))&&!/둘/.test(o[0])):[+n[1]],text:"."+a,named:!0};let i=t[1]==="."?1:/[!！]/.test(t[1])?3:/[<＜]/.test(t[1])?4:2;return Q.some(r=>r.id===i)?{ids:[i],text:"."+t[2]}:null}var $a=(e,t)=>t?.[e]||(/^ppada\s*bot\d*$/i.test(e)?".":/^ppada\s*ovo$/i.test(e)?">":/^ppada\s*ovo\s*#?8802$/i.test(e)?"!":/^ppada\s*0o0$/i.test(e)?"<":""),Ho=(e,t)=>{let o=$a(e,t),n=Un.indexOf(o);return o?(n>0?n+"호 ":"")+"("+o+") ":""},Un=["",".",">","!","<"],Ee=e=>Un[e]||".",Fo=e=>e+"호 ("+Ee(e)+")",Vn=(e,t)=>{let o=Un.indexOf($a(e,t));return o>0?Fo(o):""},Ka=e=>/^\s*[.>＞]/.test(e)||/^\s*[!！]\s*[^!！?？\s]/.test(e)&&Q.some(t=>t.id===3)||/^\s*[<＜]\s*[^<＜\s]/.test(e)&&!Oa.test(e)&&Q.some(t=>t.id===4),qa="pb.bot",za=()=>{let e=0;try{e=Number(localStorage.getItem(qa))}catch{}return Q.find(t=>t.id===e)||Q[0]},it=e=>{try{return localStorage.setItem(qa,String(e)),!0}catch{return!1}};import{zoneMap as qr,zoneNames as zr,TINT as Ya}from"./area.mjs?v=33e63e66d1ab";function Ua({h:e,btn:t,send:o,place:n}){let s=e("section",{id:"ask",className:"dark",hidden:!0,role:"status","aria-label":"빠다봇의 질문"});n.append(s);let a="",i="";function r(l,{may:d=!1}={}){let h=l?l.at+l.text:"";if(!d||!l||i===h){s.hidden||(s.hidden=!0),a="";return}if(a===h){s.hidden&&(s.hidden=!1);return}a=h,s.hidden=!1;let u=y=>async()=>{i=h,s.hidden=!0,await o(y)};s.replaceChildren(e("p",{},l.text,l.alt&&e("span",{className:"alt"}," "+l.alt)),e("div",{className:"plan-acts"},t(l.yes,u("응"),"small go"),t(l.no,u("아니"),"small")))}return{paint:r}}var qe=e=>Number(e||0).toLocaleString("ko-KR"),Xa=e=>e<90?"1분쯤":e<3600?Math.max(1,Math.round(e/60))+"분쯤":Math.floor(e/3600+.09)+"시간"+(e<36e3&&e%3600>=600&&e%3600<3276?" "+Math.round(e%3600/600)*10+"분":"")+"쯤",Yr={ask:"확인 대기",on:"작업 중",rest:"잠시 쉬는 중",stop:"멈춤",tidy:"흙 정리 중",done:"완료"},Ha="ppada-plan-fold",Fa=["wait","now","done","fail","mate"];function Va({h:e,btn:t,send:o,place:n}){let s=e("section",{id:"plan",className:"dark",hidden:!0,"aria-label":"작업 계획"});n.append(s);let a="",i=null,r=null,l=!1;try{l=localStorage.getItem(Ha)==="1"}catch{}let d=p=>{l=p;try{localStorage.setItem(Ha,p?"1":"0")}catch{}D(...r),s.querySelector(".plan-head")?.focus({preventScroll:!0})},h=(p,v,A)=>(A?.[v]||v+1)+" 구역 "+["대기","작업 중","완료","못 함","다른 봇이 하는 중"][p[4]]+" "+(p[5]&&!p[2]?"가서 셀 예정":qe(p[3])+"/"+qe(p[2])+"칸"),u=!1,y=p=>{u=!u,p.currentTarget.classList.toggle("big",u),p.currentTarget.title=u?"누르면 작게 보기":"누르면 크게 보기"},f=null,m="";function b(p){let v=JSON.stringify([p.zones.r,p.zones.g,p.zones.s]);if(f&&v===m)return f;let{r:A,g:$,s:C}=p.zones,M=qr(A,$),R=2*A+1,I=Math.max(1,Math.min(12,Math.floor(1e3/R))),Z=e("canvas",{className:"plan-dots"+(u?" big":""),role:"button",tabIndex:0,title:"누르면 크게 보기",on:{click:y,keydown:q=>{(q.key==="Enter"||q.key===" "||u&&q.key==="Escape")&&(q.preventDefault(),y(q))}},"aria-label":"반경 "+A+"칸 원, 구역 "+C.length+"곳 가운데 "+[...C].filter(q=>q==="2").length+"곳 완료"}),Y=Z.getContext("2d");Z.width=Z.height=R*I;let ee=(q,V)=>"rgb("+q.map(J=>Math.round(J*V)).join()+")",j=[[132,138,150],...Ya.slice(1)];for(let q=0;q<R;q++)for(let V=0;V<R;V++){let J=M[V+q*R];if(J<0)continue;let me=[[1,0],[-1,0],[0,1],[0,-1]].some(([T,U])=>{let ie=V+T,fe=q+U;return ie<0||fe<0||ie>=R||fe>=R||M[ie+fe*R]!==J});Y.fillStyle=ee(j[+C[J]]||j[0],(me?.72:1)-(V+q&1?.07:0)),Y.fillRect(V*I,q*I,I,I)}let K=zr($),ne=K.map(()=>[0,0,0]);for(let q=0;q<R;q++)for(let V=0;V<R;V++){let J=ne[M[V+q*R]];J&&(J[0]+=V,J[1]+=q,J[2]++)}return Y.textAlign="center",Y.textBaseline="middle",Y.lineJoin="round",K.length>1&&ne.forEach(([q,V,J],me)=>{if(!J)return;let T=C[me]==="1"||C[me]==="4",U=Math.max(20,Math.min(T?52:44,Math.sqrt(J)*I*(T?.42:.36)));Y.font="bold "+U+"px Dung,sans-serif",Y.lineWidth=U*.26,Y.strokeStyle="rgba(16,18,24,.85)",Y.fillStyle=T?"#fff":"rgba(255,255,255,.86)";let ie=(q/J+.5)*I,fe=(V/J+.5)*I;Y.strokeText(K[me],ie,fe),Y.fillText(K[me],ie,fe)}),f=Z,m=v,Z}function x(p){if(p.zones)return b(p);let v=Math.max(...p.tiles.map(C=>C[0]))+1,A=Math.max(...p.tiles.map(C=>C[1]))+1,$=e("div",{className:"plan-map",role:"img","aria-label":"구역 "+p.tiles.length+"곳 가운데 "+p.count+"곳 완료"});if($.style.gridTemplateColumns="repeat("+v+",var(--t))",$.style.gridTemplateRows="repeat("+A+",var(--t))",p.round){let[C,M,R]=p.round.map(I=>"calc(var(--t)*"+I.toFixed(3)+")");$.classList.add("round"),$.style.clipPath="circle("+R+" at "+C+" "+M+")"}return p.tiles.forEach((C,M)=>{let R=e("span",{className:Fa[C[4]]+(C[5]?" far":""),title:h(C,M,p.names)},e("i",{}));R.style.gridColumn=C[0]+1,R.style.gridRow=C[1]+1,R.firstChild.style.height=(C[4]===2?100:C[2]?Math.min(100,C[3]/C[2]*100):0)+"%",$.append(R)}),$}function W(p,v){if(!v)return null;let A=$=>async C=>{C.currentTarget.disabled=!0,await o($)};return p.state==="ask"?e("div",{className:"plan-acts"},t("시작",A("응"),"small go"),t("취소",A("아니"),"small")):p.state==="stop"?e("div",{className:"plan-acts"},t("이어서 하기",A("이어서 해"),"small go")):p.state==="on"||p.state==="rest"||p.state==="tidy"?e("div",{className:"plan-acts"},t("멈추기",A("멈춰"),"small")):null}function D(p,{may:v=!1,small:A=!1}={}){r=[p,{may:v,small:A}];let $=!p?.tiles?.length;if(s.hidden!==$&&(s.hidden=$),$){a="",f=null;return}let C=i??!A,M=l&&p.state!=="ask",R=JSON.stringify(M?[p.title,p.state,p.pct,p.tail,v]:[p,v,C]);if(R===a)return;a=R;let I=p.state==="done"?100:p.pct,Z=Math.max(0,p.total-p.done),Y=(me,T)=>[e("dt",{},me),e("dd",{},T)],ee=e("button",{type:"button",className:"plan-head","aria-expanded":String(!M),title:M?"작업 상자 펼치기":"작업 상자 접기",on:{click:()=>d(!M)}},e("b",{},p.title),!M&&e("span",{className:"plan-state is-"+p.state},Yr[p.state]||""),e("span",{className:"plan-pct"},I+"%"),p.state!=="ask"&&e("span",{className:"plan-mark","aria-hidden":"true"},M?"▼":"▲"));if(s.classList.toggle("folded",M),M)return s.replaceChildren(ee);let j=e("div",{className:"plan-bar",role:"progressbar","aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":I,"aria-label":"진행"},e("i",{}));j.firstChild.style.width=I+"%";let K=e("p",{className:"plan-sum"},p.state==="ask"?"약 "+qe(p.total)+"칸 · "+Xa(p.eta)+" 걸려요":p.state==="done"||p.state==="tidy"?qe(p.done)+"칸 끝":p.tail?"마무리 · "+p.tail:[e("span",{},qe(p.done)+" / "+qe(p.total)+"칸"),e("span",{},Xa(p.eta)+" 남음")]),ne=e("button",{type:"button",className:"plan-more","aria-expanded":String(C),on:{click:()=>{i=!C,D(...r)}}},C?"구역 지도 접기":"구역 지도 보기"),q=new Set(p.zones?[...p.zones.s].map(Number):p.tiles.map(me=>me[4])),V=e("ul",{className:"plan-key"},["대기","작업 중","완료","못 함","다른 봇"].map((me,T)=>{if(!q.has(T))return null;let U=e("i",{className:Fa[T]});return p.zones&&T&&(U.style.background="rgb("+Ya[T].join()+")"),e("li",{},U,me)})),J=C?[x(p),V,e("dl",{},Y("구역",p.count+" / "+(p.n||p.tiles.length)),Z&&p.state!=="ask"?Y("남은 양",qe(Z)+"칸"):null,p.box?Y("범위","X "+p.box[0]+"~"+p.box[1]+", Z "+p.box[2]+"~"+p.box[3]):null,p.box?Y("높이","Y "+p.Y+(p.title==="땅 평평하게"?"에 맞춤":" 위로")):null,p.pits?Y("메운 구덩이",p.pits+"군데"):null,p.stored?Y("상자에 넣음",qe(p.stored)+"개"):null,p.crates?.length?Y("상자 자리",p.crates.at(-1).join(", ")):null),p.why?e("p",{className:"plan-why"},p.why):null]:[];s.replaceChildren(...[ee,j,K,ne,...J.flat(),W(p,v)].filter(Boolean))}return{paint:D}}var Xr={see:"미리 보기",on:"작업 중",stock:"재료 모으는 중",keep:"기억 중"},Ja="ppada-house-fold",Hr=/^(대기 중|쉬는 중|정지 중)$/;function Za(e,t,o,n=""){if(!e)return null;let s=t?.k==="house"?t:null,a=e.now,i=e.left,r=(l,d)=>d?Math.min(100,Math.floor(l/d*100)):0;if(s&&!s.on){let l=s.b;return{mode:"see",ticket:s.g?.ticket,unknown:s.g?.unknown,title:a?.title||"지을 집",size:l?[l[3]-l[0],l[5]-l[2],l[4]-l[1]]:null,bad:s.r.filter(d=>d[4]===2).length,ask:o&&/지을까/.test(o.text)&&(!s.g?.ticket||s.g.ticket===e.ticket)?o:null}}return a&&(s?.on||!Hr.test(n))?a.stage==="stock"?{mode:"stock",title:a.title,need:a.need||[]}:{mode:"on",title:a.title,done:a.done,all:a.all,pct:r(a.done,a.all),again:a.again}:a?{mode:"keep",title:a.title,done:a.done,all:a.all,pct:r(a.done,a.all),say:"이어서 해"}:i?.key?{mode:"keep",title:i.title||"짓던 집",done:i.done,all:i.all,pct:r(i.done,i.all),auto:i.on,say:"도면 "+i.key+" 지어 이어서"}:null}function Qa({h:e,btn:t,send:o,place:n,scene:s,ownerAt:a,prepare:i,toast:r}){let l=e("section",{id:"house",className:"dark",hidden:!0,"aria-label":"집 짓기"});n.append(l);let d="",h=null,u=!1,y="";try{u=localStorage.getItem(Ja)==="1"}catch{}let f=M=>async R=>{let I=R.currentTarget;I.disabled=!0,await o(M),I.disabled=!1},m=(M,R)=>async()=>{y=M.at+M.text,await o(R),C(...h)},b=(M,R)=>e("li",{},e("i",{className:M}),R),x="",W,D;function p(){d="",C(...h)}function v(){s?.endDraft(),p()}function A(M,R){if(!s||!R||s.zone?.k!=="house")return[];let I=(...T)=>e("div",{className:"site-row"},...T),Z=(T,U,ie=!1)=>t(T,U,"small"+(ie?" go":""),{"aria-pressed":String(ie)}),Y=T=>{i(),s.overview(T),p()},ee=()=>{let T=a();if(!T)return r("같은 월드에 있는 봇이 내 캐릭터를 볼 수 있어야 해요.");if(s.draft){let U=s.zone.b;if(Math.abs(T[0]-(U[0]+U[3])/2)>255||Math.abs(T[2]-(U[2]+U[5])/2)>255||Math.abs(T[1]-U[1])>255)return r("한 번에 256칸까지만 옮길 수 있어요.");s.offsetDraft([Math.floor(T[0])-Math.floor((U[0]+U[3])/2),Math.floor(T[1]+.2)-U[1],Math.floor(T[2])-Math.floor((U[2]+U[5])/2)])}s.overview("player",T)},j=s.draft,K=s.mapTool==="pan",ne=I(t("전체 보기",()=>Y("all"),"small"),t("집 중심",()=>Y("site"),"small"),t(j?"내 발밑":"내 위치",ee,"small"));if(x&&x===M.ticket)return[ne,e("p",{className:"plan-say"},"새 자리의 지형을 확인하고 있어요.")];let q=()=>{i(),s.mode!=="top"&&s.overview("site"),s.mapTool=K?"":"pan",p()};if(!j)return[ne,I(Z("지도 이동",q,K),M.ticket&&t(M.unknown?"자리 재확인":"자리 옮기기",()=>{i(),s.beginDraft()&&p()},"small go")),e("p",{className:"site-help"},K?"끌어서 이동 · 다시 누르면 회전":"오른쪽 드래그 · 두 손가락 이동")];let V=e("output",{className:"site-pos"});s.onDraft=T=>{let[U,ie,fe]=T.zone.b;V.textContent="시작점  X "+U+"   Y "+ie+"   Z "+fe},s.onDraft(j);let J=(T,U)=>{let ie=j.delta.slice();ie[T]+=U,s.offsetDraft(ie)},me=async()=>{if(s.draft!==j||s.zone?.g?.ticket!==j.ticket||x)return;x=j.ticket,p();let T=await o("도면이동 "+j.ticket+" "+j.zone.g.o.join(" "));if(x===j.ticket){if(!T){x="",p();return}W=setTimeout(()=>{x===j.ticket&&(x="",p(),r("자리 확인이 늦어지고 있어요. 봇의 응답을 확인해 주세요."))},2e4)}};return[ne,I(Z("지도 이동",q,K),Z("도면 이동",()=>{s.mapTool="",p()},!K)),e("p",{className:"site-help"},K?"드래그로 지도를 옮기세요.":"땅을 누르거나 집을 끌어 옮기세요."),V,I(...["X","Y","Z"].map((T,U)=>e("div",{className:"site-step"},...[-1,1].map(ie=>t(T+(ie<0?"−":"+"),()=>J(U,ie),"small",{title:T+"축 "+ie+"칸"}))))),e("div",{className:"plan-acts"},t("자리 확인",me,"small go"),t("되돌리기",v,"small"))]}function $(M,R){let I=A(M,R);if(M.mode==="see"&&(s?.draft||x))return I;if(M.mode==="see")return[M.size&&e("p",{className:"plan-sum"},"가로 "+M.size[0]+" · 세로 "+M.size[1]+" · 높이 "+M.size[2]+"칸"),e("ul",{className:"plan-key"},b("room","비워 둘 자리"),M.bad>0&&b("fail","겹치는 블록")),...I,M.unknown?e("p",{className:"plan-why"},"아직 안 보이는 칸이 있어요. 다시 확인해 주세요."):M.bad>0?e("p",{className:"plan-why"},"겹치는 블록이 있어요. 자리를 옮겨 보세요."):M.ask&&e("p",{className:"plan-say"},y===M.ask.at+M.ask.text?"봇에게 전했어요.":/서바이벌/.test(M.ask.text)?"재료는 상자에 넣어 줘야 해요. 여기에 지을까요?":"여기에 지을까요?"),R&&e("div",{className:"plan-acts"},...M.ask&&!M.unknown&&!M.bad&&y!==M.ask.at+M.ask.text?[t("여기에 짓기",m(M.ask,"응"),"small go"),t("취소",m(M.ask,"아니"),"small")]:[t("미리 보기 끄기",f("미리 보기 꺼"),"small")])];if(M.mode==="stock"){let ee=M.need.filter(K=>K[1]>K[2]),j=ee.slice(0,6);return[e("p",{className:"plan-sum"},M.need.length?ee.length?"재료 "+M.need.length+"가지 중 "+(M.need.length-ee.length)+"가지 다 모음":"재료가 다 모였어요":"재료를 세는 중이에요"),j.length>0&&e("ul",{className:"plan-need"},j.map(([K,ne,q])=>e("li",{},e("span",{},K),e("b",{},qe(q)+" / "+qe(ne))))),ee.length>6&&e("p",{className:"plan-say"},"그 밖에 "+(ee.length-6)+"가지 더"),R&&e("div",{className:"plan-acts"},t("다 넣었어요",f("다 넣었어"),"small go"),t("멈추기",f("멈춰"),"small"))]}let Z=e("div",{className:"plan-bar",role:"progressbar","aria-valuemin":0,"aria-valuemax":100,"aria-valuenow":M.pct,"aria-label":"진행"},e("i",{}));Z.firstChild.style.width=M.pct+"%";let Y=M.all?qe(M.done)+" / "+qe(M.all)+"칸":"";return M.mode==="on"?[Z,...I,e("p",{className:"plan-sum"},M.again?"빠진 칸을 다시 놓는 중":Y||"지을 준비를 하는 중"),R&&e("div",{className:"plan-acts"},t("멈추기",f("멈춰"),"small"))]:[Z,e("p",{className:"plan-sum"},Y?Y+"까지 지음":"짓던 자리를 기억해요"),e("p",{className:"plan-say"},M.auto?"하던 일이 끝나면 알아서 이어 지어요.":"자리와 방향을 기억하고 있어요."),R&&e("div",{className:"plan-acts"},t("이어서 짓기",f(M.say),"small go"))]}function C(M,{may:R=!1}={}){if(x&&(!R||M?.ticket!==x)&&(x="",clearTimeout(W)),s?.draft&&(!R||M?.ticket!==s.draft.ticket)&&s.endDraft(),h=[M,{may:R}],l.hidden!==!M&&(l.hidden=!M),!M){d="";return}let I=M.mode==="see"&&M.ticket?D===M.ticket:u&&!(M.mode==="see"&&M.ask),Z=JSON.stringify([M,R,I,y,s?.zone?.k,s?.mapTool,!!s?.draft,x]);if(Z===d)return;d=Z,l.className="dark is-"+M.mode+(I?" folded":"");let Y=e("button",{type:"button",className:"plan-head","aria-expanded":String(!I),title:I?"집 상자 펼치기":"집 상자 접기",on:{click:()=>{if(M.mode==="see"&&M.ticket)D=I?null:M.ticket;else{u=!I;try{localStorage.setItem(Ja,u?"1":"0")}catch{}}C(...h),l.querySelector(".plan-head")?.focus({preventScroll:!0})}}},e("b",{},M.title),e("span",{className:"plan-state is-"+M.mode},Xr[M.mode]),M.pct!==void 0&&e("span",{className:"plan-pct"},M.pct+"%"),e("span",{className:"plan-mark","aria-hidden":"true"},I?"▼":"▲"));l.replaceChildren(Y,...I?[]:$(M,R).filter(Boolean))}return{paint:C}}var qt=e=>Number(e||0).toLocaleString("ko-KR"),Zn=e=>{if(!e)return"아직 안 열어 봄";let t=Math.floor((Date.now()-e)/6e4);return t<1?"방금 확인":t<60?t+"분 전 확인":t<1440?Math.floor(t/60)+"시간 전 확인":Math.floor(t/1440)+"일 전 확인"};function Qn(e){let t=(e?.ai||(e?.boxes||[]).filter(n=>n.keep&&n.at)).map(n=>({at:n.at,...n.two&&{two:n.two},...n.only&&{only:n.only},ai:!0})),o=new Set(t.flatMap(n=>[n.at.join(),n.two?[n.two[0],n.at[1],n.two[1]].join():""]));return[...t,...(e?.hung||[]).filter(n=>!o.has(n.at.join())).map(n=>({at:n.at,...n.two&&{two:n.two},only:n.only}))]}var Fr=(e,t)=>!!e&&e.at[1]===t[1]&&(e.at[0]===t[0]&&e.at[2]===t[2]||!!e.two&&e.two[0]===t[0]&&e.two[1]===t[2]);function ei(e,t,{seen:o,h:n,btn:s,send:a,close:i,itemImage:r,itemName:l,go:d}){let h=e?.look&&Fr(e.look,t)?e.look:null,u=t.join(" ");if(o?.items&&(!h||!h.gone&&(o.seen||0)>(h.seen||0))&&(h={size:27,may:!0,...h,...!h&&{at:t,ai:!!o.ai,only:o.only,word:o.word,two:o.two,size:o.size||27,tidy:!!(o.only||o.ai&&o.items.length),kind:o.only?o.word||l(o.only):o.items.length===1?l(o.items[0][0]):""},items:o.items,seen:o.seen,used:o.used??null}),h?.gone)return[n("p",{},"그 자리에 상자가 없습니다.")];if(!h)return[n("h2",{},"상자"),n("p",{role:"status"},"무슨 상자인지 확인하는 중입니다")];let y=h.kind&&h.kind!=="빈 상자"?h.kind+" 상자":h.items&&!h.items.length?"빈 상자":"상자",f=[h.two?"큰 상자":"작은 상자",h.ai&&"AI 전용",h.crop&&"농작물용",h.framed&&"액자 걸림",h.no&&"쓰지 말라고 한 상자"].filter(Boolean),m=[n("h2",{},y),n("p",{className:"box-marks"},f.join(" · "))];return h.tidy&&m.push(n("p",{className:"box-tidy"},"AI가 정리해 놓은 상자입니다"+(h.only?". "+(h.word||l(h.only))+"만 넣습니다.":"."))),h.sign&&m.push(n("p",{},"표지판: "+h.sign)),h.items?m.push(h.items.length?n("ul",{className:"box-items"},h.items.map(([b,x,W])=>{let D=n("i",{});try{let p=r(b);p&&D.append(p)}catch{}return n("li",{title:W||l(b)},D,n("span",{},W||l(b)),n("b",{},qt(x)))})):n("p",{},"비어 있습니다."),n("p",{},(h.used===null?"":h.used+" / "+h.size+"칸 · ")+Zn(h.seen))):m.push(n("p",{},h.may?"아직 안 열어 봐서 무엇이 들었는지 모릅니다.":"주인이 있는 상자라 봇이 마음대로 열지 않습니다.")),m.push(n("div",{className:"stack"},h.ai?s("AI 전용 풀기",()=>a("상자 해제 "+u)):s("AI 전용으로 지정",()=>a("상자 지정 "+u),"go"),h.may&&s(h.items?"다시 열어 보고 확인":"열어 보고 확인",()=>a("상자 열기 "+u)),d&&s("이쪽으로 가기",()=>{i(),d()}))),m.filter(Boolean)}function es(e,t){let o=s=>s?.at&&s.at[1]===t[1]&&(s.at[0]===t[0]&&s.at[2]===t[2]||s.two&&s.two[0]===t[0]&&s.two[1]===t[2]),n=null;for(let s of e)for(let[a,i]of[[s?.ai,!0],[s?.boxes,null],[s?.hung,!1]])for(let r of a||[])o(r)&&(n??={at:r.at,seen:0,items:null,used:null},(i??r.keep)&&(n.ai=!0),n.two??=r.two,n.only??=r.only,n.word??=r.word,n.size??=r.size,r.items&&(r.seen||0)>=n.seen&&Object.assign(n,{items:r.items,seen:r.seen||0,used:r.used??n.used,size:r.size||n.size}));return n}function ti(e,{h:t,btn:o,itemImage:n,itemName:s,go:a,check:i}){let r=ft(e),l=d=>{let h=t("i",{});try{let u=n(d);u&&h.append(u)}catch{}return h};return[t("h2",{},t("span",{className:"box-size"+(r?" big":"")},r?"큰 상자":"작은 상자")," "+(e.ai?"AI 전용":"종류별 정리")+(e.only?" · "+(e.word||s(e.only))+"만":"")),t("p",{},(e.used===null||e.used===void 0?"":e.used+" / "+(r?54:27)+"칸 · ")+Zn(e.seen)),e.items?.length?t("ul",{className:"crate-in"},e.items.map(([d,h,u])=>t("li",{title:u||s(d)},l(d),t("span",{},u||s(d)),t("b",{},qt(h))))):t("p",{},e.items?"비어 있습니다.":"봇이 아직 열어 보지 않아 속을 모릅니다."),t("div",{className:"row"},a&&o("이 상자로 이동",a,"small go"),i&&o("상자 다시 확인",i,"small"))]}var ft=e=>!!e.two||e.size===54,vt="";function oi(e,{h:t,btn:o,send:n,itemImage:s,itemName:a,may:i,redraw:r=()=>{}}){let l=m=>t("span",{className:"box-size"+(ft(m)?" big":"")},ft(m)?"큰 상자":"작은 상자"),d=["창고"];if(!e)return[...d,t("p",{},"빠다봇이 렐름에 들어오면 창고 목록이 보입니다.")];let h=e.kit.filter(([,m,b])=>m<b).length;d.push(t("h3",{},"늘 들고 다니는 짐"),t("ul",{className:"kit"},e.kit.map(([m,b,x])=>t("li",{className:b<x?"lack":""},t("span",{},m),t("b",{},qt(Math.min(b,9999))+" / "+x))),t("li",{className:e.free<e.need?"lack":""},t("span",{},"빈칸"),t("b",{},e.free+" / "+e.need))),t("p",{},h?"모자란 것은 한가할 때 봇 상자에서 꺼내거나 만들어서 채웁니다.":"다 챙겼습니다. 나머지는 정해 준 보관 상자에 넣습니다."));let u=e.kit.filter(m=>m[1]<m[2]&&m[3]);u.length&&d.push(t("ul",{className:"why"},u.map(([m,,,b])=>t("li",{},t("b",{},m)," ",b)))),i&&d.push(t("div",{className:"row"},o("짐 정리하기",()=>n("가방 정리해"),"small go"),o("상자 정리하기",()=>n(e.hung?.length?"주변 상자에 있는 거 다 정리해":"상자 정리해"),"small"),o("상자 다시 확인",()=>n("상자 확인해"),"small"))),d.push(t("h3",{},"어떤 일을 할 때 어디로"),t("div",{className:"jobs"},e.jobs.map(m=>t("div",{className:"job"},t("b",{},m.name),m.at&&t("small",{},"일터 "+m.at.join(", ")),...m.need.map(([b,x,W])=>t("p",{className:x?"":"none"},t("span",{},b),t("span",{},x?W.map(D=>D+"번").join(", ")+" 상자 · "+qt(x)+"개":"상자에 없음")))))));let y=m=>{let b=t("i",{});try{let x=s(m);x&&b.append(x)}catch{}return b};d.push(t("h3",{},"종류별 정리 상자 "+(e.hung?.length||0)+"개"),t("p",{},e.hung?.length?"액자에 걸린 물건만 넣는 상자입니다. 지도에는 하늘색 테두리로 보입니다.":"상자 앞에 액자를 걸고 물건을 넣어 두면 그 물건만 넣는 상자로 씁니다.")),e.hung?.length&&d.push(t("ul",{className:"hung"},e.hung.map(m=>t("li",{title:"X "+m.at[0]+", Y "+m.at[1]+", Z "+m.at[2]},y(m.only),t("span",{},m.word||a(m.only)),t("small",{className:"box-size"+(ft(m)?" big":"")},ft(m)?"큰":"작은"),t("b",{},m.have===null||m.have===void 0?"확인 전":qt(m.have)+"개"))))),d.push(t("h3",{},"봇 상자 "+e.boxes.length+"개"),e.boxes.some(m=>m.keep)&&t("p",{},"AI 전용 상자는 지도에 노란색 테두리로 보입니다.")),e.boxes.length||d.push(t("p",{},"아직 상자가 없습니다. 게임에서 상자를 보면서 “.이 상자를 보관 상자로 지정해”라고 하면 거기에만 넣습니다."));let f=e.boxes.filter(ft).length;return e.boxes.length&&d.push(t("div",{className:"sizes",role:"group","aria-label":"상자 크기 고르기"},[["","전체 "+e.boxes.length],["big","큰 상자 "+f],["small","작은 상자 "+(e.boxes.length-f)]].map(([m,b])=>o(b,()=>{vt=m,r()},vt===m?"on go":"",{"aria-pressed":String(vt===m)})))),vt&&e.boxes.length&&!e.boxes.some(m=>ft(m)===(vt==="big"))&&d.push(t("p",{},vt==="big"?"큰 상자가 없습니다.":"작은 상자가 없습니다.")),e.boxes.forEach((m,b)=>(!vt||ft(m)===(vt==="big"))&&d.push(t("section",{className:"crate"+(ft(m)?" big":"")},t("header",{},t("b",{},l(m),b+1+"번"+(m.keep?" AI 전용":"")+(m.only?" · "+(m.word||a(m.only))+"만":m.role?" · "+m.role:"")),t("span",{},m.used===null?"":m.used+" / "+m.size+"칸")),t("small",{},[m.at&&"X "+m.at[0]+", Y "+m.at[1]+", Z "+m.at[2],Zn(m.seen)].filter(Boolean).join(" · ")),m.items&&(m.items.length?t("ul",{},m.items.map(([x,W,D])=>{let p=t("i",{});try{let v=s(x);v&&p.append(v)}catch{}return t("li",{title:D||a(x)},p,t("span",{},D||a(x)),t("b",{},qt(W)))})):t("p",{},"비어 있음"))))),e.dump&&i&&d.push(t("p",{},"쓰레기 버리는 자리 · "+e.dump.join(", "))),d.filter(Boolean)}var Jr=/^(?:https?:\/\/)?realms\.gg\/([A-Za-z0-9_-]{6,64})\/?$/i,Ur=/^[A-Za-z0-9_-]{6,64}$/,ts=new Map,Vr=e=>{let t=String(e).split(/[\s,]+/).filter(Boolean).map(o=>o.match(Jr)?.[1]||(Ur.test(o)&&!/^https?$/i.test(o)?o:null));return t.length&&t.every(Boolean)?[...new Set(t)]:null},ni={invite:"초대 전용이라 못 들어감",version:"게임 버전이 다름",full:"자리가 꽉 참",closed:"닫힘",expired:"기간 끝남"};function si(e,{h:t,btn:o,send:n,toast:s,confirm:a=()=>!0,busy:i=!1,scope:r=0}){ts.has(r)||ts.set(r,{link:"",tag:"",friend:"",pending:!1});let l=ts.get(r),d=async(v,A,$=!0)=>{if(l.pending)return s("먼저 넣은 요청을 처리하고 있어요");if(!($&&(typeof i=="function"?i():i)&&!a("하던 일을 멈추고 옮길까요?"))){l.pending=!0;try{await n(v)&&A?.()}finally{l.pending=!1}}},h=(v,A,$)=>t("input",{...A,"data-entry":r+"-"+v,value:l[v],autocomplete:"off",autocapitalize:"none",spellcheck:!1,enterkeyhint:"go",on:{input:C=>{l[v]=C.target.value},paste:C=>{if(!C.isTrusted||!C.clipboardData)return;let M=C.clipboardData.getData("text/plain").trim(),R=C.target;if(v!=="link"&&/[\r\n]/.test(M))return C.preventDefault(),s("게이머태그를 하나씩 넣어 주세요");let I=M.replace(/[\r\n]+/g," ");!I||I.length>A.maxLength||R.value&&(R.selectionStart!==0||R.selectionEnd!==R.value.length)||(C.preventDefault(),l[v]=R.value=I,$())}}}),u=(v,A)=>{let $=v.value;return()=>{if(l[A]===$){l[A]=v.value="",v.blur();for(let C of globalThis.document?.querySelectorAll?.('[data-entry="'+r+"-"+A+'"]')||[])C.value===$&&(C.value="")}}},y=e.gate,f=[];if(!y)return[t("p",{className:"gate-note bad"},"이 봇에는 아직 새 판이 안 깔려서 링크로 바로 들어가기를 못 씁니다. 휴대폰에 새 판을 깔면 여기에 칸이 생깁니다.")];let m=d;y.want&&f.push(t("div",{className:"gate-note on"},t("span",{},"“"+y.want.name+"”"+(y.want.kind==="friend"?"님의 맵이":"이")+" 열리기를 기다리는 중"),o("그만",()=>n("접속 취소"),"small"))),y.busy?f.push(t("p",{className:"gate-note on",role:"status"},e.setup?.login?"넣어 둔 곳을 기억하고 있습니다. 위의 로그인만 끝나면 저절로 들어갑니다.":"가입하고 들어가는 중입니다. 누를 것은 없습니다.")):y.note&&f.push(t("p",{className:"gate-note",role:"status"},y.note)),f.push(t("p",{},"붙여 넣으면 바로 실행합니다. 직접 입력할 때는 Enter를 누르세요."));let b=h("link",{className:"gate-link",maxLength:240,"aria-label":"렐름 초대 링크",placeholder:"렐름 초대 링크 또는 코드"},()=>W(l.only)),x=t("input",{type:"checkbox",checked:!!l.only,on:{change:v=>{l.only=v.target.checked}}}),W=async v=>{let A=Vr(b.value);if(!A)return s("realms.gg 초대 링크를 그대로 붙여 넣어 주세요");let $="초대 코드 "+A.join(" ")+(v?" 가입만":"");if(A.length>4||$.length>95)return s("한 번에 네 개까지만 넣어 주세요");await d($,u(b,"link"),!v)};f.push(t("h3",{},"렐름 초대 링크"),t("label",{},x," 가입만 하고 이동하지 않기"),t("form",{className:"gate-form",on:{submit:v=>{v.preventDefault(),W(l.only)}}},b,t("div",{className:"row"},t("button",{className:"go"},"초대 처리하기"))),t("p",{},"링크를 여러 개 띄어 넣으면 모두 가입하고 첫 번째로 들어갑니다."));function D(v){let A=v?"friend":"tag",$=v?"친구 추가만":"친구 맵 자동 입장",C=()=>{let R=M.value.trim();return/^[\p{L}\p{M}\p{N} _-]+(?:#\d{1,5})?$/u.test(R)?d(v?"친추 "+R:R+" 맵 열리면 들어가",u(M,A),!v):s("친구의 게이머태그를 확인해 주세요")},M=h(A,{className:"gate-tag",maxLength:32,"aria-label":$+" 게이머태그",placeholder:"게이머태그"},C);f.push(t("h3",{},$),t("form",{className:"gate-form",on:{submit:R=>{R.preventDefault(),C()}}},M,t("button",{className:"go"},v?"친구 요청 보내기":"맵 열리면 들어가기")))}D(!1),f.push(t("p",{},"친구가 아니면 요청을 보내고 수락 후 맵이 열리면 들어갑니다.")),e.friends?.can&&D(!0);let p=e.worlds;return p&&(p.list.length&&f.push(t("ul",{},p.list.map((v,A)=>t("li",{},t("span",{},v.name,t("small",{},v.host+"님 · "+(ni[v.block]||v.n+"/"+v.max+"명"))),!v.block&&(p.here===v.key?t("small",{},"지금 여기"):o("들어가기",()=>m("월드 이동 "+v.key),"small go")))))),f.push(t("div",{className:"row"},o("지금 열린 맵 찾기",()=>n("친구 맵"),"small"),p.visit&&p.home&&o("렐름으로 돌아가기",()=>n("렐름으로 돌아가"),"small go")))),e.friends?.pending?.length&&f.push(t("h3",{},"받은 친구 요청"),t("ul",{},e.friends.pending.map(v=>t("li",{},t("span",{},v),o("받기",()=>n("친추 수락 "+v),"small go"))))),f.push(t("h3",{},"받은 렐름 초대"),y.invites?.length?t("ul",{},y.invites.map(v=>t("li",{},t("span",{},v.name,t("small",{},v.owner+"님의 렐름")),o("받고 들어가기",()=>m("초대 수락 "+v.id),"small go")))):y.invites?t("p",{},"받은 초대가 없습니다"):null,t("div",{className:"row"},o(y.invites?"다시 확인":"확인하기",()=>n("받은 초대"),"small"))),p?.realms&&f.push(t("h3",{},"갈 수 있는 렐름"),p.realms.length?t("ul",{},p.realms.map(v=>t("li",{},t("span",{},v.name,t("small",{},[v.owner&&v.owner+"님",ni[v.block]].filter(Boolean).join(" · "))),p.here===v.key?t("small",{},"지금 여기"):!v.block&&o("들어가기",()=>m("월드 이동 "+v.key),"small go")))):null,t("div",{className:"row"},o("목록 새로 읽기",()=>n("월드 목록"),"small"))),f.filter(Boolean)}var Zr=["helmet","chestplate","leggings","boots"],Qr={leather:[1,3,2,1],copper:[2,4,3,1],golden:[2,5,3,1],chainmail:[2,5,4,1],iron:[2,6,5,2],diamond:[3,8,6,3],netherite:[3,8,6,3],turtle:[2,0,0,0]},el=/_(?:helmet|chestplate|leggings|boots|sword|pickaxe|axe|shovel|hoe|spear)$|^(?:elytra|shield|bow|crossbow|trident|shears|fishing_rod|flint_and_steel|mace|brush|carrot_on_a_stick|warped_fungus_on_a_stick)$/,ai=e=>String(e).replace(/^minecraft:/,"");function ii(e){if(!Array.isArray(e))return NaN;let t=0;for(let o of e.slice(0,4)){if(!o?.name)continue;let n=ai(o.name),s=n.lastIndexOf("_"),a=Zr.indexOf(n.slice(s+1));t+=Qr[n.slice(0,s)]?.[a]||0}return Math.min(20,t)}function Jo(e){if(!e?.name)return null;let t=e.max>0&&Number.isFinite(e.left),o=Number.isFinite(e.wear);if(!t&&!o&&!el.test(ai(e.name)))return null;let n=t?100*e.left/e.max:o?e.wear:100,s=Math.max(n>0?1:0,Math.min(n<100?99:100,Math.round(n)));return{pct:s,text:s+"%",long:t?e.left.toLocaleString("ko-KR")+" / "+e.max.toLocaleString("ko-KR")+" ("+s+"%)":s+"%",ink:"hsl("+Math.round(s*1.2)+" 95% 50%)",low:s<=20}}var tl={나무:{block:/^(?!stripped_)[a-z_]+_log$|^(?:crimson|warped)_stem$/,tier:0},돌:{block:/^(stone|deepslate)$/,drop:/^(cobblestone|cobbled_deepslate|stone|deepslate)$/,tier:1},석탄:{block:/^(deepslate_)?coal_ore$/,drop:/^coal$/,tier:1},철:{block:/^(deepslate_)?iron_ore$/,drop:/^raw_iron$/,tier:2},구리:{block:/^(deepslate_)?copper_ore$/,drop:/^raw_copper$/,tier:2},청금석:{block:/^(deepslate_)?lapis_ore$/,drop:/^lapis_lazuli$/,tier:2},금:{block:/^(deepslate_)?gold_ore$/,drop:/^raw_gold$/,tier:3},레드스톤:{block:/^(lit_)?(deepslate_)?redstone_ore$/,drop:/^redstone$/,tier:3},에메랄드:{block:/^(deepslate_)?emerald_ore$/,drop:/^emerald$/,tier:3},다이아:{block:/^(deepslate_)?diamond_ore$/,drop:/^diamond$/,tier:3}};var Zo=e=>String(e??"").normalize("NFC").replace(/§.|[\p{Cc}\p{Cf}]/gu," ").trim().slice(0,100);var ol=e=>e.replace(/([가-힣])ㅏ(?=\s|[!?.~]|$)/g,(t,o)=>{let n=o.charCodeAt(0)-44032;return n%28||Math.floor(n%588/28)!==4?t:String.fromCharCode(44032+Math.floor(n/588)*588)}).replace(/([ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ])([ㅏ-ㅣ])(?=\s|[!?.~]|$)/g,(t,o,n)=>String.fromCharCode(44032+"ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".indexOf(o)*588+(n.charCodeAt(0)-12623)*28));function di(e){let t=ol(Zo(e));return/^\\>>\s*학습(?:\s*(?:종료|상태))?\s*$/.test(t)?t.slice(1):/^>>\s*[^.>＞\s]/.test(t)?t:/^[.>]\s*[^.>＞\s]/.test(t)?t.slice(1).trim().replace(/(?<=[가-힣0-9])\s*[\\\]\[`|;=+₩'"ㄱ-ㅎㅏ-ㅣ]+$/,""):null}function nl(e){let t=Zo(e),o=t.match(/^!?(?:빠다\s*봇|ppadabot|봇|광부)(?:아|야)[\s,:!~.，：]*(.+)$/i);if(o)return o[1].trim();let n=t.match(/^!?\s*(?:빠다\s*봇(?:아|야)?|PPADABOT(?:아|야)?|광부(?:야)?|봇(?:아|야)?)(?:$|[\s,:!~.，：]+)([\s\S]*)$/i);return n?n[1].trim():null}var Nt="(?:친추|친구\\s*추가)",Uo="(?:\\s*좀)?(?:\\s*(?:해\\s*줘요?|해\\s*주세요|해\\s*줄래|해라?|부탁해?|걸어\\s*줘|보내\\s*줘))?",sl=[[RegExp("^"+Nt+"\\s*(?:취소|그만)"+Uo+"$"),()=>({how:"cancel"})],[RegExp("^"+Nt+"\\s*(?:하지\\s*마(?:요|세요|라)?|안\\s*(?:해(?:요)?|할\\s*래)|말아(?:\\s*줘(?:요)?)?)$"),()=>({how:"cancel"})],[RegExp("^"+Nt+"\\s*(?:요청\\s*)?(?:목록|확인)$|^(?:받은\\s*)?친구\\s*요청(?:\\s*(?:목록|확인))?$"),()=>({how:"list"})],[RegExp("^"+Nt+"\\s*(?:요청\\s*)?수락(?:\\s*해\\s*줘)?(?:\\s+(.{1,32}))?$"),e=>({how:"accept",name:e[1]})],[RegExp("^(?:(?:나|저)(?:도|를|랑)?\\s*)?"+Nt+Uo+"$|^(?:(?:나|저|우리)(?:랑|하고)?\\s*)?친구\\s*(?:하자|할래|맺자|해\\s*줘)$"),()=>({how:"me"})],[RegExp("^"+Nt+"\\s+(.{1,32}?)"+Uo+"$"),e=>({how:"add",name:e[1]})],[RegExp("^(.{1,32}?)(?:님)?(?:이?랑|을|를)?\\s+"+Nt+Uo+"$"),e=>({how:"add",name:e[1]})]];function al(e){let t=e.replace(/[\s!?.~,]+$/,"");for(let[o,n]of sl){let s=t.match(o);if(s)return n(s)}return null}var il={멈춰:"stop",멈춰줘:"stop",멈춰줘요:"stop",멈춰주세요:"stop",멈춰라:"stop",스톱:"stop",중지:"stop",그만:"stop",그만해:"stop",정지:"stop",정지해:"stop",상태:"status",상태알려줘:"status",뭐해:"status",지금뭐해:"status",뭐하고있어:"status",도움:"help",도움말:"help",명령어:"help",이리와:"come",이리와줘:"come",이리와봐:"come",여기로와:"come",와:"come",집:"base",집설정:"base",집지정:"base",여기가집이야:"base",여기집이야:"base",채굴장:"quarry",채굴장지정:"quarry",채굴장설정:"quarry",여기가채굴장이야:"quarry",여기채굴장이야:"quarry",복귀:"back",기지로가:"back",집으로가:"back",기지로돌아와:"back",돌아와:"back",돌아와줘:"back",줘:"give",건네줘:"give",따라와:"follow",따라와줘:"follow",따라와라:"follow",나따라와:"follow",같이와:"follow",같이와줘:"follow",나랑같이와:"follow",기지:"base",기지설정:"base",여기가기지야:"base",가방:"bag",가방보여줘:"bag",인벤:"bag",인벤토리:"bag",어디야:"where",어디있어:"where"},Vo="(?:줘|라|봐|요|고|니까|니깐|구|주세요|세요|렴|줄래|주라){0,4}",ut="(?:야|좀|제발|빨리|얼른|다시|계속|이제|일단|그냥|지금|당장|어서)*",rl=[[/^(?:이제|좀|당장|야)*(?:그만(?:좀)?(?:때려|때리|싸워|싸우|패|부숴|부셔|부수|죽여)|(?:때리|싸우|패|부수|죽이|공격하)지(?:는|좀)?(?:마|말))(?:라|고|아|줘|요|세요)*$/,"stop"],[/^(?:이제|좀|당장)?(?:그만(?:캐|캐라|캐줘|파|가|움직여)|(?:채굴|이동|작업|따라가기)(?:을|를)?그만해줘|잠깐만|기다려줘|스탑)$/,"stop"],[/^(?:지금|하던거|하던|작업|이동|채굴|캐는거|따라오기|일|전부|다|좀|빨리|당장)*(?:취소|중단|중지|정지|멈춰|그만|대기)(?:해|해줘|해주세요|해라|해봐|해줄래|줘|라)?$/,"stop"],[/^(?:농사|밭일|수확|채굴|땅파기|굴파기|캐기)(?:을|를|은|는)?(?:이제|좀)?(?:그만|멈춰|멈추|중지|중단|취소|정지)(?:해|하고|줘|라|두고|둬)*$/,"stop"],[/^(?:그자리에|거기서|여기서|거기|여기|가만히|잠깐만?)(?:가만히|잠깐|좀)?(?:기다려|있어|멈춰|대기해|서있어)(?:줘|라|주세요)?$/,"stop"],[/^(?:이제)?(?:다시)?(?:일해|움직여|정지해제|대기해제|쉬는거그만|일어나)(?:줘|라)?$/,"resume"],[/^(?:지금|다시|이제|빨리|어서)?(?:기지|집|베이스)(?:에|로|으로)?(?:복귀해?|돌아가|돌아와|가|와)(?:줘|라|세요|주세요|봐)?$/,"back"],[/^(?:지금|다시|이제|빨리|어서|가서)*(?:채굴장|광산|채석장)(?:에|로|으로)?(?:가|돌아가|이동해|이동|와)(?:줘|라|세요|주세요|봐|자)?$/,"toquarry"],[/^(?:여기|여길|여기를|여기에|이곳을|이곳|현재위치를|지금위치를|이자리를)?(?:를|을|가|이)?(?:채굴장|광산|채석장)(?:을|를|으로|로|이야|이라고)?(?:여기로|여기)?(?:설정|지정|등록|저장|정해|하자|바꿔|해|이야)*(?:줘|주세요|라|봐)?$/,"quarry"],[/^(?:여기|여길|여기를|여기에|이곳을|이곳|현재위치를|지금위치를|이자리를)?(?:를|을|가|이)?(?:기지|집|베이스)(?:을|를|으로|로|이야|이라고)?(?:여기로|여기)?(?:설정|지정|등록|저장|정해|하자|바꿔|이야)(?:해)?(?:줘|주세요|라|봐)?$/,"base"],[/^(?:나한테|내게|나에게|나좀)?(?:캐온거|캔거|캐온것|자원|아이템|물건)?(?:을|를)?(?:나한테|내게|나에게)?(?:좀)?(?:전달해|건네|넘겨|가져다)?(?:줘|줘요|주라|주세요|줄래)$/,"give"],[/^(?:내|네|니)?(?:인벤토리|인벤|가방)(?:좀)?(?:열어|보여|알려)(?:줘|주세요|봐|줄래)?$/,"bag"],[/^(?:지금|현재)?(?:상태|체력|허기|뭐하는중|뭐하는중이야|뭐하니|뭐하냐)(?:좀)?(?:알려줘|보여줘|어때|몇이야)?$/,"status"],[/^(?:현재|지금|너)?(?:위치|좌표)(?:좀)?(?:알려줘|어디야|보여줘)$/,"where"],[RegExp("^"+ut+"(?:나|날|저|나를|저를)?(?:그만따라(?:와|오|다녀|다니)|따라(?:오|다니)지(?:마|말))"+Vo+"$"),"stop"],[RegExp("^"+ut+"(?:멈춰|멈추|스톱|스탑|정지|그만|가만히?있어|움직이지마|거기서|기다려)"+ut+"(?:해|하)?"+Vo+"$"),"stop"],[RegExp("^"+ut+"(?:나|날|저|절|나를|저를|나만|내뒤|내뒤를)?"+ut+"(?:잘|쭉)?따라(?:와|오|다녀|다니|붙어)"+Vo+"$"),"follow"],[RegExp("^"+ut+"(?:이리|이리로|일루|일로|여기|여기로|이쪽|이쪽으로|나한테|나한테로|내쪽으로|내옆으로|내앞으로|내게|나에게|내위치로|내앞에|내옆에|나있는곳으로|이쪽으로좀)"+ut+"(?:와|오)"+Vo+"$|^"+ut+"(?:와줘|와봐|오라고|오라니까|와라)$"),"come"]],fi={원목:"나무",통나무:"나무",조약돌:"돌",돌멩이:"돌",철광석:"철",철원석:"철",석탄광석:"석탄",구리광석:"구리",구리원석:"구리",금광석:"금",금원석:"금",황금:"금",레드스톤광석:"레드스톤",청금석광석:"청금석",에메랄드광석:"에메랄드",다이아몬드:"다이아",다이아광석:"다이아",다이아몬드광석:"다이아"},wo={한:1,하나:1,두:2,둘:2,세:3,셋:3,네:4,넷:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10};for(let[e,t]of["","열","스물","서른","마흔","쉰","예순"].entries())if(e)for(let[o,n]of Object.entries({...wo,"":0}))n<10&&(wo[t+o]=10*e+n);Object.assign(wo,{스무:20,반세트:32,한세트:64,한셋:64,한스택:64,반스택:32,한뭉치:64});var ll=[...Object.keys(tl),...Object.keys(fi)].join("|"),ui="(?:[0-9]+|"+Object.keys(wo).join("|")+")",ns="(?<amount>"+ui+")(?:개|블록)?(?:만|정도|쯤|를|을)?",ri="(?:가져와|가져다|갖다|가져|갖고와|들고와|갖다와|가져오|가져다주|가져다줘)",hi="(?:(?:캐러|구하러|하러|따러)(?:가|가자|갔다|갔다와|가줘|가라|가봐)|(?:캐|케|따|구해|해|찾아|베어|베|잘라|모아|채굴해|파)(?:다|다가|서|고|와|오|오기)?(?:나한테|내게)?(?:"+ri+"|와|주고와)?|채굴|"+ri+")",pi="(?:줘|줘요|주세요|줄래|주라|주렴|라|봐|보자|라니까|라고|요|줘봐|줘라|와줘|달라고|달라니까|오라고|부탁해)?",Qo="(?<kind>"+ll+")(?:을|를|좀)?",ss="^"+ut+"(?:가서|근처에서|나한테|내게|나에게)?(?:좀)?",mi="(?:좀|빨리|얼른)?"+hi+pi+"$",cl=new RegExp(ss+Qo+"(?:좀)?(?:"+ns+")?"+mi),dl=new RegExp(ss+"(?<amount>"+ui+")(?:개|블록)(?:만)?"+Qo+mi),fl=new RegExp("^(?:가서|근처에서)?"+Qo+"(?:"+ns+")?(?:좀)?(?:줘|주세요|주라|부탁해)?$"),ul=new RegExp(ss+Qo+"(?:좀)?"+hi+pi+ns+"$"),li={밀:"밀",당근:"당근",감자:"감자",비트:"비트",비트루트:"비트",사탕무:"비트",사탕수수:"사탕수수",수수:"사탕수수",선인장:"선인장",대나무:"대나무",호박:"호박",수박:"수박",코코아콩:"코코아",코코아:"코코아",스위트베리:"스위트베리",달콤한열매:"스위트베리",베리:"스위트베리",발광열매:"발광열매",글로우베리:"발광열매",버섯:"버섯",토치플라워:"토치플라워",횃불꽃:"토치플라워",피처플랜트:"피처플랜트",네더사마귀:"네더사마귀",네더와트:"네더사마귀"};function hl(e){let t="(?:해|하|지어|짓|시작|좀|계속|줘|라|봐|요|고|주세요|자|기|와|서|니까|니깐|는데|구)*",o=/한번|한바퀴|1번|이번만|거두기만|수확만|까지만/.test(e),n=!o&&/계속|알아서|자동|쭉|맨날|매일/.test(e);if(/^(?:물옆에|여기|여기에|여기다|근처에|좀|이제|새|가서)*밭(?:을|를|좀)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|고|서|가지고)*(?:농사|씨|씨앗)[가-힣]*$/.test(e))return{action:"farm",crop:null,forever:n,make:!0,size:12};if(/^(?:물옆에|여기|여기에|여기다|근처에|좀|이제|새)*밭(?:을|를|도|좀|하나|한개|더|크게|작게)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|줘|라|봐|요|주세요|고|서)*$/.test(e))return{action:"farm",crop:null,forever:!1,make:!0,size:e.includes("크게")?24:e.includes("작게")?6:12};if(RegExp("^(?:이제|좀|계속|알아서|자동으로|가서|여기서|근처에서|쭉|매일|맨날|너가|네가|니가)*(?:농사일|농사|밭일|밭농사|농장일)(?:을|를|좀|일)?"+t+"$").test(e.replace(/한번만?|한바퀴만?|이번만/,"")))return{action:"farm",crop:null,forever:!o,make:!1};if(/^(?:그럼|이제|좀|빨리|가서|풀에서|풀캐서|너가|네가|직접)*(?:밀|밭)?씨앗?(?:을|를|도|좀|더|부터)*(?:캐|구해|찾아|모아|얻어|주워|따|만들어)(?:와|가지고|고|서|다가|와서|온다음에?)*(?:좀|다|다시|밭에|빈칸에|빈밭에|빈데에?|거기에?)*(?:심|뿌려|채워)[가-힣]*$/.test(e)||/^(?:이제|좀|빨리|가서|저|이|여기)*(?:빈|비어있는|비어진|안심은|남은)?(?:밭|농장|밭고랑|경작지)(?:에|의)?(?:있는)?(?:빈|비어있는)?(?:칸|데|곳|자리|밭)?(?:을|를|에|도|좀|다|전부|모두|싹)*(?:씨앗|작물)?(?:을|를|좀|다)*(?:심|채워|메꿔|메워|채우)[가-힣]*$/.test(e)&&!/물|흙/.test(e))return{action:"farm",crop:null,forever:!o,make:!1,seeds:!0};let s=e.match(RegExp("^(?:이제|좀|계속|알아서|자동으로|가서|근처에서|다자란|다익은|익은|쭉)*("+Object.keys(li).join("|")+"|농작물|작물|곡식|밭|씨앗|씨)(?:들)?(?:을|를|좀|전부|다|모두|계속|에)*(?:다자란거|익은거|씨앗)?(?:만|을|를|좀|전부|다)*(?:수확|거둬|거두|따|캐|심|키워|키우|재배|농사|돌봐|돌보|가꿔|가져)(?:어|해|하|지어|와|다|줘|라|봐|요|고|주세요|자|기|서|계속)*$"));if(!s)return s;let a=li[s[1]]||null,i={action:"farm",crop:a,forever:n||!o&&/농사|키워|키우|재배|돌봐|돌보|가꿔/.test(e),make:!1};return/심/.test(e)&&/^(사탕수수|선인장|대나무|호박|수박|코코아|스위트베리|발광열매|버섯)$/.test(a)?i.sow=!0:!i.forever&&/^(사탕수수|선인장|대나무|호박|수박|스위트베리)$/.test(a)&&(i.cut=!0),i}var Rt="(?:줘|주라|주세요|라|라고|봐|버려|버리|봐줘|달라고|요|고|와|자|좀)*",as={몬스터:null,몹:null,적:null,괴물:null,소:"소",젖소:"소",돼지:"돼지",양:"양",닭:"닭",토끼:"토끼",좀비:"좀비",허스크:"좀비",드라운드:"좀비",스켈레톤:"스켈레톤",스켈:"스켈레톤",해골:"스켈레톤",거미:"거미",크리퍼:"크리퍼",슬라임:"슬라임",마녀:"마녀",팬텀:"팬텀",약탈자:"약탈자",주민:"주민",마을주민:"주민",상인:"상인",엔더맨:"엔더맨",벌:"벌",꿀벌:"벌",늑대:"늑대",여우:"여우",염소:"염소",말:"말",박쥐:"박쥐",앵무새:"앵무새",오징어:"오징어",블레이즈:"블레이즈",가스트:"가스트",피글린:"피글린",호글린:"호글린",벡스:"벡스",골렘:"골렘",철골렘:"골렘",북극곰:"북극곰",동물:"동물",가축:"동물",날아다니는애:null,날아다니는거:null};for(let e in{스트레이:["stray"],보그드:["bogged"],파치드:["parched"],허스크:["husk"],드라운드:["drowned"],익사체:["drowned"],좀비주민:["zombie_villager","zombie_villager_v2"],프로스트바이트:["frostbite"],얼음좀비:["frostbite"],위더스켈레톤:["wither_skeleton"],동굴거미:["cave_spider"],좀벌레:["silverfish"],엔더마이트:["endermite"],마그마큐브:["magma_cube"],변명자:["vindicator"],소환사:["evocation_illager"],파괴수:["ravager"],난폭한피글린:["piglin_brute"],피글린브루트:["piglin_brute"],좀비피글린:["zombie_pigman"],조글린:["zoglin"],브리즈:["breeze"],셜커:["shulker"],가디언:["guardian","elder_guardian"],엘더가디언:["elder_guardian"],워든:["warden"],위더:["wither"],엔더드래곤:["ender_dragon"],드래곤:["ender_dragon"],크리킹:["creaking"],라마:["llama","trader_llama"],판다:["panda"]})as[e]=e;var pl=Object.keys(as).sort((e,t)=>t.length-e.length),gi={곡괭이:"곡괭이",곡갱이:"곡괭이",도끼:"도끼",삽:"삽",검:"검",칼:"검",괭이:"괭이"},wi={나무:1,돌:2,철:3},is="(나무|돌|철)?(곡괭이|곡갱이|도끼|삽|검|칼|괭이)",xt="(?:너가|네가|니가|직접|좀|가서|그럼|빨리|얼른|이제|알아서|스스로|일단|먼저)*",ml="(?:때려|때리|공격해|공격하|패|죽여|죽이|처치해|처치하|잡아|잡으|잡|싸워|싸우|물리쳐|없애|사냥해|사냥하|조져|족쳐|썰어|베어)";function gl(e){let t=e.match(RegExp("^"+xt+"(?:저|이|그|주변|근처|앞에|옆에|여기)?(?:에)?(?:있는)?("+pl.join("|")+")(?:들)?(?:을|를|이랑|랑|하고|좀|다|전부|모두)*([0-9]+|한|두|세|네|다섯)?(?:마리)?(?:만|좀|다|전부)*"+ml+Rt+"$"));return t?{action:"fight",target:as[t[1]],...t[2]&&{n:Math.min(20,Number({한:1,두:2,세:3,네:4,다섯:5}[t[2]]||t[2]))}}:RegExp("^"+xt+"(?:고기|식량)(?:을|를|좀)*(?:구해|구하|잡아|모아|가져)"+Rt+"$").test(e)?{action:"fight",target:"동물",n:2}:RegExp("^"+xt+"(?:저거|쟤|저놈|저새끼|저것|이거|이놈|얘|걔|그거|저기|좀|막|같이|다|전부)*(?:을|를|좀|막)*(?:때려|때리|공격해|공격하|패|죽여|처치해|싸워|싸우|물리쳐|조져|족쳐)"+Rt+"$").test(e)?{action:"fight",target:null,look:!0}:RegExp("^"+xt+"(?:이거|이것|요거|저거|저것|그거|그것|여기|저기|거기|앞에|내앞에|내가보는|보는|이|저|그|있는|거|것|블록|블럭|벽|칸|한칸)*(?:을|를|좀|만)*(?:부숴|부셔|부수|부서|뿌셔|뿌수|깨|깨부숴|캐|파|없애|치워|철거해|제거해)"+Rt+"$").test(e)&&!/^(?:캐|파|없애|치워|깨)/.test(e.replace(RegExp("^"+xt),""))?{action:"break"}:RegExp("^"+xt+"(?:저|이|그|여기|저기|근처|있는)*(?:지옥|네더|엔더|엔드)?(?:포탈|포텔|포털|문|차원문)(?:을|를|로|에|안에|안으로|좀|한번)*(?:타|타고|들어가|들어와|들어|넘어가|넘어와|건너가|이용해|가)"+Rt+"$|^"+xt+"(?:지옥|네더|오버월드|지상)(?:으로|로|에)?(?:가|가자|넘어가|넘어와|들어가|와)"+Rt+"$").test(e)?{action:"portal"}:(t=e.match(RegExp("^"+xt+is+"(?:을|를|하나|한개|1개|좀|부터|만|도)*(?:만들어|만들|제작해|제작|조합해|조합|크래프팅해)"+Rt+"$")),t?{action:"make",tool:gi[t[2]],...t[1]&&{tier:wi[t[1]]}}:null)}var wl=RegExp("(?:^|(?<=[^가-힣]|와|줘|라|고))"+is+"(?:을|를|로|으로|부터|하나|좀)*(?:만들어서|만들어|만들고|만든다음|만든다음에|들고|갖고|가지고|챙겨서|써서|쓰고)");function rs(e){let t=di(e)??Zo(e);return nl(t)??t}var yl=/^(?:야|너|그럼|그냥|좀|빨리|얼른)*(?:(?:여기|이리|일로|이쪽|이쪽으로|여기로|내옆|내앞|내쪽)(?:에서|에|으로|로)?(?:와서|서)|이쪽에서|이리와|여기)(?:좀(?!비))?/;function bl(e){let t=os(e);if(t.action!=="talk"&&!(t.action==="farm"&&/^\s*[.>]?\s*(여기|이쪽|내)/.test(Zo(e))))return t;let o=rs(e).replace(/[\s!?？.~，,。]+/g,""),n=o.match(yl);if(n&&o.length>n[0].length&&!/[?？]/.test(e)){let s=os(o.slice(n[0].length));if(["mine","farm","fight","cook","craft","make","break","portal","collect"].includes(s.action))return{...s,here:!0}}return/^(?:야|너|넌|지금|거기서|여기서|혼자|빠다봇)*(?:뭐|뭘|머)(?:좀)?(?:해|함|하니|하냐|하노|하고있어|하고있냐|하고있니|하고있음|하는거야|하는거냐|하는중이야|하는중|하는데)$/.test(o)?{action:"status"}:t}function os(e){let t=rs(e),o=/[?？]/.test(t),n=t.replace(/[\s!?？.~，,。]+/g,""),s=il[n];if(typeof s=="string"&&(!o||["status","help","bag","where"].includes(s)))return{action:s};for(let[p,v]of rl)if((!o||["status","bag","where"].includes(v))&&p.test(n))return{action:v};let a=al(t.replace(/？+$/,""));if(a&&(!o||a.how==="list"))return{action:"friend",...a};if(o)return{action:"talk"};if(/^(?:탈출|갇힌곳에서나와|머리위흙한칸파고나와)(?:해|해줘|해라)?$/.test(n))return{action:"escape"};if(/안해|않|하지마|지마|지말|말고|말아|아니|취소|싫|하지않/.test(n))return{action:"talk"};if(/^(?:네가|니가|직접|가서|저기|옆에있는)*(?:침대|리스폰|스폰|부활지점)(?:를|을|에서|에|로)?(?:한번|한번만|좀|직접|가서|우클릭|눌러서|클릭해서|리스폰|스폰|부활|재생성|지점|포인트|위치|설정|지정|등록|눌러|클릭|잡아|해|줘|라|주세요|해라|하라고)+$/.test(n))return{action:"bed"};if(/^(?:알아서|직접|좀)*(?:생)?(?:고기|생선)(?:를|을)?(?:좀)?구워(?:서)?(?:먹어|먹자|먹으라고|먹기)?(?:줘|라|주세요)?$/.test(n))return{action:"cook",eat:n.includes("먹")};if(/^(?:내가|네가|니가|너가|내|네|니|여기|거기|주변|근처|바닥|떨어진|떨어뜨린|떨군|흘린|죽어서|죽고|죽은곳|죽은자리|에|있는|던진|준|거|것|템|아이템|물건|짐|드롭|좀|이거|저거|전부|모두|다|을|를)*(?:주워|줍기|주워와|주워라|주워봐|주우라고|주어|줏어|줍자|회수해|챙겨)(?:줘|와|라|봐|주세요|줘라|달라고)?$/.test(n))return{action:"collect"};let i=hl(n);if(i)return i;let r=gl(n);if(r)return r;let l=n.match(wl)||n.match(RegExp("^"+is+"(?:로|으로)"));if(l&&n.length>l[0].length){let p=os(n.slice(0,l.index)+n.slice(l.index+l[0].length));if(p.action==="mine")return{...p,tool:gi[l[2]],...l[1]&&{toolTier:wi[l[1]]}}}let d=n.match(/^(?:가서|좀|알아서|빨리)*(?:자원|광물|광석|재료)(?:을|를|좀|이나|도)*([0-9]+)?(?:개)?(?:만)?(?:캐|구해|모아|가져|채굴|캐러)[가-힣]*$/);if(d)return d[1]||/^(?:가서|좀|알아서|빨리)*재료/.test(n)?{action:"mine",kind:"철",n:Math.min(64,Number(d[1])||8)}:{action:"mine",kind:"광물",n:999,dive:!0,open:!0};let h=n.replace(/^(?:너가|네가|니가|직접|좀|가서|그럼|괭이빼고)+/,""),u=h.match(/^(침대(?:바로)?옆(?:에|으로)?)?(상자|체스트|돌도구|돌도구세트|돌검|돌칼|돌곡괭이|돌도끼|돌삽)(?:을|를|한개|1개|하나|한세트|세트|4종|네가지|4가지|전부|다|만|좀|괭이빼고)*(만들어|만들고|만들어서|만들라(?:고)?|제작해|제작|조합해|설치해|놓아|놔|둬)(?:서|줘|라|줘라|주세요|와|주고|놓고|침대(?:바로)?옆에?|설치해|놔|둬|놓아|갖다놔|놓으라고|놓아줘|하라고|달라고)*$/);if(u){let p={체스트:"상자",돌도구세트:"돌도구",돌칼:"돌검"}[u[2]]||u[2];return{action:"craft",item:p,place:p!=="상자"?!1:h.includes("침대")?!0:/설치|놓|놔|둬/.test(h)?"here":!1}}let y=t.normalize("NFC").replace(/[xyzXYZ]\s*[:=]?\s*(?=-?\d)/g," ").replace(/[(),]/g," ").trim().match(/^(?:좌표|이동|가|여기|저기)?\s*(-?\d{1,8})\s+(-?\d{1,8})(?:\s+(-?\d{1,8}))?\s*(?:좌표)?\s*(?:으로|로|까지|에)?\s*(?:좀|빨리)?\s*(?:이동|가|와|가자|달려|뛰어)?\s*(?:해|해줘|해주세요|줘|줄래|봐|라|주세요|와|있어)*[!.~]*$/);if(y&&(y[3]!==void 0||/이동|가|와|좌표|로|까지|달려|뛰어|[xzXZ]/.test(t)))return y[3]!==void 0?{action:"move",x:+y[1],y:+y[2],z:+y[3]}:{action:"move",x:+y[1],y:null,z:+y[2]};let f=t.match(/^(?:이동|좌표|가줘|가)?\s*(-?\d{1,8})[ ,]+(-?\d{1,4})[ ,]+(-?\d{1,8})\s*(?:으로|로|까지)?\s*(?:이동(?:해|해줘|해주세요)?|가|가줘|가봐|가주세요|와|와줘)?[!.]*$/);if(f)return{action:"move",x:+f[1],y:+f[2],z:+f[3]};if(/^(이동|좌표)/.test(t))return{action:"coords"};if(/\d[\s.,~，。!]+\d/.test(t))return{action:"talk"};let m=cl.exec(n)||dl.exec(n)||fl.exec(n)||ul.exec(n);if(!m)return{action:"talk"};let{kind:b,amount:x}=m.groups,W=fi[b]??b,D=Number(wo[x]??x??(W==="다이아"?1:8));return D>=1&&D<=640?{action:"mine",kind:W,n:D}:{action:"limit"}}function ls(e){let t=di(e);if(t?.startsWith(">>"))return"restricted";if(!t)return ci(e)==="chat"?"chat":"prefix";let o=ci(t);return o==="chat"?"help":o}function ci(e){let o=rs(e).replace(/[\s!,.~，。]+/g,"");if(/^(?:좀|한번|나한테|다시)?(?:인사|인사하자|웅크려인사)(?:좀|한번)?(?:해)?(?:줘|줘요|주세요|줄래|봐|라)?$/.test(o))return"wave";if(/^(?:지금|다시|한번)?(?:주변을?|주위를?|근처를?|사방을?)?(?:좀|한번)?(?:둘러봐|둘러보|살펴봐|살펴보|둘러보기|둘러봐봐|둘러봐주|둘러보고와)(?:줘|줘요|주세요|줄래|라)?$/.test(o))return"look";if(/^(?:현재|지금|너)?(?:체력|허기|피|배고픔|상태)(?:은|는|가|이)?(?:어때|알려줘|얼마야|몇이야|몇남았어|얼마나남았어)?[?？]?$/.test(o))return"status";let{action:n}=bl(e);return n==="help"||n==="status"?n:n!=="talk"||/^(?:전원|봇|원격|GPT)?(?:켜기|끄기|켜|꺼|종료|로그아웃|설정|재시작)$/i.test(o)?"restricted":"chat"}var yi="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwryqW2ZANkL79oztF5VD9tuyOXXVcDsz98oMrDVEPoQGLBA3Fx0UAfxDDXeCmI1+3DEl2B7KRAXtaLT34Pggug==",bi="MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA3xSgMfaaExi3R6HS8UY2j4a/FYVpvcgBjkFK8Iokki9P5nAWKCjsAETQV5cIEvxksnelLZoF2bgtt99JDkhbBc2BgXkSrfZuTX7b+0/WBxvduT6leolJum3ZGa4ZJ+TGUI9WjSxVhT8Zp6XtbYacB4KvNq/mXp2nsCd3X3oK4SG5vtwDkuCGC+0z/E0r0Ya5oDuNIFgfCmTa9zJpjJ2G51WYGQMP6imU5j/WX+ZF802OIP11zVTw2w6WT9Id3n2ETebhdWhtx40B5m+N6YlBhOMnYkKCxGYIdYlig//8P0Hs3VeJiMoKtyf6RIhbvttYxeAFAWympEIJWvxFjKKEVTOh7kCSKyVND3VbjFEg82Pxf5GT/FDOfgcB+h3MxfVWfJ0rU089wgph66y23pwRrlAf6Gn+pvH/Kla5XWO58WElkk8qhubjX5lwEmfBX/cgnJlgWm0XRhwEB5IOyO8OfIk0nlWUbVcgc3EIxOLSeJtSoeL6qwc/LZuJhqFaz11fAgMBAAE=",cs="ppadaovo/watch/7c48d88f37b14c3b82f7/";var ds=new TextEncoder,ki=new TextDecoder,yo=e=>Uint8Array.from(atob(e),t=>t.charCodeAt(0)),vi=e=>btoa(String.fromCharCode(...new Uint8Array(e))),kl=(e,t)=>{try{return JSON.parse(localStorage.getItem("pb.watch."+e))??t}catch{return t}},vl=(e,t)=>{try{localStorage.setItem("pb.watch."+e,JSON.stringify(t))}catch{}},bo="명령하려면 먼저 구글로 로그인해 주세요. 로그인하지 않아도 인사, 둘러보기, 말 걸기는 돼요",fs=e=>e.id<4?Ee(e.id)+"연결 ":"."+e.name+" 연결 ",en=class{constructor(t,o,n={id:1,name:"1호"}){Object.assign(this,{bot:n,topic:n.id>1?cs+n.id+"/":cs,sink:t,unpack:o,pipes:new Set,pending:new Map,boot:"",last:0,seen:0,at:0,version:null,room:null,view:null,skin:null,mine:kl(n.id>1?"talk."+n.id:"talk",[])}),this.ready=(async()=>{this.verifier=await crypto.subtle.importKey("spki",yo(yi),{name:"ECDSA",namedCurve:"P-256"},!1,["verify"]),this.box=await crypto.subtle.importKey("spki",yo(bi),{name:"RSA-OAEP",hash:"SHA-256"},!1,["encrypt"]);for(let s of bt)this.dial(s)})(),this.beat=setInterval(()=>{document.hidden||(this.send({type:"watch"}),this.seen&&Date.now()-Math.max(this.seen,this.woke||0)>(this.woke>this.seen?8e3:9e3)&&(this.seen=0,t.status(!1)))},5e3),this.first=setTimeout(()=>{this.live||t.status(!1)},4e3),this.wake=()=>{document.hidden||(this.woke=Date.now(),this.send({type:"watch"}))},document.addEventListener("visibilitychange",this.wake)}dial(t){if(this.done)return;let o=new st(t,this.topic+"out",{onopen:()=>this.send({type:"watch"}),onmessage:n=>this.receive(n).catch(()=>{}),onclose:()=>{this.pipes.delete(o),this.done||setTimeout(()=>this.dial(t),5e3)}});this.pipes.add(o)}stop(){this.done=!0,clearInterval(this.beat),clearTimeout(this.first),document.removeEventListener("visibilitychange",this.wake);for(let t of[...this.pipes])t.close?.()}send(t){let o=ds.encode(JSON.stringify(t)),n=!1;for(let s of this.pipes)s.send(this.topic+"in",o)&&(n=!0);return n}get live(){return!!this.seen&&Date.now()-this.seen<9e3}keep(t,o){this.mine.push({id:"mine-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),time:new Date().toISOString(),name:t,message:o,channel:"관람실"}),this.mine=this.mine.slice(-30),vl(this.bot.id>1?"talk."+this.bot.id:"talk",this.mine),this.show()}show(){if(!this.room)return;let t=this.room.chat||{session:"watch",rows:[],more:!1},o=[...t.rows,...this.mine].sort((n,s)=>n.time.localeCompare(s.time));this.sink.state({...this.room,skin:this.skin,chat:{...t,rows:o}})}async receive(t){let o=JSON.parse(ki.decode(t));if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},this.verifier,yo(o.sig),ds.encode(o.text)))return;let n=JSON.parse(o.text);if(Math.abs(Date.now()-n.time)>3e4||(n.bot||1)!==this.bot.id)return;if(n.id)return this.answer(n);if(n.time<=this.last)return;if(this.last=n.time,n.offline||!n.state){n.offline&&(this.seen=0,this.sink.status(!1));return}let s=!this.live;this.boot=n.boot,this.seen=Date.now(),this.view=n.state;let{room:a,live:i,action:r,feed:l,look:d}=n.state;d?.id&&d.id!==this.face&&(this.face=d.id,this.sink.look?.(d));let h=a?.skin||n.world?.skin;if(h&&h.png!==this.skin?.png&&(this.skin=h,!a&&this.room&&this.show()),a?this.room=a:(!this.room||this.room.old)&&(this.room={old:!0,connected:!0,phase:"live",power:"on",name:"빠다봇",state:r,players:[],bag:{},inventory:null,history:[],events:(l||[]).map(y=>({time:new Date(y.at).toISOString(),text:y.text})),chat:{session:"watch",rows:[],more:!1}}),(a||s||this.room.old)&&this.show(),n.world?.p&&this.version!==n.world.v){this.version=n.world.v;let y=await this.unpack(n.world);this.sink.land(y)}let u=performance.now();this.sink.live({...i,act:i.act||r},Math.min(1200,u-this.at),n.time),this.at=u}async answer(t){let o=this.pending.get(t.id);if(o)if(this.pending.delete(t.id),clearTimeout(o.timer),t.status==="answer"&&o.key){let n=ki.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:yo(t.iv)},o.key,yo(t.data)));this.keep("빠다봇",n),this.sink.speak?.(n)}else this.sink.note?.(t.status==="accepted"?"빠다봇이 알아들었어요":o.key?"지금은 답하기 어려워요. 잠시 뒤 다시 물어봐 주세요":"지금은 일하는 중이라 못 해요. 조금 뒤에 다시 해 주세요")}submit(t,o,n){let s=at(crypto.getRandomValues(new Uint8Array(16)));if(!this.send({id:s,type:t,data:o,boot:this.boot,time:Date.now()}))throw Error("관람실이 연결되면 다시 보내 주세요");this.pending.set(s,{key:n,timer:setTimeout(()=>{this.pending.delete(s)&&this.sink.note?.("응답이 늦어요. 잠시 뒤 다시 해 주세요")},n?23e3:8500)})}async command(t,o=!1,n=null){if(t=t.trim().slice(0,60),(!o||/^[.>＞]/.test(t))&&!["wave","look","status"].includes(ls(t))){if(!n)throw Object.assign(Error(bo),{login:!0});if(!n.me?.name)throw Object.assign(Error("게임 채팅에 “"+fs(this.bot)+(n.me?.code||"번호")+"”을 쳐야 명령할 수 있어요"),{login:!0});let r=t.replace(/^[\s.>＞]+/,"");this.keep(n.me.name,"."+r);let l=await n.ask({do:"cmd",text:r});return this.keep("빠다봇",l.say),this.sink.note?.(l.say),!0}if(!this.live)throw Error("빠다봇이 쉬는 중이에요");let s=ls(t);if(s==="wave"||s==="look")return this.submit(s),this.keep("나",t),!0;if(s==="status"){let r=this.view.live;return this.keep("나",t),this.keep("빠다봇",(this.view.action||"쉬는 중")+" · 체력 "+r.hp+"/20 · 허기 "+r.food+"/20"),!0}if(s==="help"||s==="restricted"||s==="prefix"&&/^[.>＞]/.test(t))throw Error(bo);if(!this.view.gpt)throw Error("지금은 말 걸기가 쉬는 중이에요. “"+Ee(this.bot.id)+"인사해 줘”나 “"+Ee(this.bot.id)+"주변 둘러봐”는 돼요");if([...this.pending.values()].some(r=>r.key))throw Error("앞선 말의 답을 기다리고 있어요");if(/https?:|[<>@/\\]|\d{5}|비번|비밀|토큰|주소|전화|좌표/.test(t))throw Error("개인 정보나 좌표 없이 말해 주세요");let a=await crypto.subtle.generateKey({name:"AES-GCM",length:256},!0,["decrypt"]),i=ds.encode(JSON.stringify({key:vi(await crypto.subtle.exportKey("raw",a)),text:t}));if(i.length>314)throw Error("말이 너무 길어요. 조금 줄여 주세요");return this.submit("chat",vi(await crypto.subtle.encrypt({name:"RSA-OAEP"},this.box,i)),a),this.keep("나",t),!0}};var us=class{constructor({ms:t=9e4,limit:o=32*1024*1024}={}){this.ms=t,this.limit=o,this.reset()}reset(){this.shared=new WeakMap,this.frames=[],this.bytes=0,this.land=null,this.scope=null,this.fresh=!1}terrain(t){this.fresh=!0,this.land={data:t,bytes:(t.v.byteLength??t.v.length*8)+JSON.stringify(t.p).length*2+256,count:0}}push(t,o,n){if(this.scope!==null&&this.scope!==t){let b=this.fresh?this.land:null;this.reset(),this.land=b}if(this.scope=t,this.fresh=!1,!this.land||!o.me)return;let{me:s,e:a,dim:i,day:r,dig:l,path:d}=o,h=structuredClone({me:s,e:a,dim:i,day:r,dig:l,path:d}),u=[],y=b=>{if(!b)return;let x=this.shared.get(b);x||(x={count:0,bytes:b.v?b.v.byteLength+JSON.stringify(b.p).length*2+256:JSON.stringify(b).length*2},this.shared.set(b,x)),x.count++||(this.bytes+=x.bytes),u.push(x)},f=o.team;if(f){y(f.wide);for(let b of[...f.peers,...f.apart||[]])y(b.land),y(b.wide)}let m={time:n,value:h,land:this.land,team:f,refs:u,bytes:JSON.stringify(h).length*2+256};for(this.land.count++||(this.bytes+=this.land.bytes),this.frames.push(m),this.bytes+=m.bytes;this.frames.length&&(n-this.frames[0].time>this.ms||this.bytes>this.limit||this.frames.length>360);){let b=this.frames.shift();this.bytes-=b.bytes;for(let x of b.refs)--x.count||(this.bytes-=x.bytes);--b.land.count||(this.bytes-=b.land.bytes)}}};function xi({h:e,btn:t,scene:o,onReturn:n,toast:s}){let a=new us,i=!1,r=null,l=0,d=[],h=e("input",{type:"range",min:0,max:0,step:1,value:0,"aria-label":"녹화 시점",on:{input:p=>{x(),b(+p.target.value)}}}),u=e("output",{}),y=t("재생",()=>r?x():W(),"small"),f=e("div",{id:"replay-bar",hidden:!0},e("b",{},"리플레이"),y,h,u,t("실시간",()=>D(!0),"small go"));document.body.append(f);let m=()=>{o.people.clear();for(let p of o.labels.values())p.remove();o.labels.clear(),o.focus=null};function b(p){p<l&&(o.memoryScope(null),o.others([]),o.noWide()),o.memoryScope("rewind");let v=d[l=p];h.value=p,u.textContent=((v.time-d.at(-1).time)/1e3).toFixed(1)+"초",m(),o.land!==v.land.data&&o.setLand(v.land.data),o.others(v.team?.peers||[]),o.pickBot=null,o.separate(v.team?.apart||[]);let A=v.team?.wide;A?o.wideRequest!==A.id&&o.spread(A):o.noWide(),o.setLive(v.value,0,Date.now())}function x(){clearTimeout(r),r=null,y.textContent="재생"}function W(){l===d.length-1&&b(0);let p=()=>{if(l>=d.length-1)return x();r=setTimeout(()=>{b(l+1),p()},Math.max(16,d[l+1].time-d[l].time))};y.textContent="일시정지",p()}function D(p){x(),d=[],i&&(i=!1,f.hidden=!0,document.body.classList.remove("rewinding"),m(),o.memoryScope(null),o.noWide(),o.others([]),p&&n(a.land?.data))}return{get active(){return i},start(){if(!i){if(!o||a.frames.length<2)return s("지형과 움직임이 들어온 뒤 다시 시도해 주세요");d=a.frames.slice(),i=!0,f.hidden=!1,document.body.classList.add("rewinding"),o.others([]),o.noWide(),o.setCrates([]),o.scanUntil=0,h.max=d.length-1,b(d.length-1),h.focus()}},land(p){a.terrain(p),i||o?.setLand(p)},record(p,v){a.scope!==null&&a.scope!==p&&D(!1),a.push(p,v,performance.now())},reset(){D(!1),a.reset()}}}import{look as xl}from"./blocks.mjs?v=79e4dcb69a88";var he=32,Wl=512,ps=(e,t,o)=>Math.max(t,Math.min(o,e)),hs=(e,t)=>[Math.min(e[0],t[0]),Math.min(e[1],t[1]),Math.max(e[0],t[0]),Math.max(e[1],t[1])],Ml=([e,t,o,n])=>e+" "+t+" 부터 "+o+" "+n+" 까지 평지화해줘";function _l([e,t,o,n],s,a){let i=ps(Math.ceil(Math.max(o-e,n-t)*.12),10,48);return{x:(e+o+1)/2,z:(t+n+1)/2,k:Math.min(18,s/(o-e+1+2*i),a/(n-t+1+2*i))}}function Sl(e,t,o,n,s){return[Math.floor(e.x+(t-n/2)/e.k),Math.floor(e.z+(o-s/2)/e.k)]}function Dl(e,t,o){return o.filter(n=>n?(e.has(n)||e.set(n,t),e.get(n)===t):!1)}var tn=class{tiles=new Map;tile(t,o,n=!1){let s=t>>5,a=o>>5,i=s+","+a,r=this.tiles.get(i);return!r&&n&&(this.tiles.size>=Wl&&this.tiles.delete(this.tiles.keys().next().value),r={x:s*he,z:a*he,color:new Uint32Array(he*he),y:new Int16Array(he*he)},this.tiles.set(i,r)),r}height(t,o){let n=this.tile(t,o),s=(t&31)+(o&31)*he;return n?.color[s]?n.y[s]:null}add(t){let{o,s:[n,s,a],p:i,v:r}=t,l=n*a,d=i.map(u=>{let y=xl(u);if(!y||!(y.solid||y.water||["fluid","half","low"].includes(y.shape)||/leaves/.test(u)))return 0;let[f,m,b]=y.top||y.c1||[144,144,144];return(4278190080|b<<16|m<<8|f)>>>0}),h=new Set;for(let u=0;u<a;u++)for(let y=0;y<n;y++){let f=y+u*n,m=s-1;for(;m>=0&&!d[r[f+m*l]];)m--;if(m<0)continue;let b=y+o[0],x=u+o[2],W=this.tile(b,x,!0),D=(b&31)+(x&31)*he;h.add(W);let p=d[r[f+m*l]],v=m+o[1]+1;(W.color[D]!==p||W.y[D]!==v)&&(W.color[D]=p,W.y[D]=v,W.image=null)}for(let u of h){let y=(u.x>>5)+","+(u.z>>5);this.tiles.delete(y),this.tiles.set(y,u)}}image(t){if(t.image)return t.image;let o=document.createElement("canvas");o.width=o.height=he;let n=o.getContext("2d"),s=n.createImageData(he,he);for(let a=0;a<t.color.length;a++){let i=t.color[a];if(!i)continue;let r=a>=he&&t.color[a-he]?t.y[a-he]:t.y[a],l=1+ps((t.y[a]-r)*.12,-.29,.21)+(a*13%7-3)*.012;for(let d=0;d<3;d++)s.data[a*4+d]=(i>>>d*8&255)*l;s.data[4*a+3]=255}return n.putImageData(s,0,0),t.image=o}};function Nl(e,t,o,n){let[s,a,i]=t,[r,l,d]=o;for(let u=0;u<2048;u+=.5){let y=Math.floor(s+r*u),f=Math.floor(i+d*u),m=e.height(y,f);if(m!==null&&a+l*u<=m&&a+l*u>=m-3)return[y,f]}let h=(n-a)/l;return l<-.05&&h>0&&h<1800?[Math.floor(s+r*h),Math.floor(i+d*h)]:null}function Wi(e,{source:t,enabled:o,prepare:n,insert:s,toast:a}){let i=e.canvas,r=(_,N,B)=>{let P=document.createElement(_);return N&&(P.textContent=N),B&&(P.className=B),P},l=r("dialog",null,"survey"),d=r("canvas"),h=d.getContext("2d");l.setAttribute("aria-label","영역 편집"),d.setAttribute("aria-label","북쪽이 위인 주변 지도. 드래그해서 영역을 바꾸세요");let u=r("header"),y=r("footer"),f=r("strong"),m=r("span"),b=r("div",null,"survey-fields"),x=(_,N,B)=>{let P=r("button",_,B);return P.type="button",P.onclick=N,P},W=["시작 X","시작 Z","끝 X","끝 Z"].map(_=>{let N=r("label",_),B=r("input");return B.type="number",B.step=1,B.min=-3e7,B.max=3e7,B.required=!0,N.append(B),b.append(N),B.onchange=()=>{if(W.some(z=>!z.checkValidity()))return;let[P,we,ue,ce]=W.map(z=>z.valueAsNumber);j=[P,we],K=[ue,ce],Oe()},B}),D=x("평지화 명령 넣기",()=>{for(let N of W)if(!N.reportValidity())return;if(!fe()||!l.open)return;let _=hs(j,K);s(Ml(_))?$e():U("기존 입력이 있어요. 명령창을 비운 뒤 다시 시도하세요")},"go"),p=r("div",null,"survey-actions"),v=x("주변 전체",()=>Oe(!0)),A=x("선택 맞춤",()=>Oe());p.append(v,A,D);let $="all";function C(_){$=_;for(let[N,B]of[[v,"all"],[A,"box"]])N.setAttribute("aria-pressed",String(B===_)),N.style.color=B===_?"#ffeb67":""}u.append(r("b","영역 편집"),f,x("닫기",()=>$e())),y.append(m,b,p),l.append(u,d,y),document.body.append(l);let M=new WeakMap,R=new tn,I="",Z=[],Y,ee,j,K,ne=null,q=null,V,J="",me,T=!1,U=_=>{J=_,Je(),clearTimeout(me),me=setTimeout(()=>{J="",Je()},3200)};function ie(){$e(),I="",R=new tn,Z=[],Y=null}function fe(){let _=t();if(!_)return I&&ie(),!1;I!==_.key&&(I&&ie(),I=_.key),Y=_;let N=Dl(M,_.scope,_.lands);if(N.length!==Z.length||N.some((B,P)=>B!==Z[P])){let B=0;if(Z.length===N.length)for(;N[B]===Z[B]&&B<N.length;)B++;for(let P of N.slice(B))R.add(P);Z=N}return l.open&&Je(),!!R.tiles.size}setInterval(()=>{document.hidden||fe()},750);function Oe(_=!1){if(!l.open)return;let N=hs(j,K);if(C(_?"all":"box"),_)for(let B of R.tiles.values())N[0]=Math.min(N[0],B.x),N[1]=Math.min(N[1],B.z),N[2]=Math.max(N[2],B.x+31),N[3]=Math.max(N[3],B.z+31);ee=_l(N,d.clientWidth,d.clientHeight),Je()}function Je(){if(!l.open||!ee||!Y)return;let _=d.clientWidth,N=d.clientHeight,B=Math.min(devicePixelRatio||1,2);if(!_||!N)return;(d.width!==Math.round(_*B)||d.height!==Math.round(N*B))&&(d.width=Math.round(_*B),d.height=Math.round(N*B)),h.setTransform(B,0,0,B,0,0),h.clearRect(0,0,_,N),h.imageSmoothingEnabled=!1;let P=ee.k,we=te=>Math.round(_/2+(te-ee.x)*P),ue=te=>Math.round(N/2+(te-ee.z)*P);for(let te of R.tiles.values()){let Ge=we(te.x),Ue=ue(te.z),mt=we(te.x+he),la=ue(te.z+he);mt>0&&la>0&&Ge<_&&Ue<N&&h.drawImage(R.image(te),Ge,Ue,mt-Ge,la-Ue)}if(P>=8){h.fillStyle="#08141e24";for(let te=we(0)%P;te<_;te+=P)h.fillRect(Math.round(te),0,1,N);for(let te=ue(0)%P;te<N;te+=P)h.fillRect(0,Math.round(te),_,1)}let[ce,z,Ae,nt]=hs(j,K),ye=Ae-ce+1,Ke=nt-z+1,Be=([te,Ge,Ue,mt])=>[we(te),ue(Ge),we(Ue+1)-we(te),ue(mt+1)-ue(Ge)],Dt=Y.zone;if(Dt?.k==="plan"&&Dt.b){if(h.strokeStyle="#fff6bb",h.setLineDash([5,5]),h.lineWidth=2,Dt.o){let[te,Ge,Ue]=Dt.o;h.beginPath(),h.arc(we(te+.5),ue(Ge+.5),(Ue+.5)*P,0,Math.PI*2),h.stroke()}else h.strokeRect(...Be(Dt.b));h.setLineDash([])}let so=Be([ce,z,Ae,nt]);h.fillStyle="#ffd53936",h.fillRect(...so),h.lineWidth=4,h.strokeStyle="#362906",h.strokeRect(...so),h.lineWidth=2,h.strokeStyle="#ffe550",h.strokeRect(...so),h.font="16px Dung, sans-serif",h.textAlign="center";for(let[te,Ge]of Y.bots){let Ue=we(Ge[0]),mt=ue(Ge[2]);h.fillStyle="#132434",h.fillRect(Ue-15,mt-22,30,19),h.fillStyle="#86edff",h.fillText(te+"호",Ue,mt-8),h.fillRect(Ue-3,mt-3,6,6)}for(let[te,Ge]of[j,K])h.fillStyle="#221e17",h.fillRect(we(te+.5)-5,ue(Ge+.5)-5,10,10),h.fillStyle="#ffeb67",h.fillRect(we(te+.5)-3,ue(Ge+.5)-3,6,6);h.fillStyle="#0a1821d9",h.fillRect(8,8,56,25),h.fillStyle="white",h.fillText("↑ 북쪽",36,26),f.textContent=ye.toLocaleString("ko-KR")+" × "+Ke.toLocaleString("ko-KR")+"칸";let Gr=Math.round(_/P)+" × "+Math.round(N/P);m.textContent=J||(T?"놓으면 범위 확정":"화면 "+Gr+"칸")+" · 빗금은 미탐색 · "+Y.bots.length+"대 연결",m.classList.toggle("alert",!!J),D.disabled=T}function Ot(){[...j,...K].forEach((_,N)=>W[N].value=_)}function $e(){clearTimeout(q),q=null,ne=null,T=!1,J="",l.open&&l.close()}function Rn(_){let N=e.screenRay(_.clientX,_.clientY);if(!N||!fe()||ne!==_.pointerId)return;n();let B=Nl(R,N.eye,N.d,Y.bots[0][1][1]);if(!B){$e(),a("지형을 꾹 눌러 영역을 지정하세요");return}j=B,K=B,T=!0,Ot(),C("drag"),l.show();let P=d.getBoundingClientRect(),we=_.clientX-P.left,ue=_.clientY-P.top,ce=12;for(let z of R.tiles.values()){let Ae=z.x-j[0]-.5,nt=z.z-j[1]-.5;Ae<0&&(ce=Math.min(ce,we/-Ae)),Ae+he>0&&(ce=Math.min(ce,(P.width-we)/(Ae+he))),nt<0&&(ce=Math.min(ce,ue/-nt)),nt+he>0&&(ce=Math.min(ce,(P.height-ue)/(nt+he)))}ce=Math.max(Math.min(P.width,P.height)/250,ce),ee={x:j[0]+.5-(_.clientX-P.left-P.width/2)/ce,z:j[1]+.5-(_.clientY-P.top-P.height/2)/ce,k:ce},Je()}function no(_){if(_.currentTarget===i)return[j[0]+Math.round((_.clientX-V[0])/ee.k),j[1]+Math.round((_.clientY-V[1])/ee.k)];let N=d.getBoundingClientRect();return Sl(ee,_.clientX-N.left,_.clientY-N.top,N.width,N.height)}function Gn(_){if(_.pointerId===ne){if(!l.open){Math.hypot(_.clientX-V[0],_.clientY-V[1])>(_.pointerType==="mouse"?6:12)&&$e();return}_.stopImmediatePropagation(),K=no(_),Ot(),Je()}}function En(_){if(_.pointerId===ne&&(clearTimeout(q),q=null,ne=null,!!l.open)){if(_.stopImmediatePropagation(),_.preventDefault(),_.type!=="pointerup"){$e();return}K=no(_),T=!1,Ot(),_.currentTarget===i?(l.close(),l.showModal(),Oe(!0)):Oe($==="all")}}i.addEventListener("pointerdown",_=>{if(ne!==null){l.open||$e();return}!_.isPrimary||_.button!==0||!o()||!t()||(ne=_.pointerId,V=[_.clientX,_.clientY],q=setTimeout(()=>{o()&&ne===_.pointerId&&Rn(_)},460))},!0),d.onpointerdown=_=>{if(ne!==null||_.button!==0||!_.isPrimary)return;d.setPointerCapture(_.pointerId),ne=_.pointerId,T=!0;let N=no(_),B=P=>Math.hypot(N[0]-P[0],N[1]-P[1])*ee.k<14;B(j)&&(!B(K)||Math.hypot(N[0]-j[0],N[1]-j[1])<Math.hypot(N[0]-K[0],N[1]-K[1]))?j=K:B(K)||(j=N),K=N,Ot(),Je()};for(let _ of[i,d]){_.addEventListener("pointermove",Gn,!0);for(let N of["pointerup","pointercancel","lostpointercapture"])_.addEventListener(N,En,!0)}d.oncontextmenu=_=>_.preventDefault(),d.onwheel=_=>{_.preventDefault(),!T&&(C("zoom"),ee.k=ps(ee.k*Math.exp(-_.deltaY*.0015),.15,48),Je())},l.oncancel=$e;let Co="";return new ResizeObserver(()=>{if(!l.open||T)return;let _=d.clientWidth+","+d.clientHeight;_!==Co&&(Co=_,$==="zoom"?Je():Oe($==="all"))}).observe(d),addEventListener("blur",()=>{ne!==null&&$e()}),addEventListener("keydown",_=>{l.open&&(_.stopImmediatePropagation(),_.key==="Escape"&&(_.preventDefault(),$e()))},!0),{reset:ie}}var Mi="ppadaovo/here/3f9c7ad1e2b84c60",Rl=8e3,Gl=21e3,on=class{constructor(t,o,{relays:n=bt}={}){Object.assign(this,{kind:t,onchange:o,id:at(crypto.getRandomValues(new Uint8Array(8))),seen:new Map,pipes:new Set,last:""});for(let s of n)this.dial(s);this.timer=setInterval(()=>this.beat(),Rl),document.addEventListener("visibilitychange",()=>{this.beat(),this.count()}),addEventListener("pagehide",()=>this.send("bye")),this.count()}dial(t){let o=new st(t,Mi,{max:2e3,onopen:()=>this.beat(),onmessage:n=>this.hear(n),onclose:()=>{this.pipes.delete(o),setTimeout(()=>this.dial(t),9e3)}});this.pipes.add(o)}send(t){let o=new TextEncoder().encode(JSON.stringify({id:this.id,kind:t}));for(let n of this.pipes)n.send(Mi,o)}beat(){this.send(document.hidden?"bye":this.kind()),this.count()}hear(t){let o;try{o=JSON.parse(new TextDecoder().decode(t))}catch{return}if(!(!/^[0-9a-f]{16}$/.test(o?.id)||o.id===this.id)){if(o.kind==="bye")this.seen.delete(o.id);else if(o.kind==="watch"||o.kind==="control"){if(!this.seen.has(o.id)){if(this.seen.size>=500)return;this.greet()}this.seen.set(o.id,{kind:o.kind,at:Date.now()})}this.count()}}greet(){this.soon||(this.soon=setTimeout(()=>{this.soon=null,document.hidden||this.send(this.kind())},300+Math.random()*1200))}count(){let t=Date.now(),o={control:0,watch:0};for(let[s,a]of this.seen)t-a.at>Gl?this.seen.delete(s):o[a.kind]++;document.hidden||o[this.kind()]++;let n=o.control+","+o.watch;n!==this.last&&(this.last=n,this.onchange(o))}};var w=e=>document.getElementById(e),c=(e,t={},...o)=>{let n=document.createElement(e);for(let[s,a]of Object.entries(t))if(!(a===void 0||a===!1||a===null))if(s==="on")for(let[i,r]of Object.entries(a))n.addEventListener(i,r);else s in n&&s!=="list"?n[s]=a:n.setAttribute(s,a===!0?"":a);return n.append(...o.flat().filter(s=>s!=null&&s!==!1)),n};function ko(e,t){let o=String(t??"");e.textContent!==o&&(e.textContent=o)}function _i(e,t,o){let n=String(o);e.getAttribute(t)!==n&&e.setAttribute(t,n)}var S=(e,t,o="",n={})=>c("button",{type:"button",className:o,on:{click:t},...n},e),Go=document.querySelector("meta[name=panel-local]")?.content==="1",Si={1:/^\.\s*/,2:/^[>＞]\s*/,3:/^[!！]\s*(?=[^!！?？\s])/,4:/^[<＜]\s*(?=[^<＜\s])/}[document.querySelector("meta[name=panel-local]")?.dataset.slot],ks=(document.querySelector("meta[name=panel-local]")?.dataset.beside||"").split(",").filter(Boolean),Fe=document.querySelector("meta[name=panel-watch]")?.content==="1",ht=Number(document.querySelector("meta[name=panel-local]")?.dataset.slot)||0,vs="ppadabot.panel",L=za(),de=Q.length>1&&!Go,Hi=/^#[0-9a-f]{48}$/;top!==self&&document.body.replaceChildren("이 화면은 다른 사이트 안에서 열 수 없습니다.");var ae=null,g={},X={},oe=!1,G="",Pe=null,je="전체",Gt="",xo="",Ut="",Et="",_t="",Vt=matchMedia("(max-width:860px),(max-height:480px)"),k=null;try{k=new El(w("view"),{tags:w("tags"),onpick:Vl})}catch{w("view").hidden=!0,setTimeout(()=>E("이 브라우저는 입체 지도를 그리지 못합니다. 명령은 그대로 쓸 수 있습니다"),500)}function to(){if(!k)return;let e=Vt.matches,t=!w("room").hidden;k.near=e?21:22,k.sized||(k.sized=!0,k.cam.dist=k.goal.dist=k.near);let o=t?e?innerHeight-w("log").getBoundingClientRect().top:w("hud").offsetHeight*.75:0;k.insets={l:0,r:!w("sheet").hidden&&!e?w("sheet").offsetWidth:0,t:t&&e?60:0,b:o},t&&k.group&&(k.insets.t=e?94:76,e||(k.insets.l=Math.min(innerWidth*.19,240),k.insets.r+=Math.min(innerWidth*.14,180))),k.wake(500)}addEventListener("resize",to);Vt.addEventListener("change",()=>Lt());new ResizeObserver(to).observe(w("hud"));var xs=[["나무","oak_log",0],["돌","cobblestone",1],["석탄","coal",1],["철","iron",2],["다이아","gem",3],["구리","copper_ore",2],["금","gold_ore",3],["레드스톤","redstone_ore",3],["청금석","lapis_ore",2],["에메랄드","emerald_ore",3]],jl={wooden:1,golden:1,stone:2,copper:2,iron:3,diamond:4,netherite:5},Pl=["","나무 곡괭이","돌 곡괭이","철 곡괭이"],Di={wooden:"나무",stone:"돌",copper:"구리",iron:"철",golden:"금",diamond:"다이아몬드",netherite:"네더라이트",leather:"가죽",chainmail:"사슬",turtle:"거북"},F=w("inventory"),Fi=["투구","흉갑","각반","장화","보조손"],Ol={oak_button:"참나무 버튼",oak_pressure_plate:"참나무 압력판",oak_wood:"참나무",stone_pressure_plate:"돌 압력판",lever:"레버",redstone_torch:"레드스톤 횃불",iron_nugget:"철 조각",gold_nugget:"금 조각",melon_seeds:"수박씨",red_sandstone:"붉은 사암",brick:"벽돌",bricks:"벽돌 블록",nether_bricks:"네더 벽돌",quartz_block:"석영 블록",pumpkin_pie:"호박 파이",jack_o_lantern:"잭 오 랜턴",snow_block:"눈 블록",clay:"점토",prismarine:"프리즈머린",glowstone:"발광석",red_dye:"빨간색 염료",yellow_dye:"노란색 염료",sandstone:"사암",white_wool:"하얀색 양털",pumpkin_seeds:"호박씨",pumpkin:"호박",elytra:"겉날개",spear:"창",trident:"삼지창",mace:"철퇴",spyglass:"망원경",firework_rocket:"폭죽 로켓",crossbow:"쇠뇌",totem_of_undying:"불사의 토템",sugar_cane:"사탕수수",bamboo:"대나무",wheat:"밀",wheat_seeds:"밀 씨앗",potato:"감자",baked_potato:"구운 감자",beetroot:"사탕무",beetroot_seeds:"사탕무 씨앗",spider_eye:"거미 눈",rotten_flesh:"썩은 살점",shears:"가위",flint_and_steel:"부싯돌과 부시",stone_bricks:"석재 벽돌",spruce_planks:"가문비나무 판자",birch_planks:"자작나무 판자",bowl:"그릇",bundle:"꾸러미",glass_bottle:"유리병",potion:"물약",splash_potion:"투척용 물약",honey_bottle:"꿀이 든 병",saddle:"안장",salmon:"생연어",cooked_salmon:"익힌 연어",cod:"생대구",cooked_cod:"익힌 대구",gold_ingot:"금 주괴",copper_ingot:"구리 주괴",raw_gold:"금 원석",raw_copper:"구리 원석",leather:"가죽",string:"실",bone:"뼈",bone_meal:"뼛가루",redstone:"레드스톤 가루",lapis_lazuli:"청금석",emerald:"에메랄드",quartz:"네더 석영",flint:"부싯돌",egg:"달걀",compass:"나침반",clock:"시계",map:"지도",book:"책",paper:"종이",ender_pearl:"엔더 진주",ender_eye:"엔더의 눈",experience_bottle:"경험치 병",shulker_shell:"셜커 껍데기",gunpowder:"화약",fishing_rod:"낚싯대",lava_bucket:"용암 양동이",milk_bucket:"우유 양동이",feather:"깃털",sugar:"설탕",slime_ball:"슬라임볼",porkchop:"익히지 않은 돼지고기",chicken:"익히지 않은 닭고기",cooked_chicken:"익힌 닭고기",mutton:"익히지 않은 양고기",cooked_mutton:"익힌 양고기",cookie:"쿠키",sweet_berries:"달콤한 열매",melon_slice:"수박 조각",snowball:"눈덩이",lead:"끈",name_tag:"이름표",bedrock:"기반암",ender_chest:"엔더 상자",glowstone_dust:"발광석 가루",bell:"종",clay_ball:"점토 덩이",golden_apple:"황금 사과",enchanted_golden_apple:"마법이 부여된 황금 사과",golden_carrot:"황금 당근",beef:"익히지 않은 소고기",oak_log:"참나무 원목",birch_log:"자작나무 원목",spruce_log:"가문비나무 원목",oak_planks:"참나무 판자",cobblestone:"조약돌",cobbled_deepslate:"심층암 조약돌",stone:"돌",coal:"석탄",charcoal:"목탄",raw_iron:"철 원석",iron_ingot:"철 주괴",diamond:"다이아몬드",apple:"사과",bread:"빵",dirt:"흙",grass_block:"잔디 블록",torch:"횃불",stick:"막대기",shield:"방패",sand:"모래",gravel:"자갈",crafting_table:"제작대",chest:"상자",furnace:"화로",cooked_beef:"스테이크",cooked_porkchop:"익힌 돼지고기",carrot:"당근",arrow:"화살",bow:"활",water_bucket:"물 양동이",bucket:"양동이"},Ni={spear:"창",pickaxe:"곡괭이",axe:"도끼",sword:"검",shovel:"삽",hoe:"괭이",helmet:"투구",boots:"장화",leggings:"각반",chestplate:"흉갑"};function tt(e){e=Xi(e);let[t,o]=e.split("_");return Ol[e]||(Di[t]&&Ni[o]?Di[t]+" "+Ni[o]:e.replaceAll("_"," "))}function et(e){e=Xi(e);let t=dn(e,40);if(t)return t;let[o,n]=e.split("_");if(["shield","apple","golden_apple","enchanted_golden_apple","carrot","golden_carrot","beef","cooked_beef","bread","stick","torch"].includes(e))return Te(e);let s={coal:"coal",charcoal:"coal",raw_iron:"iron",iron_ingot:"iron",diamond:"gem"}[e]||{pickaxe:"pick",sword:"sword",axe:"axe",chestplate:"chest",helmet:"helmet",leggings:"leggings",boots:"boots",shovel:"shovel"}[n];return s?Te(s,{metal:o}):/(_log|_wood|_planks|stone|slate|_ore|_block|_leaves|sand|dirt|gravel|granite|andesite|diorite|chest|furnace|_table|wool|glass|bricks)$/.test(e)?Il(e,40):dn("bundle",40)}var pe=null,Ws="",Xs=!1,Xe=0,H=null,Se=[null,null,null,null],fn,We=null,Ri,He=e=>e?.itemKey&&e.itemKey!=="null"?JSON.parse(e.itemKey):null,un=()=>Se.map(e=>e?.name||"-").join(" "),Ve=w("detail"),Ie=w("drag-icon"),Ms=w("bag-notice");function pt(e){if(!F.open)return E(e);clearTimeout(Ri),Ms.textContent=e,Ri=setTimeout(()=>Ms.textContent="",1900)}async function rt(e){if(!oe||!g.connected||!Xs)return pt("가방 연결을 확인하세요");try{if(G==="demo"){let t=ae.inventory(e),o=t.dropped||t.crafted;o&&pt(tt(o.name)+" × "+o.count+(t.dropped?" 버림":" 제작"))}else await ae.command(">가방칸 "+e)}catch(t){pt(t.message||"가방 동작을 처리하지 못했습니다")}}function _e(e,t="all"){H?.b.classList.remove("picked");let o=He(e);H=e?.java&&o?{b:e,from:e.java,name:o.name,key:e.itemKey,how:t}:null,H&&e.classList.add("picked"),Eo()}function Hs(){Re.craft.forEach((s,a)=>{let i=Se[a];s.gridKey!==(i?.name||"")&&(s.gridKey=i?.name||"",s.replaceChildren(...i?[et(i.name)]:[]),s.dataset.description=i?tt(i.name)+" · 누르면 뺍니다":"제작 칸 "+(a+1)+" · 재료를 놓으세요",s.setAttribute("aria-label",s.dataset.description))});let e=g.inventory?.preview,t=Se.some(Boolean)&&e?.key===un()&&e.name,o=w("made"),n=t?e.name+e.count:"";o.key!==n&&(o.key=n,o.classList.toggle("ready",!!t),o.replaceChildren(...t?[et(e.name),...e.count>1?[c("b",{className:"qty"},e.count)]:[]]:[]),o.dataset.description=t?tt(e.name)+" × "+e.count+" · 클릭해서 제작, Shift로 최대 수량 제작":"제작 결과 없음",o.setAttribute("aria-label",o.dataset.description)),(pe===o||Re.craft.includes(pe))&&ot(pe)}function hn(){if(clearTimeout(fn),Hs(),!Se.some(Boolean))return;let e=un(),t=()=>{F.open&&un()===e&&rt("look "+e)};G==="demo"?t():fn=setTimeout(t,150)}function _s(e,t){if(t){let o=Kt(g.inventory).get(t)||0;if(Se.filter((n,s)=>s!==e&&n?.name===t).length>=o)return pt("재료가 부족합니다")}Se[e]=t?{name:t}:null,hn()}function Ji(e){let t=He(e);if(!t)return;if(_e(null),e.parentElement===w("gear")){let n=[...Re.storage,...Re.belt].find(s=>!He(s));return rt(n?"move "+e.java+" "+n.java+" all "+t.name:"quick "+e.java+" "+t.name)}let o=gt(t.name);if(o)return _o(e,Re.gear.find(n=>n.java===o),o<9&&t.count>1?"one":"all")}function _o(e,t,o){let n=He(e),s=He(t);if(!(!n||!t?.java||e===t)){if(!io(t.java,n.name)||s&&!io(e.java,s.name))return pt("이 칸에는 장착할 수 없습니다");if(s&&n.name!==s.name&&o!=="all"&&n.count>1)return pt("묶음 전체를 들어야 교환할 수 있습니다");rt("move "+e.java+" "+t.java+" "+o+" "+n.name)}}function Ui(e,t,o,{right:n=!1,shift:s=!1}={}){if(ot(o),e==="craft"){Tt(),H?_s(t,H.name):Se[t]&&_s(t,null);return}let a=He(o);if(a&&!H&&(n||s)&&(gt(a.name)||e==="gear"))return Ji(o);if(s&&a&&!H)return rt("quick "+o.java+" "+a.name);if(!H)return _e(o,n?"half":"all");if(H.b===o)return _e(null);let i=H;_e(null),i.key===i.b.itemKey&&_o(i.b,o,n?"one":i.how)}function pn(e,t=!1){let o=He(e);if(!o||!e.java)return pt("버릴 물건을 먼저 고르세요");if(t)return Fs(),_e(null),rt("drop "+e.java+" all "+o.name);if(We&&(We.b!==e||We.key!==e.itemKey)&&We.go(),!We){let n=We={b:e,key:e.itemKey,n:0,go(){clearTimeout(n.t),We===n&&(We=null),e.itemKey===n.key&&rt("drop "+e.java+" "+n.n+" "+o.name)}}}We.n=Math.min(o.count,We.n+1),clearTimeout(We.t),We.t=setTimeout(We.go,300)}function Fs(){We&&clearTimeout(We.t),We=null}var Me=null,De=null;function Vi(){let e=He(H?.b)?.count||0;return H?.how==="half"?Math.ceil(e/2):e}function Js(e=!1){if(!H)return;let t=H,o=e?1:Vi();Fs(),_e(null),!(t.b.itemKey!==t.key||!o)&&rt("drop "+t.from+" "+o+" "+t.name)}function Zi(){if(!F.open||!pe||!Ve.textContent||!Ve.offsetWidth)return;let e=pe.getBoundingClientRect(),t=Me?.x??e.right,o=Me?.y??e.top,n=Math.max(12,e.width*.42),s=t+n+Ve.offsetWidth>innerWidth-6?t-Ve.offsetWidth-n:t+n;Ve.style.left=Math.max(6,Math.min(s,innerWidth-Ve.offsetWidth-6))+"px",Ve.style.top=Math.max(6,Math.min(o-n,innerHeight-Ve.offsetHeight-6))+"px"}function xn(e,t){let o=F.getBoundingClientRect();return e<o.left||e>=o.right||t<o.top||t>=o.bottom}function Eo(){let e=!!(H&&Me&&F.open);if(Ie.hidden=!e,F.classList.toggle("carrying",e),!e){Ie.replaceChildren();return}let t=Vi(),o=xn(Me.x,Me.y);Ie.style.left=Me.x+"px",Ie.style.top=Me.y+"px",(Ie.key!==H.name||!Ie.childElementCount)&&(Ie.key=H.name,Ie.replaceChildren(et(H.name),c("b"),c("span"))),Ie.children[1].textContent=t>1?t:"",Ie.lastChild.textContent=o?"버리기 × "+t:"",Ie.classList.toggle("above",Me.y>innerHeight*.6),Ie.classList.toggle("out",o)}function $l(e){return document.elementFromPoint(e.clientX,e.clientY)}function Bt(){let e=De;De=null;for(let t of Re.craft)t.classList.remove("painting");e?.b.hasPointerCapture(e.id)&&e.b.releasePointerCapture(e.id),Me=null,_e(null),ot(null)}function Qi(e){if(xn(e.clientX,e.clientY))return null;let t=$l(e);return t?.closest(".cell")||(t?.closest("#portrait")&&H?Re.gear.find(o=>o.java===gt(H.name)):null)}function er(e){if(De&&De.id!==e.pointerId||!De&&e.pointerType!=="mouse")return;Me={x:e.clientX,y:e.clientY};let t=De;t&&!t.moved&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>(e.pointerType==="mouse"?4:9)&&(t.moved=!0,!H&&t.b.java&&t.key===t.b.itemKey&&_e(t.b,t.right?"half":"all"));let o=Qi(e);o!==pe?ot(o):Zi(),t?.moved&&t.b.parentElement===w("craft")&&H&&o?.parentElement===w("craft")&&(t.pattern.add(t.b.cellIndex),t.pattern.add(o.cellIndex),Re.craft.forEach((n,s)=>n.classList.toggle("painting",t.pattern.has(s)))),Eo()}F.addEventListener("pointerdown",e=>{if(De||!e.isPrimary||![0,2].includes(e.button))return;let t=e.target.closest(".cell");e.pointerType!=="mouse"&&(Me=null),!(!t||t===w("made"))&&(Fs(),De={id:e.pointerId,b:t,x:e.clientX,y:e.clientY,key:t.itemKey,right:e.button===2,shift:e.shiftKey,pattern:new Set},t.setPointerCapture(e.pointerId),ot(t))});F.addEventListener("pointermove",er);F.addEventListener("pointerup",e=>{let t=De;if(!t||t.id!==e.pointerId)return;er(e);let o=Qi(e),n=xn(e.clientX,e.clientY);De=null,t.b.hasPointerCapture(e.pointerId)&&t.b.releasePointerCapture(e.pointerId),e.pointerType!=="mouse"&&(Me=null);for(let a of Re.craft)a.classList.remove("painting");if(e.clientX<0||e.clientX>=innerWidth||e.clientY<0||e.clientY>=innerHeight||t.b.java&&t.key!==t.b.itemKey||H&&H.key!==H.b.itemKey)return Bt();if(!t.moved){if(o!==t.b)return;Ui(t.b.parentElement.id,t.b.cellIndex,t.b,{right:t.right,shift:t.shift}),Eo();return}if(t.b.parentElement===w("craft")&&!H){let a=t.b.cellIndex;if(o?.parentElement===w("craft")){let i=o.cellIndex;[Se[a],Se[i]]=[Se[i],Se[a]],hn()}else(n||o?.java)&&_s(a,null);return}if(!H)return;if(n)return Js();let s=H;if(_e(null),o?.parentElement===w("craft")){let a=t.pattern.size?t.pattern:new Set([o.cellIndex]),i=Se.slice();for(let r of a)i[r]={name:s.name};if(!co(g.inventory,i.map(r=>r?.name)))return pt("재료가 부족합니다");Tt(),Se=i,hn()}else o?.java&&_o(s.b,o,s.how)});F.addEventListener("contextmenu",e=>{(e.target.closest(".cell")||e.target===F)&&e.preventDefault()});F.addEventListener("pointercancel",Bt);F.addEventListener("lostpointercapture",e=>{De?.id===e.pointerId&&Bt()});F.addEventListener("pointerleave",()=>{!De&&Me&&(ot(null),Me=null,Eo())});addEventListener("blur",()=>{F.open&&Bt()});F.addEventListener("keydown",e=>{if(e.key==="Tab"&&(Me=null),!(e.ctrlKey||e.altKey||e.metaKey))if(/^[1-9]$/.test(e.key)){if(e.preventDefault(),e.repeat)return;let t=Number(e.key)-1;pe?.java&&He(pe)&&pe!==Re.belt[t]?(_e(null),_o(pe,Re.belt[t],"all")):rt("hold "+(36+t))}else e.code==="KeyF"&&He(pe)&&!e.repeat&&(e.preventDefault(),_e(null),_o(pe,Re.gear[4],"all"))});w("made").onfocus=()=>ot(w("made"));function ot(e){pe?.classList.remove("inspected"),pe=e,e?.classList.add("inspected");let t=He(e),o=!!(e?.java&&t);w("drop-one").disabled=w("drop-all").disabled=!o;let n=e?.parentElement===w("gear"),s=t&&gt(t.name),a=w("hold-it");a.textContent=o&&n?"해제":o&&s?"장착":"손에 들기",a.disabled=!(o&&(n||s||e.java>=36&&e.java<=44)),Ve.classList.toggle("magic",!!e?.classList.contains("glint")),Ve.textContent=t?tt(t.name):e?.gridKey||e?.classList.contains("ready")?e.dataset.description.split(" · ")[0]:"";let i=Jo(t);i&&Ve.append(c("small",{},"내구도 "+i.long)),Zi()}var Us=w("recipe-book"),Zt=w("recipes");function Tt(){Zt.hidden=!0,Us.setAttribute("aria-expanded","false")}function tr(){if(!g.inventory)return Tt(),pt("가방 연결을 확인하세요");let e=ua(g.inventory).map(({name:t,pattern:o,count:n,times:s})=>{let a=o.filter(Boolean),i=s>0,r=tt(t)+(n>1?" × "+n:"")+" · "+[...new Set(a)].map(l=>tt(l)+" × "+a.filter(d=>d===l).length).join(", ");return S(et(t),()=>{i&&(_e(null),Tt(),ot(null),Se=o.map(l=>l?{name:l}:null),hn())},"formula",{title:r,"aria-label":r,disabled:!i})});Zt.replaceChildren(...e),Zt.hidden=!1,Us.setAttribute("aria-expanded","true")}Us.onclick=()=>{_e(null),Zt.hidden?tr():Tt()};F.addEventListener("cancel",e=>{De||H?(e.preventDefault(),Bt()):Zt.hidden||(e.preventDefault(),Tt())});F.addEventListener("close",Tt);var or=wa(w("portrait"),()=>k?.pixels);function Kl(){let e=w("panel-art"),t=Tl().inventoryUI;e.hidden=!t,e.parentElement.classList.toggle("custom",!!t),t&&(e.width=t.w,e.height=t.h,e.getContext("2d").putImageData(new ImageData(t.d,t.w,t.h),0,0))}function Vs(e){if(!g.connected||!oe)return E("렐름에 연결하면 가방을 볼 수 있습니다");se(),ve(null),document.body.classList.remove("big"),F.showModal(),F.focus({preventScroll:!0}),Me=null,ot(matchMedia("(pointer:coarse)").matches&&Number.isInteger(e)?w("belt").children[e]:null),or(g.inventory?.gear||[])}w("inv-title").prepend(Te("bag"));w("recipe-book").append(Te("book"));w("bag-open").onclick=()=>Vs(g.inventory?.selected);w("bag-close").onclick=()=>F.close();w("drop-one").onclick=()=>pn(pe);w("drop-all").onclick=()=>pn(pe,!0);w("hold-it").onclick=()=>{let e=pe,t=He(e);t&&(e.parentElement===w("gear")||gt(t.name)?Ji(e):e.java>=36&&e.java<=44&&(_e(null),rt("hold "+e.java)))};w("made").onclick=e=>{w("made").classList.contains("ready")&&(_e(null),clearTimeout(fn),rt("craft "+un()+" "+(e.shiftKey?"all":1)))};F.addEventListener("close",()=>{Bt(),clearTimeout(fn),Ms.textContent="",Se=Array(4).fill(null),Hs()});F.addEventListener("click",e=>{e.target===F&&!De&&xn(e.clientX,e.clientY)&&(H?Js():F.close())});function vo(e,t){return Array.from({length:t},(o,n)=>{let s=e==="hotbar",a=S("",i=>{s?Vs(n):!i.detail&&!i.pointerType&&Ui(e,n,a,{shift:i.shiftKey})},"cell");return s?(a.setAttribute("aria-haspopup","dialog"),a.setAttribute("aria-controls","inventory")):(a.java=e==="storage"?9+n:e==="belt"?36+n:e==="gear"?[5,6,7,8,45][n]:0,a.cellIndex=n,a.onfocus=()=>ot(a)),w(e).append(a),a})}var Re={hotbar:vo("hotbar",9),belt:vo("belt",9),storage:vo("storage",27),gear:vo("gear",5),craft:vo("craft",4)};function nr(e){Xs=e;let t=e?g.inventory:null,o=JSON.stringify(t||null);if(!e&&F.open&&F.close(),Ws===o)return;Ws=o;let n=t?.selected;for(let[r,l]of Object.entries(Re)){if(r==="craft")continue;let d=r==="hotbar"||r==="belt",h=t?.[d?"hotbar":r==="storage"?"main":r];l.forEach((u,y)=>{let f=h?.[y],m=d&&y===n;u.classList.toggle("held",m);let b=r==="gear"?Fi[y]:r==="craft"?"제작 칸 "+(y+1):(d?"핫바 ":"보관 칸 ")+(y+1),x=Jo(f),W=h?f?tt(f.name)+" × "+f.count:"빈칸":"정보 없음";u.dataset.description=f?W:b+" · "+W,u.title=b+" · "+W+(x?" · 내구도 "+x.long:"")+(m?" · 선택 중":""),u.setAttribute("aria-label",u.title+(r==="hotbar"?" · 인벤토리 열기":"")),r!=="hotbar"&&u.removeAttribute("title");let D=JSON.stringify(f||null);if(u.itemKey!==D)if(u.itemKey=D,u.replaceChildren(),u.classList.toggle("glint",!!f?.glint||f?.name==="enchanted_golden_apple"),f){if(u.append(et(f.name)),Number.isFinite(f.wear)&&f.wear<100){let p=Math.max(0,Math.min(100,f.wear)),v=c("i",{className:"wear"});v.style.setProperty("--left",Math.round(13*p/100)/13*100+"%"),v.style.setProperty("--ink","hsl("+Math.round(p*1.2)+" 95% 50%)"),u.append(v)}f.count>1?u.append(c("b",{className:"qty"},f.count)):x&&r==="hotbar"&&u.append(c("b",{className:"left"+(x.low?" low":"")},x.text))}else r==="gear"&&u.append(Te(["helmet","chest","leggings","boots","shield"][y],{outline:!0}))})}cc(t?.gear);let s=t?[...t.main,...t.hotbar].filter(Boolean).length:0;w("capacity").textContent=t?s+" / 36칸 사용":"봇 업데이트 필요";let a=t?.hotbar?.[n];w("in-hand").replaceChildren(...a?[et(a.name)]:[]);let i=t?.gear?.[4];w("off-hand").replaceChildren(...i?[et(i.name)]:[]),F.open&&or(t?.gear||[]),H&&H.b.itemKey!==H.key?_e(null):H&&Eo(),Hs(),Zt.hidden||tr(),pe&&ot(pe)}var Wn=xs.map(([e,t,o],n)=>{let s=c("b",{className:"n"},"0"),a=S([dn({iron:"raw_iron",gem:"diamond"}[t]||t,40),s,c("span",{className:"t"},e)],()=>a.why?E(a.why):Xl(Zs,e,o),"slot",{title:e+" 캐기 ("+(n+1)+")"});return a.kind=e,a.count=s,a}),ql=c("div",{id:"slots"},Wn),zl="",Ss=k||{pack:"",wearPack(e){Al(e&&new Bl(e)),this.pack=e?.name||"",this.onart()}};Ss.onart=()=>{Kl(),Ie.key="",w("made").key=null;for(let e of Re.craft)e.gridKey=null;Ws="";for(let e of document.querySelectorAll(".cell,.worn"))e.itemKey="";nr(Xs),Wn.forEach((e,t)=>e.firstChild.replaceWith(dn({iron:"raw_iron",gem:"diamond"}[xs[t][1]]||xs[t][1],40))),be==="more"&&Ne(!0)};k||Ll().then(e=>{e&&!Ss.pack&&!zl&&Ss.wearPack(e)});var Yl=()=>jl[(g.tool||"").split("_")[0]]||0;function Xl(e,t,o){let n=a=>()=>{se(),O(t+" "+a+"개 캐와")},s=Yl()<o;Pt(e,c("h2",{},t+" 몇 개 캐 올까요?"),c("div",{className:"nums"},[1,4,8,16,32,64].map(a=>S(String(a),n(a),a===(t==="다이아"?1:8)?"go":""))),s&&c("p",{},Pl[o]+"가 없어서 먼저 만든 다음 캡니다. 재료를 구하느라 오래 걸릴 수 있습니다."),t!=="나무"&&c("p",{},"겉에 없으면 땅속으로 계단을 파고 들어갔다가 돌아옵니다."))}var Wo=(e,t,o,n)=>{let s=c("button",{type:"button",on:{click:()=>s.why?E(s.why):o(s)}},Te(e),c("span",{},t));return s.needOwner=n,s},Zs=Wo("pick","채굴",e=>Pe===e?se():Pt(e,c("h2",{},"채굴할 자원"),ql));Zs.id="mine";var Hl=Wo("farm","농사",e=>Pe===e?se():Pt(e,c("h2",{},"농사"),c("div",{className:"stack"},S("거두고 다시 심기",()=>{se(),O("농사해")},"go"),S("계속 돌보기",()=>{se(),O("알아서 농사해")}),S("물 옆에 밭 만들기",()=>{se(),O("밭 만들어")})))),sr=[Zs,Hl,Wo("come","이리 와",()=>O("이리와"),!0),Wo("follow","따라와",()=>O("따라와"),!0),Wo("home","집",e=>Pe===e?se():cr(e))],So=()=>(g.power??(g.connected||!g.canEnter?"on":"off"))==="off",Gi=0;async function Qs(){if(G==="watch")return E(bo);if(!oe)return E(G==="local"?"빠다봇 프로그램이 완전히 꺼져 있습니다":"빠다봇이 도는 기기와 연결되지 않았습니다");if(Date.now()-Gi<1200)return;Gi=Date.now();let e=So(),[t,o]=g.power?["켜기","끄기"]:["들어가","나가"];await O(e?t:o)&&!e&&E("껐습니다. 설정에서 전원을 켜세요")}var ea=S("",Qs,"lost",{id:"power"}),ar=c("b",{id:"n-people"},"0"),Fl=S(["사람 ",ar],()=>ve("people"),"",{id:"b-people"});ea.replaceChildren(Te("power"),c("span",{},"연결 중"));function ir(e,t){return[c("button",{type:"button",className:"power go",on:{click:Qs}},Te("power"),c("span",{},"켜기")),c("p",{className:"say"},e),t&&c("p",{},t),c("p",{className:"warn"})].filter(Boolean)}var Qt={back:"뒤에서",first:"1인칭",top:"위에서"},Qe="back";try{let e=localStorage.getItem("pb.view");Object.hasOwn(Qt,e)&&(Qe=e)}catch{}var rr=S(Qt[Qe],()=>lr(),"",{id:"b-view",title:"시점 바꾸기 (V)"});function lr(){if(k?.group){Qe="top";try{localStorage.setItem(ra(),"off")}catch{}}let e=Object.keys(Qt);Qe=e[(e.indexOf(Qe)+1)%3];try{localStorage.setItem("pb.view",Qe)}catch{}k?.show(Qe),Nn(),E("시점 · "+Qt[Qe])}var Ze=!1;try{Ze=localStorage.getItem("pb.armor")==="on"}catch{}var Ds=S(Ze?"켜짐":"꺼짐",()=>Jl(),"",{id:"b-armor",title:"갑옷 보이기","aria-pressed":String(Ze)});function Jl(){Ze=!Ze;try{localStorage.setItem("pb.armor",Ze?"on":"off")}catch{}k?.dress(Ze),Ds.textContent=Ze?"켜짐":"꺼짐",Ds.setAttribute("aria-pressed",String(Ze)),E(Ze?"갑옷을 보여 줍니다":"갑옷을 숨기고 스킨을 보여 줍니다")}w("acts").append(...sr);w("stop").append(Te("stop"),c("span",{},"멈춰"));w("stop").onclick=()=>w("stop").why?E(w("stop").why):O("멈춰");function cr(e){Pt(e,c("h2",{},g.base?"집 "+g.base.join(", "):"아직 집이 없습니다"),c("div",{className:"stack"},g.base&&S("집으로 돌아가기",()=>{se(),O("복귀")},"go"),S("봇이 있는 곳을 집으로",()=>{se(),O("집 지정")},g.base?"":"go")),c("h2",{},g.quarry?"채굴장 "+g.quarry.join(", "):"아직 채굴장이 없습니다"),c("div",{className:"stack"},g.quarry&&S("채굴장으로 가기",()=>{se(),O("채굴장 가")}),S("봇이 있는 곳을 채굴장으로",()=>{se(),O("채굴장 지정")})))}var mn,Ei=0,gn,Ci=0,Mo,wn=zs(),Ns=k&&!Fe?Wi(k,{source:Ul,toast:E,enabled:()=>!k.draft&&!k.mapTool&&!ge.active&&!Pe&&!be&&!F.open&&!document.body.classList.contains("big")&&!w("stop").why,prepare(){k.cancelGesture(),wn=zs(),clearTimeout(Mo),clearTimeout(mn),k.chosen=null},insert(e){let t=w("msg");return t.value.trim()?!1:(t.value=(G==="remote"?Ee(L.id):".")+e,requestAnimationFrame(()=>{t.focus(),E("명령을 확인하고 보내기를 눌러 주세요")}),!0)}}):null;function Ul(){if(Fe||!["demo","local","remote"].includes(G)||!oe||!g.connected||!X.me||!Xe||Date.now()-Xe>=6500||w("room").hidden||!k.land)return null;let e=g.worlds?.here||g.realm,t=X.dim||"overworld",o=JSON.stringify([G,L.id,e,t]),n=[[G==="local"?ht||1:L.id,X.me]],s=[],a=[];if(G==="remote"&&de&&ke)for(let[i,r]of k.extra){let l=Le.get(i);!l||!_n(g,X,l)||g.worlds?.here&&l.state?.worlds?.here&&g.worlds.here!==l.state.worlds.here||(n.push([i,l.live.me]),r.wide.id&&r.wide.id===l.live.far&&s.push(r.wide.land),r.near.land===l.land&&a.push(r.near.land))}return k.wideId&&k.wideId===X.far&&s.push(k.wideLand),{key:o,scope:JSON.stringify([G,e,t]),bots:n,lands:[...s,...a,k.land],zone:X.zone}}function yn(e){if(ge.active)return;k&&(k.chosen=e,k.wake(2600),clearTimeout(gn),gn=setTimeout(()=>{k.chosen===e&&(k.chosen=null)},2500)),clearTimeout(mn);let t=()=>{Ei=Date.now(),O("이동 "+e.join(" "))},o=Ei+700-Date.now();o>0?mn=setTimeout(t,o):t()}function Vl(e,t,o){if(ge.active||w("room").hidden||!!Pe?.crate&&(se(),!e?.crate&&e?.kind!=="box"))return;if(Pe||document.body.classList.contains("big"))return document.body.classList.remove("big"),se();if(!e)return;let s={left:t,right:t,top:o,bottom:o},a=w("stop").why;if(e.kind==="bot")return cr(s);if(e.kind==="box"){if(["local","remote"].includes(G)&&oe&&g.connected&&(g.build||0)>=2026122810)return clearTimeout(Mo),wn(t,o)&&e.at&&!a?yn(e.at):Zl(s,e);e={kind:"go",at:e.at,crate:e.box}}if(clearTimeout(Mo),!wn(t,o)){if(e.crate&&ec(e,s,a))return;e.at&&!e.here&&!a&&k&&(k.chosen=e.at,k.wake(900),clearTimeout(gn),gn=setTimeout(()=>{k.chosen===e.at&&(k.chosen=null)},800)),Ci<3&&(Mo=setTimeout(()=>{Ci++,E(G==="watch"?"두 번 누르면 그쪽으로 갑니다":"두 번 누르면 이동 · 꾹 누르면 영역 편집")},700));return}if(a)return E(a);if(!e.at||e.here)return E(e.here?"여기서 더 갈 곳이 없습니다. 조금 옆을 눌러 보세요":"그쪽에는 걸어갈 수 있는 땅이 없습니다");let i=()=>{yn(e.at),e.name&&E(e.name+"님 쪽으로 갑니다")},r=X.prog;if(r)return Pt(s,c("p",{},r[0]+" "+r[1]+"/"+r[2]+" 캐는 중입니다"),S("멈추고 이쪽으로 가기",()=>{se(),i()},"go"));i()}var Mt=null;function Zl(e,t){let o=t.box.join(" ");Mt=null,dr(e,t),Mt={at:Pe,x:e,hit:t,tag:""},ae.command(">상자 보기 "+o,!1).catch(()=>E("상자를 확인하지 못했습니다"))}function dr(e,t){let o=t.at&&!w("stop").why?()=>yn(t.at):null,n=[g.depot];if(de)for(let s of Le.values())s.state?.depot&&s.state!==g&&_n(g,X,s)&&n.push(s.state.depot);Pt({...e,crate:t.box},...ei(g.depot,t.box,{seen:es(n,t.box),h:c,btn:S,send:O,close:se,itemImage:et,itemName:tt,go:o}))}function Ql(){if(!Mt||w("pop").hidden||Pe!==Mt.at){Mt=null;return}let e=JSON.stringify(g.depot?.look||null);if(e===Mt.tag)return;let t=Mt;dr(t.x,t.hit),Mt={...t,at:Pe,tag:e}}function ec(e,t,o){let n=[g.depot];if(de)for(let a of Le.values())a.state?.depot&&a.state!==g&&_n(g,X,a)&&n.push(a.state.depot);let s=es(n,e.crate);return s?(Pt({...t,crate:s.at},...ti(s,{h:c,btn:S,itemImage:et,itemName:tt,go:G!=="watch"&&e.at&&!e.here&&!o&&(()=>{se(),yn(e.at)}),check:G!=="watch"&&!o&&(()=>{se(),O("상자 확인해")})})),!0):!1}function Pt(e,...t){let o=w("pop");se(),o.replaceChildren(...t.filter(Boolean)),o.hidden=!1,Pe=e,e.classList?.add("open");let n=e.getBoundingClientRect?e.getBoundingClientRect():e,s=o.offsetWidth,a=o.offsetHeight;Vt.matches?(o.style.bottom=Math.max(10,Math.min(innerHeight-a-10,innerHeight-Math.min(w("hud").getBoundingClientRect().top,w("acts").getBoundingClientRect().top)+10))+"px",o.style.left=o.style.top=""):(o.style.bottom="",o.style.left=Math.max(12,Math.min(innerWidth-s-12,(n.left+n.right)/2-s/2))+"px",o.style.top=(n.top-a-14>10?n.top-a-14:Math.min(innerHeight-a-12,n.bottom+14))+"px"),e.getBoundingClientRect&&o.querySelector(".go,button")?.focus({preventScroll:!0})}function se(){w("pop").hidden=!0,Pe?.classList?.remove("open"),Pe=null,k&&(k.chosen=null,k.wake(200))}addEventListener("pointerdown",e=>{!w("pop").hidden&&!e.target.closest("#pop,#view,.slot,#acts")&&se()},!0);var Li,an=()=>G==="remote"&&!!g.phase&&g.phase!=="setup"&&(g.build||0)<ja,Ai=new Set;function tc(){an()&&!Ai.has(L.id)&&(Ai.add(L.id),E(L.name+"는 옛날 판이에요. 새로 가르친 말을 못 알아들을 수 있어요. PC에서 새로 깔아 주세요"))}var Ht=null,Rs=0;function oc(e){if(G==="demo")return;let t=Date.now();Ht={at:t,text:e},w("toast").classList.contains("show")||E((de?L.name+"가 ":"")+"받았어요. 대답을 기다리는 중"),clearTimeout(Rs),Rs=setTimeout(()=>{Ht?.at===t&&E((de?L.name+"가 ":"")+"받기는 했는데 아직 대답이 없어요. 한 번 더 말해 보세요",7e3)},9e3)}function E(e,t=3800){let o=w("gate").hidden?null:w("gate").querySelector(".warn");if(o)return o.textContent=e;w("toast").textContent=e,w("toast").classList.add("show"),clearTimeout(Li),Li=setTimeout(()=>w("toast").classList.remove("show"),t)}async function O(e,t=!1){if(ge.active)return E("실시간 화면으로 돌아간 뒤 명령해 주세요"),!1;try{if(G==="watch"){let o=de&&t?Xo(e):null;return o&&!o.ids.includes(L.id)?(E(At(o.ids[0])+"에게 시키려면 위에서 "+At(o.ids[0])+"를 눌러 주세요"),!1):(await ae.command(o?o.text:e,t),!0)}return await ae.command(G==="demo"?e.replace(/^[.>]\s*/,""):t?e:">"+e,t),oc(e.startsWith("초대 코드 ")?"초대 링크 넣기":e),!0}catch(o){return E(o.message||"보내지 못했습니다. 연결 상태를 확인하세요"),o.login&&G==="watch"&&ve("guest"),!1}}w("say").onsubmit=async e=>{e.preventDefault();let t=w("msg").value.trim();if(Si&&(t=t.replace(Si,".")),!t)return;let o=de?Xo(t):null;if(Cl(o?.text||t)){if(o&&!o.ids.includes(L.id))return E(At(o.ids[0])+"를 선택한 뒤 물어봐 주세요");if(!k||!oe||!g.connected||!Xe||Date.now()-Xe>=6500)return E("아직 주변 정보를 받지 못했어요");let s=k.scanMonsters();E(s?"16칸 안에 몬스터 "+s+"마리 감지 · 보이는 몬스터만 8초간 표시해요":"16칸 안에 감지된 몬스터가 없어요"),w("msg").value="";return}if(G==="watch"){await O(t,!0)&&(w("msg").value="");return}let n=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！<＜]/.test(t)&&Ka(t);if(!n&&(G==="demo"||/^[.>＞]/.test(t)))return E("앞에 1호는 . 2호는 >"+(Q.length>2?" 3호는 !":"")+(Q.length>3?" 4호는 <":"")+"를 한 번 붙여 주세요");await O(n?t:"대화:"+t,!0)&&(w("msg").value="")};addEventListener("keydown",e=>{if(e.isComposing||ge.active)return;if(k?.draft&&!F.open&&!be&&!Pe&&!e.target.closest("input,textarea")){if(e.key==="Escape"){k.endDraft(),Lt();return}let n={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.key];if(n){e.preventDefault(),k.offsetDraft(k.draft.delta.map((s,a)=>s+n[a]));return}}let t=/^(e|E|ㄷ)$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey,o=/^[qQㅂㅃ]$/.test(e.key)&&!e.metaKey&&!e.altKey;if(F.open){t&&!e.repeat?F.close():o&&!De&&(e.preventDefault(),H?Js(!e.ctrlKey):pn(pe,e.ctrlKey));return}if(o&&!w("room").hidden&&!e.target.closest("input")&&g.inventory?.selected!=null)return e.preventDefault(),pn(Re.belt[g.inventory.selected],e.ctrlKey);if(e.key==="Escape"){w("pop").hidden?w("sheet").hidden?(document.body.classList.remove("big"),document.activeElement?.blur()):ve(null):se();return}w("room").hidden||e.target.closest("input")||e.ctrlKey||e.metaKey||e.altKey||(t&&!e.repeat?(e.preventDefault(),Vs(g.inventory?.selected)):/^[1-5]$/.test(e.key)?Wn[e.key-1].click():/^[vVㅍ]$/.test(e.key)?lr():(e.key==="t"||e.key==="T"||e.key==="ㅅ")&&(e.preventDefault(),w("msg").focus()))});var It="",xe=[],St=!1,ms=!1,ta=0,Bi,Ti,nc,Ii=Promise.resolve(),rn="";function sc(){return nc??=new Promise((e,t)=>{let o=indexedDB.open("ppadabot-chat-v1",1);o.onupgradeneeded=()=>o.result.createObjectStore("lines",{keyPath:["scope","id"]}),o.onsuccess=()=>e(o.result),o.onerror=()=>t(o.error)})}async function ac(e,t,o){let n=await sc(),s=i=>new Promise((r,l)=>{let d=n.transaction("lines","readwrite");for(let h of i)d.objectStore("lines").put({...h,scope:e.scope});d.oncomplete=r,d.onabort=()=>l(d.error)});if(t){let i=await new Promise((r,l)=>{let d=n.transaction("lines").objectStore("lines").getAll(IDBKeyRange.bound([e.scope,""],[e.scope,"￿"]));d.onsuccess=()=>r(d.result),d.onerror=()=>l(d.error)});for(let r=0;r<i.length;r+=40){if(It!==e.session||o!==ae)return;if(!await o.restoreChat({scope:e.scope,rows:i.slice(r,r+40)}))throw Error()}}let a=e;for(;a?.rows.length&&a.session===It&&o===ae&&(await s(a.rows),!(!a.more||a.rows.some(i=>i.id===rn)||!a.rows[0].id.startsWith(e.session)));)a=await o.archive(a.rows[0].id);rn=e.rows.at(-1)?.id||rn}function ic(e){if(!e)return;let t=It!==e.session;t&&(It=e.session,xe=[],rn="",St=!1);let o=e.rows.at(-1)?.id;if(!t&&o===xe.at(-1)?.id&&e.rows[0]?.id===Bi&&e.more===Ti)return;if(Bi=e.rows[0]?.id,Ti=e.more,G==="local"&&ae?.restoreChat){let a=ae;Ii=Ii.then(()=>ac(e,t,a)).catch(()=>E("기기 브라우저의 채팅 저장 공간을 확인해 주세요"))}e.rows.some(a=>a.id===xe.at(-1)?.id)?e.more&&xe.length<=e.rows.length&&(St=!0):(xe=[],St=e.more);let s=new Set(xe.map(a=>a.id));xe.push(...e.rows.filter(a=>!s.has(a.id))),xe.sort((a,i)=>a.time.localeCompare(i.time)||a.id.localeCompare(i.id)),ta++}async function rc(e){if(e.stopPropagation(),ms||!xe.length)return;let t=xe[0].id,o=w("log"),n=o.scrollHeight;ms=!0;try{let s=await ae.archive(t);if(!s||s.session!==It||t!==xe[0]?.id)return;St=s.more,xe.unshift(...s.rows),ta++,(je==="채팅"||je==="서버")&&(Mn(),o.scrollTop=o.scrollHeight-n)}catch{E("이전 채팅을 불러오지 못했습니다")}finally{ms=!1}}for(let e of["전체","채팅","서버","명령","활동"])w("tabs").append(S(e,()=>{je=e,Gs=!0;for(let t of w("tabs").children)t.setAttribute("aria-pressed",t.textContent===e);Ut="",Mn()},"",{"aria-pressed":String(e===je)}));w("log").onclick=()=>{Vt.matches&&!document.body.classList.contains("big")&&(document.body.classList.add("big"),Ut="",Mn(),to())};var Ft=e=>String(e).padStart(2,"0"),lc=e=>{let t=new Date(e);return t.getFullYear()+"-"+Ft(t.getMonth()+1)+"-"+Ft(t.getDate())+" "+Ft(t.getHours())+":"+Ft(t.getMinutes())},Gs=!0,ji=e=>/^(?:[.>]?\s*이동(?: -?\d+){2,3}|\(-?\d+, -?\d+, -?\d+\) 이동 중|이동 완료)$/.test(e.message);function Mn(){let e=JSON.stringify([je,ta,St,g.marks,g.history,g.events]);if(Ut===e)return;let t=new Map;if(je==="전체")for(let f of xe){let m=String(f.message).replace(/\s+/g,"");t.set(m,[...t.get(m)||[],+new Date(f.time)])}let o=f=>je==="전체"&&(f.type==="command"&&f.message==="대화"||(f.type==="command"||f.type==="activity")&&(t.get(String(f.message).replace(/\s+/g,""))||[]).some(m=>Math.abs(m-new Date(f.time))<5e3)),n={명령:"command",활동:"activity"}[je],s=xe.some(f=>f.channel==="서버"),a=xe.map(f=>({...f,type:f.channel==="서버"?"server":"chat"})),i=je==="채팅"?a.filter(f=>f.type==="chat"):je==="서버"?[...a.filter(f=>f.type==="server"),...(g.history||[]).filter(f=>f.type==="presence"&&(!s||f.message==="접속 중 확인"))].sort((f,m)=>f.time.localeCompare(m.time)):[...n?[]:a,...(g.history||[]).filter(f=>n||f.type!=="presence"||!s||f.message==="접속 중 확인").map(f=>({...f})),...(g.events||[]).map(f=>({time:f.time,type:"activity",message:f.text}))].reverse().filter(f=>(!n||f.type===n)&&!o(f)).sort((f,m)=>f.time.localeCompare(m.time)).filter((f,m,b)=>je!=="전체"||!ji(f)||!b[m+1]||!ji(b[m+1])).slice(-120);Ut=e;let r=w("log"),l=Gs||r.scrollHeight-r.scrollTop-r.clientHeight<40||!r.childElementCount,d=new Date().toDateString();Gs=!1;let h=new Map([...r.children].filter(f=>f.rowKey).map(f=>[f.rowKey,f])),u=[...(je==="채팅"||je==="서버")&&St?[c("li",{},S("이전 채팅 보기",rc,"small"))]:[],...i.map(f=>{let m=JSON.stringify([d,f.type,f.channel,f.time,f.name,f.message,Ho(f.name,g.marks)]),b=h.get(m);if(b)return h.delete(m),b;let x=new Date(f.time),W=Ft(x.getHours())+":"+Ft(x.getMinutes()),D=c("time",{dateTime:f.time,title:x.toLocaleString("ko-KR")},x.toDateString()===d?W:x.getMonth()+1+"/"+x.getDate()+" "+W),p=f.type==="presence"?{입장:"님이 들어왔습니다",퇴장:"님이 나갔습니다","접속 중 확인":"님이 접속해 있습니다"}[f.message]||" "+f.message:f.message,v=f.type==="server"?c("li",{className:f.name==="참여"?"presence":f.name==="사망"?"death":"server"},D,p):c("li",{className:f.type},D,f.type==="activity"?null:f.type==="presence"?Ho(f.name,g.marks)+f.name:c("b",{},(f.channel&&f.channel!=="게임"?"["+f.channel+"] ":"")+Ho(f.name,g.marks)+f.name),p);return v.rowKey=m,v}),...i.length?[]:[c("li",{className:"none"},"아직 기록이 없습니다")]],y=new Set(u);for(let f of[...r.children])y.has(f)||f.remove();for(let f=0;f<u.length;f++)r.children[f]!==u[f]&&r.insertBefore(u[f],r.children[f]||null);l&&(r.scrollTop=r.scrollHeight)}var oa=Array.from({length:5},(e,t)=>S("",()=>E(oa[t].say),"worn"));w("bars").prepend(c("div",{className:"vital",tabIndex:0},c("span",{},"방어력 ",c("b",{id:"armor-value"},"–")),c("div",{id:"armor",className:"bar",role:"img","aria-label":"방어력"})),c("i",{}),c("div",{id:"worn",role:"group","aria-label":"입은 갑옷과 방패의 내구도"},oa));function cc(e){w("worn").hidden=!e,e&&oa.forEach((t,o)=>{let n=e[o],s=Jo(n),a=JSON.stringify(n||null);t.say=Fi[o]+" · "+(n?tt(n.name)+(s?" · 내구도 "+s.long:""):o<4?"안 입음":"빈손"),t.title=t.say,t.setAttribute("aria-label",t.say),t.itemKey!==a&&(t.itemKey=a,t.classList.toggle("none",!n),t.classList.toggle("low",!!s?.low),t.replaceChildren(n?et(n.name):Te(["helmet","chest","leggings","boots","shield"][o],{outline:!0}),c("b",{},s?s.text:"–")))})}function gs(e,t,o,n,s=6){let a=Number.isFinite(n)?Math.max(0,Math.min(20,Math.ceil(n))):-1,i=w(e);i.n!==a&&(w(e+"-value").textContent=a<0?"– / 20":a+" / 20",i.parentElement.title=o+" "+w(e+"-value").textContent,i.parentElement.classList.toggle("low",a>=0&&a<=s),i.n=a,i.setAttribute("aria-label",o+(a<0?" 확인 안 됨":" 20 중 "+a)),i.replaceChildren(...Array.from({length:10},(r,l)=>Te(t,{part:a>=l*2+2?1:a===l*2+1?.5:0}))))}var dc=Ua({h:c,btn:S,send:O,place:w("top")}),fc=Qa({h:c,btn:S,scene:k,toast:E,place:w("top"),prepare(){k.cancelGesture(),wn=zs(),clearTimeout(Mo),clearTimeout(mn),k.chosen=null},ownerAt(){let e=g.players?.find(t=>t.owner)?.name||g.owner;return e&&[...k.people.values()].find(t=>t.kind==="player"&&!t.gone&&ze(t.name)===ze(e))?.at},async send(e){if(ge.active||G==="watch"||!oe||!g.connected||Date.now()-Xe>6500)return E("실시간 연결을 확인해 주세요."),!1;try{return G==="remote"&&ke?.v?await ke.v.command(">"+e):await ae.command(">"+e,!1),!0}catch(t){return E(t.message||"보내지 못했어요."),!1}}}),uc=Va({h:c,btn:S,send:O,place:w("top")});function Lt(e=!1){let t=oe&&!!g.connected,o=(g.players||[]).some(b=>b.owner),n=oe?So()?"빠다봇이 꺼져 있습니다. 설정에서 전원을 켜세요":g.connected?"":"빠다봇이 아직 렐름에 없습니다":"빠다봇과 연결되지 않았습니다",s=ea,a=oe&&So(),i=oe?a?"꺼짐":"켜짐":"연결 끊김",r=oe?a?"off":t?"on":"busy":"lost";s.className!==r&&(s.className=r),s.lastChild.textContent!==i&&(s.lastChild.textContent=i,s.setAttribute("aria-label","빠다봇 전원 "+i+(oe?a?", 누르면 켭니다":", 누르면 끕니다":""))),_i(s,"aria-pressed",oe&&!a),w("top").hidden!==a&&(w("top").hidden=a),document.body.classList.toggle("off",a),ko(w("where").lastChild,G==="watch"?Vt.matches?"위치 비공개":"비공개":t&&X.me?X.me.slice(0,3).map(b=>Math.floor(b+(b%1>.999?.001:0))).join(", "):"확인 중"),ko(w("action"),(G==="demo"?"연습용 · ":"")+(t?(X.act||"쉬는 중")+(X.prog?" "+X.prog[1]+"/"+X.prog[2]:""):oe?g.state||"렐름 밖에 있음":"응답을 기다리는 중"));let l=!t||!X.prog;w("meter").hidden!==l&&(w("meter").hidden=l),X.prog&&(w("meter").firstChild.style.width=Math.min(100,X.prog[1]/X.prog[2]*100)+"%");let d=t&&Date.now()-Xe<6500;gs("armor","armor","방어력",t?ii(g.inventory?.gear):NaN,-1),gs("health","heart","체력",d?X.hp:NaN),gs("food","meat","허기",d?X.food:NaN);let h=d&&Number.isFinite(X.xp)?Math.round(100*Math.max(0,Math.min(1,X.xp))):null,u=d&&Number.isFinite(X.level)?X.level:null;ko(w("bag-open"),u>0?u:""),w("xp").firstChild.style.width=(h??0)+"%";let y=h===null?"경험치 확인 중":"레벨 "+u+" · "+h+"%";w("xp").title!==y&&(w("xp").title=y,_i(w("xp"),"aria-label",y)),e||nr(t);for(let b of Wn)ko(b.count,g.bag?.[b.kind]??0),ws(b,n);for(let b of sr)ws(b,n||(b.needOwner&&!o?(g.owner||"관리자")+"님이 렐름에 있을 때만 됩니다":""));ws(w("stop"),n),ko(ar,(g.players||[]).length);let f=!de||G!=="remote";Ro.hidden!==f&&(Ro.hidden=f),e||uc.paint(t?g.plan:null,{may:G!=="watch",small:Vt.matches});let m=t?Za(g.house,X.zone,g.ask,X.act):null;fc.paint(m,{may:G!=="watch"&&!ge.active}),dc.paint(t&&g.plan?.state!=="ask"&&!m?.ask&&!(m?.mode==="see"&&/지을까/.test(g.ask?.text))?g.ask:null,{may:G!=="watch"}),hc(t)}function fr(){confirm("빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?")&&O("로그아웃")}function ws(e,t){e.why!==t&&(e.why=t,t?e.setAttribute("aria-disabled","true"):e.removeAttribute("aria-disabled"))}var Wt=null;function hc(e){let t=oe&&So(),o=e||w("room").hidden?"":oe?(t?"off":"out")+g.state+g.canEnter+g.realm+g.account+JSON.stringify([g.gate,g.worlds]):"dead"+G;if(Wt?.key===o||o&&hr(Wt))return;let n=!!Wt?.querySelector(".gate-fold")?.open;Wt?.remove(),Wt=null,o&&(Wt=c("div",{className:"card",id:"away"},...[t?[...ir(g.state||"빠다봇이 꺼져 있습니다",g.realm&&"켜면 “"+g.realm+"”에 들어갑니다."),g.account&&c("p",{},"지금 봇 계정 · "+g.account),/계정|6015|인증|Xbox/.test(g.state||"")&&S("봇 계정 바꾸기",fr,"small")]:oe?[c("p",{},g.state||"렐름 밖에 있습니다"),g.canEnter&&S("지금 들어가기",()=>O(g.power?"켜기":"들어가"),"go")]:G==="watch"?[c("p",{className:"say"},(de?L.name+"가":"빠다봇이")+" 쉬는 중입니다"),c("p",{},"빠다봇이 들어오면 이 화면이 저절로 이어집니다."),Ye&&!Fe?S("조작 화면으로",()=>na(),"small"):c("a",{className:"button small",href:"control.html"},"관리자 로그인")]:G==="local"?[c("p",{className:"say"},"빠다봇 프로그램이 완전히 꺼져 있습니다"),c("p",{},"갑자기 꺼졌다면 30초쯤 뒤 저절로 다시 켜집니다."),c("p",{},"직접 켜려면 컴퓨터는 바탕화면의 빠다봇 아이콘을, 휴대폰은 홈 화면의 빠다봇 버튼을 누르세요. 켜지면 이 화면이 이어집니다.")]:[c("p",{className:"say"},(de?L.name+"("+L.phone+")를":"빠다봇이 도는 기기를")+" 찾고 있습니다"),c("p",{},"새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요."),S("다시 로그인",()=>{Aa(),vr()},"small")],oe?Cs(n||!!g.gate?.want||!!g.gate?.busy):null,t&&["watch","remote"].includes(G)?ia("wide"):null].flat().filter(Boolean)),Wt.key=o,w("room").append(Wt))}setInterval(()=>{Xe&&Date.now()-Xe>=6500&&(Xe=0,Lt())},1e3);var ge=xi({h:c,btn:S,scene:k,toast:E,onReturn:e=>{e&&k.setLand(e),g.connected&&X.me&&k.setLive(gr(X),0,Date.now()),k.setCrates(Qn(g.depot)),Lt()}}),le={status(e,t){oe=e,e||(ge.reset(),k&&(k.scanUntil=0),Ns?.reset(),Xe=0,g={...g,connected:!1},t&&(g.state=t),w("room").hidden&&(Yt="",eo())),Lt()},state(e){ic(e.chat);let t=!g.phase;if(e.skin&&k?.wear(e.skin),g=e,oe=!0,tc(),e.connected||(ge.reset(),k&&(k.scanUntil=0),Xe=0,Ns?.reset()),e.phase==="setup"||e.setup?.login)return bc(e.setup);w("room").hidden&&eo();let o=e.events?.[0],n=e.history?.find(s=>s.type==="command");if(o&&o.time!==Gt){let s=!t&&Gt?e.events.slice(0,Math.max(1,e.events.findIndex(a=>a.time<=Gt)<0?e.events.length:e.events.findIndex(a=>a.time<=Gt))).filter(a=>a.say).reverse():[];s.length&&(k?.say("me",s.at(-1).text),Ht&&Date.now()-Ht.at<6e4&&(E((de?L.name+" · ":"")+s.slice(-2).map(a=>a.text).join(" "),7e3),Date.now()-Ht.at>1500&&(Ht=null),clearTimeout(Rs))),Gt=o.time}if(n&&n.time!==xo){if(!t&&xo&&k)for(let[s,a]of k.people)a.kind==="player"&&a.name===n.name&&k.say(s,n.message);xo=n.time}if(e.deathInfo&&e.deathInfo.time!==Et?(Et!==""&&!t&&E("죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다"),Et=e.deathInfo.time,_t=""):!e.deathInfo&&Et===""&&(Et=0),k&&!ge.active){k.botName=G!=="demo"&&e.tag||e.name,k.botRank=de?Fo(L.id):ht?Fo(ht):Vn(e.tag,e.marks),k.rank=a=>Vn(a,e.marks);let s=e.inventory;k.held=s?.hotbar?.[s.selected]?.name||null,k.gear=s?.gear||null,k.setCrates(e.connected?Qn(e.depot):[])}ge.active||Ql(),Mn(),Lt(),Ne()},live(e,t,o){if(Xe=Date.now(),X=e,g.connected){let n=gr(e,!ge.active);Ls()||ge.record(JSON.stringify([G,ht||L.id,g.worlds?.here||g.realm,e.dim]),n),ge.active||k?.setLive(n,t,o)}Lt(!0)},look(e){if(!(e.wide&&ge.active))return k?.learn(e)},land(e){Ls()?k?.setLand(e):ge.land(e)},note(e){E(e)},speak(e){k?.say("me",e)},death(e){/^[A-Za-z0-9+/=]+$/.test(e?.image||"")?(_t="data:image/png;base64,"+e.image,Ne(!0)):E("저장된 사망 지도가 없습니다")}},Pi=null,ln=c("p",{id:"crowd",className:"dark",hidden:!0,role:"status"});Fe||w("top").append(ln);function pc(){if(!(Pi||Go||G==="demo"))try{Pi=new on(()=>G==="watch"&&!Ye?"watch":"control",e=>{let t=e.control+e.watch;ln.hidden=!t,ln.replaceChildren(c("b",{},t+"명")," 보는 중",c("small",{}," 조작 "+e.control+" · 관전 "+e.watch)),ln.title="조작실을 연 사람 "+e.control+"명, 관람실에서 보는 사람 "+e.watch+"명"})}catch{}}function eo(){pc(),w("gate").hidden=!0,w("gate").replaceChildren(),w("room").hidden=!1,oo(!1),k&&(k.spin=0,Mr()&&Ac()?k.groupView():k.show(Qe),Nn(),k.dress(Ze)),to()}var be=null,Es="",re=null;var Ct=!1,Oi=()=>{let e=g.rights;if(!e||e.named===void 0||G==="watch"||e.open&&!Ct)return null;if(!Ct)return c("div",{className:"setting-line"},c("div",{},c("b",{},"관리자"),c("small",{},e.named?g.owner:"아직 안 넣음")),S(e.named?"바꾸기":"넣기",()=>{Ct=!0,Ne(!0)},"small"));let t=c("input",{maxLength:32,required:!0,autocomplete:"off",autocapitalize:"none",spellcheck:!1,"aria-label":"내 게이머태그",placeholder:"내 게이머태그"});return c("form",{on:{submit:o=>{o.preventDefault();let n=t.value.trim();n&&(Ct=!1,t.blur(),O("관리자 이름 "+n),Ne(!0))}}},c("p",{},"누구 말만 들을지 게이머태그를 넣으세요. 저장해 두고 다시 묻지 않습니다."),t,c("div",{className:"row"},c("button",{className:"go"},"저장하기"),S("취소",()=>{Ct=!1,Ne(!0)})))},mc=()=>{g.rights.open&&g.rights.named===!1?(Ct=!0,Ne(!0)):(Ct=!1,O("누구나 명령 "+(g.rights.open?"끄기":"켜기")))},nn=()=>g.rights?.open===void 0||G==="watch"?null:c("div",{className:"setting-line"},c("div",{},c("b",{},"누구나 명령"),c("small",{},g.rights.open?"권한 없어도 시킬 수 있음":"관리자와 권한 받은 사람만")),S(g.rights.open?"켜짐":"꺼짐",mc,g.rights.open?"go small":"small",{role:"switch","aria-checked":String(g.rights.open),"aria-label":"누구나 명령"})),ur=()=>si(g,{h:c,btn:S,send:O,toast:E,scope:G==="local"?ht:L.id,confirm:e=>confirm(e),busy:()=>!!g.connected&&!!(X.zone||X.prog||X.dig||X.act&&!/^(대기 중|정지 중|산책 중)$/.test(X.act))}),Cs=(e=!1)=>g.gate&&G!=="watch"&&G!=="demo"?c("details",{className:"gate-fold",open:e},c("summary",{},"초대 링크나 친구 맵으로 바로 들어가기"),...ur()):null,hr=e=>e?.contains(document.activeElement)&&document.activeElement.matches("input"),gc={gate(){return["자동 접속",...oe?ur():[c("p",{},"빠다봇이 도는 기기를 찾는 중입니다. 연결되면 여기에 칸이 나옵니다.")]]},depot(){return oi(oe&&g.connected?g.depot:null,{h:c,btn:S,send:O,itemImage:et,itemName:tt,may:G!=="watch",redraw:()=>Ne(!0)})},people(){let e=g.friends,t=g.players||[],o=c("input",{maxLength:32,autocomplete:"off","aria-label":"게이머태그",placeholder:"게이머태그"});return G==="watch"?["사람",c("h3",{},"지금 렐름에 있는 사람"),t.length?c("ul",{},t.map(n=>c("li",{},c("span",{},n.name,n.owner&&c("small",{},"관리자"))))):c("p",{},"빠다봇 말고는 아무도 없습니다"),c("p",{},"다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.")]:["사람",c("h3",{},"지금 렐름에 있는 사람"),t.length?c("ul",{},t.map(n=>c("li",{},c("span",{},n.name,n.owner?c("small",{},"관리자"):n.may&&c("small",{},"명령 가능")),!n.owner&&g.rights&&S(n.may?"권한 빼기":"명령 권한 주기",()=>O(n.name+(n.may?" 권한 빼":" 권한 줘")),"small"+(n.may?"":" go")),e?.can&&S("친구 추가",()=>O("친추 "+n.name),"small")))):c("p",{},"빠다봇 말고는 아무도 없습니다"),g.rights?.asks?.length?c("h3",{},"명령 권한 요청"):null,g.rights?.asks?.length?c("ul",{},g.rights.asks.map(n=>c("li",{},c("span",{},n),S("승인",()=>O(n+" 권한 줘"),"small go"),S("거절",()=>O(n+" 권한 거절"),"small")))):null,g.connected&&c("p",{},"관리자"+(g.rights?.list?.length?"와 권한을 받은 "+g.rights.list.join(", ")+"님":"")+"의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “"+Ee(L.id)+"권한 요청”이라고 하면 여기와 채팅으로 물어봅니다."),nn()&&c("h3",{},"누구 말을 들을까"),nn(),Oi(),g.rights?.guests!==void 0&&c("h3",{},"내가 게임에 없을 때"),g.rights?.guests!==void 0&&c("div",{className:"setting-line"},c("div",{},c("b",{},"다른 사람 명령 듣기"),c("small",{},"시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자")),S(g.rights.guests?"켜짐":"꺼짐",()=>O("나 없을 때 다른 사람 말 "+(g.rights.guests?"듣지 마":"들어")),g.rights.guests?"go small":"small")),g.rights?.linked?.length?c("h3",{},"사이트에 연결된 플레이어"):null,g.rights?.linked?.length?c("ul",{},g.rights.linked.map(n=>c("li",{},c("span",{},n),S("끊기",()=>O(n+" 연결 끊어"),"small")))):null,c("h3",{},"친구 추가"),c("p",{},e?.can?"빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.":"빠다봇이 로그인하면 쓸 수 있습니다."),e?.can&&c("form",{on:{submit:async n=>{n.preventDefault();let s=o.value.trim();s&&await O("친추 "+s)&&(o.value="")}}},o,c("button",{className:"go"},"요청")),e?.can&&c("h3",{},"받은 친구 요청"),e?.can&&(e.pending?e.pending.length?c("ul",{},e.pending.map(n=>c("li",{},c("span",{},n),S("수락",()=>O("친추 수락 "+n),"small go")))):c("p",{},"받은 요청이 없습니다"):null),e?.can&&S(e.pending?"다시 확인":"확인하기",()=>O("친추 목록"),"small"),e?.note&&c("p",{},e.note)]},guest(){let e=g.owner||"관리자",t=async()=>{try{await kt("",!0)}catch{E("이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요")}};if(!Ce)return["로그인하고 시키기",c("p",{},(g.open?"지금은 누구나":e+"님이 게임에 없을 때")+" 빠다봇에게 일을 시킬 수 있어요. 이 서버에서 노는 사람만 돼요."),S("Google로 로그인",t,"wide go"),c("p",{},"로그인하면 번호가 나와요. 그 번호를 게임 채팅에 한 번 치면 끝이에요. 구글 주소는 저장하지 않아요.")];let o=S("로그아웃",()=>Rc(),"wide"),n=Ce.me;return n?n.name?[n.name+"님",c("p",{},(g.open?"지금은 언제든":e+"님이 게임에 없을 때")+" 시킬 수 있어요. "+e+"님이 시켜 둔 일이 있으면 그것부터 끝내고 해요."),c("p",{},"아래 입력창에 “"+Ee(L.id)+"철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요."),c("div",{className:"stack"},["나무 8개 캐와","돌 16개 캐와","농사해","떨어진 거 주워","멈춰"].map(s=>S(s,()=>O(s)))),o]:["게임 계정 연결",c("p",{},"진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요."),c("output",{className:"key"},fs(L)+(n.code||"······")),c("p",{role:"status"},"기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요."),o]:["로그인하고 시키기",c("p",{role:"status"},"빠다봇에게 확인하는 중이에요. 빠다봇이 꺼져 있으면 기다려야 해요."),o]},more(){let e=["설정"],t=(n,s,a)=>c("div",{className:"setting-line"},c("div",{},c("b",{},n),c("small",{},s)),a),o=c("div",{className:"setting-list"});return G!=="watch"&&o.append(t("봇 전원",So()?"눌러서 렐름에 접속":"눌러서 렐름에서 나가기",ea)),G==="remote"&&g.phase&&o.append(t("봇의 판",an()?"새로 가르친 말을 못 알아들을 수 있음":"다른 봇과 같은 최신 판",c("b",{style:"text-align:center;color:"+(an()?"#ff8a7a":"#8fd694")},an()?"옛날 판":"최신"))),o.append(c("div",{className:"setting-line replay-entry"},Ls()?c("a",{className:"button small go",href:"http://127.0.0.1:18786/#"+L.id,target:"_blank",rel:"noopener noreferrer"},"리플레이"):S("리플레이",wc,"small go"))),Nn(),Mr()&&o.append(t("통합 시야","같은 월드와 차원의 봇을 선으로 잇고 가운데를 따라갑니다.",Ps)),o.append(t("시점","눌러서 전환 · V",rr),t("갑옷 보이기","끄면 갑옷 대신 스킨이 보임",Ds),t("접속자",G==="watch"?"접속 인원 확인":"친구와 명령 권한 관리",Fl)),nn()&&o.append(...[nn(),Oi()].filter(Boolean)),G!=="watch"&&G!=="demo"&&oe&&g.phase&&["local","remote"].includes(G)&&o.append(t("빠다 건축실","영상 분석과 층별 도면 검토",c("a",{className:"button small",href:"/ppada-build/",target:"_blank",rel:"noopener noreferrer"},"건축실 열기 ↗"))),e.push(o),G==="watch"?[...e,Ye&&!Fe?S("조작 화면으로 돌아가기",()=>na(),"wide go"):S("관리자 로그인",()=>location.assign("control.html"),"wide")]:(G==="demo"&&e.push(S("내 빠다봇에 연결",()=>vr(),"wide")),e.push(c("h3",{},"마지막 사망 지도")),g.deathInfo?(e.push(c("p",{},lc(g.deathInfo.time)+(g.deathInfo.action?" · "+g.deathInfo.action:""))),_t?e.push(c("img",{src:_t,alt:"사망한 자리의 지형 지도"}),c("a",{className:"button small",href:_t,download:"ppadabot-death.png"},"지도 저장")):e.push(S("지도 보기",()=>ae.death(),"small"))):e.push(c("p",{},"저장된 사망 지도가 없습니다.")),G!=="demo"&&e.push(S("렐름 및 연결 설정",()=>ve("connection"),"wide")),e)},connection(){let e=["렐름 및 연결 설정"];if(re){e.push(c("h3",{},"다른 기기에서 조작"),c("p",{},re.on?re.relays?"켜져 있습니다. 보고 있는 브라우저 "+re.viewers+"개":"중계 서버에 연결하는 중입니다":"다른 기기에서 조작하려면 켜세요.")),re.on&&e.push(c("p",{},"관리실에서 연결 키를 입력하세요."),re.shown?c("output",{className:"key"},re.key):null),e.push(c("div",{className:"row"},S(re.on?"끄기":"켜기",()=>Bs(re.on?"off":"on"),re.on?"":"go"),re.on&&S(re.shown?"키 숨기기":"키 보기",()=>{re.shown=!re.shown,Ne(!0)}),re.on&&S("새 키로 바꾸기",()=>{confirm("지금 연결된 다른 기기가 모두 끊기고 새 키를 넣어야 합니다. 바꿀까요?")&&Bs("new")})));let t=c("input",{type:"text",inputMode:"email",autocomplete:"off",autocapitalize:"none",spellcheck:!1,maxLength:100,required:!0,"aria-label":"구글 계정 주소",placeholder:"name@gmail.com"});e.push(c("h3",{},"구글 로그인"),re.google?c("p",{},re.google+" 계정만 연결 키 없이 들어올 수 있습니다."):c("p",{},"등록한 계정으로 연결 키 없이 로그인합니다."),re.google?S("구글 로그인 끄기",()=>{confirm("이제 구글로는 들어올 수 없습니다. 끌까요?")&&As("")}):c("form",{on:{submit:o=>{o.preventDefault(),As(t.value.trim())}}},t,c("button",{className:"go"},"켜기")))}if(G!=="demo"&&g.phase!=="setup"){let t=g.worlds,o={invite:"초대 전용이라 못 들어감",version:"게임 버전이 다름",full:"자리가 꽉 참",closed:"닫힘"};t&&e.push(c("h3",{},"친구가 연 맵"),c("p",{},t.visit?"지금 친구 맵에 와 있습니다."+(t.home?" 맵이 닫히면 “"+t.home+"”으로 돌아갑니다.":""):"봇 계정의 친구가 열어 둔 개인 맵에 들어갑니다. 그동안 렐름에서는 나옵니다."),t.list.length?c("ul",{},t.list.map((n,s)=>c("li",{},c("span",{},n.name,c("small",{},n.host+"님 · "+(o[n.block]||n.n+"/"+n.max+"명"))),!n.block&&S("들어가기",()=>{confirm("하던 일을 멈추고 "+n.host+"님의 “"+n.name+"” 맵으로 갈까요?")&&O(s+1+"번 맵으로 가")},"small go")))):null,c("div",{className:"row"},S("친구 맵 찾기",()=>O("친구 맵")),t.visit&&t.home&&S("렐름으로 돌아가기",()=>O("렐름으로 돌아가"),"go"))),e.push(c("h3",{},"렐름과 계정"),g.realm&&c("p",{},"지금 "+(g.worlds?.visit?"들어간 맵은":"고른 렐름은")+" “"+g.realm+"”입니다. "),g.account&&c("p",{},"봇 계정 · "+g.account),c("div",{className:"row"},S("자동 접속 탭 열기",()=>ve("gate"),"go"),g.power&&S("다른 렐름 고르기",()=>{confirm("하던 일을 멈추고 렐름을 다시 고를까요?")&&O("렐름 바꾸기")}),g.power&&S("봇 계정 바꾸기",fr),S("프로그램 완전히 끄기",()=>{confirm("조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.")&&O("종료")})))}return e.filter(Boolean)}};function ve(e){be=e,Es="",w("sheet").hidden=!e,document.body.classList.toggle("side",!!e),e&&(se(),document.body.classList.remove("big"),Ne(!0),w("sheet").scrollTop=0),to()}function Ne(e){if(!be||!e&&w("sheet").contains(document.activeElement)&&document.activeElement.matches("input"))return;let t=JSON.stringify([be,be==="depot"&&g.depot,G,oe,g.gate,g.worlds,g.players,g.friends,g.rights,g.access,g.ai,g.deathInfo,g.connected,g.power,g.realm,g.phase,re,_t.length]);if(t===Es&&!e)return;Es=t;let[o,...n]=gc[be](),s=w("sheet").scrollTop,a=!!w("sheet").querySelector("details[open]");w("sheet").replaceChildren(c("header",{},c("div",{className:"back-title"},be!=="more"&&be!=="depot"&&be!=="gate"&&S("‹ 설정",()=>ve("more"),"small"),c("h2",{},o)),S("닫기",()=>ve(null),"small")),...n.filter(Boolean));let i=w("sheet").querySelector("details");i&&a&&(i.open=!0),w("sheet").scrollTop=s}var Ls=()=>G==="remote"&&/Windows/i.test(navigator.userAgent);function wc(){ve(null),se(),ge.start()}w("b-more").onclick=()=>ve(be?"":"more");w("menu").prepend(S("창고",()=>ve(be==="depot"?"":"depot"),"",{id:"b-depot",title:"들고 다니는 짐과 봇 상자"}));Fe||w("menu").prepend(S("자동 접속",()=>ve(be==="gate"?"":"gate"),"",{id:"b-gate",title:"렐름 초대 링크, 친구 추가, 친구 맵"}));Fe&&(w("msg").maxLength=60);var As=()=>{},Bs=()=>{},yc=()=>{};function Do(){if(ge.reset(),!!k){k.separate([]),Ns?.reset(),k.cancelGesture(),k.endDraft(),k.mapAt=null,k.mapTool="",k.noWide(),k.scanUntil=0,k.setCrates([]),k.land=null,k.solid.n=k.fluid.n=0,k.others([]),k.setZone(null),k.people.clear();for(let e of k.labels.values())e.remove();k.labels.clear(),k.focus=null}}var zt=null;function oo(e){if(!e){zt&&(zt.stop(),zt=null,Do(),ae?.reload?.());return}if(zt||!k)return;let t={status(){},state(){},live:(o,n)=>k.setLive(o,n),look(){},land:o=>k.setLand(o)};k.people.clear();for(let o of k.labels.values())o.remove();k.labels.clear(),zt=new mo(t),zt.stop(),k.show("top"),k.spin=0}var Yt="";function bc(e){F.open&&F.close(),w("room").hidden=!0,w("gate").hidden=!1,oo(!0),ve(null),document.body.classList.toggle("off",e?.power==="off");let t=JSON.stringify([e,g.gate,g.worlds]);if(t===Yt||Yt&&hr(w("gate").querySelector(".gate-fold")))return;let o=!!w("gate").querySelector(".gate-fold")?.open,n=Yt&&JSON.parse(Yt)[0]?.n===e?.n;if(Yt=t,!e)return w("gate").replaceChildren(c("div",{className:"card"},c("p",{},"준비하는 중입니다")));if(e.power==="off")return w("gate").replaceChildren(c("div",{className:"card",id:"away"},...ir(e.title,e.text),!!e.more?.length&&c("div",{className:"more"},e.more.map(d=>S(d.label,()=>O(d.value),"small"))),Cs(o)||""));let s=c("p",{className:"warn"}),a=async d=>{for(let h of w("gate").querySelectorAll("button"))h.disabled=!0;try{await ae.answer(e.n,d)}catch(h){s.textContent=h.message;for(let u of w("gate").querySelectorAll("button"))u.disabled=!1}},i=[e.step&&c("ol",{className:"steps","aria-label":e.step[1]+"단계 중 "+e.step[0]+"단계"},Array.from({length:e.step[1]},(d,h)=>c("li",{className:h<e.step[0]?"done":""}))),c("h1",{},e.title||"잠시만요"),e.text&&c("p",{},e.text)];if(e.login){let d=S("코드 복사",async()=>{try{await navigator.clipboard.writeText(e.login.code),d.textContent="복사했습니다"}catch{d.textContent="길게 눌러 복사하세요"}});i.push(c("div",{className:"code"},e.login.code),c("p",{},"페이지가 코드를 물으면 위 코드를 넣으세요. 끝나면 저절로 다음으로 넘어갑니다. "+new Date(e.login.until).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+"까지 쓸 수 있습니다."),c("div",{className:"more"},c("a",{className:"button go",href:e.login.url,target:"_blank",rel:"noopener noreferrer"},"로그인 페이지 열기"),d))}for(let d of e.notes||[])i.push(c("p",{className:"note"},d));if(e.input){let d=c("input",{type:e.input.secret?"password":"text",maxLength:e.input.max||100,placeholder:e.input.placeholder||"",autocomplete:"off",required:!0});i.push(c("form",{className:"stack",on:{submit:h=>{h.preventDefault(),d.value.trim()&&a(d.value.trim())}}},c("label",{},e.input.label,d),c("button",{className:"go"},e.input.button||"다음"))),n||setTimeout(()=>d.focus(),50)}e.options&&i.push(c("div",{className:"stack"},e.options.map(d=>S([c("span",{},d.label,d.hint&&c("small",{},d.hint))],()=>a(d.value),"pick "+(d.main?"go":"")))));let r=(e.more||[]).map(d=>S(d.label,()=>a(d.value),"small"));g.power&&!e.more?.some(d=>d.value==="0")&&r.push(S([Te("power"),c("span",{},"끄기")],Qs,"small")),r.length&&i.push(c("div",{className:"more"},r));let l=Cs(o||!!g.gate?.note||!!g.gate?.want);l&&(l.append(c("p",{},"여기에 넣으면 로그인을 이 휴대폰에 저장하고, 다음부터 묻지 않고 바로 들어갑니다.")),i.push(l)),i.push(s),w("gate").replaceChildren(c("div",{className:"card"},...i.filter(Boolean)))}async function kc(){let e,t=Hi.test(location.hash);if(t)e=location.hash.slice(1),history.replaceState(null,"",location.pathname+location.search);else{let o=null;try{o=sessionStorage.getItem(vs)}catch{}e=await Ma({session:o})}if(e){try{sessionStorage.setItem(vs,e)}catch{}return vc(e,t)}w("gate").hidden=!1,w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},"빠다봇 조작실"),c("p",{},"빠다봇을 실행한 창에 표시된 조작실 접속 링크를 열어 주세요.")))}function vc(e,t){G="local";let o,n={"X-Miner":e},s=async W=>{let D=await fetch(W,{headers:n,signal:jo(4e3)});if(D.status===403){o?.();try{sessionStorage.removeItem(vs)}catch{}location.replace(location.pathname+location.search)}if(!D.ok)throw Error();return D.json()},a=async(W,D,p,v=6e3)=>{let A;try{A=await fetch(W,{method:"POST",headers:n,body:D,signal:jo(v)})}catch{throw Error("빠다봇 프로그램이 응답하지 않습니다")}if(!A.ok)throw Error((await A.json().catch(()=>({}))).why||p);return A.json()},i=-1,r=0,l=0,d=!1,h="",u=!1,y=async()=>{if(!d){d=!0;try{let W=await s("/memory");if(!W)return;W.ready||(W=await a("/memory",JSON.stringify({box:W.box,session:W.session,data:JSON.parse(localStorage.getItem(W.box)||"null")}),"경험 복구 실패")),W?.ready&&h!==W.session+":"+W.revision&&(localStorage.setItem(W.box,JSON.stringify(W.data)),h=W.session+":"+W.revision)}catch{u||(u=!0,E("이 브라우저에 학습 기록을 저장하지 못했어요"))}finally{d=!1}}};y(),setInterval(()=>{document.hidden||y()},1600),setInterval(()=>{document.hidden&&y()},15e3),document.addEventListener("visibilitychange",y);let f=async()=>{try{let W=await s("/state");o||(o=_a(e),t&&Wa(e).catch(()=>{})),le.state(W),l=0}catch{++l>1&&le.status(!1,"프로그램 꺼짐")}};ae={beside:W=>s("/beside?n="+W),photo:W=>a("/photo",JSON.stringify(W),"사진 요청 실패",15e3),archive:W=>s("/archive?before="+encodeURIComponent(W)),restoreChat:W=>a("/archive",JSON.stringify(W),"채팅 복구 실패"),command:W=>a("/command",W,"빠다봇이 받지 못했습니다").then(()=>{setTimeout(f,120),setTimeout(f,600)}),answer:(W,D)=>a("/answer",JSON.stringify([W,D]),"받지 못했습니다").then(()=>setTimeout(f,100)),death:()=>s("/death").then(le.death).catch(()=>E("불러오지 못했습니다")),reload(){i=-1}},f(),setInterval(()=>{document.hidden||f()},1e3);let m=new Set,b=async()=>{if(!document.hidden&&g.connected)try{let W=await s("/live?v="+i),D=performance.now();if(W.world&&(i=W.v,le.land(await Ys(W.world))),W.live){le.live(W.live,D-r);for(let p of W.live.e||[])p[10]&&!m.has(p[10])&&(m.add(p[10]),s("/look?id="+p[10]).then(v=>le.look(v.look),()=>m.delete(p[10])));for(let p of[W.live?.zone?.g?.id,W.live?.far])p&&!m.has(p)&&(m.add(p),s("/look?id="+p).then(v=>v.look?le.look(v.look):m.delete(p),()=>m.delete(p)))}r=D}catch{}setTimeout(b,document.hidden?1200:k?.budget?.light?500:400)};b();let x=async()=>{try{let W=await s("/remote");W&&(re={...W,shown:re?.shown},Ne())}catch{}};As=async W=>{try{let D=await a("/google",W,"구글 로그인을 바꾸지 못했습니다");re={...D,shown:re?.shown},Ne(!0),E(D.google?"이제 "+D.google+" 계정으로 들어올 수 있습니다":"구글 로그인을 껐습니다")}catch(D){E(D.message)}},Bs=async W=>{try{re={...await a("/remote",W,"원격 설정을 바꾸지 못했습니다"),shown:W!=="off"},Ne(!0)}catch(D){E(D.message)}},yc=async W=>{W!=="off"&&E("키로 쓸 수 있는 무료 모델을 확인하는 중입니다");try{await a("/ai",W,"AI를 켜지 못했습니다",4e4),E(W==="off"?"AI 잡담을 껐습니다":"AI 잡담을 켰습니다"),document.activeElement?.blur(),await f(),Ne(!0)}catch(D){E(D.message)}},x(),setInterval(()=>{!document.hidden&&be==="connection"&&x()},2500)}var Le=new Map,ke=null,pr=()=>{for(let e of Le.values())e.stop?.();Le.clear(),ke=null,cn.forEach(e=>e.shut())};function mr(e){let t={b:e,on:null,text:"",looks:new Map},o=()=>ke===t;return Le.set(e.id,t),t.sink={status(n,s){if(t.on=n,t.text=s,o())return le.status(n,s)},state(n){if(t.state&&(t.state.worlds?.here||t.state.realm)!==(n.worlds?.here||n.realm)&&(t.land=t.live=t.wide=null,o()&&Do()),n.skin&&(t.skin=n.skin),t.state=n,t.on=!0,o())return le.state(n)},live(n,s,a){if(t.live&&t.live.dim!==n.dim&&(t.wide=t.land=null,o()&&Do()),t.live=n,t.at=a,t.got=Date.now(),o())return le.live(n,s,a)},look(n){if(n.wide)return t.wide=n,o()?le.look(n):void 0;if(t.looks.delete(n.id),t.looks.set(n.id,n),t.looks.size>40&&t.looks.delete(t.looks.keys().next().value),o())return le.look(n)},land(n){if(t.land=n,o())return le.land(n)},note(n){o()&&le.note(n)},speak(n){o()&&le.speak(n)},death(n){if(o())return le.death(n)}},t}var ze=e=>String(e||"").replace(/\s+/g,"").toLowerCase(),sn=new Map,$i=(e,t)=>!!e?.players?.some(o=>ze(o.name)===ze(t.tag)),_n=(e,t,o,n=Date.now())=>!!(o.on&&o.live?.me&&t?.me&&n-o.got<12e3&&e?.connected&&o.state?.connected&&(e.worlds?.here&&o.state.worlds?.here?e.worlds.here===o.state.worlds.here:e.realm&&e.realm===o.state.realm&&($i(e,o.state)||$i(o.state,e)))&&(o.live.dim||"overworld")===(t.dim||"overworld"));function gr(e,t=!0){if(!k)return e;let o=G==="remote"&&de&&ke?[...Le.values()].filter(u=>u!==ke&&_n(g,e,u)):[],n=o.map(u=>({id:u.b.id,land:u.land,wide:u.wide?.id===u.live.far?u.wide:null,me:u.live.me})),s=G==="remote"&&de&&ke?[...Le.values()].filter(u=>u!==ke&&u.on&&u.live?.me&&u.land&&u.state?.connected&&Date.now()-u.got<12e3&&!o.includes(u)).map(u=>({id:u.b.id,me:u.live.me,land:u.land,wide:u.live.far&&u.live.far===u.wide?.id?u.wide:null,scope:[u.state.worlds?.here||u.state.realm,u.live.dim].join("/"),why:u.live.dim!==e.dim?"다른 차원":u.state.worlds?.here!==g.worlds?.here?"다른 월드":"별도 시야"})):[],a=ke?.wide?.id===e.far?ke?.wide:null,i=JSON.stringify([G,g.worlds?.here||g.realm||L.id,e.dim||"overworld"]);if(t&&(k.memoryScope(G==="watch"?null:i),k.wideRequest&&k.wideRequest!==e.far&&k.noWide(),a&&k.wideRequest!==a.id&&k.spread(a),k.others(n),k.pickBot=null,k.numbers=new Map([[g.tag,L.id],...o.map(u=>[u.state.tag,u.b.id])]),k.separate(s)),e={...e,team:{peers:n,wide:a,apart:s}},!o.length)return e;let r=(e.e||[]).slice(),l=new Set(r.map(u=>u[0])),d=new Set([ze(g.tag)]);for(let u of r)u[1]==="player"&&(d.add(ze(u[2])),sn.set(ze(u[2]),u[0]));let h=(u,y)=>{l.has(u[0])&&(u=[y+":"+u[0],...u.slice(1)]),l.add(u[0]),r.push(u)};for(let u of o)for(let y of u.live.e||[])y[1]==="player"&&!sn.has(ze(y[2]))&&sn.set(ze(y[2]),y[0]);for(let u of o){u.told??=new Set;for(let b of u.looks.values())u.told.has(b.id)||(u.told.add(b.id),k.learn(b));let y=ze(u.state.tag),f=u.live.me,m=r.find(b=>b[1]==="player"&&ze(b[2])===y);if(m&&f[6]&&(r[r.indexOf(m)]=[...m.slice(0,12),f[6]]),!d.has(y)){d.add(y);let b=u.state.inventory,x="bot"+u.b.id;u.skin&&!u.told.has(x)&&(u.told.add(x),k.learn({...u.skin,id:x})),h([sn.get(y)??x,"player",u.state.tag,f[0],f[1],f[2],f[3],f[5]||0,f[3],f[4],u.skin?x:0,b?[b.hotbar?.[b.selected],b.gear?.[4],...(b.gear||[]).slice(0,4)].map(W=>W?.name||"").join():0,f[6]],u.b.id)}for(let b of u.live.e||[]){if(b[1]==="player"){let x=ze(b[2]);if(d.has(x))continue;d.add(x)}else if(r.some(x=>x[1]===b[1]&&x[2]===b[2]&&Math.hypot(x[3]-b[3],x[4]-b[4],x[5]-b[5])<(x[0]===b[0]?14:1.6)))continue;h(b,u.b.id)}}return{...e,e:r}}function xc(e){ke!==e&&ge.reset(),ke=e,ae=e.src,e.state&&le.state({...e.state,...e.skin&&{skin:e.skin}}),e.on!==!0&&le.status(!1,e.text||void 0),k?.noWide();for(let t of e.looks.values())le.look(t);e.land&&le.land(e.land),e.wide&&e.wide.id===e.live?.far&&le.look(e.wide),e.live&&e.on&&Date.now()-e.got<6e3&&le.live(e.live,500,e.at)}async function Wc(e){if(e.id===L.id)return;if(G==="remote"&&w("gate").hidden&&!Le.has(e.id)&&!await dt(e.id).catch(()=>null))return jt()?Bc(e):Tc(e);if(!it(e.id))return E("이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요");let t=Le.get(e.id);if(!t&&G==="remote"&&w("gate").hidden){let n=await dt(e.id).catch(()=>null);n&&(t=Le.get(e.id)||Ts(e,n))}if(!t||G==="watch"&&Ye&&!await dt(e.id).catch(()=>null))return location.reload();let o=be;ke=null,ae=null,kr(),L=e,t.keys?Ye={keys:t.keys}:Ye&&(Ye={keys:await dt(e.id)}),Sr(),w("msg").placeholder=sa(),G==="watch"&&(Ce?.stop(),Ce=null,Fe&&yr(),Jt()),xc(t),w("room").hidden&&!g.setup&&eo(),o&&o!=="guest"&&ve(o)}async function Mc(e){E(e+"호 조작실로 가는 중이에요");for(let t=0;t<50;t++){let o=await ae?.beside?.(e).catch(()=>null);if(o?.url)return location.assign(o.url);t===2&&E(e+"호가 꺼져 있어서 켜는 중이에요. 1분쯤 걸려요"),await new Promise(n=>setTimeout(n,2e3))}E(e+"호가 켜지지 않았어요. Termux에 ppadabot "+e+"호라고 쳐 보세요")}var Ye=null;function No(e){Ye={keys:e},G="remote",g={},ke=null;let t=Ts(L,e);if(ae=t.src,eo(),ke=t,!!de)for(let o of Q)o!==L&&dt(o.id).then(n=>{n&&G==="remote"&&!Le.has(o.id)&&Ts(o,n)}).catch(()=>{})}function Ts(e,t){let o=mr(e);o.keys=t;let n=0,s=o.v=new fo(t,{onstatus:o.sink.status,onstate:o.sink.state,ondeath:o.sink.death,onlook:o.sink.look,onlive:(i,r)=>{let l=performance.now();o.sink.live(i,l-n,r),n=l},onworld:async i=>o.sink.land(await Ys(i))}),a=()=>{document.hidden||s.pulse()};return document.addEventListener("visibilitychange",a),o.src={photo:i=>s.ask({t:"photo",photo:i}),archive:i=>s.archive(i),command:(i,r)=>de?Dc(s,i,r):s.command(i),answer:(i,r)=>s.answer(i,r),reload(){s.have={...s.have,w:-1}},death:()=>s.death().catch(i=>E(i.message)),stop:pr},o.stop=()=>{document.removeEventListener("visibilitychange",a),s.stop()},o}var cn=new Map,At=e=>Q.find(t=>t.id===e)?.name,Xt=!1,_c=/^[.>＞]*\s*(?:가방칸|이동\s|여기|집|채굴장|로그아웃|종료|켜기|끄기|켜|꺼|들어가|나가|렐름|친구\s*맵|친추|학습)|권한|연결\s*끊|누구나|아무나/;async function Sc(e){let t=Le.get(e);if(t?.v?.live)return t.v;let o=cn.get(e);if(!o){let n=await dt(e);if(!n)throw Error(At(e)+"에는 아직 들어간 적이 없습니다. "+At(e)+" 단추를 눌러 한 번 로그인해 주세요");o={v:new fo(n,{}),shut(){clearTimeout(o.timer),o.v.stop(),cn.delete(e)}},cn.set(e,o)}clearTimeout(o.timer),o.timer=setTimeout(()=>o.shut(),25e3);for(let n=0;n<90&&!o.v.live&&!o.v.stopped;n++)await new Promise(s=>setTimeout(s,100));if(!o.v.live)throw o.shut(),Error(At(e)+"가 응답하지 않습니다. 켜져 있는지 확인하세요");return o.v}async function Dc(e,t,o){let n=o?Xo(t):null;if(Xt&&!n?.named&&!/^[.>＞]?도면이동 /.test(t)&&!_c.test(t)&&!t.startsWith(">>")&&(n={ids:Q.map(r=>r.id),text:n?.text||t}),!n)return e.command(t);let s=await Promise.allSettled(n.ids.map(async r=>(r===L.id?e:await Sc(r)).command(n.text))),a=s.map((r,l)=>r.status==="rejected"?[n.ids[l],r.reason.message]:null).filter(Boolean);if(a.length===s.length)throw Error(a[0][1]);let i=n.ids.filter(r=>!a.some(l=>l[0]===r));(a.length||!i.includes(L.id)||i.length>1)&&E((i.length===Q.length&&i.length>1?Wr:i.map(At).join())+"에게 시켰어요"+(a.length?". "+a[0][1]:""))}function wr(){G="watch",g={},ke=null;for(let t of de?Q:[L]){let o=mr(t),n=new en(o.sink,Ys,t);o.src={command:(s,a)=>n.command(s,a,Ce),archive:async()=>null,answer(){},death(){},stop:pr},o.stop=()=>n.stop()}let e=Le.get(L.id);ae=e.src,eo(),ke=e,Fe&&yr().then(()=>{location.hash==="#login"&&(history.replaceState(null,"","#watch"),ve("guest"))}),Jt()}var yr=()=>Ta().then(e=>{e?.doors.includes(L.door)&&Nc({...e,door:L.door})}),Ce=null,Is=S("로그인",()=>ve(be==="guest"?"":"guest"),"go",{id:"b-guest",title:"로그인하고 빠다봇에게 시키기"});Fe&&w("b-more").before(Is);function Jt(){G==="watch"&&(Is.textContent=Ce?.me?.name||(Ce?"연결하기":"로그인"),Is.classList.toggle("go",!Ce?.me?.name),w("msg").placeholder=Ce?.me?.name?Ee(L.id)+"나무 8개 캐와 또는 말 걸기":"말 걸기 또는 "+Ee(L.id)+"인사해 줘",be==="guest"&&Ne(!0))}function Nc(e){Ce?.stop();let t=null;Ce=new zo(e,{onme:o=>{let n=JSON.stringify(o);n!==t&&(t&&o.name&&E(o.name+"님, 연결됐어요. 이제 시킬 수 있어요"),t=n,Jt())},ongone:async()=>{Ce=null;let o=e.doors.filter(n=>n!==e.door);await(o.length?Fn(e.pair,o).catch(()=>{}):Jn()),Jt(),E("로그인이 풀렸어요. 다시 로그인해 주세요")}}),Jt()}async function Rc(){let e=Ce;Ce=null,await e?.ask({do:"bye"},3e3).catch(()=>{}),e?.stop(),await Jn(),Jt()}function Gc(){G="demo",g={},oo(!1),k?.people.clear();let e=new mo(le);ae={command:t=>e.command(t),inventory:t=>e.inventoryCommand(t),answer(){},death(){},stop:()=>e.stop()},eo(),E("핫바를 눌러 가방을 열어 보세요")}function br(){k?.memoryScope(null),ae?.stop?.(),ae=null,kr()}function kr(){xe=[],It="",St=!1,w("log").replaceChildren(),document.body.classList.remove("off"),g={},X={},oe=!1,Gt=xo=Ut="",Et="",_t="",ve(null),se(),Do()}var Sn=S("관전자 화면",()=>Ec(),"",{id:"b-peek",title:"관리자가 아닌 사람이 보는 화면 보기"}),Dn=c("div",{id:"peek",className:"dark",hidden:!0,role:"status"},c("b",{},"다른 사람이 보는 화면"),S("조작 화면으로",()=>na(),"go small"));function Ec(){if(G==="local")return void open("https://ppadaovo.github.io/ppadabot/watch.html#watch","_blank","noopener,noreferrer");if(G!=="remote"||!Ye)return E("내 빠다봇에 연결한 다음 볼 수 있습니다");br(),Dn.hidden=!1,Sn.hidden=!0,document.body.classList.add("peek"),wr()}function na(){if(!Ye)return;let{keys:e}=Ye;br(),Dn.hidden=!0,Sn.hidden=!1,document.body.classList.remove("peek"),w("msg").maxLength=97,w("msg").placeholder=sa(),No(e)}var sa=()=>de?Ee(L.id)+"나무 3개 캐와":".나무 3개 캐와 또는 >상태";w("msg").placeholder=sa();Fe||(w("b-more").before(Sn),w("room").append(Dn));function vr(){Ye=null,Dn.hidden=!0,Sn.hidden=!1,document.body.classList.remove("peek"),xe=[],It="",St=!1,w("log").replaceChildren(),document.body.classList.remove("off"),ae?.stop?.(),ae=null,g={},X={},oe=!1,G="",Gt=xo=Ut="",Et="",_t="",ve(null),se(),Do(),vn()}var aa="ppadabot.box",xr=new TextEncoder,ys=e=>btoa(String.fromCharCode(...e)),bs=e=>Uint8Array.from(atob(e),t=>t.charCodeAt(0)),Ki=e=>crypto.getRandomValues(new Uint8Array(e)),Cc=()=>{try{return JSON.parse(localStorage.getItem(aa))}catch{return null}},Lc=()=>{try{localStorage.removeItem(aa)}catch{}},qi=async(e,t)=>crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:t,iterations:6e5},await crypto.subtle.importKey("raw",xr.encode(e.normalize("NFC")),"PBKDF2",!1,["deriveKey"]),{name:"AES-GCM",length:256},!1,["encrypt","decrypt"]),js="ppadabot.mail",jt=()=>{try{return localStorage.getItem(js)||""}catch{return""}},zi=e=>{try{e?localStorage.setItem(js,e):localStorage.removeItem(js)}catch{}},Yi=e=>Q.find(t=>t.door===e)?.id||1;function ia(e=""){return de?c("div",{className:"bots "+e,role:"group","aria-label":"봇 고르기"},...Q.map(t=>S("("+Ee(t.id)+") "+t.name,()=>Wc(t),t.id===L.id?"on":"",{title:t.name+" · "+t.phone,"aria-pressed":String(t.id===L.id)})),...Pa.map(t=>S("("+Ee(t.id)+") "+t.name,()=>E(t.name+"는 아직 "+t.phone+"에 깔리지 않았어요. 다 깔면 여기서 바로 열려요"),"soon",{title:t.name+" · "+t.phone+" · 설치 전"}))):null}var Wr=Q.length>2?"모두":"둘 다",Ro=S(Wr,()=>{Xt=!Xt,Ro.classList.toggle("on",Xt),Ro.setAttribute("aria-pressed",String(Xt)),E(Xt?"이제 시키는 말이 "+(Q.length>2?"봇 "+Q.length+"대":"1호와 2호")+" 모두에게 가요. 화면은 "+L.name+"예요":"이제 "+L.name+"에게만 시켜요")},"",{id:"b-both",title:"시키는 말을 "+(Q.length>2?"모든":"두")+" 봇에게 함께 보내기","aria-pressed":"false",hidden:!0});k&&(k.onLeaveGroup=()=>_r(!1));function Mr(){return de&&(G==="remote"||G==="demo")}function ra(){return G==="demo"?"pb.demoGroup":"pb.group"}function Ac(){try{return localStorage.getItem(ra())==="on"}catch{return!1}}function _r(e){try{localStorage.setItem(ra(),e?"on":"off")}catch{}Nn()}function Nn(){let e=!!k?.group;to(),Ps.textContent=e?"켜짐":"꺼짐",Ps.setAttribute("aria-pressed",String(e)),rr.textContent=e?Qt.top:Qt[Qe]}var Ps=S("꺼짐",()=>{if(!k||k.draft)return E("도면 편집을 마치고 사용해 주세요");k.group?k.show(Qe):k.groupView(),_r(!!k.group),E(k.group?"봇들의 가운데를 따라갑니다":"선택한 봇을 따라갑니다")},"small",{id:"b-group","aria-label":"통합 시야","aria-pressed":"false"}),Os=c("div",{className:"botbar"}),Sr=()=>{if(de){let e=ia();e.append(Ro),Os.replaceChildren(e)}else if(Go&&ks.length){let e=[...new Set([ht,...ks.map(Number)])].filter(Boolean).sort((t,o)=>t-o);Os.replaceChildren(c("div",{className:"bots local-bots",role:"group","aria-label":"봇 고르기"},...e.map(t=>S(t+"호",()=>{t!==ht&&Mc(t)},t===ht?"on":"",{"aria-pressed":String(t===ht)}))))}};(de||Go&&ks.length)&&(Sr(),w("top").append(Os));var bn="ppadabot.quiet",$s="ppadabot.note",kn=(e,t)=>{try{t===void 0?sessionStorage.removeItem(e):sessionStorage.setItem(e,t)}catch{}},Ks=e=>{try{return sessionStorage.getItem(e)||""}catch{return""}};async function Bc(e){let t=L.id;if(Date.now()-Number(Ks(bn+e.id)||0)<6e4)return E(e.name+"가 답하지 않아요. "+e.phone+"에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요");if(kn(bn+e.id,Date.now()),E(e.name+"에 로그인하는 중이에요"),!!it(e.id))try{await kt(jt(),!1,!0)}catch{it(t),E("이 브라우저에서는 구글 로그인을 쓸 수 없습니다")}}async function qs(e=""){let t=await Rr(),o=t.find(n=>n.id===L.id)||t[0];return o?o.id!==L.id?it(o.id)?(e&&kn($s,e),location.replace("control.html"),!0):!1:(No(await dt(o.id)),e&&setTimeout(()=>E(e,9e3),600),!0):!1}var Dr=e=>c("div",{style:"display:grid;gap:10px"},c("p",{},e.name+"를 처음 쓰려면 "+e.phone+"에서 한 번 등록해야 해요."),c("ol",{style:"display:grid;gap:8px"},c("li",{},"① "+e.phone+"의 "+e.name+" 조작실에서 봇 계정으로 로그인하고 렐름을 고르기. 안 열려 있으면 "+(e.id===3?"Termux에 ppadabot "+e.name+"라고 치면":"Termux 아이콘을 누르면")+" 열려요"),c("li",{},"② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기"),c("li",{},"③ 여기서 Google로 로그인")));function Tc(e){let t=()=>{w("gate").hidden=!0,w("gate").replaceChildren()};w("gate").hidden=!1,w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},e.name+" 연결하기"),Dr(e),S("Google로 로그인",()=>{it(e.id),kt(jt()).catch(()=>{it(L.id),E("이 브라우저에서는 구글 로그인을 쓸 수 없습니다")})},"go"),S(L.name+" 화면으로 돌아가기",t)))}function Nr(e="",t=[]){w("room").hidden=!0,w("gate").hidden=!1,oo(!0);let o=c("p",{className:"warn",role:"alert"},e),n=jt(),s=async a=>{o.textContent="";try{await kt(a)}catch{o.textContent="이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요"}};w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},"빠다봇 조작실"),ia("wide"),t.length?Dr(L):o,...t.map(a=>S(a.name+" 조작실 열기",()=>{it(a.id),location.reload()},"go")),S("Google로 로그인",()=>s(n),t.length?"":"go"),t.length>0&&o,n&&c("div",{className:"more"},S("다른 계정",()=>s(""),"small")),c("a",{className:"button",href:"watch.html#watch"},"공개 관람실")))}async function Ic(e){w("room").hidden=!0,w("gate").hidden=!1,oo(!0),w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},"빠다봇 조작실"),c("p",{role:"status"},"빠다봇이 구글 계정을 확인하는 중입니다")));try{let t=await Ca(e);if(t.guest)try{let i=await Hn(t,{doors:go});return await Fn(t.pair,[...i.keys()]),i.has(L.door)||it(Yi([...i.keys()][0])),location.replace("watch.html#login")}catch(i){if(!/관리자 계정/.test(i.message))throw Object.assign(i,{guest:!0})}let o=new Map,n=await Hn({...t,guest:!1},{doors:go,on:async(i,r)=>{let l=await Po(r);o.set(i,l),await La(l,Yi(i))}});if(zi(Ba(t.token)),o.has(L.door))return No(o.get(L.door));if(await qs(L.name+"가 답하지 않아요. "+L.phone+"에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요"))return;let s=Q.find(i=>n.has(i.door)),a=i=>{it(i),location.replace("control.html")};w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},"로그인은 됐어요"),c("p",{className:"warn",role:"alert"},L.name+"("+L.phone+")만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요."),S(s.name+" 조작실 열기",()=>a(s.id),"go"),S(L.name+" 다시 로그인",()=>kt(jt()).catch(()=>E("이 브라우저에서는 구글 로그인을 쓸 수 없습니다"))),c("a",{className:"button",href:"watch.html#watch"},"공개 관람실")))}catch(t){if(t.guest)return w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},"관람실 로그인"),c("p",{className:"warn",role:"alert"},t.message),S("다시 로그인",()=>kt("",!0),"go"),c("a",{className:"button",href:"watch.html#watch"},"관람실로 돌아가기")));if(/이 구글 계정은/.test(t.message)&&zi(""),await qs(t.quiet&&/받아 주지/.test(t.message)?L.name+"는 구글 로그인을 한 번 더 해야 열려요":t.message))return;Nr(t.quiet?"":t.message)}}function vn(){w("room").hidden=!0,w("gate").hidden=!1,oo(!0);let e=c("a",{className:"button go",href:"watch.html#watch"},"공개 관람실 · 빠다봇과 대화하기"),t=c("p",{className:"warn",role:"alert"}),o=Cc();if(!crypto.subtle)return w("gate").replaceChildren(c("div",{className:"card"},c("h1",{},"빠다봇 조작실"),c("p",{},"이 브라우저에서는 안전한 연결을 만들 수 없습니다.")));if(go.length)return Nr();if(o){let r=c("input",{type:"password",autocomplete:"current-password",required:!0}),l=c("form",{className:"card",on:{submit:async d=>{d.preventDefault(),t.textContent="";try{let h=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:bs(o.iv)},await qi(r.value,bs(o.salt)),bs(o.data)));No(await Po(h))}catch{t.textContent="암호가 맞지 않습니다",r.select()}}}},c("h1",{},"빠다봇 조작실"),c("label",{},"암호",r),t,c("button",{className:"go"},"열기"),c("div",{className:"more"},S("저장한 연결 지우기",()=>{confirm("다시 쓰려면 연결 키가 필요합니다. 지울까요?")&&(Lc(),vn())},"small")));l.append(e),w("gate").replaceChildren(l),r.focus();return}let n=c("input",{autocomplete:"off",autocapitalize:"characters",spellcheck:!1,maxLength:40,placeholder:"XXXXX-XXXXX-XXXXX-XXXXX-XXXXX",required:!0}),s=c("input",{type:"password",autocomplete:"new-password",minLength:10,required:!0}),a=c("input",{type:"checkbox",checked:!0}),i=c("label",{},"다음에 열 때 쓸 암호 (10자 이상)",s);a.onchange=()=>{i.hidden=!a.checked,s.required=a.checked},w("gate").replaceChildren(c("form",{className:"card",on:{submit:async r=>{r.preventDefault(),t.textContent="";let l=On(n.value);if(!l)return t.textContent="연결 키가 맞지 않습니다. 25자를 다시 확인하세요";if(a.checked)try{let d=Ki(16),h=Ki(12),u=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:h},await qi(s.value,d),xr.encode(l)));localStorage.setItem(aa,JSON.stringify({salt:ys(d),iv:ys(h),data:ys(u)}))}catch{return t.textContent="이 브라우저에 저장하지 못했습니다. 저장 표시를 끄고 다시 해 보세요"}No(await Po(l))}}},c("h1",{},"빠다봇 조작실"),e,c("p",{},"직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요."),c("label",{},"연결 키",n),c("label",{className:"tick"},a,"이 브라우저에 암호로 잠가 저장"),i,t,c("button",{className:"go"},"연결")))}var Rr=async()=>{let e=await Promise.all(Q.map(t=>dt(t.id)));return Q.filter((t,o)=>e[o])},jc=async()=>(await Rr()).length>0;if(top===self)if(Fe)location.hash==="#demo"||location.hash==="#admin"?location.replace("control.html"+location.hash):(location.hash?Promise.resolve(!1):jc()).then(e=>e?location.replace("control.html"):wr());else if(Go)addEventListener("hashchange",()=>{Hi.test(location.hash)&&location.reload()}),kc();else if(Ea(location.hash)){let e=location.hash;history.replaceState(null,"",location.pathname),Ic(e)}else location.hash==="#demo"?Gc():qs(Ks($s)).then(e=>{if(kn($s),!e){if(go.length&&jt()&&!Ks(bn))return kn(bn,1),kt(jt(),!1,!0).catch(vn);vn()}});
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f7f5331f76'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=f7f5331f76'
+import {portrait} from './portrait.mjs?v=f7f5331f76'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f7f5331f76'
+import {icon} from './icons.mjs?v=f7f5331f76'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f7f5331f76'
+import {Demo} from './demo.mjs?v=f7f5331f76'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f7f5331f76'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=f7f5331f76'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=f7f5331f76'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=f7f5331f76'
+import {gateForms} from './gate.mjs?v=f7f5331f76'
+import {armorPoints,wearOf} from './wear.mjs?v=f7f5331f76'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f7f5331f76'
+import {recorder} from './replay.mjs?v=f7f5331f76'
+import {installSurvey} from './survey.mjs?v=f7f5331f76'
+import {Here} from './here.mjs?v=f7f5331f76'
+const $=id=>document.getElementById(id)
+const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
+  const e=document.createElement(tag)
+  for(const [k,v] of Object.entries(props)){if(v===undefined||v===false||v===null)continue;if(k==='on')for(const [n,f] of Object.entries(v))e.addEventListener(n,f);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v===true?'':v)}
+  e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==false));return e
+}
+// 실시간 신호마다 같은 값으로 DOM을 바꾸면 글자가 다시 배치됩니다.
+function putText(el,value){const t=String(value??'');if(el.textContent!==t)el.textContent=t}
+function putAttr(el,name,value){const t=String(value);if(el.getAttribute(name)!==t)el.setAttribute(name,t)}
+const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
+const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localMark=({1:/^\.\s*/,2:/^[>＞]\s*/,3:/^[!！]\s*(?=[^!！?？\s])/,4:/^[<＜]\s*(?=[^<＜\s])/})[document.querySelector('meta[name=panel-local]')?.dataset.slot],beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
+const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
+const slotId=Number(document.querySelector('meta[name=panel-local]')?.dataset.slot)||0 // 기기 안의 조작실이 몇 호 것인지. 번호를 지정하지 않은 기존 기기는 비어 있습니다.
+const localSession='ppadabot.panel'
+let bot=chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
+const localHash=/^#[0-9a-f]{48}$/
+if(top!==self)document.body.replaceChildren('이 화면은 다른 사이트 안에서 열 수 없습니다.') // 몰래 겹쳐 놓고 누르게 하는 것을 막습니다.
+
+let src=null,state={},live={},online=false,mode='',opened=null,tab='전체',lastEvent='',lastTalk='',logKey='',deathSeen='',picture=''
+const phone=matchMedia('(max-width:860px),(max-height:480px)')
+
+// 입체 화면 -------------------------------------------------------------------
+let scene=null
+try{scene=new Scene($('view'),{tags:$('tags'),onpick:picked})}catch(e){$('view').hidden=true;setTimeout(()=>toast('이 브라우저는 입체 지도를 그리지 못합니다. 명령은 그대로 쓸 수 있습니다'),500)}
+function fit(){
+  if(!scene)return
+  const small=phone.matches,shown=!$('room').hidden
+  scene.near=small?21:22;if(!scene.sized){scene.sized=true;scene.cam.dist=scene.goal.dist=scene.near}
+  const foot=!shown?0:small?innerHeight-$('log').getBoundingClientRect().top:$('hud').offsetHeight*.75
+  scene.insets={l:0,r:!$('sheet').hidden&&!small?$('sheet').offsetWidth:0,t:shown&&small?60:0,b:foot}
+  if(shown&&scene.group){
+    scene.insets.t=small?94:76
+    if(!small){scene.insets.l=Math.min(innerWidth*.19,240);scene.insets.r+=Math.min(innerWidth*.14,180)}
+  }
+  scene.wake(500)
+}
+addEventListener('resize',fit);phone.addEventListener('change',()=>paint());new ResizeObserver(fit).observe($('hud'))
+
+// 아래쪽 자원 칸 ---------------------------------------------------------------
+const GOODS=[['나무','oak_log',0],['돌','cobblestone',1],['석탄','coal',1],['철','iron',2],['다이아','gem',3],['구리','copper_ore',2],['금','gold_ore',3],['레드스톤','redstone_ore',3],['청금석','lapis_ore',2],['에메랄드','emerald_ore',3]],GRADE={wooden:1,golden:1,stone:2,copper:2,iron:3,diamond:4,netherite:5},NEED=['','나무 곡괭이','돌 곡괭이','철 곡괭이']
+const METAL={wooden:'나무',stone:'돌',copper:'구리',iron:'철',golden:'금',diamond:'다이아몬드',netherite:'네더라이트',leather:'가죽',chainmail:'사슬',turtle:'거북'}
+// 가방을 여는 동작은 표시만 바꾸고, 이동과 제작은 기존 봇 명령으로 요청합니다.
+const bag=$('inventory'),gearNames=['투구','흉갑','각반','장화','보조손']
+const labels={
+  oak_button:'참나무 버튼',oak_pressure_plate:'참나무 압력판',oak_wood:'참나무',stone_pressure_plate:'돌 압력판',lever:'레버',redstone_torch:'레드스톤 횃불',
+  iron_nugget:'철 조각',gold_nugget:'금 조각',melon_seeds:'수박씨',red_sandstone:'붉은 사암',brick:'벽돌',bricks:'벽돌 블록',nether_bricks:'네더 벽돌',quartz_block:'석영 블록',
+  pumpkin_pie:'호박 파이',jack_o_lantern:'잭 오 랜턴',snow_block:'눈 블록',clay:'점토',prismarine:'프리즈머린',glowstone:'발광석',red_dye:'빨간색 염료',yellow_dye:'노란색 염료',
+  sandstone:'사암',white_wool:'하얀색 양털',pumpkin_seeds:'호박씨',pumpkin:'호박',
+  elytra:'겉날개',spear:'창',trident:'삼지창',mace:'철퇴',spyglass:'망원경',firework_rocket:'폭죽 로켓',crossbow:'쇠뇌',totem_of_undying:'불사의 토템',
+  sugar_cane:'사탕수수',bamboo:'대나무',wheat:'밀',wheat_seeds:'밀 씨앗',potato:'감자',baked_potato:'구운 감자',beetroot:'사탕무',beetroot_seeds:'사탕무 씨앗',
+  spider_eye:'거미 눈',rotten_flesh:'썩은 살점',shears:'가위',flint_and_steel:'부싯돌과 부시',stone_bricks:'석재 벽돌',spruce_planks:'가문비나무 판자',
+  birch_planks:'자작나무 판자',bowl:'그릇',bundle:'꾸러미',glass_bottle:'유리병',potion:'물약',splash_potion:'투척용 물약',honey_bottle:'꿀이 든 병',saddle:'안장',
+  salmon:'생연어',cooked_salmon:'익힌 연어',cod:'생대구',cooked_cod:'익힌 대구',gold_ingot:'금 주괴',copper_ingot:'구리 주괴',raw_gold:'금 원석',raw_copper:'구리 원석',
+  leather:'가죽',string:'실',bone:'뼈',bone_meal:'뼛가루',redstone:'레드스톤 가루',lapis_lazuli:'청금석',emerald:'에메랄드',quartz:'네더 석영',flint:'부싯돌',egg:'달걀',
+  compass:'나침반',clock:'시계',map:'지도',book:'책',paper:'종이',ender_pearl:'엔더 진주',ender_eye:'엔더의 눈',experience_bottle:'경험치 병',shulker_shell:'셜커 껍데기',
+  gunpowder:'화약',fishing_rod:'낚싯대',lava_bucket:'용암 양동이',milk_bucket:'우유 양동이',feather:'깃털',sugar:'설탕',slime_ball:'슬라임볼',porkchop:'익히지 않은 돼지고기',
+  chicken:'익히지 않은 닭고기',cooked_chicken:'익힌 닭고기',mutton:'익히지 않은 양고기',cooked_mutton:'익힌 양고기',cookie:'쿠키',sweet_berries:'달콤한 열매',melon_slice:'수박 조각',
+  snowball:'눈덩이',lead:'끈',name_tag:'이름표',bedrock:'기반암',ender_chest:'엔더 상자',glowstone_dust:'발광석 가루',bell:'종',clay_ball:'점토 덩이',
+  golden_apple:'황금 사과',enchanted_golden_apple:'마법이 부여된 황금 사과',golden_carrot:'황금 당근',beef:'익히지 않은 소고기',
+  oak_log:'참나무 원목',birch_log:'자작나무 원목',spruce_log:'가문비나무 원목',oak_planks:'참나무 판자',cobblestone:'조약돌',cobbled_deepslate:'심층암 조약돌',stone:'돌',coal:'석탄',charcoal:'목탄',raw_iron:'철 원석',iron_ingot:'철 주괴',diamond:'다이아몬드',apple:'사과',bread:'빵',dirt:'흙',grass_block:'잔디 블록',torch:'횃불',stick:'막대기',shield:'방패',sand:'모래',gravel:'자갈',crafting_table:'제작대',chest:'상자',furnace:'화로',cooked_beef:'스테이크',cooked_porkchop:'익힌 돼지고기',carrot:'당근',arrow:'화살',bow:'활',water_bucket:'물 양동이',bucket:'양동이'}
+const tools={spear:'창',pickaxe:'곡괭이',axe:'도끼',sword:'검',shovel:'삽',hoe:'괭이',helmet:'투구',boots:'장화',leggings:'각반',chestplate:'흉갑'}
+function itemName(name){
+  name=pictureKey(name)
+  const [metal,type]=name.split('_')
+  return labels[name]||(METAL[metal]&&tools[type]?METAL[metal]+' '+tools[type]:name.replaceAll('_',' '))
+}
+function itemImage(name){
+  name=pictureKey(name)
+  const own=itemIcon(name,40);if(own)return own
+  const [metal,type]=name.split('_')
+  if(['shield','apple','golden_apple','enchanted_golden_apple','carrot','golden_carrot','beef','cooked_beef','bread','stick','torch'].includes(name))return icon(name)
+  const pic=({coal:'coal',charcoal:'coal',raw_iron:'iron',iron_ingot:'iron',diamond:'gem'})[name]
+    ||({pickaxe:'pick',sword:'sword',axe:'axe',chestplate:'chest',helmet:'helmet',leggings:'leggings',boots:'boots',shovel:'shovel'})[type]
+  if(pic)return icon(pic,{metal})
+  if(/(_log|_wood|_planks|stone|slate|_ore|_block|_leaves|sand|dirt|gravel|granite|andesite|diorite|chest|furnace|_table|wool|glass|bricks)$/.test(name))return blockIcon(name,40)
+  return itemIcon('bundle',40)
+}
+let inspected=null,inventoryKey='',bagReady=false,liveAt=0
+// 가방 만지기. 고른 칸(carry)을 다른 칸에 놓으면 봇이 똑같이 옮깁니다. 제작 칸(grid)은 재료 모양만 정하고, 결과를 누르면 봇이 만듭니다.
+let carry=null,grid=[null,null,null,null],asking,dropping=null,noticeTimer
+const itemAt=b=>b?.itemKey&&b.itemKey!=='null'?JSON.parse(b.itemKey):null
+const gridText=()=>grid.map(g=>g?.name||'-').join(' ')
+const tip=$('detail'),ghost=$('drag-icon'),notice=$('bag-notice')
+function feedback(text){
+  if(!bag.open)return toast(text)
+  clearTimeout(noticeTimer);notice.textContent=text
+  noticeTimer=setTimeout(()=>notice.textContent='',1900)
+}
+async function bagSay(t){
+  if(!online||!state.connected||!bagReady)return feedback('가방 연결을 확인하세요')
+  try{
+    if(mode==='demo'){
+      const report=src.inventory(t)
+      const it=report.dropped||report.crafted
+      if(it)feedback(itemName(it.name)+' × '+it.count+(report.dropped?' 버림':' 제작'))
+    }else await src.command('>가방칸 '+t)
+  }catch(e){feedback(e.message||'가방 동작을 처리하지 못했습니다')}
+}
+function lift(b,how='all'){
+  carry?.b.classList.remove('picked')
+  const item=itemAt(b)
+  carry=b?.java&&item?{b,from:b.java,name:item.name,key:b.itemKey,how}:null
+  if(carry)b.classList.add('picked')
+  floatItem()
+}
+function paintGrid(){
+  groups.craft.forEach((b,i)=>{
+    const g=grid[i]
+    if(b.gridKey===(g?.name||''))return
+    b.gridKey=g?.name||'';b.replaceChildren(...(g?[itemImage(g.name)]:[]))
+    b.dataset.description=g?itemName(g.name)+' · 누르면 뺍니다':'제작 칸 '+(i+1)+' · 재료를 놓으세요'
+    b.setAttribute('aria-label',b.dataset.description)
+  })
+  const p=state.inventory?.preview,ok=grid.some(Boolean)&&p?.key===gridText()&&p.name,made=$('made'),key=ok?p.name+p.count:''
+  if(made.key!==key){
+    made.key=key;made.classList.toggle('ready',!!ok)
+    made.replaceChildren(...(ok?[itemImage(p.name),...(p.count>1?[h('b',{className:'qty'},p.count)]:[])]:[]))
+    made.dataset.description=ok?itemName(p.name)+' × '+p.count+' · 클릭해서 제작, Shift로 최대 수량 제작':'제작 결과 없음'
+    made.setAttribute('aria-label',made.dataset.description)
+  }
+  if(inspected===made||groups.craft.includes(inspected))inspect(inspected)
+}
+function preview(){
+  clearTimeout(asking);paintGrid()
+  if(!grid.some(Boolean))return
+  const key=gridText()
+  const request=()=>{if(bag.open&&gridText()===key)bagSay('look '+key)}
+  if(mode==='demo')request()
+  else asking=setTimeout(request,150)
+}
+function setGrid(i,name){
+  if(name){
+    const have=ingredients(state.inventory).get(name)||0
+    if(grid.filter((it,k)=>k!==i&&it?.name===name).length>=have)return feedback('재료가 부족합니다')
+  }
+  grid[i]=name?{name}:null
+  preview()
+}
+function equip(b){
+  const item=itemAt(b)
+  if(!item)return
+  lift(null)
+  if(b.parentElement=== $('gear')){
+    const empty=[...groups.storage,...groups.belt].find(v=>!itemAt(v))
+    return bagSay(empty?'move '+b.java+' '+empty.java+' all '+item.name:'quick '+b.java+' '+item.name)
+  }
+  const id=gearSlot(item.name)
+  if(id)return moveItem(b,groups.gear.find(v=>v.java===id),id<9&&item.count>1?'one':'all')
+}
+function moveItem(from,to,how){
+  const it=itemAt(from),target=itemAt(to)
+  if(!it||!to?.java||from===to)return
+  if(!accepts(to.java,it.name)||target&&!accepts(from.java,target.name))return feedback('이 칸에는 장착할 수 없습니다')
+  if(target&&it.name!==target.name&&how!=='all'&&it.count>1)return feedback('묶음 전체를 들어야 교환할 수 있습니다')
+  bagSay('move '+from.java+' '+to.java+' '+how+' '+it.name)
+}
+function touchCell(id,i,b,{right=false,shift=false}={}){
+  inspect(b)
+  if(id==='craft'){
+    hideRecipes()
+    if(carry)setGrid(i,carry.name)
+    else if(grid[i])setGrid(i,null)
+    return
+  }
+  const item=itemAt(b)
+  if(item&&!carry&&(right||shift)&&(gearSlot(item.name)||id==='gear'))return equip(b)
+  if(shift&&item&&!carry)return bagSay('quick '+b.java+' '+item.name)
+  if(!carry)return lift(b,right?'half':'all')
+  if(carry.b===b)return lift(null)
+  const held=carry
+  lift(null)
+  if(held.key===held.b.itemKey)moveItem(held.b,b,right?'one':held.how)
+}
+// Q 연타를 한 번으로 모으되 수량이나 아이템이 바뀌면 이전 예약은 취소합니다.
+function drop(b,whole=false){
+  const item=itemAt(b);if(!item||!b.java)return feedback('버릴 물건을 먼저 고르세요')
+  if(whole){cancelDrop();lift(null);return bagSay('drop '+b.java+' all '+item.name)}
+  if(dropping&&(dropping.b!==b||dropping.key!==b.itemKey))dropping.go()
+  if(!dropping){
+    const d=dropping={b,key:b.itemKey,n:0,go(){
+      clearTimeout(d.t);if(dropping===d)dropping=null
+      if(b.itemKey===d.key)bagSay('drop '+b.java+' '+d.n+' '+item.name)
+    }}
+  }
+  dropping.n=Math.min(item.count,dropping.n+1)
+  clearTimeout(dropping.t);dropping.t=setTimeout(dropping.go,300)
+}
+function cancelDrop(){if(dropping)clearTimeout(dropping.t);dropping=null}
+let mouse=null,pressed=null
+function heldCount(){
+  const n=itemAt(carry?.b)?.count||0
+  return carry?.how==='half'?Math.ceil(n/2):n
+}
+function discard(right=false){
+  if(!carry)return
+  const held=carry,n=right?1:heldCount()
+  cancelDrop();lift(null)
+  if(held.b.itemKey!==held.key||!n)return
+  bagSay('drop '+held.from+' '+n+' '+held.name)
+}
+function placeTip(){
+  if(!bag.open||!inspected||!tip.textContent||!tip.offsetWidth)return
+  const box=inspected.getBoundingClientRect()
+  const x=mouse?.x??box.right,y=mouse?.y??box.top
+  const gap=Math.max(12,box.width*.42)
+  const left=x+gap+tip.offsetWidth>innerWidth-6?x-tip.offsetWidth-gap:x+gap
+  tip.style.left=Math.max(6,Math.min(left,innerWidth-tip.offsetWidth-6))+'px'
+  tip.style.top=Math.max(6,Math.min(y-gap,innerHeight-tip.offsetHeight-6))+'px'
+}
+function outside(x,y){
+  const r=bag.getBoundingClientRect()
+  return x<r.left||x>=r.right||y<r.top||y>=r.bottom
+}
+function floatItem(){
+  const on=!!(carry&&mouse&&bag.open)
+  ghost.hidden=!on;bag.classList.toggle('carrying',on)
+  if(!on){ghost.replaceChildren();return}
+  const count=heldCount(),out=outside(mouse.x,mouse.y)
+  ghost.style.left=mouse.x+'px';ghost.style.top=mouse.y+'px'
+  if(ghost.key!==carry.name||!ghost.childElementCount){
+    ghost.key=carry.name
+    ghost.replaceChildren(itemImage(carry.name),h('b'),h('span'))
+  }
+  ghost.children[1].textContent=count>1?count:''
+  ghost.lastChild.textContent=out?'버리기 × '+count:''
+  ghost.classList.toggle('above',mouse.y>innerHeight*.6)
+  ghost.classList.toggle('out',out)
+}
+function point(e){
+  return document.elementFromPoint(e.clientX,e.clientY)
+}
+function resetGesture(){
+  const p=pressed;pressed=null
+  for(const c of groups.craft)c.classList.remove('painting')
+  if(p?.b.hasPointerCapture(p.id))p.b.releasePointerCapture(p.id)
+  mouse=null;lift(null);inspect(null)
+}
+function targetAt(e){
+  if(outside(e.clientX,e.clientY))return null
+  const target=point(e)
+  return target?.closest('.cell')||(target?.closest('#portrait')&&carry?groups.gear.find(b=>b.java===gearSlot(carry.name)):null)
+}
+function track(e){
+  if(pressed&&pressed.id!==e.pointerId)return
+  if(!pressed&&e.pointerType!=='mouse')return
+  mouse={x:e.clientX,y:e.clientY}
+  const p=pressed
+  if(p&&!p.moved&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>(e.pointerType==='mouse'?4:9)){
+    p.moved=true
+    if(!carry&&p.b.java&&p.key===p.b.itemKey)lift(p.b,p.right?'half':'all')
+  }
+  const b=targetAt(e)
+  if(b!==inspected)inspect(b)
+  else placeTip()
+  if(p?.moved&&p.b.parentElement===$('craft')&&carry&&b?.parentElement===$('craft')){
+    p.pattern.add(p.b.cellIndex);p.pattern.add(b.cellIndex)
+    groups.craft.forEach((c,i)=>c.classList.toggle('painting',p.pattern.has(i)))
+  }
+  floatItem()
+}
+bag.addEventListener('pointerdown',e=>{
+  if(pressed||!e.isPrimary||![0,2].includes(e.button))return
+  const b=e.target.closest('.cell')
+  if(e.pointerType!=='mouse')mouse=null
+  if(!b||b===$('made'))return
+  cancelDrop()
+  pressed={id:e.pointerId,b,x:e.clientX,y:e.clientY,key:b.itemKey,right:e.button===2,shift:e.shiftKey,pattern:new Set()}
+  b.setPointerCapture(e.pointerId)
+  inspect(b)
+})
+bag.addEventListener('pointermove',track)
+bag.addEventListener('pointerup',e=>{
+  const p=pressed
+  if(!p||p.id!==e.pointerId)return
+  track(e)
+  const to=targetAt(e),out=outside(e.clientX,e.clientY)
+  pressed=null
+  if(p.b.hasPointerCapture(e.pointerId))p.b.releasePointerCapture(e.pointerId)
+  if(e.pointerType!=='mouse')mouse=null
+  for(const c of groups.craft)c.classList.remove('painting')
+  if(e.clientX<0||e.clientX>=innerWidth||e.clientY<0||e.clientY>=innerHeight)return resetGesture()
+  if(p.b.java&&p.key!==p.b.itemKey||carry&&carry.key!==carry.b.itemKey)return resetGesture()
+  if(!p.moved){
+    if(to!==p.b)return
+    touchCell(p.b.parentElement.id,p.b.cellIndex,p.b,{right:p.right,shift:p.shift})
+    floatItem();return
+  }
+  if(p.b.parentElement===$('craft')&&!carry){
+    const i=p.b.cellIndex
+    if(to?.parentElement===$('craft')){
+      const j=to.cellIndex;[grid[i],grid[j]]=[grid[j],grid[i]]
+      preview()
+    }else if(out||to?.java)setGrid(i,null)
+    return
+  }
+  if(!carry)return
+  if(out)return discard()
+  const held=carry
+  lift(null)
+  if(to?.parentElement===$('craft')){
+    const cells=p.pattern.size?p.pattern:new Set([to.cellIndex])
+    const next=grid.slice()
+    for(const i of cells)next[i]={name:held.name}
+    if(!batches(state.inventory,next.map(v=>v?.name)))return feedback('재료가 부족합니다')
+    hideRecipes();grid=next;preview()
+  }else if(to?.java)moveItem(held.b,to,held.how)
+})
+bag.addEventListener('contextmenu',e=>{
+  if(e.target.closest('.cell')||e.target===bag)e.preventDefault()
+})
+bag.addEventListener('pointercancel',resetGesture)
+bag.addEventListener('lostpointercapture',e=>{if(pressed?.id===e.pointerId)resetGesture()})
+bag.addEventListener('pointerleave',()=>{if(!pressed&&mouse){inspect(null);mouse=null;floatItem()}})
+addEventListener('blur',()=>{if(bag.open)resetGesture()})
+bag.addEventListener('keydown',e=>{
+  if(e.key==='Tab')mouse=null
+  if(e.ctrlKey||e.altKey||e.metaKey)return
+  if(/^[1-9]$/.test(e.key)){
+    e.preventDefault()
+    if(e.repeat)return
+    const index=Number(e.key)-1
+    if(inspected?.java&&itemAt(inspected)&&inspected!==groups.belt[index]){
+      lift(null);moveItem(inspected,groups.belt[index],'all')
+    }else bagSay('hold '+(36+index))
+  }else if(e.code==='KeyF'&&itemAt(inspected)&&!e.repeat){
+    e.preventDefault();lift(null);moveItem(inspected,groups.gear[4],'all')
+  }
+})
+$('made').onfocus=()=>inspect($('made'))
+function inspect(b){
+  inspected?.classList.remove('inspected');inspected=b;b?.classList.add('inspected')
+  const item=itemAt(b),has=!!(b?.java&&item)
+  $('drop-one').disabled=$('drop-all').disabled=!has
+  const worn=b?.parentElement===$('gear'),target=item&&gearSlot(item.name)
+  const action=$('hold-it')
+  action.textContent=has&&worn?'해제':has&&target?'장착':'손에 들기'
+  action.disabled=!(has&&(worn||target||b.java>=36&&b.java<=44))
+  tip.classList.toggle('magic',!!b?.classList.contains('glint'))
+  tip.textContent=item?itemName(item.name):b?.gridKey||b?.classList.contains('ready')?b.dataset.description.split(' · ')[0]:''
+  const left=wearOf(item);if(left)tip.append(h('small',{},'내구도 '+left.long))
+  placeTip()
+}
+// 제작법은 재료의 배치만 돕습니다. 실제 결과와 제작 가능 여부는 봇의 응답을 사용합니다.
+const cookbook=$('recipe-book'),recipes=$('recipes')
+function hideRecipes(){
+  recipes.hidden=true;cookbook.setAttribute('aria-expanded','false')
+}
+function showRecipes(){
+  if(!state.inventory){hideRecipes();return feedback('가방 연결을 확인하세요')}
+  const options=recipeChoices(state.inventory).map(({name,pattern,count,times})=>{
+    const inputs=pattern.filter(Boolean),possible=times>0
+    const label=itemName(name)+(count>1?' × '+count:'')+' · '+[...new Set(inputs)].map(n=>itemName(n)+' × '+inputs.filter(m=>m===n).length).join(', ')
+    return btn(itemImage(name),()=>{
+      if(!possible)return
+      lift(null);hideRecipes();inspect(null)
+      grid=pattern.map(name=>name?{name}:null)
+      preview()
+    },'formula',{title:label,'aria-label':label,disabled:!possible})
+  })
+  recipes.replaceChildren(...options)
+  recipes.hidden=false;cookbook.setAttribute('aria-expanded','true')
+}
+cookbook.onclick=()=>{lift(null);recipes.hidden?showRecipes():hideRecipes()}
+bag.addEventListener('cancel',e=>{if(pressed||carry){e.preventDefault();resetGesture()}else if(!recipes.hidden){e.preventDefault();hideRecipes()}})
+bag.addEventListener('close',hideRecipes)
+const dress=portrait($('portrait'),()=>scene?.pixels)
+function panelArt(){
+  const c=$('panel-art'),p=art().inventoryUI
+  c.hidden=!p;c.parentElement.classList.toggle('custom',!!p)
+  if(!p)return
+  c.width=p.w;c.height=p.h
+  c.getContext('2d').putImageData(new ImageData(p.d,p.w,p.h),0,0)
+}
+function openBag(i){
+  if(!state.connected||!online)return toast('렐름에 연결하면 가방을 볼 수 있습니다')
+  close();sheet(null);document.body.classList.remove('big')
+  bag.showModal();bag.focus({preventScroll:true});mouse=null
+  inspect(matchMedia('(pointer:coarse)').matches&&Number.isInteger(i)?$('belt').children[i]:null)
+  dress(state.inventory?.gear||[])
+}
+$('inv-title').prepend(icon('bag'))
+
+$('recipe-book').append(icon('book'))
+$('bag-open').onclick=()=>openBag(state.inventory?.selected)
+$('bag-close').onclick=()=>bag.close()
+$('drop-one').onclick=()=>drop(inspected)
+$('drop-all').onclick=()=>drop(inspected,true)
+$('hold-it').onclick=()=>{
+  const b=inspected,it=itemAt(b)
+  if(!it)return
+  if(b.parentElement===$('gear')||gearSlot(it.name))equip(b)
+  else if(b.java>=36&&b.java<=44){lift(null);bagSay('hold '+b.java)}
+}
+$('made').onclick=e=>{
+  if(!$('made').classList.contains('ready'))return
+  lift(null);clearTimeout(asking)
+  bagSay('craft '+gridText()+' '+(e.shiftKey?'all':1))
+}
+bag.addEventListener('close',()=>{
+  resetGesture();clearTimeout(asking);notice.textContent=''
+  grid=Array(4).fill(null);paintGrid()
+})
+bag.addEventListener('click',e=>{
+  if(e.target===bag&&!pressed&&outside(e.clientX,e.clientY)){
+    if(carry)discard()
+    else bag.close()
+  }
+})
+function cells(id,n){
+  return Array.from({length:n},(_,i)=>{
+    const hud=id==='hotbar',b=btn('',e=>{if(hud)openBag(i);else if(!e.detail&&!e.pointerType)touchCell(id,i,b,{shift:e.shiftKey})},'cell')
+    if(hud){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','inventory')}
+    else{
+      b.java=id==='storage'?9+i:id==='belt'?36+i:id==='gear'?[5,6,7,8,45][i]:0
+      b.cellIndex=i
+      b.onfocus=()=>inspect(b)
+
+    }
+    $(id).append(b)
+    return b
+  })
+}
+const groups={hotbar:cells('hotbar',9),belt:cells('belt',9),storage:cells('storage',27),gear:cells('gear',5),craft:cells('craft',4)}
+function paintInventory(ok){
+  bagReady=ok;const inv=ok?state.inventory:null,key=JSON.stringify(inv||null)
+  if(!ok&&bag.open)bag.close()
+  if(inventoryKey===key)return
+  inventoryKey=key
+  const selected=inv?.selected
+  for(const [id,list] of Object.entries(groups)){
+    if(id==='craft')continue
+    const hot=id==='hotbar'||id==='belt',items=inv?.[hot?'hotbar':id==='storage'?'main':id]
+    list.forEach((b,i)=>{
+      const item=items?.[i],holding=hot&&i===selected
+      b.classList.toggle('held',holding)
+      const pos=id==='gear'?gearNames[i]:id==='craft'?'제작 칸 '+(i+1):(hot?'핫바 ':'보관 칸 ')+(i+1)
+      const worn=wearOf(item),description=!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸'
+      b.dataset.description=item?description:pos+' · '+description
+      b.title=pos+' · '+description+(worn?' · 내구도 '+worn.long:'')+(holding?' · 선택 중':'')
+      b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
+      if(id!=='hotbar')b.removeAttribute('title')
+      const k=JSON.stringify(item||null)
+      if(b.itemKey===k)return
+      b.itemKey=k;b.replaceChildren()
+      b.classList.toggle('glint',!!item?.glint||item?.name==='enchanted_golden_apple')
+      if(item){
+        b.append(itemImage(item.name))
+        if(Number.isFinite(item.wear)&&item.wear<100){
+          const wear=Math.max(0,Math.min(100,item.wear))
+          const line=h('i',{className:'wear'});line.style.setProperty('--left',Math.round(13*wear/100)/13*100+'%')
+          line.style.setProperty('--ink','hsl('+Math.round(wear*1.2)+' 95% 50%)')
+          b.append(line)
+        }
+        if(item.count>1)b.append(h('b',{className:'qty'},item.count))
+        else if(worn&&id==='hotbar')b.append(h('b',{className:'left'+(worn.low?' low':'')},worn.text))
+      }else if(id==='gear')b.append(icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}))
+    })
+  }
+  paintWorn(inv?.gear)
+  const used=inv?[...inv.main,...inv.hotbar].filter(Boolean).length:0
+  $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
+  const hand=inv?.hotbar?.[selected]
+  $('in-hand').replaceChildren(...(hand?[itemImage(hand.name)]:[]))
+  const off=inv?.gear?.[4]
+  $('off-hand').replaceChildren(...(off?[itemImage(off.name)]:[]))
+  if(bag.open)dress(inv?.gear||[])
+  if(carry&&carry.b.itemKey!==carry.key)lift(null)
+  else if(carry)floatItem()
+  paintGrid()
+  if(!recipes.hidden)showRecipes()
+  if(inspected)inspect(inspected)
+}
+const slots=GOODS.map(([kind,pic,grade],i)=>{
+  const n=h('b',{className:'n'},'0'),b=btn([itemIcon({iron:'raw_iron',gem:'diamond'}[pic]||pic,40),n,h('span',{className:'t'},kind)],()=>b.why?toast(b.why):digPop(mineButton,kind,grade),'slot',{title:kind+' 캐기 ('+(i+1)+')'})
+  b.kind=kind;b.count=n;return b
+})
+const resources=h('div',{id:'slots'},slots)
+// 게임 그림 바꾸기: 고른 파일은 이 브라우저에만 저장하고 밖으로 보내지 않습니다.
+let packing=''
+// WebGL이 없어도 인벤토리와 핫바는 2D 캔버스로 동작합니다.
+const pictures=scene||{
+  pack:'',
+  wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.onart()}
+}
+pictures.onart=()=>{
+  panelArt();ghost.key='';$('made').key=null
+  for(const b of groups.craft)b.gridKey=null
+  inventoryKey=''
+  for(const b of document.querySelectorAll('.cell,.worn'))b.itemKey=''
+  paintInventory(bagReady)
+  slots.forEach((b,i)=>b.firstChild.replaceWith(itemIcon({iron:'raw_iron',gem:'diamond'}[GOODS[i][1]]||GOODS[i][1],40)))
+  if(page==='more')refresh(true)
+}
+if(!scene)keptPack().then(p=>{if(p&&!pictures.pack&&!packing)pictures.wearPack(p)})
+async function takePack(files,base=false){
+  if(!files.length||packing)return
+  const file=files[0]
+  packing='파일을 여는 중입니다';refresh(true)
+  try{
+    const progress=(a,b)=>{
+      packing='그림을 읽는 중입니다 · '+Math.round(a/b*100)+'%'
+      const e=$('sheet').querySelector('#packing');if(e)e.textContent=packing
+    }
+    const pngs=files.every(f=>/\.png$/i.test(f.name))
+    if(!pngs&&files.length!==1)throw Error('압축 파일은 하나만 선택해 주세요.')
+    const p=pngs?await readItemPngs(files):await readPack(file,progress)
+    p.name=files.length>1?'아이템 PNG '+files.length+'개':file.name
+    p.base=base
+    let saved=true
+    try{await keepPack(p)}catch{saved=false}
+    packing='';pictures.wearPack(p)
+    toast(saved?'선택한 그림을 적용했습니다':'저장할 수 없어 이번 화면에만 적용했습니다')
+  }catch(e){packing='';refresh(true);toast(e.message||'이 파일은 읽지 못했습니다')}
+}
+async function restorePack(){
+  if(packing)return
+  packing='기본 그림으로 변경 중입니다';refresh(true)
+  try{
+    const reset=!!art().base
+    const original=reset?null:await basePack()
+    if(reset)await clearBase()
+    else await keepPack(null)
+    packing='';pictures.wearPack(original||null)
+    toast(original?'저장한 기본 그림으로 돌아왔습니다':'빠다봇 기본 그림으로 돌아왔습니다')
+  }catch{packing='';refresh(true);toast('저장한 그림을 변경하지 못했습니다.')}
+}
+const grade=()=>GRADE[(state.tool||'').split('_')[0]]||0
+function digPop(anchor,kind,need){
+  const ask=n=>()=>{close();send(kind+' '+n+'개 캐와')},short=grade()<need
+  pop(anchor,h('h2',{},kind+' 몇 개 캐 올까요?'),h('div',{className:'nums'},[1,4,8,16,32,64].map(n=>btn(String(n),ask(n),n===(kind==='다이아'?1:8)?'go':''))),short&&h('p',{},NEED[need]+'가 없어서 먼저 만든 다음 캡니다. 재료를 구하느라 오래 걸릴 수 있습니다.'),kind!=='나무'&&h('p',{},'겉에 없으면 땅속으로 계단을 파고 들어갔다가 돌아옵니다.'))
+}
+// 오른쪽 행동 버튼 --------------------------------------------------------------
+const act=(name,text,run,needOwner)=>{const b=h('button',{type:'button',on:{click:()=>b.why?toast(b.why):run(b)}},icon(name),h('span',{},text));b.needOwner=needOwner;return b}
+const mineButton=act('pick','채굴',b=>opened===b?close():pop(b,h('h2',{},'채굴할 자원'),resources))
+mineButton.id='mine'
+const farmButton=act('farm','농사',b=>opened===b?close():pop(b,h('h2',{},'농사'),h('div',{className:'stack'},btn('거두고 다시 심기',()=>{close();send('농사해')},'go'),btn('계속 돌보기',()=>{close();send('알아서 농사해')}),btn('물 옆에 밭 만들기',()=>{close();send('밭 만들어')}))))
+const acts=[mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
+// 전원. 컴퓨터, 휴대폰, 다른 기기의 조작실이 모두 이 버튼 하나로 켜고 끕니다. -----------------
+// 예전 빠다봇은 power를 보내지 않으므로 짐작하고, 그때 쓰던 말로 전합니다.
+const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'
+let flipping=0
+async function flip(){
+  if(mode==='watch')return toast(LOCKED)
+  if(!online)return toast(mode==='local'?'빠다봇 프로그램이 완전히 꺼져 있습니다':'빠다봇이 도는 기기와 연결되지 않았습니다')
+  if(Date.now()-flipping<1200)return // 두 번 눌러 켰다가 바로 끄는 일을 막습니다.
+  flipping=Date.now()
+  const off=isOff(),[on,no]=state.power?['켜기','끄기']:['들어가','나가']
+  if(await send(off?on:no)&&!off)toast('껐습니다. 설정에서 전원을 켜세요')
+}
+const powerControl=btn('',flip,'lost',{id:'power'}),peopleCount=h('b',{id:'n-people'},'0')
+const peopleControl=btn(['사람 ',peopleCount],()=>sheet('people'),'',{id:'b-people'})
+powerControl.replaceChildren(icon('power'),h('span',{},'연결 중'))
+function switchCard(text,hint){return [h('button',{type:'button',className:'power go',on:{click:flip}},icon('power'),h('span',{},'켜기')),h('p',{className:'say'},text),hint&&h('p',{},hint),h('p',{className:'warn'})].filter(Boolean)}
+// 시점. 마크처럼 뒤에서, 봇의 눈으로, 위에서 차례로 바꿉니다.
+const VIEWS={back:'뒤에서',first:'1인칭',top:'위에서'}
+let seat='back';try{const v=localStorage.getItem('pb.view');if(Object.hasOwn(VIEWS,v))seat=v}catch{}
+const viewButton=btn(VIEWS[seat],()=>nextView(),'',{id:'b-view',title:'시점 바꾸기 (V)'})
+function nextView(){if(scene?.group){seat='top';try{localStorage.setItem(groupKey(),'off')}catch{}}const k=Object.keys(VIEWS);seat=k[(k.indexOf(seat)+1)%3];try{localStorage.setItem('pb.view',seat)}catch{}scene?.show(seat);paintGroup();toast('시점 · '+VIEWS[seat])}
+// 갑옷. 관전할 때 스킨이 보이도록 숨기는 것이 기본이고, 설정에서 켜고 끕니다.
+let armored=false;try{armored=localStorage.getItem('pb.armor')==='on'}catch{}
+const armorButton=btn(armored?'켜짐':'꺼짐',()=>wearArmor(),'',{id:'b-armor',title:'갑옷 보이기','aria-pressed':String(armored)})
+function wearArmor(){armored=!armored;try{localStorage.setItem('pb.armor',armored?'on':'off')}catch{}scene?.dress(armored);armorButton.textContent=armored?'켜짐':'꺼짐';armorButton.setAttribute('aria-pressed',String(armored));toast(armored?'갑옷을 보여 줍니다':'갑옷을 숨기고 스킨을 보여 줍니다')}
+
+$('acts').append(...acts);$('stop').append(icon('stop'),h('span',{},'멈춰'));$('stop').onclick=()=>$('stop').why?toast($('stop').why):send('멈춰')
+function basePop(anchor){
+  pop(anchor,h('h2',{},state.base?'집 '+state.base.join(', '):'아직 집이 없습니다'),h('div',{className:'stack'},state.base&&btn('집으로 돌아가기',()=>{close();send('복귀')},'go'),btn('봇이 있는 곳을 집으로',()=>{close();send('집 지정')},state.base?'':'go')),
+    h('h2',{},state.quarry?'채굴장 '+state.quarry.join(', '):'아직 채굴장이 없습니다'),h('div',{className:'stack'},state.quarry&&btn('채굴장으로 가기',()=>{close();send('채굴장 가')}),btn('봇이 있는 곳을 채굴장으로',()=>{close();send('채굴장 지정')})))
+}
+// 화면을 눌렀을 때 --------------------------------------------------------------
+// 누른 쪽으로 바로 걷습니다. 캐던 중이면 하던 일이 끊기므로 한 번 물어봅니다.
+let steer,steered=0,marked,taps=0,tapping
+let again=twice()
+const survey=scene&&!watchPage?installSurvey(scene,{
+  source:surveySource,toast,
+  enabled:()=>!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!document.body.classList.contains('big')&&!$('stop').why,
+  prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
+  insert(text){
+    const field=$('msg')
+    if(field.value.trim())return false
+    field.value=(mode==='remote'?markOf(bot.id):'.')+text
+    requestAnimationFrame(()=>{field.focus();toast('명령을 확인하고 보내기를 눌러 주세요')})
+    return true
+  }
+}):null
+function surveySource(){
+  if(watchPage||!['demo','local','remote'].includes(mode)||!online||!state.connected||!live.me||
+     !liveAt||Date.now()-liveAt>=6500||$('room').hidden||!scene.land)return null
+  const world=state.worlds?.here||state.realm,dim=live.dim||'overworld'
+  const key=JSON.stringify([mode,bot.id,world,dim]),bots=[[mode==='local'?slotId||1:bot.id,live.me]]
+  const far=[],near=[]
+  if(mode==='remote'&&many&&cur)for(const [id,e] of scene.extra){
+    const f=feeds.get(id)
+    if(!f||!sameWorld(state,live,f)||state.worlds?.here&&f.state?.worlds?.here&&state.worlds.here!==f.state.worlds.here)continue
+    bots.push([id,f.live.me])
+    if(e.wide.id&&e.wide.id===f.live.far)far.push(e.wide.land)
+    if(e.near.land===f.land)near.push(e.near.land)
+  }
+  if(scene.wideId&&scene.wideId===live.far)far.push(scene.wideLand)
+  return {key,scope:JSON.stringify([mode,world,dim]),bots,lands:[...far,...near,scene.land],zone:live.zone}
+}
+function walk(at){
+  if(tape.active)return
+  if(scene){scene.chosen=at;scene.wake(2600);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===at)scene.chosen=null},2500)}
+  // 연달아 누르면 마지막에 누른 곳만 보냅니다. 원격 조작은 10초에 15번까지 받습니다.
+  clearTimeout(steer);const go=()=>{steered=Date.now();send('이동 '+at.join(' '))},wait=steered+700-Date.now()
+  if(wait>0)steer=setTimeout(go,wait);else go()
+}
+function picked(hit,x,y){
+  if(tape.active)return
+  if($('room').hidden)return
+  // 상자 속을 보여 주는 창이 떠 있어도 두 번 누르면 이동하고, 다른 상자를 누르면 그 상자로 바뀝니다.
+  const peeking=!!opened?.crate;if(peeking){close();if(!hit?.crate&&hit?.kind!=='box')return}
+  if(opened||document.body.classList.contains('big')){document.body.classList.remove('big');return close()} // 열린 것이 있으면 닫기만 합니다.
+  if(!hit)return
+  const at={left:x,right:x,top:y,bottom:y},why=$('stop').why
+  if(hit.kind==='bot')return basePop(at)
+  if(hit.kind==='box'){if(['local','remote'].includes(mode)&&online&&state.connected&&(state.build||0)>=2026122810){clearTimeout(tapping);if(again(x,y)&&hit.at&&!why)return walk(hit.at);return boxPop(at,hit)}hit={kind:'go',at:hit.at,crate:hit.box}} // 관람실과 체험판, 옛 판인 봇은 받은 목록에 있는 상자만 보여 줍니다.
+  // 화면을 돌리거나 살피다가 스친 것으로 하던 일을 끊지 않게, 두 번 눌러야 갑니다.
+  clearTimeout(tapping)
+  if(!again(x,y)){
+    if(hit.crate&&crateLook(hit,at,why))return
+    if(hit.at&&!hit.here&&!why&&scene){scene.chosen=hit.at;scene.wake(900);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===hit.at)scene.chosen=null},800)}
+    if(taps<3)tapping=setTimeout(()=>{taps++;toast(mode==='watch'?'두 번 누르면 그쪽으로 갑니다':'두 번 누르면 이동 · 꾹 누르면 영역 편집')},700)
+    return
+  }
+  if(why)return toast(why)
+  if(!hit.at||hit.here)return toast(hit.here?'여기서 더 갈 곳이 없습니다. 조금 옆을 눌러 보세요':'그쪽에는 걸어갈 수 있는 땅이 없습니다')
+  const go=()=>{walk(hit.at);if(hit.name)toast(hit.name+'님 쪽으로 갑니다')},j=live.prog
+  if(j)return pop(at,h('p',{},j[0]+' '+j[1]+'/'+j[2]+' 캐는 중입니다'),btn('멈추고 이쪽으로 가기',()=>{close();go()},'go'))
+  go()
+}
+// 상자를 누르면 뜨는 카드. 봇에게서 소식이 오면 그 자리에서 바뀝니다(빠다씨, 2026-12-28 13:20).
+let boxed=null
+function boxPop(at,hit){
+  const key=hit.box.join(' ');boxed=null;drawBox(at,hit);boxed={at:opened,x:at,hit,tag:''};src.command('>상자 보기 '+key,false).catch(()=>toast('상자를 확인하지 못했습니다'))
+}
+function drawBox(at,hit){const go=hit.at&&!$('stop').why?()=>walk(hit.at):null;const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot);pop({...at,crate:hit.box},...boxCard(state.depot,hit.box,{seen:crateAt(all,hit.box),h,btn,send,close,itemImage,itemName,go}))}
+function redrawBox(){if(!boxed||$('pop').hidden||opened!==boxed.at){boxed=null;return}const tag=JSON.stringify(state.depot?.look||null);if(tag===boxed.tag)return;const b=boxed;drawBox(b.x,b.hit);boxed={...b,at:opened,tag}}
+// 지도에서 AI 전용 상자나 종류별 정리 상자를 한 번 누르면 속에 든 것을 보여 줍니다.
+function crateLook(hit,at,why){
+  const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot)
+  const c=crateAt(all,hit.crate);if(!c)return false
+  pop({...at,crate:c.at},...cratePop(c,{h,btn,itemImage,itemName,go:mode!=='watch'&&hit.at&&!hit.here&&!why&&(()=>{close();walk(hit.at)}),check:mode!=='watch'&&!why&&(()=>{close();send('상자 확인해')})}))
+  return true
+}
+function pop(anchor,...kids){
+  const p=$('pop');close();p.replaceChildren(...kids.filter(Boolean));p.hidden=false;opened=anchor;anchor.classList?.add('open')
+  const r=anchor.getBoundingClientRect?anchor.getBoundingClientRect():anchor,w=p.offsetWidth,ht=p.offsetHeight
+  if(phone.matches){p.style.bottom=Math.max(10,Math.min(innerHeight-ht-10,innerHeight-Math.min($('hud').getBoundingClientRect().top,$('acts').getBoundingClientRect().top)+10))+'px';p.style.left=p.style.top=''}
+  else{p.style.bottom='';p.style.left=Math.max(12,Math.min(innerWidth-w-12,(r.left+r.right)/2-w/2))+'px';p.style.top=(r.top-ht-14>10?r.top-ht-14:Math.min(innerHeight-ht-12,r.bottom+14))+'px'}
+  if(anchor.getBoundingClientRect)p.querySelector('.go,button')?.focus({preventScroll:true})
+}
+function close(){$('pop').hidden=true;opened?.classList?.remove('open');opened=null;if(scene){scene.chosen=null;scene.wake(200)}}
+addEventListener('pointerdown',e=>{if(!$('pop').hidden&&!e.target.closest('#pop,#view,.slot,#acts'))close()},true)
+
+// 명령 -------------------------------------------------------------------------
+let toastTimer
+// 이 화면보다 옛날 판인 봇이면 한 번 알려 줍니다. 판이 다르면 같은 말도 못 알아듣습니다.
+const old=()=>mode==='remote'&&!!state.phase&&state.phase!=='setup'&&(state.build||0)<BUILD,staleTold=new Set()
+function stale(){if(old()&&!staleTold.has(bot.id)){staleTold.add(bot.id);toast(bot.name+'는 옛날 판이에요. 새로 가르친 말을 못 알아들을 수 있어요. PC에서 새로 깔아 주세요')}}
+let asked=null,askedTimer=0
+// 시킨 말이 봇에게 닿았는지 바로 알려 줍니다. 대답이 오면 그 말로 바뀝니다.
+function sent(text){if(mode==='demo')return;const at=Date.now();asked={at,text};if(!$('toast').classList.contains('show'))toast((many?bot.name+'가 ':'')+'받았어요. 대답을 기다리는 중');clearTimeout(askedTimer);askedTimer=setTimeout(()=>{if(asked?.at===at)toast((many?bot.name+'가 ':'')+'받기는 했는데 아직 대답이 없어요. 한 번 더 말해 보세요',7000)},9000)}
+function toast(text,ms=3800){
+  const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
+  $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),ms)}
+async function send(text,typed=false){if(tape.active){toast('실시간 화면으로 돌아간 뒤 명령해 주세요');return false}try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);sent(text.startsWith('초대 코드 ')?'초대 링크 넣기':text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
+$('say').onsubmit=async e=>{
+  e.preventDefault()
+  let t=$('msg').value.trim();if(localMark)t=t.replace(localMark,'.') // 3호 휴대폰의 조작실에서는 !로, 4호는 <로 쳐도 됩니다.
+  if(!t)return
+  // 현재 보고 있는 지도에서만 답합니다. 다른 사람의 채팅이나 지난 기록은 표시에 영향을 주지 않습니다.
+  const target=many?called(t):null
+  if(asksMonsters(target?.text||t)){
+    if(target&&!target.ids.includes(bot.id))return toast(nameOf(target.ids[0])+'를 선택한 뒤 물어봐 주세요')
+    if(!scene||!online||!state.connected||!liveAt||Date.now()-liveAt>=6500)return toast('아직 주변 정보를 받지 못했어요')
+    const count=scene.scanMonsters()
+    toast(count?'16칸 안에 몬스터 '+count+'마리 감지 · 보이는 몬스터만 8초간 표시해요':'16칸 안에 감지된 몬스터가 없어요')
+    $('msg').value='';return
+  }
+  if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
+  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！<＜]/.test(t)&&prefixed(t)
+  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+(bots.length>3?' 4호는 <':'')+'를 한 번 붙여 주세요')
+  if(await send(marked?t:'대화:'+t,true))$('msg').value=''
+}
+addEventListener('keydown',e=>{
+  if(e.isComposing||tape.active)return
+  if(scene?.draft&&!bag.open&&!page&&!opened&&!e.target.closest('input,textarea')){
+    if(e.key==='Escape'){scene.endDraft();paint();return}
+    const d={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.key]
+    if(d){e.preventDefault();scene.offsetDraft(scene.draft.delta.map((v,i)=>v+d[i]));return}
+  }
+  const toggle=/^(e|E|ㄷ)$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey
+  const toss=/^[qQㅂㅃ]$/.test(e.key)&&!e.metaKey&&!e.altKey
+  if(bag.open){
+    if(toggle&&!e.repeat)bag.close()
+    else if(toss&&!pressed){e.preventDefault();if(carry)discard(!e.ctrlKey);else drop(inspected,e.ctrlKey)}
+    return
+  }
+  if(toss&&!$('room').hidden&&!e.target.closest('input')&&state.inventory?.selected!=null){e.preventDefault();return drop(groups.belt[state.inventory.selected],e.ctrlKey)} // 가방을 닫은 채면 손에 든 것을 버립니다.
+  if(e.key==='Escape'){if(!$('pop').hidden)close();else if(!$('sheet').hidden)sheet(null);else{document.body.classList.remove('big');document.activeElement?.blur()}return}
+  if($('room').hidden||e.target.closest('input')||e.ctrlKey||e.metaKey||e.altKey)return
+  if(toggle&&!e.repeat){e.preventDefault();openBag(state.inventory?.selected)}
+  else if(/^[1-5]$/.test(e.key))slots[e.key-1].click()
+  else if(/^[vVㅍ]$/.test(e.key))nextView()
+  else if(e.key==='t'||e.key==='T'||e.key==='ㅅ'){e.preventDefault();$('msg').focus()}
+})
+// 기록 -------------------------------------------------------------------------
+let chatSession='',chatRows=[],chatMore=false,chatLoading=false,chatVersion=0
+let lastSlice,lastMore,chatDb,chatWrites=Promise.resolve(),chatSaved=''
+function database(){
+  return chatDb??=new Promise((resolve,reject)=>{
+    const r=indexedDB.open('ppadabot-chat-v1',1)
+    r.onupgradeneeded=()=>r.result.createObjectStore('lines',{keyPath:['scope','id']})
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+  })
+}
+async function persistChat(page,first,source){
+  const db=await database()
+  const write=rows=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('lines','readwrite')
+    for(const row of rows)tx.objectStore('lines').put({...row,scope:page.scope})
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+  })
+  if(first){
+    const old=await new Promise((resolve,reject)=>{
+      const r=db.transaction('lines').objectStore('lines').getAll(IDBKeyRange.bound([page.scope,''],[page.scope,'\uffff']))
+      r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
+    })
+    for(let i=0;i<old.length;i+=40){
+      if(chatSession!==page.session||source!==src)return
+      if(!await source.restoreChat({scope:page.scope,rows:old.slice(i,i+40)}))throw Error()
+    }
+  }
+  let p=page
+  while(p?.rows.length&&p.session===chatSession&&source===src){
+    await write(p.rows)
+    if(!p.more||p.rows.some(r=>r.id===chatSaved)||!p.rows[0].id.startsWith(page.session))break
+    p=await source.archive(p.rows[0].id)
+  }
+  chatSaved=page.rows.at(-1)?.id||chatSaved
+}
+function mergeChat(p){
+  if(!p)return
+  const first=chatSession!==p.session
+  if(first){chatSession=p.session;chatRows=[];chatSaved='';chatMore=false}
+  const latest=p.rows.at(-1)?.id
+  if(!first&&latest===chatRows.at(-1)?.id&&p.rows[0]?.id===lastSlice&&p.more===lastMore)return
+  lastSlice=p.rows[0]?.id;lastMore=p.more
+  if(mode==='local'&&src?.restoreChat){
+    const source=src
+    chatWrites=chatWrites.then(()=>persistChat(p,first,source)).catch(()=>toast('기기 브라우저의 채팅 저장 공간을 확인해 주세요'))
+  }
+  const overlap=p.rows.some(v=>v.id===chatRows.at(-1)?.id)
+  if(!overlap){chatRows=[];chatMore=p.more}
+  else if(p.more&&chatRows.length<=p.rows.length)chatMore=true
+  const existing=new Set(chatRows.map(r=>r.id))
+  chatRows.push(...p.rows.filter(v=>!existing.has(v.id)))
+  chatRows.sort((a,b)=>a.time.localeCompare(b.time)||a.id.localeCompare(b.id));chatVersion++
+}
+async function olderChat(e){
+  e.stopPropagation()
+  if(chatLoading||!chatRows.length)return
+  const before=chatRows[0].id,el=$('log'),height=el.scrollHeight
+  chatLoading=true
+  try{
+    const p=await src.archive(before)
+    if(!p||p.session!==chatSession||before!==chatRows[0]?.id)return
+    chatMore=p.more;chatRows.unshift(...p.rows);chatVersion++
+    if(tab==='채팅'||tab==='서버'){logs();el.scrollTop=el.scrollHeight-height}
+  }catch{toast('이전 채팅을 불러오지 못했습니다')}
+  finally{chatLoading=false}
+}
+for(const t of ['전체','채팅','서버','명령','활동'])$('tabs').append(btn(t,()=>{tab=t;scrollNew=true;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.textContent===t);logKey='';logs()},'',{'aria-pressed':String(t===tab)}))
+$('log').onclick=()=>{if(phone.matches&&!document.body.classList.contains('big')){document.body.classList.add('big');logKey='';logs();fit()}}
+const two=n=>String(n).padStart(2,'0'),when=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())}
+let scrollNew=true
+const strolling=r=>/^(?:[.>]?\s*이동(?: -?\d+){2,3}|\(-?\d+, -?\d+, -?\d+\) 이동 중|이동 완료)$/.test(r.message) // 화면을 누를 때마다 쌓이는 기록
+function logs(){
+  // 채팅은 mergeChat에서 변경 번호를 올립니다. 좌표나 장비만 바뀐 경우 정렬과 중복 검사를 생략합니다.
+  const signature=JSON.stringify([tab,chatVersion,chatMore,state.marks,state.history,state.events])
+  if(logKey===signature)return
+  // 전체 탭에서는 채팅에 이미 나온 말을 명령·활동 기록으로 한 번 더 보여 주지 않습니다.
+  const said=new Map();if(tab==='전체')for(const r of chatRows){const k=String(r.message).replace(/\s+/g,'');said.set(k,[...(said.get(k)||[]),+new Date(r.time)])}
+  const twin=r=>tab==='전체'&&(r.type==='command'&&r.message==='대화'||(r.type==='command'||r.type==='activity')&&(said.get(String(r.message).replace(/\s+/g,''))||[]).some(t=>Math.abs(t-new Date(r.time))<5000))
+  const kindOf={명령:'command',활동:'activity'}[tab],told=chatRows.some(r=>r.channel==='서버'),talk=chatRows.map(r=>({...r,type:r.channel==='서버'?'server':'chat'})),rows=tab==='채팅'?talk.filter(r=>r.type==='chat'):tab==='서버'?[...talk.filter(r=>r.type==='server'),...(state.history||[]).filter(r=>r.type==='presence'&&(!told||r.message==='접속 중 확인'))].sort((a,b)=>a.time.localeCompare(b.time)):[...(kindOf?[]:talk),...(state.history||[]).filter(r=>kindOf||r.type!=='presence'||!told||r.message==='접속 중 확인').map(r=>({...r})),...(state.events||[]).map(e=>({time:e.time,type:'activity',message:e.text}))].reverse() // 같은 시각이면 먼저 적은 것이 위로
+    .filter(r=>(!kindOf||r.type===kindOf)&&!twin(r)).sort((a,b)=>a.time.localeCompare(b.time)).filter((r,i,all)=>tab!=='전체'||!strolling(r)||!all[i+1]||!strolling(all[i+1])).slice(-120) // 전체 탭은 이어진 이동 기록 가운데 마지막만 보입니다.
+  logKey=signature
+  const log=$('log'),stick=scrollNew||log.scrollHeight-log.scrollTop-log.clientHeight<40||!log.childElementCount,today=new Date().toDateString()
+  scrollNew=false
+  const oldRows=new Map([...log.children].filter(el=>el.rowKey).map(el=>[el.rowKey,el]))
+  const lines=[...((tab==='채팅'||tab==='서버')&&chatMore?[h('li',{},btn('이전 채팅 보기',olderChat,'small'))]:[]),...rows.map(r=>{
+    const key=JSON.stringify([today,r.type,r.channel,r.time,r.name,r.message,badge(r.name,state.marks)])
+    const existing=oldRows.get(key)
+    if(existing){oldRows.delete(key);return existing}
+    const d=new Date(r.time),clock=two(d.getHours())+':'+two(d.getMinutes()),t=h('time',{dateTime:r.time,title:d.toLocaleString('ko-KR')},d.toDateString()===today?clock:d.getMonth()+1+'/'+d.getDate()+' '+clock)
+    const text=r.type==='presence'?({입장:'님이 들어왔습니다',퇴장:'님이 나갔습니다','접속 중 확인':'님이 접속해 있습니다'}[r.message]||' '+r.message):r.message
+    const li=r.type==='server'?h('li',{className:r.name==='참여'?'presence':r.name==='사망'?'death':'server'},t,text):h('li',{className:r.type},t,r.type==='activity'?null:r.type==='presence'?badge(r.name,state.marks)+r.name:h('b',{},(r.channel&&r.channel!=='게임'?'['+r.channel+'] ':'')+badge(r.name,state.marks)+r.name),text)
+    li.rowKey=key;return li
+  }),...(rows.length?[]:[h('li',{className:'none'},'아직 기록이 없습니다')])]
+  const keep=new Set(lines)
+  for(const child of [...log.children])if(!keep.has(child))child.remove()
+  for(let i=0;i<lines.length;i++)if(log.children[i]!==lines[i])log.insertBefore(lines[i],log.children[i]||null)
+  if(stick)log.scrollTop=log.scrollHeight
+}
+// 상태 표시 --------------------------------------------------------------------
+// 갑옷 칸은 체력 위, 입은 갑옷과 방패의 내구도는 허기 위에 둡니다. 도구의 내구도는 핫바 칸에 적습니다.
+const worn=Array.from({length:5},(_,i)=>btn('',()=>toast(worn[i].say),'worn'))
+$('bars').prepend(h('div',{className:'vital',tabIndex:0},h('span',{},'방어력 ',h('b',{id:'armor-value'},'–')),h('div',{id:'armor',className:'bar',role:'img','aria-label':'방어력'})),h('i',{}),h('div',{id:'worn',role:'group','aria-label':'입은 갑옷과 방패의 내구도'},worn))
+function paintWorn(gear){
+  $('worn').hidden=!gear
+  if(gear)worn.forEach((b,i)=>{
+    const it=gear[i],w=wearOf(it),key=JSON.stringify(it||null)
+    b.say=gearNames[i]+' · '+(it?itemName(it.name)+(w?' · 내구도 '+w.long:''):i<4?'안 입음':'빈손');b.title=b.say;b.setAttribute('aria-label',b.say)
+    if(b.itemKey===key)return
+    b.itemKey=key;b.classList.toggle('none',!it);b.classList.toggle('low',!!w?.low)
+    b.replaceChildren(it?itemImage(it.name):icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}),h('b',{},w?w.text:'–'))
+  })
+}
+function bars(id,name,label,v,low=6){
+  const n=Number.isFinite(v)?Math.max(0,Math.min(20,Math.ceil(v))):-1,b=$(id);if(b.n===n)return
+  $(id+'-value').textContent=n<0?'– / 20':n+' / 20'
+  b.parentElement.title=label+' '+$(id+'-value').textContent
+  b.parentElement.classList.toggle('low',n>=0&&n<=low)
+  b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
+}
+const asks=askBoard({h,btn,send,place:$('top')}),homes=houseBoard({h,btn,scene,toast,place:$('top'),
+  prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
+  ownerAt(){
+    const name=state.players?.find(p=>p.owner)?.name||state.owner
+    return name&&[...scene.people.values()].find(p=>p.kind==='player'&&!p.gone&&same(p.name)===same(name))?.at
+  },
+  async send(text){
+    if(tape.active||mode==='watch'||!online||!state.connected||Date.now()-liveAt>6500){toast('실시간 연결을 확인해 주세요.');return false}
+    try{
+      // 모두 모드에서도 이 도면을 보여 준 봇에만 요청합니다.
+      if(mode==='remote'&&cur?.v)await cur.v.command('>'+text)
+      else await src.command('>'+text,false)
+      return true
+    }catch(e){toast(e.message||'보내지 못했어요.');return false}
+  }
+}),board=planBoard({h,btn,send,place:$('top')})
+function paint(motion=false){
+  const ok=online&&!!state.connected,here=(state.players||[]).some(p=>p.owner),off=!online?'빠다봇과 연결되지 않았습니다':isOff()?'빠다봇이 꺼져 있습니다. 설정에서 전원을 켜세요':!state.connected?'빠다봇이 아직 렐름에 없습니다':''
+  const sw=powerControl,down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
+  const cls=!online?'lost':down?'off':ok?'on':'busy';if(sw.className!==cls)sw.className=cls;if(sw.lastChild.textContent!==label){sw.lastChild.textContent=label;sw.setAttribute('aria-label','빠다봇 전원 '+label+(online?down?', 누르면 켭니다':', 누르면 끕니다':''))}
+  putAttr(sw,'aria-pressed',online&&!down)
+  if($('top').hidden!==down)$('top').hidden=down;document.body.classList.toggle('off',down);putText($('where').lastChild,mode==='watch'?(phone.matches?'위치 비공개':'비공개'):ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중')
+  putText($('action'),(mode==='demo'?'연습용 · ':'')+(ok?(live.act||'쉬는 중')+(live.prog?' '+live.prog[1]+'/'+live.prog[2]:''):online?state.state||'렐름 밖에 있음':'응답을 기다리는 중'))
+  const noMeter=!ok||!live.prog;if($('meter').hidden!==noMeter)$('meter').hidden=noMeter;if(live.prog)$('meter').firstChild.style.width=Math.min(100,live.prog[1]/live.prog[2]*100)+'%'
+  const fresh=ok&&Date.now()-liveAt<6500
+  bars('armor','armor','방어력',ok?armorPoints(state.inventory?.gear):NaN,-1)
+  bars('health','heart','체력',fresh?live.hp:NaN);bars('food','meat','허기',fresh?live.food:NaN)
+  const progress=fresh&&Number.isFinite(live.xp)?Math.round(100*Math.max(0,Math.min(1,live.xp))):null
+  const level=fresh&&Number.isFinite(live.level)?live.level:null
+  putText($('bag-open'),level>0?level:'')
+  $('xp').firstChild.style.width=(progress??0)+'%'
+  const xp=progress===null?'경험치 확인 중':'레벨 '+level+' · '+progress+'%'
+  if($('xp').title!==xp){$('xp').title=xp;putAttr($('xp'),'aria-label',xp)}
+  if(!motion)paintInventory(ok)
+  for(const s of slots){putText(s.count,state.bag?.[s.kind]??0);why(s,off)}
+  for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
+  why($('stop'),off);putText(peopleCount,(state.players||[]).length);const hideBoth=!many||mode!=='remote';if(bothButton.hidden!==hideBoth)bothButton.hidden=hideBoth
+  if(!motion)board.paint(ok?state.plan:null,{may:mode!=='watch',small:phone.matches})
+  const home=ok?houseState(state.house,live.zone,state.ask,live.act):null;homes.paint(home,{may:mode!=='watch'&&!tape.active})
+  asks.paint(ok&&state.plan?.state!=='ask'&&!home?.ask&&!(home?.mode==='see'&&/지을까/.test(state.ask?.text))?state.ask:null,{may:mode!=='watch'})
+  away(ok)
+}
+function swapAccount(){if(confirm('빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?'))send('로그아웃')}
+function why(b,text){if(b.why===text)return;b.why=text;if(text)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
+let card=null
+function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
+  const down=online&&isOff(),key=ok||$('room').hidden?'':online?(down?'off':'out')+state.state+state.canEnter+state.realm+state.account+JSON.stringify([state.gate,state.worlds]):'dead'+mode
+  if(card?.key===key||key&&typing(card))return
+  const unfolded=!!card?.querySelector('.gate-fold')?.open;card?.remove();card=null
+  const reborn=/다시 태어나는 중/.test(state.state||'') // 죽어서 다시 태어나는 몇 초 동안은 다른 렐름으로 가는 단추를 띄우지 않습니다(빠다씨 지시, 2026-12-29 01:12).
+  if(!key)return
+  card=h('div',{className:'card',id:'away'},...[down?[...switchCard(state.state||'빠다봇이 꺼져 있습니다',state.realm&&'켜면 “'+state.realm+'”에 들어갑니다.'),state.account&&h('p',{},'지금 봇 계정 · '+state.account),/계정|6015|인증|Xbox/.test(state.state||'')&&btn('봇 계정 바꾸기',swapAccount,'small')]
+    :online?[h('p',{},state.state||'렐름 밖에 있습니다'),!reborn&&state.canEnter&&btn('지금 들어가기',()=>send(state.power?'켜기':'들어가'),'go')]
+    :mode==='watch'?[h('p',{className:'say'},(many?bot.name+'가':'빠다봇이')+' 쉬는 중입니다'),h('p',{},'빠다봇이 들어오면 이 화면이 저절로 이어집니다.'),held&&!watchPage?btn('조작 화면으로',()=>unpeek(),'small'):h('a',{className:'button small',href:'control.html'},'관리자 로그인')]
+    :mode==='local'?[h('p',{className:'say'},'빠다봇 프로그램이 완전히 꺼져 있습니다'),h('p',{},'갑자기 꺼졌다면 30초쯤 뒤 저절로 다시 켜집니다.'),h('p',{},'직접 켜려면 컴퓨터는 바탕화면의 빠다봇 아이콘을, 휴대폰은 홈 화면의 빠다봇 버튼을 누르세요. 켜지면 이 화면이 이어집니다.')]
+    :[h('p',{className:'say'},(many?bot.name+'('+bot.phone+')를':'빠다봇이 도는 기기를')+' 찾고 있습니다'),h('p',{},'새 판을 설치하는 중이면 1분쯤 뒤 저절로 이어집니다. 계속 이러면 그 기기가 켜져 있고 인터넷에 연결돼 있는지 확인하세요.'),btn('다시 로그인',()=>{unstay();leave()},'small')],online&&!reborn?gateFold(unfolded||!!state.gate?.want||!!state.gate?.busy):null,down&&['watch','remote'].includes(mode)?pickBot('wide'):null].flat().filter(Boolean))
+  card.key=key;$('room').append(card)
+}
+setInterval(()=>{if(liveAt&&Date.now()-liveAt>=6500){liveAt=0;paint()}},1000)
+const tape=recorder({h,btn,scene,toast,onReturn:land=>{
+  if(land)scene.setLand(land)
+  if(state.connected&&live.me)scene.setLive(together(live),0,Date.now())
+  scene.setCrates(crates(state.depot));paint()
+}})
+const sink={
+  status(ok,text){
+    online=ok;if(!ok){tape.reset();if(scene)scene.scanUntil=0;survey?.reset();liveAt=0;state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
+    paint()
+  },
+  state(s){
+    mergeChat(s.chat)
+    const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;stale()
+    if(!s.connected){tape.reset();if(scene)scene.scanUntil=0;liveAt=0;survey?.reset()}
+    if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
+    if($('room').hidden)enter()
+    const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
+    if(e&&e.time!==lastEvent){
+      // 여러 줄이 한꺼번에 와도 봇이 한 말을 놓치지 않습니다. 방금 시킨 말의 대답은 화면 가운데에도 띄웁니다(빠다씨 지시, 2026-12-27 16:44).
+      const news=!fresh&&lastEvent?s.events.slice(0,Math.max(1,s.events.findIndex(v=>v.time<=lastEvent)<0?s.events.length:s.events.findIndex(v=>v.time<=lastEvent))).filter(v=>v.say).reverse():[]
+      if(news.length){scene?.say('me',news.at(-1).text);if(asked&&Date.now()-asked.at<60000){toast((many?bot.name+' · ':'')+news.slice(-2).map(v=>v.text).join(' '),7000);if(Date.now()-asked.at>1500)asked=null;clearTimeout(askedTimer)}}
+      lastEvent=e.time
+    }
+    if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
+    if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
+    if(scene&&!tape.active){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=n=>rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null;scene.setCrates(s.connected?crates(s.depot):[])}
+    if(!tape.active)redrawBox()
+    logs();paint();refresh()
+  },
+  live(l,gap,at){liveAt=Date.now();live=l;if(state.connected){
+    const joined=together(l,!tape.active)
+    // PC에서는 별도 녹화기가 기록하므로 브라우저가 매번 지형과 개체를 복사할 필요가 없습니다.
+    if(!pcReplay())tape.record(JSON.stringify([mode,slotId||bot.id,state.worlds?.here||state.realm,l.dim]),joined)
+    if(!tape.active)scene?.setLive(joined,gap,at)
+  }paint(true)},
+  look(v){if(v.wide&&tape.active)return;return scene?.learn(v)},
+  land(l){if(pcReplay())scene?.setLand(l);else tape.land(l)},
+  note(text){toast(text)},speak(text){scene?.say('me',text)},
+  death(d){if(/^[A-Za-z0-9+/=]+$/.test(d?.image||'')){picture='data:image/png;base64,'+d.image;refresh(true)}else toast('저장된 사망 지도가 없습니다')}
+}
+// 지금 몇 명이 보고 있는지. 조작실에만 보이고, 관람실은 자기가 왔다는 것만 알립니다.
+let here=null
+const crowd=h('p',{id:'crowd',className:'dark',hidden:true,role:'status'})
+if(!watchPage)$('top').append(crowd)
+function greetHere(){
+  if(here||localPanel||mode==='demo')return
+  try{here=new Here(()=>mode==='watch'&&!held?'watch':'control',n=>{
+    const all=n.control+n.watch;crowd.hidden=!all
+    crowd.replaceChildren(h('b',{},all+'명'),' 보는 중',h('small',{},' 조작 '+n.control+' · 관전 '+n.watch));crowd.title='조작실을 연 사람 '+n.control+'명, 관람실에서 보는 사람 '+n.watch+'명'
+  })}catch{}
+}
+function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;if(groupAvailable()&&savedGroup())scene.groupView();else scene.show(seat);paintGroup();scene.dress(armored)}fit()}
+
+// 옆 판: 사람과 설정 -------------------------------------------------------------
+let page=null,pageKey='',remote=null
+const num=n=>Number(n||0).toLocaleString('ko-KR')
+// 누구나 명령: 관리자가 게임에 있어도 권한 없는 사람의 말을 듣습니다. 설정과 사람 창에 같은 스위치를 둡니다.
+let naming=false // 관리자 게이머태그를 넣는 칸을 열었는지. 누구나 명령을 끌 때만 씁니다(빠다씨 지시, 2026-12-27).
+const bossRow=()=>{
+  const r=state.rights;if(!r||r.named===undefined||mode==='watch'||r.open&&!naming)return null
+  if(!naming)return h('div',{className:'setting-line'},h('div',{},h('b',{},'관리자'),h('small',{},r.named?state.owner:'아직 안 넣음')),btn(r.named?'바꾸기':'넣기',()=>{naming=true;refresh(true)},'small'))
+  const tag=h('input',{maxLength:32,required:true,autocomplete:'off',autocapitalize:'none',spellcheck:false,'aria-label':'내 게이머태그',placeholder:'내 게이머태그'})
+  return h('form',{on:{submit:e=>{e.preventDefault();const v=tag.value.trim();if(!v)return;naming=false;tag.blur();send('관리자 이름 '+v);refresh(true)}}},h('p',{},'누구 말만 들을지 게이머태그를 넣으세요. 저장해 두고 다시 묻지 않습니다.'),tag,h('div',{className:'row'},h('button',{className:'go'},'저장하기'),btn('취소',()=>{naming=false;refresh(true)})))
+}
+const flipOpen=()=>{if(state.rights.open&&state.rights.named===false){naming=true;refresh(true)}else{naming=false;send('누구나 명령 '+(state.rights.open?'끄기':'켜기'))}}
+const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',flipOpen,state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
+// 접속 칸. 옆 판, 꺼져 있을 때의 안내, 로그인하고 렐름을 고르는 화면이 함께 씁니다.
+const gateKit=()=>gateForms(state,{h,btn,send,toast,scope:mode==='local'?slotId:bot.id,confirm:t=>confirm(t),busy:()=>!!state.connected&&!!(live.zone||live.prog||live.dig||live.act&&!/^(대기 중|정지 중|산책 중)$/.test(live.act))})
+const gateFold=(open=false)=>state.gate&&mode!=='watch'&&mode!=='demo'?h('details',{className:'gate-fold',open},h('summary',{},'초대 링크나 친구 맵으로 바로 들어가기'),...gateKit()):null
+const typing=root=>root?.contains(document.activeElement)&&document.activeElement.matches('input')
+const pages={
+  gate(){return ['자동 접속',...(online?gateKit():[h('p',{},'빠다봇이 도는 기기를 찾는 중입니다. 연결되면 여기에 칸이 나옵니다.')])]},
+  depot(){return depotPage(online&&state.connected?state.depot:null,{h,btn,send,itemImage,itemName,may:mode!=='watch',redraw:()=>refresh(true)})},
+  people(){
+    const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
+    if(mode==='watch')return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자'))))):h('p',{},'빠다봇 말고는 아무도 없습니다'),h('p',{},'다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.')]
+    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
+      state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
+      state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “'+markOf(bot.id)+'권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
+      everyone()&&h('h3',{},'누구 말을 들을까'),everyone(),bossRow(),
+      state.rights?.guests!==undefined&&h('h3',{},'내가 게임에 없을 때'),state.rights?.guests!==undefined&&h('div',{className:'setting-line'},h('div',{},h('b',{},'다른 사람 명령 듣기'),h('small',{},'시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자')),btn(state.rights.guests?'켜짐':'꺼짐',()=>send('나 없을 때 다른 사람 말 '+(state.rights.guests?'듣지 마':'들어')),state.rights.guests?'go small':'small')),
+      state.rights?.linked?.length?h('h3',{},'사이트에 연결된 플레이어'):null,state.rights?.linked?.length?h('ul',{},state.rights.linked.map(n=>h('li',{},h('span',{},n),btn('끊기',()=>send(n+' 연결 끊어'),'small')))):null,
+      h('h3',{},'친구 추가'),h('p',{},f?.can?'빠다봇의 Xbox 계정으로 친구 요청을 보냅니다. 상대가 수락하면 친구가 됩니다.':'빠다봇이 로그인하면 쓸 수 있습니다.'),
+      f?.can&&h('form',{on:{submit:async e=>{e.preventDefault();const v=name.value.trim();if(v&&await send('친추 '+v))name.value=''}}},name,h('button',{className:'go'},'요청')),
+      f?.can&&h('h3',{},'받은 친구 요청'),f?.can&&(f.pending?f.pending.length?h('ul',{},f.pending.map(n=>h('li',{},h('span',{},n),btn('수락',()=>send('친추 수락 '+n),'small go')))):h('p',{},'받은 요청이 없습니다'):null),f?.can&&btn(f.pending?'다시 확인':'확인하기',()=>send('친추 목록'),'small'),f?.note&&h('p',{},f.note)]
+  },
+  guest(){
+    const boss=state.owner||'관리자',go=async()=>{try{await leaveForGoogle('',true)}catch{toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요')}}
+    if(!line)return ['로그인하고 시키기',h('p',{},(state.open?'지금은 누구나':boss+'님이 게임에 없을 때')+' 빠다봇에게 일을 시킬 수 있어요. 이 서버에서 노는 사람만 돼요.'),btn('Google로 로그인',go,'wide go'),h('p',{},'로그인하면 번호가 나와요. 그 번호를 게임 채팅에 한 번 치면 끝이에요. 구글 주소는 저장하지 않아요.')]
+    const out=btn('로그아웃',()=>guestOut(),'wide'),me=line.me
+    if(!me)return ['로그인하고 시키기',h('p',{role:'status'},'빠다봇에게 확인하는 중이에요. 빠다봇이 꺼져 있으면 기다려야 해요.'),out]
+    if(!me.name)return ['게임 계정 연결',h('p',{},'진짜 플레이어인지 확인할게요. 게임에 들어가서 채팅에 아래 글자를 그대로 쳐 주세요. 10분 안에 치면 돼요.'),h('output',{className:'key'},linkWord(bot)+(me.code||'······')),h('p',{role:'status'},'기다리는 중이에요. 치면 이 화면이 저절로 바뀌어요.'),out]
+    return [me.name+'님',h('p',{},(state.open?'지금은 언제든':boss+'님이 게임에 없을 때')+' 시킬 수 있어요. '+boss+'님이 시켜 둔 일이 있으면 그것부터 끝내고 해요.'),h('p',{},'아래 입력창에 “'+markOf(bot.id)+'철 3개 캐와”처럼 써도 돼요. 상자에서 꺼내기, 물건 주기, 설정 바꾸기는 안 돼요.'),h('div',{className:'stack'},['나무 8개 캐와','돌 16개 캐와','농사해','떨어진 거 주워','멈춰'].map(t=>btn(t,()=>send(t)))),out]
+  },
+  more(){
+    const out=['설정']
+    const row=(name,hint,action)=>h('div',{className:'setting-line'},h('div',{},h('b',{},name),h('small',{},hint)),action)
+    const group=h('div',{className:'setting-list'})
+    if(mode!=='watch')group.append(row('봇 전원',isOff()?'눌러서 렐름에 접속':'눌러서 렐름에서 나가기',powerControl))
+    if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
+    group.append(h('div',{className:'setting-line replay-entry'},pcReplay()
+      ?h('a',{className:'button small go',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'리플레이')
+      :btn('리플레이',rewind,'small go')))
+    paintGroup()
+    if(groupAvailable())group.append(row('통합 시야','같은 월드와 차원의 봇을 선으로 잇고 가운데를 따라갑니다.',groupButton))
+    group.append(row('시점','눌러서 전환 · V',viewButton),
+      row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
+      row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
+    if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))
+    if(mode!=='watch'&&mode!=='demo'){
+      if(online && state.phase && ['local','remote'].includes(mode)){
+        group.append(row('빠다 건축실','영상 분석과 층별 도면 검토',h('a',{className:'button small',href:'/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')))
+      }
+    }
+    out.push(group)
+    if(mode==='watch')return [...out,held&&!watchPage?btn('조작 화면으로 돌아가기',()=>unpeek(),'wide go'):btn('관리자 로그인',()=>location.assign('control.html'),'wide')]
+    if(mode==='demo')out.push(btn('내 빠다봇에 연결',()=>leave(),'wide'))
+    out.push(h('h3',{},'마지막 사망 지도'))
+    if(!state.deathInfo)out.push(h('p',{},'저장된 사망 지도가 없습니다.'))
+    else{
+      out.push(h('p',{},when(state.deathInfo.time)+(state.deathInfo.action?' · '+state.deathInfo.action:'')))
+      if(picture)out.push(h('img',{src:picture,alt:'사망한 자리의 지형 지도'}),h('a',{className:'button small',href:picture,download:'ppadabot-death.png'},'지도 저장'))
+      else out.push(btn('지도 보기',()=>src.death(),'small'))
+    }
+    if(mode!=='demo')out.push(btn('렐름 및 연결 설정',()=>sheet('connection'),'wide'))
+    return out
+  },
+  connection(){
+    const out=['렐름 및 연결 설정']
+    if(remote){
+      out.push(h('h3',{},'다른 기기에서 조작'),h('p',{},remote.on?(remote.relays?'켜져 있습니다. 보고 있는 브라우저 '+remote.viewers+'개':'중계 서버에 연결하는 중입니다'):'다른 기기에서 조작하려면 켜세요.'))
+      if(remote.on)out.push(h('p',{},'관리실에서 연결 키를 입력하세요.'),remote.shown?h('output',{className:'key'},remote.key):null)
+      out.push(h('div',{className:'row'},btn(remote.on?'끄기':'켜기',()=>setRemote(remote.on?'off':'on'),remote.on?'':'go'),remote.on&&btn(remote.shown?'키 숨기기':'키 보기',()=>{remote.shown=!remote.shown;refresh(true)}),remote.on&&btn('새 키로 바꾸기',()=>{if(confirm('지금 연결된 다른 기기가 모두 끊기고 새 키를 넣어야 합니다. 바꿀까요?'))setRemote('new')})))
+      const mail=h('input',{type:'text',inputMode:'email',autocomplete:'off',autocapitalize:'none',spellcheck:false,maxLength:100,required:true,'aria-label':'구글 계정 주소',placeholder:'name@gmail.com'})
+      out.push(h('h3',{},'구글 로그인'),remote.google?h('p',{},remote.google+' 계정만 연결 키 없이 들어올 수 있습니다.'):h('p',{},'등록한 계정으로 연결 키 없이 로그인합니다.'),
+        remote.google?btn('구글 로그인 끄기',()=>{if(confirm('이제 구글로는 들어올 수 없습니다. 끌까요?'))setGoogle('')}):h('form',{on:{submit:e=>{e.preventDefault();setGoogle(mail.value.trim())}}},mail,h('button',{className:'go'},'켜기')))
+    }
+    if(mode!=='demo'&&state.phase!=='setup'){
+      const w=state.worlds,shut={invite:'초대 전용이라 못 들어감',version:'게임 버전이 다름',full:'자리가 꽉 참',closed:'닫힘'}
+      if(w)out.push(h('h3',{},'친구가 연 맵'),h('p',{},w.visit?'지금 친구 맵에 와 있습니다.'+(w.home?' 맵이 닫히면 “'+w.home+'”으로 돌아갑니다.':''):'봇 계정의 친구가 열어 둔 개인 맵에 들어갑니다. 그동안 렐름에서는 나옵니다.'),
+        w.list.length?h('ul',{},w.list.map((m,i)=>h('li',{},h('span',{},m.name,h('small',{},m.host+'님 · '+(shut[m.block]||m.n+'/'+m.max+'명'))),!m.block&&btn('들어가기',()=>{if(confirm('하던 일을 멈추고 '+m.host+'님의 “'+m.name+'” 맵으로 갈까요?'))send((i+1)+'번 맵으로 가')},'small go')))):null,
+        h('div',{className:'row'},btn('친구 맵 찾기',()=>send('친구 맵')),w.visit&&w.home&&btn('렐름으로 돌아가기',()=>send('렐름으로 돌아가'),'go')))
+      out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 '+(state.worlds?.visit?'들어간 맵은':'고른 렐름은')+' “'+state.realm+'”입니다. '),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
+        btn('자동 접속 탭 열기',()=>sheet('gate'),'go'),state.power&&btn('다른 렐름 고르기',()=>{if(confirm('하던 일을 멈추고 렐름을 다시 고를까요?'))send('렐름 바꾸기')}),
+        state.power&&btn('봇 계정 바꾸기',swapAccount),
+        btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
+    }
+    return out.filter(Boolean)
+  }
+}
+function sheet(name){page=name;pageKey='';$('sheet').hidden=!name;document.body.classList.toggle('side',!!name);if(name){close();document.body.classList.remove('big');refresh(true);$('sheet').scrollTop=0}fit()}
+function refresh(force){
+  if(!page)return
+  if(!force&&$('sheet').contains(document.activeElement)&&document.activeElement.matches('input'))return
+  const key=JSON.stringify([page,page==='depot'&&state.depot,mode,online,state.gate,state.worlds,state.players,state.friends,state.rights,state.access,state.ai,state.deathInfo,state.connected,state.power,state.realm,state.phase,remote,picture.length]);if(key===pageKey&&!force)return
+  pageKey=key;const [title,...body]=pages[page](),y=$('sheet').scrollTop,wide=!!$('sheet').querySelector('details[open]')
+  $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&page!=='gate'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
+}
+// 녹화한 PC의 별도 창에서만 재생합니다. 사이트는 녹화기 상태나 기록을 읽지 않습니다.
+const pcReplay=()=>mode==='remote'&&/Windows/i.test(navigator.userAgent)
+function rewind(){sheet(null);close();tape.start()}
+$('b-more').onclick=()=>sheet(page?'': 'more')
+$('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
+if(!watchPage)$('menu').prepend(btn('자동 접속',()=>sheet(page==='gate'?'':'gate'),'',{id:'b-gate',title:'렐름 초대 링크, 친구 추가, 친구 맵'}))
+if(watchPage)$('msg').maxLength=60
+let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
+
+// 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
+function wipe(){tape.reset();if(!scene)return;scene.separate([]);survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+let show=null
+function backdrop(on){
+  if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
+  if(show||!scene)return
+  const s={status(){},state(){},live:(l,g)=>scene.setLive(l,g),look(){},land:l=>scene.setLand(l)};scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear()
+  show=new Demo(s);show.stop();scene.show('top');scene.spin=0
+}
+// 처음 준비: 로그인, 렐름, 관리자 --------------------------------------------------
+let wizKey=''
+function wizard(w){
+  if(bag.open)bag.close()
+  $('room').hidden=true;$('gate').hidden=false;backdrop(true);sheet(null);document.body.classList.toggle('off',w?.power==='off')
+  const key=JSON.stringify([w,state.gate,state.worlds]);if(key===wizKey||wizKey&&typing($('gate').querySelector('.gate-fold')))return
+  const unfolded=!!$('gate').querySelector('.gate-fold')?.open,same=wizKey&&JSON.parse(wizKey)[0]?.n===w?.n;wizKey=key
+  if(!w)return $('gate').replaceChildren(h('div',{className:'card'},h('p',{},'준비하는 중입니다')))
+  if(w.power==='off')return $('gate').replaceChildren(h('div',{className:'card',id:'away'},...switchCard(w.title,w.text),!!w.more?.length&&h('div',{className:'more'},w.more.map(o=>btn(o.label,()=>send(o.value),'small'))),gateFold(unfolded)||''))
+  const hint=h('p',{className:'warn'}),answer=async v=>{for(const b of $('gate').querySelectorAll('button'))b.disabled=true;try{await src.answer(w.n,v)}catch(e){hint.textContent=e.message;for(const b of $('gate').querySelectorAll('button'))b.disabled=false}}
+  const kids=[w.step&&h('ol',{className:'steps','aria-label':w.step[1]+'단계 중 '+w.step[0]+'단계'},Array.from({length:w.step[1]},(_,i)=>h('li',{className:i<w.step[0]?'done':''}))),h('h1',{},w.title||'잠시만요'),w.text&&h('p',{},w.text)]
+  if(w.login){
+    const copy=btn('코드 복사',async()=>{try{await navigator.clipboard.writeText(w.login.code);copy.textContent='복사했습니다'}catch{copy.textContent='길게 눌러 복사하세요'}})
+    kids.push(h('div',{className:'code'},w.login.code),h('p',{},'페이지가 코드를 물으면 위 코드를 넣으세요. 끝나면 저절로 다음으로 넘어갑니다. '+new Date(w.login.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'까지 쓸 수 있습니다.'),
+      h('div',{className:'more'},h('a',{className:'button go',href:w.login.url,target:'_blank',rel:'noopener noreferrer'},'로그인 페이지 열기'),copy))
+  }
+  for(const n of w.notes||[])kids.push(h('p',{className:'note'},n))
+  if(w.input){const i=h('input',{type:w.input.secret?'password':'text',maxLength:w.input.max||100,placeholder:w.input.placeholder||'',autocomplete:'off',required:true});kids.push(h('form',{className:'stack',on:{submit:e=>{e.preventDefault();if(i.value.trim())answer(i.value.trim())}}},h('label',{},w.input.label,i),h('button',{className:'go'},w.input.button||'다음')));if(!same)setTimeout(()=>i.focus(),50)}
+  if(w.options)kids.push(h('div',{className:'stack'},w.options.map(o=>btn([h('span',{},o.label,o.hint&&h('small',{},o.hint))],()=>answer(o.value),'pick '+(o.main?'go':'')))))
+  // 그만두면 꺼진 채로 기다리므로, 그만두기가 있는 화면에는 끄기를 따로 두지 않습니다.
+  const more=(w.more||[]).map(o=>btn(o.label,()=>answer(o.value),'small'));if(state.power&&!w.more?.some(o=>o.value==='0'))more.push(btn([icon('power'),h('span',{},'끄기')],flip,'small'))
+  if(more.length)kids.push(h('div',{className:'more'},more))
+  // 여기서 링크나 이름을 넣으면 남은 질문은 건너뛰고 바로 들어갑니다.
+  const fold=gateFold(unfolded||!!state.gate?.note||!!state.gate?.want);if(fold){fold.append(h('p',{},'여기에 넣으면 로그인을 이 휴대폰에 저장하고, 다음부터 묻지 않고 바로 들어갑니다.'));kids.push(fold)}
+  kids.push(hint);$('gate').replaceChildren(h('div',{className:'card'},...kids.filter(Boolean)))
+}
+// 연결 방식 세 가지 --------------------------------------------------------------
+async function unlockLocal(){
+  let key
+  const fromLink=localHash.test(location.hash)
+  if(fromLink){
+    key=location.hash.slice(1)
+    history.replaceState(null,'',location.pathname+location.search)
+  }else{
+    let session=null
+    try{session=sessionStorage.getItem(localSession)}catch{}
+    key=await recoverPanelKey({session})
+  }
+  if(key){
+    try{sessionStorage.setItem(localSession,key)}catch{}
+    return local(key,fromLink)
+  }
+  $('gate').hidden=false
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),
+    h('p',{},'빠다봇을 실행한 창에 표시된 조작실 접속 링크를 열어 주세요.')))
+}
+function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
+  mode='local'
+  let stopSharing
+  const headers={'X-Miner':key},get=async p=>{
+    const r=await fetch(p,{headers,signal:limit(4000)})
+    if(r.status===403){
+      stopSharing?.()
+      try{sessionStorage.removeItem(localSession)}catch{}
+      location.replace(location.pathname+location.search)
+    }
+    if(!r.ok)throw Error()
+    return r.json()
+  }
+  const post=async(p,body,fail,wait=6000)=>{let r;try{r=await fetch(p,{method:'POST',headers,body,signal:limit(wait)})}catch{throw Error('빠다봇 프로그램이 응답하지 않습니다')}if(!r.ok)throw Error((await r.json().catch(()=>({}))).why||fail);return r.json()}
+  let version=-1,at=0,misses=0
+  let saving=false,saved='',warned=false
+  const syncMemory=async()=>{
+    if(saving)return
+    saving=true
+    try{
+      let m=await get('/memory')
+      if(!m)return
+      if(!m.ready)m=await post('/memory',JSON.stringify({box:m.box,session:m.session,data:JSON.parse(localStorage.getItem(m.box)||'null')}),'경험 복구 실패')
+      if(m?.ready&&saved!==m.session+':'+m.revision){
+        localStorage.setItem(m.box,JSON.stringify(m.data))
+        saved=m.session+':'+m.revision
+      }
+    }catch{if(!warned){warned=true;toast('이 브라우저에 학습 기록을 저장하지 못했어요')}}
+    finally{saving=false}
+  }
+  syncMemory();setInterval(()=>{if(!document.hidden)syncMemory()},1600)
+  setInterval(()=>{if(document.hidden)syncMemory()},15000)
+  document.addEventListener('visibilitychange',syncMemory)
+  const poll=async()=>{
+    try{
+      const snapshot=await get('/state')
+      if(!stopSharing){
+        stopSharing=sharePanelKey(key)
+        if(fromLink)rememberPanelKey(key).catch(()=>{})
+      }
+      sink.state(snapshot);misses=0
+    }catch{if(++misses>1)sink.status(false,'프로그램 꺼짐')}
+  }
+  src={beside:n=>get('/beside?n='+n),photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
+  poll();setInterval(()=>{if(!document.hidden)poll()},1000)
+  const met=new Set() // 이미 받은 스킨
+  const beat=async()=>{
+    if(!document.hidden&&state.connected)try{const r=await get('/live?v='+version),now=performance.now();if(r.world){version=r.v;sink.land(await unpack(r.world))}if(r.live){sink.live(r.live,now-at);for(const e of r.live.e||[])if(e[10]&&!met.has(e[10])){met.add(e[10]);get('/look?id='+e[10]).then(v=>sink.look(v.look),()=>met.delete(e[10]))}for(const g of [r.live?.zone?.g?.id,r.live?.far])if(g&&!met.has(g)){met.add(g);get('/look?id='+g).then(v=>v.look?sink.look(v.look):met.delete(g),()=>met.delete(g))}}at=now}catch{}
+    setTimeout(beat,document.hidden?1200:scene?.budget?.light?500:400)
+  };beat()
+  const show=async()=>{try{const r=await get('/remote');if(r){remote={...r,shown:remote?.shown};refresh()}}catch{}}
+  setGoogle=async mail=>{try{const r=await post('/google',mail,'구글 로그인을 바꾸지 못했습니다');remote={...r,shown:remote?.shown};refresh(true);toast(r.google?'이제 '+r.google+' 계정으로 들어올 수 있습니다':'구글 로그인을 껐습니다')}catch(e){toast(e.message)}}
+  setRemote=async what=>{try{const r=await post('/remote',what,'원격 설정을 바꾸지 못했습니다');remote={...r,shown:what!=='off'};refresh(true)}catch(e){toast(e.message)}}
+  setAi=async key=>{
+    if(key!=='off')toast('키로 쓸 수 있는 무료 모델을 확인하는 중입니다')
+    try{await post('/ai',key,'AI를 켜지 못했습니다',40000);toast(key==='off'?'AI 잡담을 껐습니다':'AI 잡담을 켰습니다');document.activeElement?.blur();await poll();refresh(true)}catch(e){toast(e.message)}
+  }
+  show();setInterval(()=>{if(!document.hidden&&page==='connection')show()},2500)
+}
+// 봇마다 화면 소식을 따로 받아 둡니다. 보고 있지 않은 봇의 지형과 상태도 갖고 있다가, 단추를 누르면 기다리지 않고 바로 바꿔 그립니다(빠다씨 지시, 2026-12-27).
+const feeds=new Map();let cur=null
+const stopFeeds=()=>{for(const f of feeds.values())f.stop?.();feeds.clear();cur=null;sides.forEach(s=>s.shut())}
+function feed(b){
+  const f={b,on:null,text:'',looks:new Map()},mine=()=>cur===f;feeds.set(b.id,f)
+  f.sink={
+    status(ok,text){f.on=ok;f.text=text;if(mine())return sink.status(ok,text)},
+    state(s){if(f.state&&(f.state.worlds?.here||f.state.realm)!==(s.worlds?.here||s.realm)){f.land=f.live=f.wide=null;if(mine())wipe()}
+      if(s.skin)f.skin=s.skin;f.state=s;f.on=true;if(mine())return sink.state(s)},
+    live(l,gap,at){if(f.live&&f.live.dim!==l.dim){f.wide=f.land=null;if(mine())wipe()}f.live=l;f.at=at;f.got=Date.now();if(mine())return sink.live(l,gap,at)},
+    look(v){if(v.wide){f.wide=v;if(mine())return sink.look(v);return}f.looks.delete(v.id);f.looks.set(v.id,v);if(f.looks.size>40)f.looks.delete(f.looks.keys().next().value);if(mine())return sink.look(v)},
+    land(l){f.land=l;if(mine())return sink.land(l)},
+    note(t){if(mine())sink.note(t)},speak(t){if(mine())sink.speak(t)},death(d){if(mine())return sink.death(d)}
+  }
+  return f
+}
+// 같은 월드에 있는 다른 봇이 보는 땅과 사람, 동물까지 한 화면에 합칩니다(빠다씨 지시, 2026-12-27 19:30). 렐름 이름이 같고 서로의 접속자 명단에 있어야 같은 월드로 봅니다. 관람실은 봇마다 좌표를 다르게 숨겨 보내서 합치지 않습니다.
+const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),lastId=new Map()
+const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
+const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
+function together(l,draw=true){
+  if(!scene)return l
+  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];const peers=list.map(f=>({id:f.b.id,land:f.land,wide:f.wide?.id===f.live.far?f.wide:null,me:f.live.me}))
+  const apart=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&f.on&&f.live?.me&&f.land&&f.state?.connected&&Date.now()-f.got<12000&&!list.includes(f)).map(f=>({
+    id:f.b.id,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[f.state.worlds?.here||f.state.realm,f.live.dim].join('/'),
+    why:f.live.dim!==l.dim?'다른 차원':f.state.worlds?.here!==state.worlds?.here?'다른 월드':'별도 시야'
+  })):[]
+  const wide=cur?.wide?.id===l.far?cur?.wide:null
+  const world=JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
+  if(draw){
+    scene.memoryScope(mode==='watch'?null:world)
+    if(scene.wideRequest&&scene.wideRequest!==l.far)scene.noWide()
+    if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
+    scene.others(peers)
+    scene.pickBot=null
+    scene.numbers=new Map([[state.tag,bot.id],...list.map(f=>[f.state.tag,f.b.id])])
+    scene.separate(apart)
+  }
+  l={...l,team:{peers,wide,apart}}
+  if(!list.length)return l
+  const e=(l.e||[]).slice(),ids=new Set(e.map(v=>v[0])),names=new Set([same(state.tag)]);for(const v of e)if(v[1]==='player'){names.add(same(v[2]));lastId.set(same(v[2]),v[0])}
+  const put=(v,k)=>{if(ids.has(v[0]))v=[k+':'+v[0],...v.slice(1)];ids.add(v[0]);e.push(v)}
+  for(const f of list)for(const v of f.live.e||[])if(v[1]==='player'&&!lastId.has(same(v[2])))lastId.set(same(v[2]),v[0])
+  for(const f of list){
+    f.told??=new Set();for(const v of f.looks.values())if(!f.told.has(v.id)){f.told.add(v.id);scene.learn(v)}
+    const n=same(f.state.tag),m=f.live.me
+    const observed=e.find(v=>v[1]==='player'&&same(v[2])===n)
+    if(observed&&m[6])e[e.indexOf(observed)]=[...observed.slice(0,12),m[6]]
+    if(!names.has(n)){ // 멀리 있어서 내 봇에게는 안 보이는 다른 봇
+      names.add(n);const g=f.state.inventory,skin='bot'+f.b.id;if(f.skin&&!f.told.has(skin)){f.told.add(skin);scene.learn({...f.skin,id:skin})}
+      put([lastId.get(n)??skin,'player',f.state.tag,m[0],m[1],m[2],m[3],m[5]||0,m[3],m[4],f.skin?skin:0,g?[g.hotbar?.[g.selected],g.gear?.[4],...(g.gear||[]).slice(0,4)].map(v=>v?.name||'').join():0,m[6]],f.b.id)
+    }
+    for(const v of f.live.e||[]){
+      if(v[1]==='player'){const k=same(v[2]);if(names.has(k))continue;names.add(k)}
+      else if(e.some(q=>q[1]===v[1]&&q[2]===v[2]&&Math.hypot(q[3]-v[3],q[4]-v[4],q[5]-v[5])<(q[0]===v[0]?14:1.6)))continue // 두 봇이 함께 보는 동물
+      put(v,f.b.id)
+    }
+  }
+  return {...l,e}
+}
+// 받아 둔 것을 한꺼번에 화면에 옮깁니다.
+function replay(f){
+  if(cur!==f)tape.reset()
+  cur=f;src=f.src;if(f.state)sink.state({...f.state,...(f.skin&&{skin:f.skin})});if(f.on!==true)sink.status(false,f.text||undefined)
+  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide&&f.wide.id===f.live?.far)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
+}
+async function swap(b){
+  if(b.id===bot.id)return
+  // 아직 연결한 적 없는 봇을 누르면 보던 봇의 화면을 닫지 않고, 먼저 할 일을 알려 줍니다. 전에는 로그인 창으로 넘어가서 보던 봇까지 사라진 것처럼 보였습니다(빠다씨, 2026-12-27 11:14).
+  if(mode==='remote'&&$('gate').hidden&&!feeds.has(b.id)&&!await stayed(b.id).catch(()=>null))return hinted()?quietly(b):firstTime(b)
+  if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요')
+  let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
+  if(!f||mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
+  const at=page;cur=null;src=null;blank();bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
+  paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
+  replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
+}
+// 같은 휴대폰의 다른 봇 조작실로 이 화면이 직접 넘어갑니다.
+async function goBeside(n){
+  toast(n+'호 조작실로 가는 중이에요');for(let i=0;i<50;i++){const r=await src?.beside?.(n).catch(()=>null);if(r?.url)return location.assign(r.url);if(i===2)toast(n+'호가 꺼져 있어서 켜는 중이에요. 1분쯤 걸려요');await new Promise(v=>setTimeout(v,2000))}
+  toast(n+'호가 켜지지 않았어요. Termux에 ppadabot '+n+'호라고 쳐 보세요')
+}
+let held=null // 관전자 화면을 보는 동안 간직하는 내 연결
+function connect(keys){ // 다른 곳에서 연 화면
+  held={keys};mode='remote';state={};cur=null;const f=remoteFeed(bot,keys);src=f.src;enter();cur=f;if(!many)return
+  // 다른 봇의 화면도 미리 받아 둡니다. 로그인한 적이 있는 봇만 됩니다.
+  for(const b of bots)if(b!==bot)stayed(b.id).then(k=>{if(k&&mode==='remote'&&!feeds.has(b.id))remoteFeed(b,k)}).catch(()=>{})
+}
+function remoteFeed(b,keys){
+  const f=feed(b);f.keys=keys;let at=0
+  const v=f.v=new Viewer(keys,{onstatus:f.sink.status,onstate:f.sink.state,ondeath:f.sink.death,onlook:f.sink.look,onlive:(l,made)=>{const now=performance.now();f.sink.live(l,now-at,made);at=now},onworld:async w=>f.sink.land(await unpack(w))})
+  const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
+  f.src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:(t,typed)=>many?route(v,t,typed):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:stopFeeds};f.stop=()=>{document.removeEventListener('visibilitychange',back);v.stop()};return f
+}
+// 봇이 서로 다른 월드에 있어도 보고 있는 봇 말고 다른 봇에게도 시킬 수 있습니다. 다른 봇과의 연결은 시킬 때만 잠깐 엽니다.
+const sides=new Map(),nameOf=id=>bots.find(b=>b.id===id)?.name
+let both=false // 켜면 시키는 말이 두 봇에게 함께 갑니다.
+const OWN=/^[.>＞]*\s*(?:가방칸|이동\s|여기|집|채굴장|로그아웃|종료|켜기|끄기|켜|꺼|들어가|나가|렐름|친구\s*맵|친추|학습)|권한|연결\s*끊|누구나|아무나/ // 그 봇에게만 맞는 말
+async function side(id){
+  const f=feeds.get(id);if(f?.v?.live)return f.v // 화면을 받아 두던 연결을 그대로 씁니다.
+  let s=sides.get(id)
+  if(!s){
+    const keys=await stayed(id);if(!keys)throw Error(nameOf(id)+'에는 아직 들어간 적이 없습니다. '+nameOf(id)+' 단추를 눌러 한 번 로그인해 주세요')
+    s={v:new Viewer(keys,{}),shut(){clearTimeout(s.timer);s.v.stop();sides.delete(id)}};sides.set(id,s)
+  }
+  clearTimeout(s.timer);s.timer=setTimeout(()=>s.shut(),25000)
+  for(let i=0;i<90&&!s.v.live;i++){if(s.v.stopped)break;await new Promise(r=>setTimeout(r,100))}
+  if(!s.v.live){s.shut();throw Error(nameOf(id)+'가 응답하지 않습니다. 켜져 있는지 확인하세요')}
+  return s.v
+}
+async function route(v,t,typed){
+  let c=typed?called(t):null;if(both&&!c?.named&&!/^[.>＞]?도면이동 /.test(t)&&!OWN.test(t)&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
+  if(!c)return v.command(t)
+  const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)
+  if(bad.length===done.length)throw Error(bad[0][1])
+  const ok=c.ids.filter(id=>!bad.some(b=>b[0]===id));if(bad.length||!ok.includes(bot.id)||ok.length>1)toast((ok.length===bots.length&&ok.length>1?ALL:ok.map(nameOf).join())+'에게 시켰어요'+(bad.length?'. '+bad[0][1]:''))
+}
+function watch(){
+  mode='watch';state={};cur=null
+  for(const b of many?bots:[bot]){const f=feed(b),w=new Spectator(f.sink,unpack,b);f.src={command:(t,typed)=>w.command(t,typed,line),archive:async()=>null,answer(){},death(){},stop:stopFeeds};f.stop=()=>w.stop()}
+  const f=feeds.get(bot.id);src=f.src;enter();cur=f
+  if(watchPage)guestBack().then(()=>{if(location.hash==='#login'){history.replaceState(null,'','#watch');sheet('guest')}})
+  guestPaint()
+}
+const guestBack=()=>guestStayed().then(v=>{if(v?.doors.includes(bot.door))guestOpen({...v,door:bot.door})})
+// 관람실 로그인. 구글로 로그인하고 게임 채팅에 번호를 치면, 관리자가 게임에 없을 때 명령할 수 있습니다.
+let line=null
+const guestButton=btn('로그인',()=>sheet(page==='guest'?'':'guest'),'go',{id:'b-guest',title:'로그인하고 빠다봇에게 시키기'})
+if(watchPage)$('b-more').before(guestButton)
+function guestPaint(){
+  if(mode!=='watch')return
+  guestButton.textContent=line?.me?.name||(line?'연결하기':'로그인');guestButton.classList.toggle('go',!line?.me?.name)
+  $('msg').placeholder=line?.me?.name?markOf(bot.id)+'나무 8개 캐와 또는 말 걸기':'말 걸기 또는 '+markOf(bot.id)+'인사해 줘';if(page==='guest')refresh(true)
+}
+function guestOpen(v){
+  line?.stop();let was=null
+  line=new GuestLine(v,{onme:me=>{const tag=JSON.stringify(me);if(tag===was)return;if(was&&me.name)toast(me.name+'님, 연결됐어요. 이제 시킬 수 있어요');was=tag;guestPaint()},ongone:async()=>{line=null;const rest=v.doors.filter(d=>d!==v.door);await (rest.length?guestStay(v.pair,rest).catch(()=>{}):guestLeave());guestPaint();toast('로그인이 풀렸어요. 다시 로그인해 주세요')}});guestPaint()
+}
+async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
+function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
+// 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
+function clearView(){scene?.memoryScope(null);src?.stop?.();src=null;blank()}
+function blank(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
+const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
+const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
+function peek(){
+  if(mode==='local')return void open('https://ppadaovo.github.io/ppadabot/watch.html#watch','_blank','noopener,noreferrer')
+  if(mode!=='remote'||!held)return toast('내 빠다봇에 연결한 다음 볼 수 있습니다')
+  clearView();peekBar.hidden=false;peekButton.hidden=true;document.body.classList.add('peek');watch()
+}
+function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder=example();connect(keys)}
+const example=()=>many?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
+$('msg').placeholder=example()
+if(!watchPage){$('b-more').before(peekButton);$('room').append(peekBar)}
+function leave(){held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
+
+// 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------
+const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...b)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n))
+const stored=()=>{try{return JSON.parse(localStorage.getItem(BOX))}catch{return null}},forget=()=>{try{localStorage.removeItem(BOX)}catch{}}
+const lockKey=async(pass,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},await crypto.subtle.importKey('raw',te.encode(pass.normalize('NFC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+const HINT='ppadabot.mail',hinted=()=>{try{return localStorage.getItem(HINT)||''}catch{return ''}},remember=mail=>{try{mail?localStorage.setItem(HINT,mail):localStorage.removeItem(HINT)}catch{}}
+const idOf=door=>bots.find(b=>b.door===door)?.id||1
+// 봇 고르기. 조작실과 관람실 안에서는 바로 바꾸고, 로그인 화면에서는 화면을 새로 엽니다.
+function pickBot(cls=''){
+  if(!many)return null
+  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})),...soon.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>toast(b.name+'는 아직 '+b.phone+'에 깔리지 않았어요. 다 깔면 여기서 바로 열려요'),'soon',{title:b.name+' · '+b.phone+' · 설치 전'})))
+}
+const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
+if(scene)scene.onLeaveGroup=()=>saveGroup(false)
+function groupAvailable(){return many&&(mode==='remote'||mode==='demo')}
+function groupKey(){return mode==='demo'?'pb.demoGroup':'pb.group'}
+function savedGroup(){try{return localStorage.getItem(groupKey())==='on'}catch{return false}}
+function saveGroup(on){try{localStorage.setItem(groupKey(),on?'on':'off')}catch{}paintGroup()}
+function paintGroup(){
+  const active=!!scene?.group
+  fit()
+  groupButton.textContent=active?'켜짐':'꺼짐'
+  groupButton.setAttribute('aria-pressed',String(active))
+  viewButton.textContent=active?VIEWS.top:VIEWS[seat]
+}
+const groupButton=btn('꺼짐',()=>{
+  if(!scene||scene.draft)return toast('도면 편집을 마치고 사용해 주세요')
+  if(scene.group)scene.show(seat)
+  else scene.groupView()
+  saveGroup(!!scene.group)
+  toast(scene.group?'봇들의 가운데를 따라갑니다':'선택한 봇을 따라갑니다')
+},'small',{id:'b-group','aria-label':'통합 시야','aria-pressed':'false'})
+const botBar=h('div',{className:'botbar'}),paintBots=()=>{
+  if(many){const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
+  else if(localPanel&&beside.length){
+    const ids=[...new Set([slotId,...beside.map(Number)])].filter(Boolean).sort((a,b)=>a-b)
+    botBar.replaceChildren(h('div',{className:'bots local-bots',role:'group','aria-label':'봇 고르기'},...ids.map(n=>btn(n+'호',()=>{if(n!==slotId)goBeside(n)},n===slotId?'on':'',{'aria-pressed':String(n===slotId)}))))
+  }
+}
+if(many||localPanel&&beside.length){paintBots();$('top').append(botBar)}
+// 창을 띄우지 않고 로그인을 이어 갑니다(빠다씨 지시, 2026-12-28 09:44: “자동으로 로그인 되게 해. 안 될 때는 이런 거 띄우지 말고”). 안 되면 들어갈 수 있는 봇으로 돌아오고 짧게만 알립니다.
+const QUIET='ppadabot.quiet',NOTE='ppadabot.note',jot=(k,v)=>{try{v===undefined?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}},peeked=k=>{try{return sessionStorage.getItem(k)||''}catch{return ''}}
+async function quietly(b){
+  const was=bot.id;if(Date.now()-Number(peeked(QUIET+b.id)||0)<60000)return toast(b.name+'가 답하지 않아요. '+b.phone+'에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요')
+  jot(QUIET+b.id,Date.now());toast(b.name+'에 로그인하는 중이에요');if(!choose(b.id))return
+  try{await leaveForGoogle(hinted(),false,true)}catch{choose(was);toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다')}
+}
+// 로그인이 이어져 있는 봇으로 엽니다. 하나도 없으면 false
+async function openAny(note=''){
+  const list=await stayedBots(),b=list.find(b=>b.id===bot.id)||list[0];if(!b)return false
+  if(b.id!==bot.id){if(!choose(b.id))return false;if(note)jot(NOTE,note);location.replace('control.html');return true}
+  connect(await stayed(b.id));if(note)setTimeout(()=>toast(note,9000),600);return true
+}
+// 처음 연결하는 봇에게 필요한 일
+const howTo=b=>h('div',{style:'display:grid;gap:10px'},h('p',{},b.name+'를 처음 쓰려면 '+b.phone+'에서 한 번 등록해야 해요.'),h('ol',{style:'display:grid;gap:8px'},h('li',{},'① '+b.phone+'의 '+b.name+' 조작실에서 봇 계정으로 로그인하고 렐름을 고르기. 안 열려 있으면 '+(b.id===3?'Termux에 ppadabot '+b.name+'라고 치면':'Termux 아이콘을 누르면')+' 열려요'),h('li',{},'② 그 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 구글 계정 넣기'),h('li',{},'③ 여기서 Google로 로그인')))
+function firstTime(b){
+  const shut=()=>{$('gate').hidden=true;$('gate').replaceChildren()};$('gate').hidden=false
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},b.name+' 연결하기'),howTo(b),btn('Google로 로그인',()=>{choose(b.id);leaveForGoogle(hinted()).catch(()=>{choose(bot.id);toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다')})},'go'),btn(bot.name+' 화면으로 돌아가기',shut)))
+}
+// 구글로 들어가기. 다른 방법은 접어 둡니다.
+function googleGate(why='',back=[]){
+  $('room').hidden=true;$('gate').hidden=false;backdrop(true) // 로그인한 적 없는 봇을 골랐을 때도 이 창이 보여야 합니다. 빠지면 빈 화면만 남아 돌아갈 단추도 없습니다.
+  const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),back.length?howTo(bot):hint,
+    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))
+}
+async function googleBack(hash){
+  $('room').hidden=true;$('gate').hidden=false;backdrop(true)
+  $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{role:'status'},'빠다봇이 구글 계정을 확인하는 중입니다')))
+  try{const trip=await backFromGoogle(hash)
+    if(trip.guest){try{const got=await knockAll(trip,{doors});await guestStay(trip.pair,[...got.keys()]);if(!got.has(bot.door))choose(idOf([...got.keys()][0]));return location.replace('watch.html#login')}catch(e){if(!/관리자 계정/.test(e.message))throw Object.assign(e,{guest:true})}} // 관리자가 관람실에서 로그인했으면 돌려보내지 않고, 방금 받은 증명서로 조작실을 엽니다.
+    // 켜져 있는 봇 모두의 연결을 받아 두면 다음부터는 다시 로그인하지 않고 봇을 바꿀 수 있습니다.
+    const kept=new Map(),got=await knockAll({...trip,guest:false},{doors,on:async(d,key)=>{const keys=await derive(key);kept.set(d,keys);await stay(keys,idOf(d))}});remember(emailOf(trip.token))
+    if(kept.has(bot.door))return connect(kept.get(bot.door))
+    // 고른 봇만 답이 없으면 까닭을 알려 줍니다. 말없이 다른 봇으로 넘어가면 로그인이 안 된 것처럼 보입니다.
+    if(await openAny(bot.name+'가 답하지 않아요. '+bot.phone+'에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요'))return
+    const other=bots.find(b=>got.has(b.door)),go=id=>{choose(id);location.replace('control.html')}
+    $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'로그인은 됐어요'),h('p',{className:'warn',role:'alert'},bot.name+'('+bot.phone+')만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요.'),
+      btn(other.name+' 조작실 열기',()=>go(other.id),'go'),btn(bot.name+' 다시 로그인',()=>leaveForGoogle(hinted()).catch(()=>toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다'))),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))}
+  catch(e){if(e.guest)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'관람실 로그인'),h('p',{className:'warn',role:'alert'},e.message),btn('다시 로그인',()=>leaveForGoogle('',true),'go'),h('a',{className:'button',href:'watch.html#watch'},'관람실로 돌아가기')))
+    if(/이 구글 계정은/.test(e.message))remember('')
+    if(await openAny(e.quiet&&/받아 주지/.test(e.message)?bot.name+'는 구글 로그인을 한 번 더 해야 열려요':e.message))return
+    googleGate(e.quiet?'':e.message)}
+}
+function lock(){
+  $('room').hidden=true;$('gate').hidden=false;backdrop(true)
+  const watch=h('a',{className:'button go',href:'watch.html#watch'},'공개 관람실 · 빠다봇과 대화하기')
+  const hint=h('p',{className:'warn',role:'alert'}),box=stored()
+  if(!crypto.subtle)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{},'이 브라우저에서는 안전한 연결을 만들 수 없습니다.')))
+  if(doors.length)return googleGate() // 아래 연결 키 화면은 구글 로그인을 받을 기기가 없을 때만 나옵니다.
+  if(box){
+    const pass=h('input',{type:'password',autocomplete:'current-password',required:true})
+    const f=h('form',{className:'card',on:{submit:async e=>{e.preventDefault();hint.textContent='';try{const key=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(box.iv)},await lockKey(pass.value,un(box.salt)),un(box.data)));connect(await derive(key))}catch{hint.textContent='암호가 맞지 않습니다';pass.select()}}}},
+      h('h1',{},'빠다봇 조작실'),h('label',{},'암호',pass),hint,h('button',{className:'go'},'열기'),h('div',{className:'more'},btn('저장한 연결 지우기',()=>{if(confirm('다시 쓰려면 연결 키가 필요합니다. 지울까요?')){forget();lock()}},'small')))
+    f.append(watch);$('gate').replaceChildren(f);pass.focus();return
+  }
+  const key=h('input',{autocomplete:'off',autocapitalize:'characters',spellcheck:false,maxLength:40,placeholder:'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX',required:true}),pass=h('input',{type:'password',autocomplete:'new-password',minLength:10,required:true}),keep=h('input',{type:'checkbox',checked:true})
+  const passBox=h('label',{},'다음에 열 때 쓸 암호 (10자 이상)',pass);keep.onchange=()=>{passBox.hidden=!keep.checked;pass.required=keep.checked}
+  $('gate').replaceChildren(h('form',{className:'card',on:{submit:async e=>{
+    e.preventDefault();hint.textContent='';const k=readKey(key.value)
+    if(!k)return hint.textContent='연결 키가 맞지 않습니다. 25자를 다시 확인하세요'
+    if(keep.checked)try{const salt=rand(16),iv=rand(12),data=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await lockKey(pass.value,salt),te.encode(k)));localStorage.setItem(BOX,JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(data)}))}catch{return hint.textContent='이 브라우저에 저장하지 못했습니다. 저장 표시를 끄고 다시 해 보세요'}
+    connect(await derive(k))
+  }}},h('h1',{},'빠다봇 조작실'),watch,h('p',{},'직접 조작하려면 빠다봇이 실행 중인 기기의 설정에서 연결 키를 확인하세요.'),h('label',{},'연결 키',key),h('label',{className:'tick'},keep,'이 브라우저에 암호로 잠가 저장'),passBox,hint,h('button',{className:'go'},'연결')))
+}
+const stayedBots=async()=>{const has=await Promise.all(bots.map(b=>stayed(b.id)));return bots.filter((b,i)=>has[i])},anyStayed=async()=>(await stayedBots()).length>0
+if(top===self){
+  // 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
+  if(watchPage){
+    if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
+    else (location.hash?Promise.resolve(false):anyStayed()).then(k=>k?location.replace('control.html'):watch())
+  }else if(localPanel){
+    addEventListener('hashchange',()=>{if(localHash.test(location.hash))location.reload()})
+    unlockLocal()
+  }else if(fromGoogle(location.hash)){const hash=location.hash;history.replaceState(null,'',location.pathname);googleBack(hash)}
+  else if(location.hash==='#demo')demo()
+  else openAny(peeked(NOTE)).then(ok=>{
+    jot(NOTE);if(ok)return
+    if(doors.length&&hinted()&&!peeked(QUIET)){jot(QUIET,1);return leaveForGoogle(hinted(),false,true).catch(lock)} // 전에 로그인한 적이 있으면 창 없이 한 번 다녀옵니다.
+    lock()
+  })
+}

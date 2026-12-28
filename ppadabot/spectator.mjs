@@ -1,7 +1,7 @@
-import {Pipe,RELAYS,hex} from './link.mjs?v=9284e76a45fd'
-import {visitorAction} from './commands.mjs?v=6cfaa6a9ba58'
-import {markOf} from './doors.mjs?v=b2d445055b93'
-import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=7c4ba459f9ea'
+import {Pipe,RELAYS,hex} from './link.mjs?v=f7f5331f76'
+import {visitorAction} from './commands.mjs?v=f7f5331f76'
+import {markOf} from './doors.mjs?v=f7f5331f76'
+import {verifyKey,boxKey,topic} from './watch-keys.mjs?v=f7f5331f76'
 // 관람실의 연결. 조작실과 같은 화면을 그리지만 로그인하지 않은 사람은 인사, 둘러보기, 말 걸기만 됩니다.
 const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=x=>btoa(String.fromCharCode(...new Uint8Array(x)))
 const get=(name,fallback)=>{try{return JSON.parse(localStorage.getItem('pb.watch.'+name))??fallback}catch{return fallback}}
