@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=4705232cff'
-import {Figures,known,CALL} from './figures.mjs?v=4705232cff'
-import {Clock,Track,untrail} from './motion.mjs?v=4705232cff'
-import {planMesh} from './area.mjs?v=4705232cff'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=c9224486b4'
+import {Figures,known,CALL} from './figures.mjs?v=c9224486b4'
+import {Clock,Track,untrail} from './motion.mjs?v=c9224486b4'
+import {planMesh} from './area.mjs?v=c9224486b4'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -94,6 +94,29 @@ export function usage(name){
   return !b||b.leaf||b.link||/^(post|small)$/.test(b.shape)||/door$|gate$|portal|^web$|lantern$|candle/.test(n)?SHUT:FLOOR
 }
 const BOX={low:[0,0,0,1,.94,1],half:[0,0,0,1,.5,1],thin:[0,0,0,1,.1,1],post:[.36,0,.36,.64,1,.64],small:[.25,0,.25,.75,.6,.75],inset:[.06,0,.06,.94,.9,.94]}
+// 지도에서 직접 묻는 질문만 처리합니다. 사냥 지시나 봇의 말은 표시를 켜지 않습니다.
+const passive=new Set('happy_ghast skeleton_horse zombie_horse strider sniffer iron_golem copper_golem allay wandering_trader'.split(' '))
+const monster=p=>p.kind==='foe'||(!['bot','player','item'].includes(p.kind)&&!!CALL[p.name]&&!passive.has(p.name))
+export function asksMonsters(text){
+  const s=text.replace(/\s/g,'').replace(/^[.>＞!！<＜]/,'').replace(/[?!？！~.]+$/,'')
+  return /^(?:(?:빠다봇아?|봇아|혹시|지금|현재|여기|우리|내|네|너|봇|주변|주위|근처|가까이|이근방)(?:에|에는|에있는|엔|의)?)*(?:적대적인?|적대)?(?:몬스터|몹|괴물|적)(?:들)?(?:가|이|은|는|을|를|도)?(?:(?:어디에?|몇마리|뭐가?|좀|위치|표시)?(?:있어|있니|있냐|있나|있음|있을까|없어|없니|없나|보여줘|보여|보이니|보이나|알려줘|찾아줘|확인해줘)|어디야|몇마리야|표시해줘)(?:요)?$/.test(s)
+}
+// 상자 본체와 같은 치수입니다. 큰 상자의 두 칸 사이에는 선을 그리지 않습니다.
+export function crateBounds(c){
+  const [x,y,z]=c.at,[X,Z]=c.two||[x,z],r=c.two?1/16:BOX.inset[0]
+  return [[Math.min(x,X)+r,y,Math.min(z,Z)+r],[Math.max(x,X)+1-r,y+(c.two ? .875 : BOX.inset[4]),Math.max(z,Z)+1-r]]
+}
+const isChest=n=>/^(?:\w*chest|barrel|\w*shulker_box)(?:#|$)/.test(n)
+function hitsBox(eye,d,lo,hi,limit){
+  let start=0,end=limit
+  for(let i=0;i<3;i++){
+    if(!d[i]){if(eye[i]<lo[i]||eye[i]>hi[i])return false;continue}
+    const a=(lo[i]-eye[i])/d[i],b=(hi[i]-eye[i])/d[i]
+    start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b))
+    if(start>end)return false
+  }
+  return true
+}
 class Mesh{
   constructor(){this.f=new Float32Array(1<<16);this.b=new Uint8Array(this.f.buffer);this.i=new Uint32Array(1<<14);this.nv=0;this.ni=0}
   clear(){this.nv=this.ni=0}
@@ -444,7 +467,7 @@ export class Scene{
     for(const [id,l] of untrail(live.tr)){const p=this.people.get(id);if(p)for(const [t,v] of l)p.track.add(t,v)}
     for(const [dt,id,w] of live.tr?.a||[]){const p=this.people.get(id),t=live.tr.t+dt;if(p&&!p.acts.some(a=>a[1]===w&&Math.abs(a[0]-t)<30))p.acts.push([t,w])}
     for(const [k,p] of this.people)if(seen.has(k))p.track.add(...p.last);else p.gone??=T
-    this.setZone(live.zone);this.path=live.path||[];if(Number.isFinite(live.day))this.day=live.day;if(live.dim)this.dim=live.dim
+    this.setZone(live.zone);this.path=live.path||[];if(Number.isFinite(live.day))this.day=live.day;if(live.dim&&live.dim!==this.dim){this.scanUntil=0;this.dim=live.dim}
     this.spot=[m[0],m[1],m[2]]
     if(this.land&&this.roof()!==this.cut)this.mesh()
     this.wake((gap||400)+this.clock.delay+400)
@@ -725,40 +748,105 @@ export class Scene{
       if(first)return
       const from=i?path[i-1]:this.people.get('me')?.at||p,d=Math.hypot(p[0]-from[0],p[2]-from[2]);for(let k=.9;k<d-.5;k+=1.1)this.box(I(lerp(from[0],p[0],k/d),lerp(from[1],p[1],k/d)+.02,lerp(from[2],p[2],k/d)),0,0,0,.1,.02,.1,[255,255,255],1,.8)})
     if(path.length)this.wake(200)
+    this.crateRects=[]
     for(const c of this.crates||[])if(this.closeBy(c)){ // 종류별 정리 상자는 하늘색, AI 전용 상자는 노란색 테두리(빠다씨 지시, 2026-12-28)
-      const [x,y,z]=c.at,[X,Z]=c.two||[x,z],lo=[Math.min(x,X),y,Math.min(z,Z)],hi=[Math.max(x,X)+1,y+.92,Math.max(z,Z)+1],m=I(0,0,0),w=.05,col=c.ai?[255,214,64]:[96,208,255]
+      const [lo,hi]=crateBounds(c),m=I(0,0,0),w=.032,col=c.ai?[255,214,64]:[96,208,255]
+      if(this.mode==='top'){
+        let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+        for(const x of [lo[0],hi[0]])for(const y of [lo[1],hi[1]])for(const z of [lo[2],hi[2]]){
+          const q=this.project(this.view,x,y,z);if(q.w<=0)continue
+          left=Math.min(left,q.x);right=Math.max(right,q.x);top=Math.min(top,q.y);bottom=Math.max(bottom,q.y)
+        }
+        if(left<=right)this.crateRects.push({left,right,top,bottom})
+      }
+      if(c.only)this.crateItem(c,lo,hi)
       for(const [i,j,k] of [[0,1,2],[1,0,2],[2,0,1]])for(const a of [lo[j],hi[j]])for(const b of [lo[k],hi[k]]){const p=[0,0,0],s=[w,w,w];p[i]=(lo[i]+hi[i])/2;p[j]=a;p[k]=b;s[i]=hi[i]-lo[i]+w;this.box(m,...p,...s,col,1,.9)}
     }
     if(first){const q=this.aimed();if(q)this.frameBox(...q)}
     const s=this.chosen
     if(s){const m=I(s[0]+.5,s[1]+.04,s[2]+.5);for(const [x,z,w,d] of [[0,-.47,1,.07],[0,.47,1,.07],[-.47,0,.07,1],[.47,0,.07,1]])this.box(m,x,0,z,w,.06,d,[255,255,255],1,1)}
   }
-  // 표시할 상자들 [{at,two,only,word,ai}]. 바뀌었을 때만 이름표를 다시 만듭니다.
   setCrates(list){
-    const key=JSON.stringify(list);if(key===this.crateKey)return;this.crateKey=key;this.crates=list;for(const l of this.crateTags?.values()||[])l.remove();this.crateTags=new Map();this.wake(300)
+    const key=JSON.stringify(list);if(key===this.crateKey)return
+    this.crateKey=key;this.crates=list;this.wake(300)
   }
-  closeBy(c){const f=this.focus;return !!f&&Math.hypot(c.at[0]-f[0],c.at[2]-f[2])<(this.mode==='top'?26:14)&&Math.abs(c.at[1]-f[1])<9&&(!this.land||this.seen(c.at[0]+.5,c.at[2]+.5))}
-  crateNames(m){
-    for(const c of this.crates||[]){
-      const k=c.at.join(),on=this.closeBy(c);let l=this.crateTags.get(k);if(!on){if(l)l.style.display='none';continue}
-      if(!l){l=document.createElement('div');l.className='tag crate-tag'+(c.ai?' ai':'');if(c.ai){const s=document.createElement('span');s.textContent='AI';l.append(s)}{const s=document.createElement('b');s.textContent=c.two?'큰':'작은';if(c.two)s.className='big';l.append(s)}if(c.only){const i=document.createElement('i');try{const v=this.iconOf?.(c.only);if(v)i.append(v)}catch{}l.append(i)}this.tags.append(l);this.crateTags.set(k,l)}
-      const [X,Z]=c.two||[c.at[0],c.at[2]],q=this.project(m,(c.at[0]+X+1)/2,c.at[1]+.75,(c.at[2]+Z+1)/2);l.style.display=q.w<0?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-50%)`;l.style.zIndex=1
+  blockAt(x,y,z){
+    const L=this.land;if(!L)return
+    const [W,H,D]=L.s;x-=L.o[0];y-=L.o[1];z-=L.o[2]
+    if(x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D&&(this.cut===null||y<=this.cut))return L.p[L.v[x+z*W+y*W*D]]
+  }
+  closeBy(c){
+    const f=this.focus,[x,y,z]=c.at
+    return !!f&&Math.hypot(x-f[0],z-f[2])<(this.mode==='top'?26:14)&&Math.abs(y-f[1])<9&&isChest(this.blockAt(x,y,z))&&(!c.two||isChest(this.blockAt(c.two[0],y,c.two[1])))
+  }
+  // 액자가 있으면 그 그림을 그대로 씁니다. 없으면 걸쇠 옆에 작은 재료 그림을 붙여 깊이 검사도 함께 받습니다.
+  crateItem(c,lo,hi){
+    const [x,y,z]=c.at,front=look(this.blockAt(x,y,z)).front||'s',side={s:1,n:2,e:3,w:4}[front]||1
+    const f=FACES[side],[dx,,dz]=f.n,framed=(X,Z)=>/^(?:glow_)?frame#.*=/.test(this.blockAt(X+dx,y,Z+dz))
+    if(framed(x,z)||c.two&&framed(...c.two))return
+    const tile=this.skinOf('item:'+c.only)?.[side];if(!tile)return
+    const [layer,k1,k2,rot]=tile,M=this.m.moving,size=c.two ? .46 : .26,offset=c.two ? .51 : .235
+    const X=(lo[0]+hi[0])/2+dx*((hi[0]-lo[0])/2+.006)+dz*offset
+    const Z=(lo[2]+hi[2])/2+dz*((hi[2]-lo[2])/2+.006)-dx*offset
+    M.room(4,6)
+    f.t.forEach(([u,v])=>{
+      const [s,t]=spin(u,v,rot),a=(u-.5)*size
+      M.vertex(X+dz*a,y+.34+(.5-v)*size,Z-dx*a,s,t,layer,1,k1,0,k2,.8)
+    })
+    M.quad()
+  }
+  nearby(p){
+    const b=this.spot
+    return !!b&&!p.gone&&monster(p)&&Math.hypot(p.at[0]-b[0],p.at[1]-b[1],p.at[2]-b[2])<=16
+  }
+  scanMonsters(now=performance.now()){
+    const count=[...this.people.values()].filter(p=>this.nearby(p)).length
+    this.scanUntil=count?now+8000:0;this.wake(200)
+    return count
+  }
+  // 이름표는 땅이나 벽을 뚫고 보이지 않게 머리 높이까지 확인합니다.
+  visibleMob(m,p){
+    const [x,y,z]=p.at,h=y+(p.top||1.8)*.8,q=this.project(m,x,h,z)
+    if(q.w<=0||q.x<0||q.x>m.w||q.y<0||q.y>m.h||!this.blockAt(Math.floor(x),Math.floor(h),Math.floor(z)))return false
+    const [a,b,c]=m.eye,dx=x-a,dy=h-b,dz=z-c,n=Math.ceil(Math.hypot(dx,dy,dz)*3)
+    for(let i=1;i<n;i++){
+      const t=i/n,name=this.blockAt(Math.floor(a+dx*t),Math.floor(b+dy*t),Math.floor(c+dz*t))
+      if(!name||name==='air')continue
+      const block=look(name)
+      if(block?.solid||block?.leaf||isChest(name))return false
     }
+    return true
+  }
+  // 머리 위 이름이나 말풍선이 상자와 겹치면 발밑의 빈 곳으로 옮깁니다.
+  labelPoint(m,p,q,l){
+    if(!this.crateRects?.length)return q
+    const text=l.textContent
+    if(l.measure?.text!==text)l.measure={text,half:l.offsetWidth/2+3,height:l.offsetHeight+3}
+    const {half,height}=l.measure
+    const covers=(x,y)=>this.crateRects.some(r=>x+half>r.left&&x-half<r.right&&y>r.top&&y-height<r.bottom)
+    if(!covers(q.x,q.y))return q
+    const foot=this.project(m,...p.at),y=foot.y+height+3
+    return foot.w>0&&y<m.h-this.insets.b&&!covers(foot.x,y)?{x:foot.x,y}:q
   }
   names(m,now){
     if(!this.tags)return
-    this.crateNames(m)
     for(const [key,p] of this.people){
       const bubble=this.bubbles.get(key)
       if(bubble&&now>bubble.until)this.bubbles.delete(key)
-      if(!['bot','player','foe'].includes(p.kind)&&!(CALL[p.name]&&this.isMob(p))||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
+      const foe=monster(p),show=foe?now<this.scanUntil&&this.nearby(p)&&this.visibleMob(m,p):
+        p.kind==='bot'||p.kind==='player'||this.isMob(p)&&CALL[p.name]
+      if(!show||key==='me'&&(this.mode==='first'||this.tight)){this.labels.get(key)?.remove();this.labels.delete(key);continue}
       let l=this.labels.get(key)
-      if(!l){l=document.createElement('div');l.className='tag '+p.kind;l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
+      if(!l){l=document.createElement('div');l.className='tag '+(foe?'foe':p.kind);l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children;if(tag.textContent!==name)tag.textContent=name
       const rank=key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';if(sub.textContent!==rank)sub.textContent=rank // 닉네임 아래에 “1호 (.)”
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
       const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2]):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
-      l.style.display=q.w<0||far?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-100%)`;l.style.zIndex=key==='me'?9000:Math.max(1,Math.round(8000-q.w*40))
+      l.style.display=q.w<=0||far?'none':''
+      if(l.style.display==='none')continue
+      const at=this.labelPoint(m,p,q,l)
+      l.style.transform='translate('+Math.round(at.x)+'px,'+Math.round(at.y)+'px) translate(-50%,-100%)'
+      l.style.zIndex=key==='me'?9000:Math.max(1,Math.round(8000-q.w*40))
     }
   }
   // 손가락과 마우스 -------------------------------------------------------------
@@ -815,8 +903,7 @@ export class Scene{
       for(let i=0;i<3;i++){const t1=(lo[i]-m.eye[i])/d[i],t2=(hi[i]-m.eye[i])/d[i];a=Math.max(a,Math.min(t1,t2));b=Math.min(b,Math.max(t1,t2))}
       if(a<=b&&a<best){best=a;who=p}
     }
-    // 테두리로 표시한 상자는 이름표나 상자를 손가락으로 대충 눌러도 골라집니다.
-    const rc=this.canvas.getBoundingClientRect();let crate=null,near=20;for(const c of this.crates||[])if(this.closeBy(c)){const [X,Z]=c.two||[c.at[0],c.at[2]];for(const y of [.45,.75]){const q=this.project(m,(c.at[0]+X+1)/2,c.at[1]+y,(c.at[2]+Z+1)/2),k=Math.hypot(q.x-(cx-rc.left),q.y-(cy-rc.top));if(q.w>=0&&k<near){near=k;crate=c.at}}}
+    let crate=null
     // 빛줄기가 처음 닿는 블록과 그 면
     const [W,H,D]=L.s,q=m.eye.map((v,i)=>v-L.o[i]),cell=q.map(Math.floor),st=d.map(Math.sign),dt=d.map(v=>Math.abs(1/v)),t=q.map((v,i)=>(st[i]>0?cell[i]+1-v:v-cell[i])*dt[i]),top=this.cut===null?H-1:this.cut
     for(let i=0,T=0,side=-1;i<220&&T<best;i++){
@@ -824,7 +911,12 @@ export class Scene{
       if(y<0)break
       if(side>=0&&x>=0&&z>=0&&x<W&&z<D&&y<=top){ // 눈이 들어 있는 첫 칸은 보지 않고, 울타리와 작은 장식은 살 사이로 뒤를 봅니다.
         const at=[x+L.o[0],y+L.o[1],z+L.o[2]],b=this.looks[L.v[x+z*W+y*W*D]]
-        if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);const c=(this.crates||[]).find(c=>c.at[1]===at[1]&&(c.at[0]===at[0]&&c.at[2]===at[2]||c.two&&c.two[0]===at[0]&&c.two[1]===at[2]));if(c)crate=c.at;break}
+        if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){
+          const c=isChest(L.p[L.v[x+z*W+y*W*D]])&&(this.crates||[]).find(c=>c.at[1]===at[1]&&(c.at[0]===at[0]&&c.at[2]===at[2]||c.two&&c.two[0]===at[0]&&c.two[1]===at[2]))
+          if(!c||hitsBox(m.eye,d,...crateBounds(c),best)){
+            who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);if(c)crate=c.at;break
+          }
+        }
       }
       const k=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);cell[k]+=st[k];T=t[k];t[k]+=dt[k];side=k
     }

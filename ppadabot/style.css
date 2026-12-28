@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=4705232cff) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=c9224486b4) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -359,7 +359,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 #sheet .job>b{color:var(--yellow)}#sheet .job small{color:var(--dim);margin-left:9px;font:inherit;font-size:14px}
 #sheet .job p{display:flex;justify-content:space-between;gap:12px;margin:3px 0 0;color:var(--ink)}#sheet .job p span:last-child{text-align:right}#sheet .job .none{color:#8e939c}
 #sheet .hung{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:2px solid #60d0ff;background:#1b1d22;padding:8px 12px;margin-bottom:12px}#sheet .hung li{justify-content:flex-start;gap:7px;min-width:0;padding:1px 0;min-height:28px;font-size:14px;line-height:18px}#sheet .hung li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sheet .hung li b{margin-left:auto;white-space:nowrap}#sheet .hung li i{flex:none;width:22px;height:22px;display:grid;place-items:center;overflow:hidden}#sheet .hung li i>*{width:22px;height:22px;margin:0}
-.tag.crate-tag{display:flex;align-items:center;gap:2px;padding:1px;background:rgba(0,0,0,.55);box-shadow:0 0 0 1px #60d0ff}.tag.crate-tag.ai{box-shadow:0 0 0 1px #ffd640}.tag.crate-tag span{background:none;padding:0 3px;color:#ffd640;font-size:12px;line-height:14px}.tag.crate-tag i{width:20px;height:20px;display:grid;overflow:hidden}.tag.crate-tag i>*{width:20px;height:20px;margin:0}
 #sheet .crate{background:#1b1d22;border:2px solid var(--line);padding:10px 12px;margin-bottom:10px}
 #sheet .crate header{margin:0}#sheet .crate header b{color:var(--yellow)}#sheet .crate>small{color:var(--dim);display:block;font:inherit;font-size:14px;line-height:19px}
 #sheet .crate ul{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:8px}
@@ -397,7 +396,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 .box-size{display:inline-flex;align-items:center;justify-content:center;flex:none;height:22px;padding:0 7px;margin-right:7px;color:#fff;background:#6b4a22;box-shadow:inset 0 0 0 2px #a8742e;font-size:14px;line-height:18px;white-space:nowrap}.box-size.big{background:#2c5f8d;box-shadow:inset 0 0 0 2px #60d0ff}
 #sheet .sizes{display:flex;gap:8px;margin:0 0 12px}#sheet .sizes button{flex:1;min-height:40px;padding:5px 8px 7px}
 #sheet .crate{border-left:6px solid #a8742e}#sheet .crate.big{border-left-color:#60d0ff}
-.tag.crate-tag b{padding:0 4px;color:#e9b872;font:inherit;font-size:12px;line-height:14px}.tag.crate-tag b.big{color:#8fdcff}
 
 /* 조작실의 영역 편집 지도 */
 .survey[open]{position:fixed;inset:0;z-index:10000;display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;background:#19242c;color:white;overflow:hidden;overscroll-behavior:contain}

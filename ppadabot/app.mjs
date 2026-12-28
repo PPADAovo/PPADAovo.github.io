@@ -1,19 +1,19 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4705232cff'
-import {Scene,twice,unpack} from './world.mjs?v=4705232cff'
-import {portrait} from './portrait.mjs?v=4705232cff'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4705232cff'
-import {icon} from './icons.mjs?v=4705232cff'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4705232cff'
-import {Demo} from './demo.mjs?v=4705232cff'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4705232cff'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=4705232cff'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4705232cff'
-import {depotPage,crates,crateAt,cratePop} from './depot.mjs?v=4705232cff'
-import {gateForms} from './gate.mjs?v=4705232cff'
-import {armorPoints,wearOf} from './wear.mjs?v=4705232cff'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4705232cff'
-import {installSurvey} from './survey.mjs?v=4705232cff'
-import {Here} from './here.mjs?v=4705232cff'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c9224486b4'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=c9224486b4'
+import {portrait} from './portrait.mjs?v=c9224486b4'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c9224486b4'
+import {icon} from './icons.mjs?v=c9224486b4'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c9224486b4'
+import {Demo} from './demo.mjs?v=c9224486b4'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c9224486b4'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c9224486b4'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c9224486b4'
+import {depotPage,crates,crateAt,cratePop} from './depot.mjs?v=c9224486b4'
+import {gateForms} from './gate.mjs?v=c9224486b4'
+import {armorPoints,wearOf} from './wear.mjs?v=c9224486b4'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c9224486b4'
+import {installSurvey} from './survey.mjs?v=c9224486b4'
+import {Here} from './here.mjs?v=c9224486b4'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -667,6 +667,15 @@ $('say').onsubmit=async e=>{
   e.preventDefault()
   let t=$('msg').value.trim();if(localMark)t=t.replace(localMark,'.') // 3호 휴대폰의 조작실에서는 !로, 4호는 <로 쳐도 됩니다.
   if(!t)return
+  // 현재 보고 있는 지도에서만 답합니다. 다른 사람의 채팅이나 지난 기록은 표시에 영향을 주지 않습니다.
+  const target=many?called(t):null
+  if(asksMonsters(target?.text||t)){
+    if(target&&!target.ids.includes(bot.id))return toast(nameOf(target.ids[0])+'를 선택한 뒤 물어봐 주세요')
+    if(!scene||!online||!state.connected||!liveAt||Date.now()-liveAt>=6500)return toast('아직 주변 정보를 받지 못했어요')
+    const count=scene.scanMonsters()
+    toast(count?'16칸 안에 몬스터 '+count+'마리 감지 · 보이는 몬스터만 8초간 표시해요':'16칸 안에 감지된 몬스터가 없어요')
+    $('msg').value='';return
+  }
   if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
   const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！<＜]/.test(t)&&prefixed(t)
   if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+(bots.length>3?' 4호는 <':'')+'를 한 번 붙여 주세요')
@@ -844,13 +853,13 @@ function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
 setInterval(()=>{if(liveAt&&Date.now()-liveAt>=6500){liveAt=0;paint()}},1000)
 const sink={
   status(ok,text){
-    online=ok;if(!ok){survey?.reset();liveAt=0;state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
+    online=ok;if(!ok){if(scene)scene.scanUntil=0;survey?.reset();liveAt=0;state={...state,connected:false};if(text)state.state=text;if($('room').hidden){wizKey='';enter()}} // 준비 화면에서 끊겨도 이유를 보여 줍니다.
     paint()
   },
   state(s){
     mergeChat(s.chat)
     const fresh=!state.phase;if(s.skin)scene?.wear(s.skin);state=s;online=true;stale()
-    if(!s.connected){liveAt=0;survey?.reset()}
+    if(!s.connected){if(scene)scene.scanUntil=0;liveAt=0;survey?.reset()}
     if(s.phase==='setup'||s.setup?.login)return wizard(s.setup) // 도는 중에 로그인이 풀려도 여기서 이어서 할 수 있습니다.
     if($('room').hidden)enter()
     const e=s.events?.[0],c=s.history?.find(r=>r.type==='command')
@@ -862,7 +871,7 @@ const sink={
     }
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
-    if(scene){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=n=>rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null;scene.iconOf=itemImage;scene.setCrates(s.connected?crates(s.depot):[])}
+    if(scene){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=n=>rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null;scene.setCrates(s.connected?crates(s.depot):[])}
     logs();paint();refresh()
   },
   live(l,gap,at){liveAt=Date.now();live=l;if(state.connected)scene?.setLive(together(l),gap,at);paint()},
@@ -994,7 +1003,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(){if(!scene)return;survey?.reset();scene.noWide();scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(){if(!scene)return;survey?.reset();scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
