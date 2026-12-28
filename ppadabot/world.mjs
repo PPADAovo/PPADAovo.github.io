@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack} from './blocks.mjs?v=2b0ee75f57'
-import {Figures,known,CALL} from './figures.mjs?v=2b0ee75f57'
-import {Clock,Track,untrail} from './motion.mjs?v=2b0ee75f57'
-import {planMesh} from './area.mjs?v=2b0ee75f57'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=25ee546bcb'
+import {Figures,known,CALL} from './figures.mjs?v=25ee546bcb'
+import {Clock,Track,untrail} from './motion.mjs?v=25ee546bcb'
+import {planMesh} from './area.mjs?v=25ee546bcb'
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
 const VS=`#version 300 es
 uniform mat4 vp;uniform float time;uniform float wave;
@@ -137,7 +137,7 @@ export class Scene{
     const loop=now=>{this.raf=requestAnimationFrame(loop);if(!this.lost&&!document.hidden)this.frame(now)}
     this.raf=requestAnimationFrame(loop)
   }
-  stop(){cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear()}
+  stop(){cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();this.setCrates([])}
   build(){
     const gl=this.gl,sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
@@ -194,6 +194,7 @@ export class Scene{
   // 블록 한 종류의 여섯 면(위, 남, 북, 동, 서, 아래): [무늬 번호, 색, 둘째 색, 돌림]
   skinOf(name){
     const m=this.known??=new Map();if(m.has(name))return m.get(name)
+    if(name.startsWith('item:')){const n=pictureKey(name.slice(5)),l=art().item(n)?this.slot('thing:'+n):-1,out=l>=0?Array(6).fill([l,[255,255,255],[255,255,255],0]):this.skinOf(n);m.set(name,out);return out}
     const b=look(name);let out=null
     if(b){
       const drawn=art().faces(name)?.map(f=>{if(!f)return null;const l=this.slot(f[0]);return l<0?null:[l,f[1],f[1],f[2]||0]})
@@ -324,7 +325,7 @@ export class Scene{
           const edge=f.n[0]>0?q[3]===1:f.n[0]<0?q[0]===0:f.n[1]>0?q[4]===1:f.n[1]<0?q[1]===0:f.n[2]>0?q[5]===1:q[2]===0,nb=edge?at(x+f.n[0],y+f.n[1],z+f.n[2]):null
           if(edge&&(nb===undefined||nb?.solid))return
           S.room(4,6);const l=f.l*(edge?Math.max(own,sky(x+f.n[0],y+f.n[1],z+f.n[2])):own),[lay,k1,k2,rot]=(q[7]&&this.skinOf(q[7])||A)[fi]
-          f.v.forEach(c=>{const px=c[0]?q[3]:q[0],py=c[1]?q[4]:q[1],pz=c[2]?q[5]:q[2],[tu,tv]=spin(f.n[0]?f.n[0]>0?1-pz:pz:f.n[2]<0?1-px:px,f.n[1]?pz:1-py,rot);S.vertex(X+x+px,Y+y+py,Z+z+pz,tu,tv,lay,l,k1,torch(x+px,y+py,z+pz)*f.l,k2,q[6]??b.glow??0)})
+          f.v.forEach(c=>{const px=c[0]?q[3]:q[0],py=c[1]?q[4]:q[1],pz=c[2]?q[5]:q[2],[tu,tv]=spin(f.n[0]?f.n[0]>0?1-pz:pz:f.n[2]<0?1-px:px,f.n[1]?pz:1-py,rot),[su,sv]=q[8]?[f.n[0]?f.n[0]>0?1-c[2]:c[2]:f.n[2]<0?1-c[0]:c[0],f.n[1]?c[2]:1-c[1]]:[tu,tv];S.vertex(X+x+px,Y+y+py,Z+z+pz,su,sv,lay,l,k1,torch(x+px,y+py,z+pz)*f.l,k2,q[6]??b.glow??0)})
           S.quad()
         })
         continue
@@ -724,12 +725,29 @@ export class Scene{
       if(first)return
       const from=i?path[i-1]:this.people.get('me')?.at||p,d=Math.hypot(p[0]-from[0],p[2]-from[2]);for(let k=.9;k<d-.5;k+=1.1)this.box(I(lerp(from[0],p[0],k/d),lerp(from[1],p[1],k/d)+.02,lerp(from[2],p[2],k/d)),0,0,0,.1,.02,.1,[255,255,255],1,.8)})
     if(path.length)this.wake(200)
+    for(const c of this.crates||[])if(this.closeBy(c)){ // 종류별 정리 상자는 하늘색, AI 전용 상자는 노란색 테두리(빠다씨 지시, 2026-12-28)
+      const [x,y,z]=c.at,[X,Z]=c.two||[x,z],lo=[Math.min(x,X),y,Math.min(z,Z)],hi=[Math.max(x,X)+1,y+.92,Math.max(z,Z)+1],m=I(0,0,0),w=.05,col=c.ai?[255,214,64]:[96,208,255]
+      for(const [i,j,k] of [[0,1,2],[1,0,2],[2,0,1]])for(const a of [lo[j],hi[j]])for(const b of [lo[k],hi[k]]){const p=[0,0,0],s=[w,w,w];p[i]=(lo[i]+hi[i])/2;p[j]=a;p[k]=b;s[i]=hi[i]-lo[i]+w;this.box(m,...p,...s,col,1,.9)}
+    }
     if(first){const q=this.aimed();if(q)this.frameBox(...q)}
     const s=this.chosen
     if(s){const m=I(s[0]+.5,s[1]+.04,s[2]+.5);for(const [x,z,w,d] of [[0,-.47,1,.07],[0,.47,1,.07],[-.47,0,.07,1],[.47,0,.07,1]])this.box(m,x,0,z,w,.06,d,[255,255,255],1,1)}
   }
+  // 표시할 상자들 [{at,two,only,word,ai}]. 바뀌었을 때만 이름표를 다시 만듭니다.
+  setCrates(list){
+    const key=JSON.stringify(list);if(key===this.crateKey)return;this.crateKey=key;this.crates=list;for(const l of this.crateTags?.values()||[])l.remove();this.crateTags=new Map();this.wake(300)
+  }
+  closeBy(c){const f=this.focus;return !!f&&Math.hypot(c.at[0]-f[0],c.at[2]-f[2])<(this.mode==='top'?26:14)&&Math.abs(c.at[1]-f[1])<9&&(!this.land||this.seen(c.at[0]+.5,c.at[2]+.5))}
+  crateNames(m){
+    for(const c of this.crates||[]){
+      const k=c.at.join(),on=this.closeBy(c);let l=this.crateTags.get(k);if(!on){if(l)l.style.display='none';continue}
+      if(!l){l=document.createElement('div');l.className='tag crate-tag'+(c.ai?' ai':'');if(c.ai){const s=document.createElement('span');s.textContent='AI';l.append(s)}if(c.only){const i=document.createElement('i');try{const v=this.iconOf?.(c.only);if(v)i.append(v)}catch{}l.append(i)}this.tags.append(l);this.crateTags.set(k,l)}
+      const [X,Z]=c.two||[c.at[0],c.at[2]],q=this.project(m,(c.at[0]+X+1)/2,c.at[1]+.75,(c.at[2]+Z+1)/2);l.style.display=q.w<0?'none':'';l.style.transform=`translate(${Math.round(q.x)}px,${Math.round(q.y)}px) translate(-50%,-50%)`;l.style.zIndex=1
+    }
+  }
   names(m,now){
     if(!this.tags)return
+    this.crateNames(m)
     for(const [key,p] of this.people){
       const bubble=this.bubbles.get(key)
       if(bubble&&now>bubble.until)this.bubbles.delete(key)

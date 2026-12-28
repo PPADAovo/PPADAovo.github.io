@@ -1,6 +1,6 @@
 // 구글 로그인. 브라우저와 Node.js가 같은 파일을 씁니다. 서버가 없으므로 구글이 준 증명서는 빠다봇이 직접 확인합니다.
 // 화면은 매번 새 열쇠 쌍을 만들고 그 지문을 nonce로 구글 증명서에 넣습니다. 증명서를 가로채도 다른 화면에서는 쓸 수 없습니다.
-import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=2b0ee75f57'
+import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=25ee546bcb'
 export const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com'
 const enc=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'},sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b))
 export const b64u=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -22,25 +22,26 @@ const shelf=(mode,work)=>new Promise((yes,no)=>{
   const o=indexedDB.open(BOX,1);o.onupgradeneeded=()=>o.result.createObjectStore('trip');o.onerror=()=>no(o.error)
   o.onsuccess=()=>{const db=o.result,t=db.transaction('trip',mode),r=work(t.objectStore('trip'));t.oncomplete=()=>{db.close();yes(r.result)};t.onabort=()=>{db.close();no(t.error)}}
 })
-export async function leaveForGoogle(hint='',guest=false){
+// quiet면 구글 창을 띄우지 않고 다녀옵니다. 이미 구글에 로그인돼 있으면 그대로 이어지고, 아니면 바로 돌아옵니다.
+export async function leaveForGoogle(hint='',guest=false,quiet=false){
   const pair=await crypto.subtle.generateKey(EC,false,['deriveBits']),state=hex(crypto.getRandomValues(new Uint8Array(16)))
-  await shelf('readwrite',s=>s.put({pair,state,guest,at:Date.now()},'now'))
-  const q={client_id:CLIENT,redirect_uri:new URL('control.html',location.href.split('#')[0]).href,response_type:'id_token',scope:'openid email',nonce:await print(await raw(pair.publicKey)),state,...(hint?{login_hint:hint}:{prompt:'select_account'})}
+  await shelf('readwrite',s=>s.put({pair,state,guest,quiet,at:Date.now()},'now'))
+  const q={client_id:CLIENT,redirect_uri:new URL('control.html',location.href.split('#')[0]).href,response_type:'id_token',scope:'openid email',nonce:await print(await raw(pair.publicKey)),state,...(hint?{login_hint:hint}:{prompt:'select_account'}),...(quiet&&{prompt:'none'})}
   location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q))
 }
 export const fromGoogle=hash=>/[#&](id_token|error)=/.test(hash)&&/[#&]state=/.test(hash)
 export async function backFromGoogle(hash){
   const q=new URLSearchParams(hash.slice(1)),trip=await shelf('readonly',s=>s.get('now')).catch(()=>null)
   await shelf('readwrite',s=>s.delete('now')).catch(()=>{})
-  const fail=s=>Object.assign(Error(s),{guest:!!trip?.guest})
+  const fail=s=>Object.assign(Error(s),{guest:!!trip?.guest,quiet:!!trip?.quiet})
   if(!trip||trip.state!==q.get('state')||Date.now()-trip.at>900000)throw fail('로그인을 처음부터 다시 해 주세요')
   if(q.get('error'))throw fail(q.get('error')==='access_denied'?'구글 로그인을 취소했습니다':'구글이 로그인을 받아 주지 않았습니다 ('+q.get('error').slice(0,40)+')')
-  return {token:q.get('id_token'),pair:trip.pair,guest:!!trip.guest}
+  return {token:q.get('id_token'),pair:trip.pair,guest:!!trip.guest,quiet:!!trip.quiet}
 }
 // 들어온 연결을 이 브라우저에 기억합니다. 열쇠는 꺼내 볼 수 없는 형태라 이 사이트의 화면만 쓸 수 있고, 잠그기를 누르면 지웁니다.
 // 봇마다 따로 둡니다. 1호는 봇이 하나이던 때와 같은 이름을 씁니다.
 const spot=id=>id>1?'stay.'+id:'stay'
-export const stay=(keys,id=1)=>shelf('readwrite',s=>s.put({keys,at:Date.now()},spot(id))).catch(()=>{})
+export const stay=(keys,id=1)=>(globalThis.navigator?.storage?.persist?.().catch(()=>{}),shelf('readwrite',s=>s.put({keys,at:Date.now()},spot(id)))).catch(()=>{})
 export const unstay=()=>shelf('readwrite',s=>{for(let i=1;i<10;i++)s.delete(spot(i))}).catch(()=>{})
 export const stayed=(id=1)=>shelf('readonly',s=>s.get(spot(id))).then(v=>v?.keys?.up?.key&&v.keys.down?.key?v.keys:null).catch(()=>null)
 export const emailOf=token=>{try{return JSON.parse(new TextDecoder().decode(un64u(token.split('.')[1]))).email||''}catch{return ''}}

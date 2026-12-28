@@ -123,7 +123,18 @@ const RULES=[
   [/_(log|stem)$|^log/,(n,t)=>({axis:t,...cube('rings',/birch/.test(n)?'birch':'bark',wood(n)[1],wood(n)[1]),top:rgb(wood(n)[0]),top2:rgb(wood(n)[1])})],
   [/_(wood|hyphae)$/,n=>same(/birch/.test(n)?'birch':'bark',wood(n)[1])],
   [/cactus/,()=>({...cube('cactus','cactus',0x5b8a35,0xdfe8c8),shape:'inset',solid:false})],[/^(pumpkin|carved_pumpkin|lit_pumpkin)$/,n=>same('gourd',0xd9801f,0,n.startsWith('lit')?{light:12}:{})],[/^melon(_block)?$/,()=>same('gourd',0x6f9a2a)],[/^hay_block$/,()=>same('hay',0xd8b32a,0xa5552a)],
-  [/chest$|barrel|shulker_box/,(n,t)=>({front:t||'s',plain:at.plank,...same('chest',n.includes('ender')?0x22383a:n.includes('shulker')?0x8d6a8d:0xa8742e,0xd8d8d8),shape:'inset',solid:false})],
+  // 큰 상자의 한 쪽(chest#sE: 남쪽을 보고 짝이 동쪽). 짝 쪽으로 끝까지 이어 붙이고, 가운데에 걸쇠를 반씩 답니다.
+  [/chest$/,(n,t)=>{
+    const l=.0625,h=.9375,one={plain:at.plank,...same('chest',n.includes('ender')?0x22383a:0xa8742e,0xd8d8d8),solid:false};if(!t?.[1])return {front:t||'s',...one,shape:'inset'}
+    const e=t[1],b=[e==='W'?0:l,0,e==='N'?0:l,e==='E'?1:h,.875,e==='S'?1:h],f=t[0],a=e==='E'||e==='S'?.9375:0,c=e==='E'||e==='S'?1:.0625
+    const latch=f==='s'?[a,.44,h,c,.69,1]:f==='n'?[a,.44,0,c,.69,l]:f==='e'?[h,.44,a,1,.69,c]:[0,.44,a,l,.69,c];return {front:f,...one,shape:'boxes',boxes:[b,[...latch,0,'iron_block']]}
+  }],
+  // 아이템 액자(frame#3=stone). 3은 남쪽을 보고 걸린 것, = 뒤는 안에 든 물건
+  [/^(glow_)?frame$/,(n,t='3')=>{
+    const [f,item]=t.split('='),put=(u0,v0,d0,u1,v1,d1,...r)=>({0:[u0,1-d1,v0,u1,1-d0,v1],1:[u0,d0,v0,u1,d1,v1],2:[u0,v0,1-d1,u1,v1,1-d0],3:[u0,v0,d0,u1,v1,d1],4:[1-d1,v0,u0,1-d0,v1,u1],5:[d0,v0,u0,d1,v1,u1]}[f]||[u0,v0,d0,u1,v1,d1]).concat(r),rim=n[0]==='g'?'glowstone':'birch_planks',a=.125,z=.875,w=.0625
+    return {...same('soft',0x9a6a42),solid:false,shape:'boxes',boxes:[put(a,a,0,z,z,.03,0,'spruce_planks'),put(a,a,0,z,a+w,w,0,rim),put(a,z-w,0,z,z,w,0,rim),put(a,a,0,a+w,z,w,0,rim),put(z-w,a,0,z,z,w,0,rim),...(item?[isBlock(item)?put(.31,.31,.03,.69,.69,.2,.15,'item:'+item,1):put(.24,.24,.04,.76,.76,.05,.15,'item:'+item,1)]:[])]}
+  }],
+  [/barrel|shulker_box/,(n,t)=>({front:t||'s',plain:at.plank,...same('chest',n.includes('shulker')?0x8d6a8d:0xa8742e,0xd8d8d8),shape:'inset',solid:false})],
   [/crafting_table|cartography_table|fletching_table|smithing_table|loom/,()=>({...cube('craft','plank',0xb98a50,0x6f4a26)})],[/furnace|smoker|dispenser|dropper|observer|piston/,(n,t)=>({front:t||'s',plain:at.cobble,...cube('cobble','furnace',0x83837f,0xff9a3c),light:n.startsWith('lit')?10:0})],
   [/bookshelf/,()=>cube('plank','shelf',0xb08d57,0x9a4030)],[/(^|_)bed$/,(n,t='2h')=>{ // 태그는 머리 쪽 방향(0 남, 1 서, 2 북, 3 동)과 머리 칸 표시
     const d=+t[0]||0,head=t.includes('h'),c=dye(n)||0xa12823,side=head?d:(d+2)%4,L=.1875,legs={0:[[0,.8125],[.8125,.8125]],1:[[0,0],[0,.8125]],2:[[0,0],[.8125,0]],3:[[.8125,0],[.8125,.8125]]}[side]
@@ -413,6 +424,12 @@ const PICS=album(PIX),THINGS=album(ITEMS)
 const LEAF=0x77ab2f,TURF=0x91bd59,hex6=c=>c.toString(16).padStart(6,'0')
 // 무늬 이름 읽는 법: 이름@색*세기 는 밝기 차이만 남기고 그 색으로 다시 칠하기, 이름%색 은 색 곱하기, + 는 위에 겹치기
 function draw(key){
+ // thing:은 액자에 건 물건 그림, ~E 같은 꼬리는 큰 상자의 이어지는 쪽 테두리를 지운 무늬입니다.
+  if(key.startsWith('thing:'))return now.item(key.slice(6))
+  if(key.includes('~')){
+    const [k,e]=key.split('~'),p=draw(k);if(!p)return null;const from=(x,y)=>e==='E'&&x>12?[12,y]:e==='W'&&x<3?[3,y]:e==='S'&&y>12?[x,12]:e==='N'&&y<3?[x,3]:[x,y],q=p.slice()
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const [a,b]=from(x,y);for(let j=0;j<4;j++)q[(y*N+x)*4+j]=p[(b*N+a)*4+j]}return q
+  }
   const out=new Uint8Array(N*N*4)
   for(const part of key.split('+')){
     const [,name,to,k,by]=part.match(/^(\w+)(?:@([0-9a-f]{6})(?:\*([\d.]+))?)?(?:%([0-9a-f]{6}))?$/)||[],p=PICS.get(name);if(!p)return null
@@ -892,6 +909,10 @@ function coat(name){
   if(/^(pumpkin|carved_pumpkin|lit_pumpkin)$/.test(n))return cap('pumpkin_top','pumpkin_side')
   if(/^melon(_block)?$/.test(n))return cap('melon_side','melon_side')
   if(n==='cactus')return one('cactus_side')
+  if(/chest$/.test(n)&&t[1]){ // 큰 상자의 한 쪽. 짝이 있는 쪽은 테두리 없이 이어집니다. 걸쇠는 가운데에 따로 그립니다.
+    const by=/copper/.test(n)?rgb(hue(n)?parseInt(hue(n),16):0xbc694c).map(v=>Math.min(255,Math.round(v*1.3))):WHITE,e=t[1],side=k=>['chest_side'+(k?'~'+k:''),by],[S,NN,E,W]={E:['E','W'],W:['W','E'],S:[,,'W','E'],N:[,,'E','W']}[e]
+    return [['chest_top~'+e,by],side(S),side(NN),side(E),side(W),['chest_top~'+e,by]]
+  }
   if(/^(trapped_)?chest$/.test(n))return faced(cap('chest_top','chest_side'),'chest_front',t)
   if(n==='barrel')return cap('barrel_top','barrel_side')
   if(/^(lit_)?(smoker|blast_furnace)$/.test(n))return faced(cap('furnace_top','furnace_side'),n.includes('smoker')?'smoker_front':'blast_furnace_front',t)
@@ -923,7 +944,7 @@ function axis(end,side,t){
   const e=[end,WHITE],s=[side,WHITE],l=[side,WHITE,1]
   return t==='x'?[l,l,l,e,e,l]:t==='z'?[s,e,e,l,l,s]:[e,s,s,s,s,e]
 }
-function faced(f,front,t){f[{s:1,n:2,e:3,w:4}[t]||1]=[front,WHITE];return f}
+function faced(f,front,t){f[{s:1,n:2,e:3,w:4}[(t||'')[0]]||1]=[front,WHITE];return f}
 // 지금 쓰는 그림 꾸러미. 입체 화면과 가방 그림이 함께 씁니다. tile은 16×16 점들, faces는 여섯 면의 무늬 이름입니다.
 const OURS={tile:draw,faces:coat,item:thing}
 const ALLOY={wooden:0xb58a52,stone:0xa2a2a2,copper:0xe08a62,iron:0xf4f4f4,golden:0xffe25a,diamond:0x62f0e4,netherite:0x6a5f64,leather:0xb0693f,chainmail:0xb4b4bc,turtle:0x62c058}
@@ -1121,7 +1142,7 @@ export class Pack{
   grey(k){let v=0,n=0;const i=k.slice(1)*1024;for(let q=i;q<i+1024;q+=4)if(this.px[q+3]>127){v+=Math.max(this.px[q],this.px[q+1],this.px[q+2])-Math.min(this.px[q],this.px[q+1],this.px[q+2]);n++}return n>0&&v/n<16}
   // 침대와 랜턴처럼 모양을 따로 만든 것은 우리 그림을 씁니다.
   faces(full){
-    if(!this.faced.has(full)){const [n,t='']=full.split('#');let f=null;try{f=/(^|_)bed$|lantern$|campfire$|candle/.test(n)?null:this.find(n,t)}catch{}this.faced.set(full,f)}
+    if(!this.faced.has(full)){const [n,t='']=full.split('#');let f=null;try{f=/(^|_)bed$|lantern$|campfire$|candle|frame$/.test(n)||/chest$/.test(n)&&t[1]?null:this.find(n,t)}catch{}this.faced.set(full,f)}
     return this.faced.get(full)||coat(full)
   }
   // 이름표가 가리키는 그림이 여러 장이면 자란 정도, 젖은 정도, 나무 종류로 고릅니다.
