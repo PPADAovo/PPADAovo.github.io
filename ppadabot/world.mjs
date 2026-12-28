@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=aa4497b2eb'
-import {Figures,known,CALL} from './figures.mjs?v=aa4497b2eb'
-import {Clock,Track,untrail} from './motion.mjs?v=aa4497b2eb'
-import {planMesh} from './area.mjs?v=aa4497b2eb'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=ab9038ca70'
+import {Figures,known,CALL} from './figures.mjs?v=ab9038ca70'
+import {Clock,Track,untrail} from './motion.mjs?v=ab9038ca70'
+import {planMesh} from './area.mjs?v=ab9038ca70'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -87,9 +87,9 @@ vec3 surface(vec3 c,inout float opacity){
 void main(){
  // 받은 땅은 앞에 있을수록 자세합니다. 앞선 땅이 있는 자리에는 뒤엣것을 그리지 않습니다. q는 받은 땅들을 합친 것의 끝까지 남은 칸 수입니다.
  float q=0.,edge=-1000.;vec2 e=clamp(fwidth(w.xz),.02,.7); // e는 화면 한 점의 너비입니다. 이음매에서 그만큼 겹쳐 그려야 틈이 안 보입니다.
- for(int i=0;i<boxes;i++){vec4 k=box[i];if(w.x>k.x&&w.x<k.z&&w.z>k.y&&w.z<k.w){float m=texelFetch(mask,ivec2(floor(w.xz-k.xy))+ivec2(0,slot[i]*${SLOT}),0).r*255.;if(team&&m>0.)edge=max(edge,min(sight[i].z-distance(w.xz,sight[i].xy),m>95.?(m-100.)/20.:m/10.));
+ if(team)for(int i=0;i<boxes;i++)edge=max(edge,sight[i].z-distance(w.xz,sight[i].xy)); // 봇이 보는 데의 테두리. 받은 땅의 빈칸이나 기억한 땅 위에서도 끊기지 않게 원으로만 셉니다(빠다씨, 2026-12-29 01:43). 되돌리지 마세요.
+ for(int i=0;i<boxes;i++){vec4 k=box[i];if(w.x>k.x&&w.x<k.z&&w.z>k.y&&w.z<k.w){float m=texelFetch(mask,ivec2(floor(w.xz-k.xy))+ivec2(0,slot[i]*${SLOT}),0).r*255.;
  if(i<over&&m>95.&&all(greaterThan(w.xz,k.xy+e))&&all(lessThan(w.xz,k.zw-e)))discard;q=max(q,m>95.?(m-100.)/20.:m/10.);}}
- if(over==${MOST}){if(q>.1)discard;o=vec4(k1*sky*max(sun,vec3(.34))*vec3(.59,.64,.72),1.);return;}
  vec4 t=texture(tex,vec3(uv,float(layer)));
  if(t.a<.5&&${SIMPLE?'':`layer!=${LAYERS.indexOf('fire')}&&`}!(layer==${LAYERS.indexOf('tint')}&&alpha<.8))discard;
  if(w.y>me.y+1.25&&gl_FragCoord.z<hole.w){
@@ -108,9 +108,9 @@ ${SIMPLE?'':`
  float f=boxes>0?1.-smoothstep(.6,6.,q):smoothstep(rim.z,rim.w,distance(w.xz,rim.xy));
  if(team&&boxes>0){
    float lit=smoothstep(-2.,4.,edge);
-   c*=mix(vec3(.59,.64,.72),vec3(1.),lit);
+   c*=mix(vec3(.88,.9,.93),vec3(1.),lit);
    c+=vec3(.055,.13,.11)*(1.-smoothstep(.0,1.1,abs(edge-.45)));
-   f*=.14;
+   f=0.; // 기억한 땅과 이어지는 데가 허옇게 뜨지 않게 가장자리를 흐리지 않습니다.
  }
  o=vec4(mix(c,fog,f),opacity*(1.-f*step(opacity,.99)));
 }`
@@ -263,74 +263,29 @@ export function twice({ms=650,far=44}={}){
   let last=null
   return (x,y,now=performance.now())=>{const two=!!last&&now-last.t<=ms&&Math.hypot(x-last.x,y-last.y)<=far;last=two?null:{x,y,t:now};return two}
 }
-// 마지막으로 확인한 표면만 보관합니다. 명령·길찾기·상자 선택·생물 표시에 쓰지 않습니다.
-// 32칸 타일마다 높이와 색만 두고, 새 표면을 받았을 때 바뀐 타일만 다시 그립니다.
+// 봇이 떠난 땅을 보던 모습 그대로 남깁니다. 먼 땅 타일을 지우지 않고 넘겨받아 같은 무늬로 그립니다(빠다씨 지시, 2026-12-29 01:43: “불러왔던 지형들도 … 원래 표시하던 대로만 유지하면 되는데”).
+// 전에는 겉면의 높이와 색만 적어 두고 무늬 없는 어두운 기둥으로 다시 그려서 이상해 보였습니다. 되돌리지 마세요. 명령·길찾기·상자 선택·생물 표시에는 쓰지 않습니다.
 export class TerrainMemory{
-  constructor(limit=192){this.tiles=new Map();this.limit=limit;this.seen=new WeakSet();this.pending=[]}
-  add(L){
-    if(!L||this.seen.has(L))return
-    this.seen.add(L)
-    const [w,h,d]=L.s,[x0,y0,z0]=L.o,n=w*d,v=L.v
-    const colors=L.p.map(name=>{
-      const b=look(name);if(!b||b.shape==='cross'||b.shape==='rows')return 0
-      const c=b.top||b.c1||[123,127,128]
-      return 1+(c[0]<<16)+(c[1]<<8)+c[2]
-    })
-    for(let cz=z0>>5;cz<=(z0+d-1)>>5;cz++)for(let cx=x0>>5;cx<=(x0+w-1)>>5;cx++){
-      const k=cx+','+cz,X=cx*32,Z=cz*32
-      let t=this.tiles.get(k)
-      for(let z=Math.max(z0,Z);z<Math.min(z0+d,Z+32);z++)for(let x=Math.max(x0,X);x<Math.min(x0+w,X+32);x++){
-        let j=(z-z0)*w+x-x0+n*(h-1),y=y0+h
-        while(j>=0&&!colors[v[j]]){j-=n;y--}
-        if(j<0)continue
-        if(!t)t={X,Z,y:new Int16Array(1024),c:new Uint32Array(1024)}
-        const i=(z-Z)*32+x-X,c=colors[v[j]]
-        if(t.c[i]!==c||t.y[i]!==y){t.c[i]=c;t.y[i]=y;t.dirty=true;const a=i%32,b=i>>5;if(!a||a===31||!b||b===31)(t.edge??=new Set()).add(!a?'-1,0':a===31?'1,0':!b?'0,-1':'0,1')}
-      }
-      if(t){this.tiles.delete(k);this.tiles.set(k,t);if(t.edge){for(const e of t.edge){const [a,b]=e.split(',').map(Number),q=this.tiles.get((cx+a)+','+(cz+b));if(q)q.dirty=true}t.edge=null}} // 가장자리가 바뀌면 옆 타일의 옆면도 다시 만듭니다.
-    }
-    while(this.tiles.size>this.limit){const k=this.tiles.keys().next().value;this.pending.push(this.tiles.get(k));this.tiles.delete(k)}
+  constructor(limit=100){this.tiles=new Map();this.limit=limit}
+  // key는 32칸 타일 자리, o는 그래픽카드에 올린 타일, area는 그 타일에서 받은 칸 수입니다. 일부만 받은 타일은 다 받았던 것을 밀어내지 않습니다.
+  keep(gl,key,o,area){
+    const old=this.tiles.get(key);if(!o?.n||old&&old.area>area*1.15){this.release(gl,o);return}
+    if(old&&old.o!==o)this.release(gl,old.o);const [x,z]=key.split(',').map(Number);this.tiles.delete(key);this.tiles.set(key,{o,area,X:x*32,Z:z*32})
+    while(this.tiles.size>this.limit){const k=this.tiles.keys().next().value;this.release(gl,this.tiles.get(k).o);this.tiles.delete(k)}
   }
-  release(gl,t){if(t?.gpu){gl.deleteBuffer(t.gpu.vb);gl.deleteBuffer(t.gpu.ib);gl.deleteVertexArray(t.gpu.vao);t.gpu=null}}
-  clear(gl){for(const t of [...this.pending,...this.tiles.values()])this.release(gl,t);this.tiles.clear();this.pending=[];this.seen=new WeakSet()}
-  bake(s,t){
-    const m=this.mesh??=new Mesh();m.clear()
-    const {X,Z,c,y}=t
-    for(let i=0;i<1024;i++){
-      if(!c[i])continue
-      const a=i%32,b=i>>5,x=X+a,z=Z+b,h=y[i],rgb=hex(c[i]-1)
-      // 옆 칸의 높이까지 옆면을 채웁니다. 타일 경계에서는 옆 타일을 보고, 한 번도 못 본 칸 옆이면 열두 칸을 내려 그립니다. 전에는 한 칸만 그려서 땅이 공중에 뜬 판처럼 보였습니다(빠다씨, 2026-12-29 01:33). 되돌리지 마세요.
-      const beside=(da,db)=>{const A=a+da,B=b+db;let q=t;if(A<0||A>31||B<0||B>31)q=this.tiles.get(((X>>5)+(A<0?-1:A>31?1:0))+','+((Z>>5)+(B<0?-1:B>31?1:0)));const j=(B&31)*32+(A&31);return q?.c[j]?q.y[j]:h-12}
-      for(let r=0;r<5;r++){
-        const low=r?beside(...[[0,1],[0,-1],[1,0],[-1,0]][r-1]):h-1
-        if(low>=h)continue
-        const f=FACES[r];m.room(4,6)
-        for(const [dx,dy,dz] of f.v)m.vertex(x+dx,dy?h:low,z+dz,.5,.5,FLAT,f.l,rgb,0,rgb,0)
-        m.quad(false)
-      }
-    }
-    t.gpu??=s.vao();s.upload(t.gpu,m,s.gl.STATIC_DRAW);t.dirty=false
-  }
+  release(gl,o){if(o?.vao){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}}
+  clear(gl){for(const t of this.tiles.values())this.release(gl,t.o);this.tiles.clear()}
   draw(s,lay){
-    const gl=s.gl
-    for(const t of this.pending)this.release(gl,t)
-    this.pending=[]
-    if(!this.tiles.size||s.cut!==null||s.mode!=='top')return
-    let jobs=2
-    gl.uniform1i(s.u.over,MOST)
-    for(const t of this.tiles.values()){
-      const {X,Z}=t
-      const reach=s.cam.dist*1.7+55
+    const gl=s.gl;if(!this.tiles.size||s.cut!==null||s.mode!=='top')return
+    gl.uniform1i(s.u.over,MOST);const reach=s.cam.dist*1.7+70
+    for(const {X,Z,o} of this.tiles.values()){
       if(Math.abs(X+16-s.focus[0])>reach||Math.abs(Z+16-s.focus[2])>reach)continue
       if(lay.some(({land:L})=>L.fullSurface&&X>L.o[0]&&Z>L.o[2]&&X+32<L.o[0]+L.s[0]&&Z+32<L.o[2]+L.s[2]))continue
-      if(t.dirty&&jobs>0){this.bake(s,t);jobs--;s.wake(180)}
-      if(!t.gpu)continue
-      gl.bindVertexArray(t.gpu.vao);gl.drawElements(gl.TRIANGLES,t.gpu.n,gl.UNSIGNED_INT,0)
+      gl.bindVertexArray(o.vao);gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_INT,0)
     }
     gl.uniform1i(s.u.over,0)
   }
 }
-
 
 // 같은 차원의 봇만 한 표씩 갖는다. 세 점이면 무게중심, 네 점이면 네 꼭짓점의 평균이다.
 // 다각형 순서가 바뀌거나 둘이 교차할 때도 중심이 불연속으로 뛰지 않는다.
@@ -581,7 +536,7 @@ export class Scene{
   // 이 브라우저에 넣어 둔 게임 그림이 있으면 그것으로 바꿉니다.
   dress(on){this.armor=!!on;this.wake(300)}
   wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.repaint();this.onart?.()}
-  redo(){for(const o of this.wideTiles?.tiles?.values()||[])o.h=null;for(const e of this.extra.values())for(const p of [e.near,e.wide]){if(p===e.wide){if(p.job){p.next??=p.job.land;p.nextId??=p.from;p.dirty=true}p.job=null;for(const o of p.tiles?.values()||[])o.h=null}if(p.land){p.dirty=true;p.at=-1e9}}} // 그림 번호가 바뀌면 모두 다시 그립니다.
+  redo(){this.memory?.clear(this.gl);for(const o of this.wideTiles?.tiles?.values()||[])o.h=null;for(const e of this.extra.values())for(const p of [e.near,e.wide]){if(p===e.wide){if(p.job){p.next??=p.job.land;p.nextId??=p.from;p.dirty=true}p.job=null;for(const o of p.tiles?.values()||[])o.h=null}if(p.land){p.dirty=true;p.at=-1e9}}} // 그림 번호가 바뀌면 모두 다시 그립니다.
   repaint(){this.slots.clear();this.known=null;this.redo();if(this.land)this.setLand(this.land);this.paintWide();this.wake(300)}
   slot(key){ // 처음 쓰는 그림은 무늬 묶음에 올립니다. 멀리서 볼 작은 그림도 함께 만들되, 풀과 잎이 사라지지 않게 채운 비율을 지킵니다.
     if(this.slots.has(key))return this.slots.get(key)
@@ -652,12 +607,12 @@ export class Scene{
       let e=this.extra.get(q.id);if(!e){if(this.free.length<2)continue;this.extra.set(q.id,e={near:this.part(),wide:this.part()})}
       e.me=e.near.eye=e.wide.eye=q.me;if(q.land&&e.near.from!==q.land){e.near.from=q.land;e.near.dirty=true}
       const w=q.wide;if(w&&e.wide.from!==w.id){e.wide.from=w.id;unpack(w.house).then(h=>{if(e.wide.from===w.id&&this.extra.get(q.id)===e){e.wide.nextId=w.id;e.wide.next=h;e.wide.dirty=true;this.wake(300)}}).catch(()=>{})}
-      if(!w){e.wide.land=e.wide.from=e.wide.next=e.wide.id=e.wide.job=null;this.forget(e.wide);e.wide.dirty=false}
+      if(!w){e.wide.land=e.wide.from=e.wide.next=e.wide.id=e.wide.job=null;this.leave(e.wide);e.wide.dirty=false}
       if(!q.land){e.near.land=e.near.from=null;e.near.solid.n=e.near.fluid.n=0;e.near.dirty=false}
     }
   }
   part(){const p={slot:this.free.shift(),solid:this.vao(),fluid:this.vao(),at:-1e9,land:null,from:null};this.gl.bindVertexArray(null);return p}
-  drop(p){const gl=this.gl;p.gone=true;p.job=null;this.forget(p);this.free.push(p.slot);for(const o of [p.solid,p.fluid]){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}}
+  drop(p){const gl=this.gl;p.gone=true;p.job=null;this.leave(p);this.free.push(p.slot);for(const o of [p.solid,p.fluid]){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}}
   // 한 번에 하나만 다시 그려 화면이 끊기지 않게 합니다. 일하는 봇의 땅은 쉴 새 없이 바뀌므로 조금씩 모아서 합니다.
   tend(now){
     if(!this.extra.size||now-(this.tended||0)<180||!this.land)return
@@ -686,7 +641,7 @@ export class Scene{
     const p=this.wideTiles??={tiles:new Map()};if(p.solid!==this.wide){p.solid=this.wide;p.tiles=new Map()}
     this.queueFar(p,land,()=>{this.wideShown=land;this.stamp(1,land,true);if(this.zone?.k==='plan'&&this.land)this.paintZone()})
   }
-  noWide(){this.wideRequest=this.wideId=null;this.wideLand=this.wideShown=null;this.wide.n=0;if(this.wideTiles){this.jobs?.delete(this.wideTiles);this.forget(this.wideTiles);this.wideTiles=null}}
+  noWide(){this.wideRequest=this.wideId=null;this.wideLand=this.wideShown=null;this.wide.n=0;if(this.wideTiles){this.jobs?.delete(this.wideTiles);this.leave(this.wideTiles);this.wideTiles=null}}
   // 먼 땅은 32칸 타일로 나눠 바뀐 타일만 다시 만듭니다. 전에는 봇이 한 칸만 캐도 300만 칸을 다시 만들어 화면이 0.6초씩 멈췄습니다(빠다씨, 2026-12-29 01:06: “왜 이렇게 렉 걸려?”). 되돌리지 마세요.
   // p는 {tiles, solid, ...}을 담을 곳입니다. 한 장면에 몇 밀리초씩만 일하고, 바뀐 타일만 그래픽카드에 올립니다.
   queueFar(p,land,done){
@@ -716,20 +671,23 @@ export class Scene{
       const j=p.job;if(!j||p.gone){this.jobs.delete(p);continue}
       p.tiles??=new Map();if(!j.tiles){this.plan0(p);if(performance.now()>=end)return this.wake(200),true}
       while(j.at<j.tiles.length){
-        const t=j.tiles[j.at++],h=this.sumOf(j,t.rect),old=p.tiles.get(t.key)
+        const t=j.tiles[j.at++],h=this.sumOf(j,t.rect),area=(t.rect[1]-t.rect[0])*(t.rect[3]-t.rect[2]);let old=p.tiles.get(t.key)
         if(old?.h!==h){
-          const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy})
+          if(old&&old.area>area*1.15){this.recall(t.key,old);old=null} // 봇이 옮겨 가서 일부만 남은 타일이면 다 보이던 것을 남깁니다.
+          const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;o.area=area;this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy})
           this.upload(o,M,this.gl.STATIC_DRAW);this.gl.bindVertexArray(null);p.tiles.set(t.key,o);p.made=(p.made||0)+1
         }
         if(performance.now()>=end)break
       }
       if(j.at<j.tiles.length){this.wake(200);return true}
-      this.jobs.delete(p);p.job=null;for(const [k,o] of p.tiles)if(!j.keep.has(k)){this.wipe(o);p.tiles.delete(k)}
+      this.jobs.delete(p);p.job=null;for(const [k,o] of p.tiles)if(!j.keep.has(k)){this.recall(k,o);p.tiles.delete(k)}
       const S=p.solid;S.parts=p.tiles;S.n=0;for(const o of p.tiles.values())S.n+=o.n
       j.done();this.wake(200);if(performance.now()>=end)return this.jobs.size>0
     }
     return false
   }
+  leave(p){for(const [k,o] of p.tiles||[])this.recall(k,o);if(p.tiles)p.tiles=new Map();this.forget(p)}
+  recall(key,o){if(this.memory&&o.n&&o.h!==null)this.memory.keep(this.gl,key,o,o.area||0);else this.wipe(o)} // 떠난 땅을 그대로 남깁니다.
   wipe(o){const gl=this.gl;gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}
   forget(p){for(const o of p?.tiles?.values()||[])this.wipe(o);if(p){p.tiles=new Map();if(p.solid){p.solid.parts=null;p.solid.n=0}}}
   mesh(G=null){
@@ -1253,7 +1211,6 @@ export class Scene{
     const u=this.u,lay=this.layers,clip=n=>gl.uniform1i(u.boxes,n?lay.length:0),b=this.project(m,f[0],f[1]+1,f[2]),unit=m.fl*m.h/2/Math.max(1,b.w)
     gl.uniform1i(u.tex,0);gl.uniform1i(u.mask,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,m.vp);if(!SIMPLE)gl.uniform1f(u.time,fxTime);gl.uniform3fv(u.fog,mood.fog);gl.uniform3fv(u.sun,mood.sun)
     const team=!!(this.memory&&this.cut===null)
-    if(team)for(let j=lay.length-1;j>=0;j--)this.memory.add(lay[j].land)
     gl.uniform1i(u.team,team?1:0)
     if(team&&lay.length)gl.uniform3fv(u.sight,lay.flatMap(p=>{
       const a=p.eye||this.spot||[0,0,0]

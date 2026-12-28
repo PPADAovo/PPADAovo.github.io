@@ -1,20 +1,20 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=aa4497b2eb'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=aa4497b2eb'
-import {portrait} from './portrait.mjs?v=aa4497b2eb'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=aa4497b2eb'
-import {icon} from './icons.mjs?v=aa4497b2eb'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=aa4497b2eb'
-import {Demo} from './demo.mjs?v=aa4497b2eb'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=aa4497b2eb'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=aa4497b2eb'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=aa4497b2eb'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=aa4497b2eb'
-import {gateForms} from './gate.mjs?v=aa4497b2eb'
-import {armorPoints,wearOf} from './wear.mjs?v=aa4497b2eb'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=aa4497b2eb'
-import {recorder} from './replay.mjs?v=aa4497b2eb'
-import {installSurvey} from './survey.mjs?v=aa4497b2eb'
-import {Here} from './here.mjs?v=aa4497b2eb'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=ab9038ca70'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=ab9038ca70'
+import {portrait} from './portrait.mjs?v=ab9038ca70'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=ab9038ca70'
+import {icon} from './icons.mjs?v=ab9038ca70'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=ab9038ca70'
+import {Demo} from './demo.mjs?v=ab9038ca70'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=ab9038ca70'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=ab9038ca70'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=ab9038ca70'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=ab9038ca70'
+import {gateForms} from './gate.mjs?v=ab9038ca70'
+import {armorPoints,wearOf} from './wear.mjs?v=ab9038ca70'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=ab9038ca70'
+import {recorder} from './replay.mjs?v=ab9038ca70'
+import {installSurvey} from './survey.mjs?v=ab9038ca70'
+import {Here} from './here.mjs?v=ab9038ca70'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1203,16 +1203,16 @@ const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
 const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
 function together(l,draw=true){
   if(!scene)return l
-  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];const peers=list.map(f=>({id:f.b.id,land:f.land,wide:f.wide?.id===f.live.far?f.wide:null,me:f.live.me}))
+  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];const peers=list.map(f=>({id:f.b.id,land:f.land,wide:f.wide||null,me:f.live.me}))
   const apart=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&f.on&&f.live?.me&&f.land&&f.state?.connected&&Date.now()-f.got<12000&&!list.includes(f)).map(f=>({
     id:f.b.id,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[f.state.worlds?.here||f.state.realm,f.live.dim].join('/'),
     why:f.live.dim!==l.dim?'다른 차원':f.state.worlds?.here!==state.worlds?.here?'다른 월드':'별도 시야'
   })):[]
-  const wide=cur?.wide?.id===l.far?cur?.wide:null
+  const wide=cur?.wide||null // 새 땅을 받는 동안에도 받아 둔 땅을 그대로 보여 줍니다. 전에는 번호가 바뀔 때마다 지워서 땅이 사라졌다 나타났습니다(빠다씨, 2026-12-29 01:43). 월드나 차원이 바뀌면 f.wide가 비워집니다. 되돌리지 마세요.
   const world=JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
   if(draw){
     scene.memoryScope(mode==='watch'?null:world)
-    if(scene.wideRequest&&scene.wideRequest!==l.far)scene.noWide()
+    if(scene.wideRequest&&!wide)scene.noWide()
     if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
     scene.others(peers)
     scene.pickBot=null
@@ -1245,7 +1245,7 @@ function together(l,draw=true){
 function replay(f){
   if(cur!==f)tape.reset()
   cur=f;src=f.src;if(f.state)sink.state({...f.state,...(f.skin&&{skin:f.skin})});if(f.on!==true)sink.status(false,f.text||undefined)
-  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide&&f.wide.id===f.live?.far)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
+  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
 }
 async function swap(b){
   if(b.id===bot.id)return
