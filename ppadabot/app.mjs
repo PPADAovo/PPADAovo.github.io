@@ -1,21 +1,21 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f8f44474be'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=f8f44474be'
-import {portrait} from './portrait.mjs?v=f8f44474be'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f8f44474be'
-import {icon} from './icons.mjs?v=f8f44474be'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f8f44474be'
-import {Demo} from './demo.mjs?v=f8f44474be'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f8f44474be'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=f8f44474be'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=f8f44474be'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=f8f44474be'
-import {gateForms} from './gate.mjs?v=f8f44474be'
-import {armorPoints,wearOf} from './wear.mjs?v=f8f44474be'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f8f44474be'
-import {recorder} from './replay.mjs?v=f8f44474be'
-import {installBoxes} from './box-area.mjs?v=f8f44474be'
-import {installSurvey} from './survey.mjs?v=f8f44474be'
-import {Here} from './here.mjs?v=f8f44474be'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c685d5b9a2'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=c685d5b9a2'
+import {portrait} from './portrait.mjs?v=c685d5b9a2'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c685d5b9a2'
+import {icon} from './icons.mjs?v=c685d5b9a2'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c685d5b9a2'
+import {Demo} from './demo.mjs?v=c685d5b9a2'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c685d5b9a2'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=c685d5b9a2'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c685d5b9a2'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=c685d5b9a2'
+import {gateForms} from './gate.mjs?v=c685d5b9a2'
+import {armorPoints,wearOf} from './wear.mjs?v=c685d5b9a2'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c685d5b9a2'
+import {recorder} from './replay.mjs?v=c685d5b9a2'
+import {installBoxes} from './box-area.mjs?v=c685d5b9a2'
+import {installSurvey} from './survey.mjs?v=c685d5b9a2'
+import {Here} from './here.mjs?v=c685d5b9a2'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -597,6 +597,7 @@ function areaMenu(){
   boxTool.reset()
   pop(selectButton,h('h2',{},'영역 선택'),h('div',{className:'stack'},
     btn('평지화하기',()=>{close();survey.open()},'go'),
+    btn('농사짓기',()=>{close();survey.open('farm')},'go'),
     btn('블록 선택 · 상자',()=>{close();boxTool.arm()},'go')
   ),h('p',{},phone.matches?'상자를 감싸도록 손가락으로 드래그하세요':'Ctrl + 드래그로 상자 바로 선택'))
 }

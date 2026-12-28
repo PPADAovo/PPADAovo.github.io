@@ -42,16 +42,14 @@ export function recorder({h,btn,scene,onReturn,toast}){
   document.body.append(bar)
   const clear=()=>{scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
   function show(i){
-    if(i<index){scene.memoryScope(null);scene.others([]);scene.noWide()}
-    scene.memoryScope('rewind')
+    // 한 번 불러온 땅은 되감아도 지우지 않습니다. 전에는 처음으로 돌아갈 때마다 다 지우고 다시 받아서 바닥이 뻥 뚫려 보였습니다(빠다씨 지시, 2026-12-29 03:35). 되돌리지 마세요.
     const f=frames[index=i];seek.value=i
     time.textContent=((f.time-frames.at(-1).time)/1000).toFixed(1)+'초'
     clear()
     if(scene.land!==f.land.data)scene.setLand(f.land.data)
-    scene.others(f.team?.peers||[]);scene.pickBot=null;scene.separate(f.team?.apart||[])
+    if(f.team)scene.others(f.team.peers||[]);scene.pickBot=null;scene.separate(f.team?.apart||[])
     const wide=f.team?.wide
-    if(!wide)scene.noWide()
-    else if(scene.wideRequest!==wide.id)scene.spread(wide)
+    if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
     scene.setLive(f.value,0,Date.now())
   }
   function pause(){clearTimeout(timer);timer=null;play.textContent='재생'}
@@ -66,7 +64,6 @@ export function recorder({h,btn,scene,onReturn,toast}){
     if(!active)return
     active=false;bar.hidden=true;document.body.classList.remove('rewinding')
     clear()
-    scene.memoryScope(null);scene.noWide();scene.others([])
     if(restore)onReturn(tape.land?.data)
   }
   return {
@@ -75,7 +72,7 @@ export function recorder({h,btn,scene,onReturn,toast}){
       if(active)return
       if(!scene||tape.frames.length<2)return toast('지형과 움직임이 들어온 뒤 다시 시도해 주세요')
       frames=tape.frames.slice();active=true;bar.hidden=false;document.body.classList.add('rewinding')
-      scene.others([]);scene.noWide();scene.setCrates([]);scene.scanUntil=0
+      scene.setCrates([]);scene.scanUntil=0
       seek.max=frames.length-1;show(frames.length-1);seek.focus()
     },
     land(l){tape.terrain(l);if(!active)scene?.setLand(l)},
