@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=ab9038ca70'
-import {Figures,known,CALL} from './figures.mjs?v=ab9038ca70'
-import {Clock,Track,untrail} from './motion.mjs?v=ab9038ca70'
-import {planMesh} from './area.mjs?v=ab9038ca70'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=8b17f514f5'
+import {Figures,known,CALL} from './figures.mjs?v=8b17f514f5'
+import {Clock,Track,untrail} from './motion.mjs?v=8b17f514f5'
+import {planMesh} from './area.mjs?v=8b17f514f5'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -14,13 +14,15 @@ out vec2 uv;out vec3 w;flat out int layer;out float sky;out vec3 k1;out vec3 k2;
 void main(){w=p;float far=step(.5,a.x);uv=vec2(a.x*255.-far*128.,a.y*255.)/112.;layer=int(a.z*255.+.5)+int(far)*256;sky=a.w;k1=c1.rgb;k2=c2.rgb;torch=c1.a;glow=c2.a;
  vec3 q=p;${SIMPLE?'':`if(layer==${LAYERS.indexOf('water')})q.y+=wave*sin(time*1.7+p.x*.9+p.z*.7)*.035;`}gl_Position=vp*vec4(q,1.);}`
 const MOST=8,SLOT=256 // 한 화면에 합치는 땅의 수(봇마다 가까운 땅과 먼 땅), 땅마다 쓰는 가림판의 크기
+// 텍스처와 조명은 원래 경로로 그리고, 시간만 고정합니다.
+const SIMPLE_MATERIAL=false
 const FS=`#version 300 es
 precision highp float;precision highp int;precision mediump sampler2DArray;
 uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec4 hole;uniform vec3 me;uniform float lamp;uniform float alpha;uniform sampler2D mask;uniform vec4 box[${MOST}];uniform int slot[${MOST}];uniform int boxes;uniform int over;uniform vec3 sight[${MOST}];uniform bool team;
 const int DRAWN=${LAYERS.length};
 in vec2 uv;in vec3 w;flat in int layer;in float sky;in vec3 k1;in vec3 k2;in float torch;flat in float glow;
 out vec4 o;
-${SIMPLE?`
+${SIMPLE_MATERIAL?`
 vec3 surface(vec3 c,inout float opacity){
  if(layer==${LAYERS.indexOf('water')})opacity*=.84;
  if(layer==${LAYERS.indexOf('beam')}){opacity*=.48;return k1;}
@@ -91,7 +93,7 @@ void main(){
  for(int i=0;i<boxes;i++){vec4 k=box[i];if(w.x>k.x&&w.x<k.z&&w.z>k.y&&w.z<k.w){float m=texelFetch(mask,ivec2(floor(w.xz-k.xy))+ivec2(0,slot[i]*${SLOT}),0).r*255.;
  if(i<over&&m>95.&&all(greaterThan(w.xz,k.xy+e))&&all(lessThan(w.xz,k.zw-e)))discard;q=max(q,m>95.?(m-100.)/20.:m/10.);}}
  vec4 t=texture(tex,vec3(uv,float(layer)));
- if(t.a<.5&&${SIMPLE?'':`layer!=${LAYERS.indexOf('fire')}&&`}!(layer==${LAYERS.indexOf('tint')}&&alpha<.8))discard;
+ if(t.a<.5&&${SIMPLE_MATERIAL?'':`layer!=${LAYERS.indexOf('fire')}&&`}!(layer==${LAYERS.indexOf('tint')}&&alpha<.8))discard;
  if(w.y>me.y+1.25&&gl_FragCoord.z<hole.w){
   float d=distance(gl_FragCoord.xy,hole.xy)/hole.z;ivec2 g=ivec2(gl_FragCoord.xy)&1;
   if(d<.8||(d<1.&&(g.x+g.y)%2==0))discard;
@@ -102,7 +104,7 @@ void main(){
  float opacity=alpha;
  vec3 litBase=base*max(light,vec3(glow));
  vec3 c=surface(litBase,opacity);
-${SIMPLE?'':`
+${SIMPLE_MATERIAL?'':`
  // 한 픽셀 안에 여러 칸이 들어가는 거리에서 물결과 포털의 잔무늬를 줄인다.
  if(layer==${LAYERS.indexOf('water')}||layer==${LAYERS.indexOf('lava')}||layer==${LAYERS.indexOf('rift')}||layer==${LAYERS.indexOf('voidsky')})c=mix(c,litBase,smoothstep(.12,.62,max(e.x,e.y)));`}
  float f=boxes>0?1.-smoothstep(.6,6.,q):smoothstep(rim.z,rim.w,distance(w.xz,rim.xy));
@@ -117,7 +119,7 @@ ${SIMPLE?'':`
 // 하늘: 지평선은 안개색, 위로 갈수록 하늘색. 네모난 해와 달, 별, 구름도 여기서 계산해 그립니다.
 const SKYV=`#version 300 es
 out vec2 q;void main(){q=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(q,1.,1.);}`
-const SKYF=SIMPLE?`#version 300 es
+const SKYF=SIMPLE_MATERIAL?`#version 300 es
 precision highp float;
 uniform vec3 fog;uniform vec3 top;in vec2 q;out vec4 o;
 void main(){o=vec4(mix(fog,top,smoothstep(-.8,1.,q.y)),1.);}`:`#version 300 es
@@ -1080,16 +1082,26 @@ export class Scene{
   // 아이템 그림을 한 점 두께의 입체로. 원점이 그림 가운데이고 size는 그림의 큰 쪽 길이입니다.
   sprite(mat,name,size,light=1){
     const px=stamp(name);if(!px)return false
-    const M=this.m.moving,u=size/Math.max(px.w,px.h),on=new Set(px.dots.map(([x,y])=>x+','+y))
-    for(const [i,j,c] of px.dots){
-      const X=(i+.5-px.w/2)*u,Y=(px.h/2-j-.5)*u
-      for(const f of FACES){
-        const nx=f.n[0],ny=f.n[1];if(f.n[2]===0&&on.has((i+nx)+','+(j-ny)))continue
-        M.room(4,6)
-        f.v.forEach(v=>{const x=X+(v[0]-.5)*u,y=Y+(v[1]-.5)*u,z=(v[2]-.5)*u
-          M.vertex(mat[0]*x+mat[4]*y+mat[8]*z+mat[12],mat[1]*x+mat[5]*y+mat[9]*z+mat[13],mat[2]*x+mat[6]*y+mat[10]*z+mat[14],.5,.5,FLAT,light*(f.n[2]?1:f.l),c,0,c,0)})
-        M.quad()
+    const M=this.m.moving,u=size/Math.max(px.w,px.h)
+    const cache=this.spriteFaces??=new WeakMap()
+    let faces=cache.get(px)
+    if(!faces){
+      faces=[]
+      const on=new Set(px.dots.map(([x,y])=>x+','+y))
+      for(const [i,j,c] of px.dots)for(const f of FACES){
+        if(!f.n[2]&&on.has((i+f.n[0])+','+(j-f.n[1])))continue
+        faces.push({c,shade:f.n[2]?1:f.l,points:f.v.map(v=>[i+v[0]-px.w/2,px.h/2-j-1+v[1],v[2]-.5])})
       }
+      cache.set(px,faces)
+    }
+    for(const face of faces){
+      const c=face.c
+      M.room(4,6)
+      for(const v of face.points){
+        const x=v[0]*u,y=v[1]*u,z=v[2]*u
+        M.vertex(mat[0]*x+mat[4]*y+mat[8]*z+mat[12],mat[1]*x+mat[5]*y+mat[9]*z+mat[13],mat[2]*x+mat[6]*y+mat[10]*z+mat[14],.5,.5,FLAT,light*face.shade,c,0,c,0)
+      }
+      M.quad()
     }
     return true
   }
@@ -1204,12 +1216,12 @@ export class Scene{
     if(mood.top){
       const q=this.su,open=this.dim==='overworld'&&this.cut===null&&!this.group;gl.useProgram(this.skyProg);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.bindVertexArray(this.blank)
       gl.uniform3fv(q.fog,mood.fog);gl.uniform3fv(q.top,mood.top);gl.uniform3fv(q.rt,m.Rt);gl.uniform3fv(q.up,m.Up);gl.uniform3fv(q.dir,m.dir);gl.uniform4f(q.lens,m.fl,m.w/m.h,m.ox,m.oy);gl.uniform3fv(q.eye,m.eye)
-      if(!SIMPLE){gl.uniform1f(q.ang,this.day/24000*Math.PI*2);gl.uniform1f(q.night,mood.night);gl.uniform1f(q.time,fxTime);gl.uniform1f(q.open,open?1:0)}gl.drawArrays(gl.TRIANGLES,0,3)
+      {gl.uniform1f(q.ang,(SIMPLE?6000:this.day)/24000*Math.PI*2);gl.uniform1f(q.night,mood.night||0);gl.uniform1f(q.time,fxTime);gl.uniform1f(q.open,open?1:0)}gl.drawArrays(gl.TRIANGLES,0,3)
     }
     gl.useProgram(this.prog);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
     this.tend(now);this.work(4);gl.useProgram(this.prog);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
     const u=this.u,lay=this.layers,clip=n=>gl.uniform1i(u.boxes,n?lay.length:0),b=this.project(m,f[0],f[1]+1,f[2]),unit=m.fl*m.h/2/Math.max(1,b.w)
-    gl.uniform1i(u.tex,0);gl.uniform1i(u.mask,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,m.vp);if(!SIMPLE)gl.uniform1f(u.time,fxTime);gl.uniform3fv(u.fog,mood.fog);gl.uniform3fv(u.sun,mood.sun)
+    gl.uniform1i(u.tex,0);gl.uniform1i(u.mask,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,m.vp);gl.uniform1f(u.time,fxTime);gl.uniform3fv(u.fog,mood.fog);gl.uniform3fv(u.sun,mood.sun)
     const team=!!(this.memory&&this.cut===null)
     gl.uniform1i(u.team,team?1:0)
     if(team&&lay.length)gl.uniform3fv(u.sight,lay.flatMap(p=>{
@@ -1371,6 +1383,16 @@ export class Scene{
       const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
       const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-4])호/)?.[1])
+      const target=this.onTagPick&&!this.replayTag&&p.kind==='player'?this.numbers?.get(p.name):null
+      if(l._target!==target){
+        l._target=target
+        l.classList.toggle('bot-target',!!target)
+        if(target){
+          l.setAttribute('role','button');l.tabIndex=0;l.title=target+'호 시점으로 전환'
+          l.onclick=e=>{if(e.ctrlKey||this.canvas?.classList.contains('box-aim'))return;e.stopPropagation();this.onTagPick?.(target)}
+          l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();l.click()}}
+        }else{l.removeAttribute('role');l.removeAttribute('tabindex');l.title='';l.onclick=l.onkeydown=null}
+      }
       const title=num?num+'호':name,detail=num?'':note
       if(tag.textContent!==title)tag.textContent=title
       if(sub.textContent!==detail)sub.textContent=detail
@@ -1385,7 +1407,8 @@ export class Scene{
         for(let i=1;i<9&&here(y);i++)y=at.y+(i%2?-1:1)*Math.ceil(i/2)*23
         used.push({x:at.x,y,width});at.y=y
       }
-      l.style.transform='translate('+Math.round(at.x)+'px,'+Math.round(at.y)+'px) translate(-50%,-100%)'
+      const x=Math.round(at.x),y=Math.round(at.y)
+      if(l._px!==x||l._py!==y){l._px=x;l._py=y;l.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-100%)'}
       l.style.zIndex=key==='me'?9000:Math.max(1,Math.round(8000-q.w*40))
     }
   }

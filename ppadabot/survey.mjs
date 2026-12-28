@@ -1,5 +1,5 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {look} from './blocks.mjs?v=ab9038ca70'
+import {look} from './blocks.mjs?v=8b17f514f5'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
@@ -281,5 +281,12 @@ export function installSurvey(scene,{source,enabled,prepare,insert,toast}){
   }).observe(map)
   addEventListener('blur',()=>{if(pointer!==null)finish()})
   addEventListener('keydown',e=>{if(root.open){e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();finish()}}},true)
-  return {reset}
+  function open(){
+    if(!enabled()||!refresh())return toast('먼저 지형을 불러와 주세요')
+    prepare()
+    const [x,,z]=data.bots[0][1]
+    a=[Math.floor(x),Math.floor(z)];b=[...a]
+    sync();root.showModal();fit(true)
+  }
+  return {reset,open}
 }
