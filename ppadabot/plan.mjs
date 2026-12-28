@@ -1,4 +1,4 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=6dc544bffe'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=5ad3b49ab7'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
@@ -79,25 +79,76 @@ const HOUSE={see:'미리 보기',on:'작업 중',stock:'재료 모으는 중',ke
 export function houseState(house,zone,ask,act=''){
   if(!house)return null
   const z=zone?.k==='house'?zone:null,now=house.now,left=house.left,pct=(a,b)=>b?Math.min(100,Math.floor(a/b*100)):0
-  if(z&&!z.on){const b=z.b;return {mode:'see',title:now?.title||'지을 집',size:b?[b[3]-b[0],b[5]-b[2],b[4]-b[1]]:null,bad:z.r.filter(r=>r[4]===2).length,ask:ask&&/지을까/.test(ask.text)?ask:null}}
+  if(z&&!z.on){const b=z.b;return {mode:'see',ticket:z.g?.ticket,unknown:z.g?.unknown,title:now?.title||'지을 집',size:b?[b[3]-b[0],b[5]-b[2],b[4]-b[1]]:null,bad:z.r.filter(r=>r[4]===2).length,ask:ask&&/지을까/.test(ask.text)&&(!z.g?.ticket||z.g.ticket===house.ticket)?ask:null}}
   // 멈춘 집도 now로 옵니다. 봇이 쉬고 있으면 기억해 둔 집입니다.
   if(now&&(z?.on||!IDLE.test(act)))return now.stage==='stock'?{mode:'stock',title:now.title,need:now.need||[]}:{mode:'on',title:now.title,done:now.done,all:now.all,pct:pct(now.done,now.all),again:now.again}
   if(now)return {mode:'keep',title:now.title,done:now.done,all:now.all,pct:pct(now.done,now.all),say:'이어서 해'}
   if(left?.key)return {mode:'keep',title:left.title||'짓던 집',done:left.done,all:left.all,pct:pct(left.done,left.all),auto:left.on,say:'도면 '+left.key+' 지어 이어서'}
   return null
 }
-export function houseBoard({h,btn,send,place}){
+export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
   const box=h('section',{id:'house',className:'dark',hidden:true,'aria-label':'집 짓기'});place.append(box)
   let key='',shown=null,shut=false,sent='';try{shut=localStorage.getItem(FOLD)==='1'}catch{}
   const say=text=>async e=>{const b=e.currentTarget;b.disabled=true;await send(text);b.disabled=false}
   const answer=(q,text)=>async()=>{sent=q.at+q.text;await send(text);paint(...shown)}
   const dot=(cls,text)=>h('li',{},h('i',{className:cls}),text)
+  let waiting='',timer,collapsedTicket
+  function refresh(){key='';paint(...shown)}
+  function cancel(){scene?.endDraft();refresh()}
+  function tools(s,may){
+    if(!scene||!may||scene.zone?.k!=='house')return []
+    const row=(...kids)=>h('div',{className:'site-row'},...kids)
+    const button=(name,click,on=false)=>btn(name,click,'small'+(on?' go':''),{'aria-pressed':String(on)})
+    const view=k=>{prepare();scene.overview(k);refresh()}
+    const locate=()=>{
+      const p=ownerAt()
+      if(!p)return toast('같은 월드에 있는 봇이 내 캐릭터를 볼 수 있어야 해요.')
+      if(scene.draft){
+        const b=scene.zone.b
+        if(Math.abs(p[0]-(b[0]+b[3])/2)>255||Math.abs(p[2]-(b[2]+b[5])/2)>255||Math.abs(p[1]-b[1])>255)return toast('한 번에 256칸까지만 옮길 수 있어요.')
+        scene.offsetDraft([Math.floor(p[0])-Math.floor((b[0]+b[3])/2),Math.floor(p[1]+.2)-b[1],Math.floor(p[2])-Math.floor((b[2]+b[5])/2)])
+      }
+      scene.overview('player',p)
+    }
+    const d=scene.draft,pan=scene.mapTool==='pan'
+    const map=row(btn('전체 보기',()=>view('all'),'small'),btn('집 중심',()=>view('site'),'small'),btn(d?'내 발밑':'내 위치',locate,'small'))
+    if(waiting&&waiting===s.ticket)return [map,h('p',{className:'plan-say'},'새 자리의 지형을 확인하고 있어요.')]
+    const toggle=()=>{
+      prepare()
+      if(scene.mode!=='top')scene.overview('site')
+      scene.mapTool=pan?'':'pan';refresh()
+    }
+    if(!d)return [map,row(button('지도 이동',toggle,pan),s.ticket&&btn(s.unknown?'자리 재확인':'자리 옮기기',()=>{prepare();if(scene.beginDraft())refresh()},'small go')),
+      h('p',{className:'site-help'},pan?'끌어서 이동 · 다시 누르면 회전':'오른쪽 드래그 · 두 손가락 이동')]
+    const info=h('output',{className:'site-pos'})
+    scene.onDraft=v=>{
+      const [x,y,z]=v.zone.b
+      info.textContent='시작점  X '+x+'   Y '+y+'   Z '+z
+    }
+    scene.onDraft(d)
+    const step=(i,n)=>{const a=d.delta.slice();a[i]+=n;scene.offsetDraft(a)}
+    const apply=async()=>{
+      if(scene.draft!==d||scene.zone?.g?.ticket!==d.ticket||waiting)return
+      waiting=d.ticket;refresh()
+      const ok=await send('도면이동 '+d.ticket+' '+d.zone.g.o.join(' '))
+      if(waiting!==d.ticket)return
+      if(!ok){waiting='';refresh();return}
+      timer=setTimeout(()=>{if(waiting===d.ticket){waiting='';refresh();toast('자리 확인이 늦어지고 있어요. 봇의 응답을 확인해 주세요.')}},20000)
+    }
+    return [map,row(button('지도 이동',toggle,pan),button('도면 이동',()=>{scene.mapTool='';refresh()},!pan)),
+      h('p',{className:'site-help'},pan?'드래그로 지도를 옮기세요.':'땅을 누르거나 집을 끌어 옮기세요.'),
+      info,row(...['X','Y','Z'].map((n,i)=>h('div',{className:'site-step'},...[-1,1].map(sign=>btn(n+(sign<0?'−':'+'),()=>step(i,sign),'small',{title:n+'축 '+sign+'칸'}))))),
+      h('div',{className:'plan-acts'},btn('자리 확인',apply,'small go'),btn('되돌리기',cancel,'small'))]
+  }
   function body(s,may){
+    const controls=tools(s,may)
+    if(s.mode==='see'&&(scene?.draft||waiting))return controls
     if(s.mode==='see')return [
       s.size&&h('p',{className:'plan-sum'},'가로 '+s.size[0]+' · 세로 '+s.size[1]+' · 높이 '+s.size[2]+'칸'),
       h('ul',{className:'plan-key'},dot('room','비워 둘 자리'),s.bad>0&&dot('fail','겹치는 블록')),
-      s.bad>0?h('p',{className:'plan-why'},'빨간 자리를 비워야 지을 수 있어요.'):s.ask&&h('p',{className:'plan-say'},sent===s.ask.at+s.ask.text?'봇에게 전했어요.':/서바이벌/.test(s.ask.text)?'재료는 상자에 넣어 줘야 해요. 여기에 지을까요?':'여기에 지을까요?'),
-      may&&h('div',{className:'plan-acts'},...(s.ask&&sent!==s.ask.at+s.ask.text?[btn('여기에 짓기',answer(s.ask,'응'),'small go'),btn('취소',answer(s.ask,'아니'),'small')]:[btn('미리 보기 끄기',say('미리 보기 꺼'),'small')]))]
+      ...controls,
+      s.unknown?h('p',{className:'plan-why'},'아직 안 보이는 칸이 있어요. 다시 확인해 주세요.'):s.bad>0?h('p',{className:'plan-why'},'겹치는 블록이 있어요. 자리를 옮겨 보세요.'):s.ask&&h('p',{className:'plan-say'},sent===s.ask.at+s.ask.text?'봇에게 전했어요.':/서바이벌/.test(s.ask.text)?'재료는 상자에 넣어 줘야 해요. 여기에 지을까요?':'여기에 지을까요?'),
+      may&&h('div',{className:'plan-acts'},...(s.ask&&!s.unknown&&!s.bad&&sent!==s.ask.at+s.ask.text?[btn('여기에 짓기',answer(s.ask,'응'),'small go'),btn('취소',answer(s.ask,'아니'),'small')]:[btn('미리 보기 끄기',say('미리 보기 꺼'),'small')]))]
     if(s.mode==='stock'){
       const short=s.need.filter(v=>v[1]>v[2]),most=short.slice(0,6)
       return [h('p',{className:'plan-sum'},!s.need.length?'재료를 세는 중이에요':short.length?'재료 '+s.need.length+'가지 중 '+(s.need.length-short.length)+'가지 다 모음':'재료가 다 모였어요'),
@@ -106,14 +157,16 @@ export function houseBoard({h,btn,send,place}){
     }
     const bar=h('div',{className:'plan-bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':s.pct,'aria-label':'진행'},h('i',{}));bar.firstChild.style.width=s.pct+'%'
     const count=s.all?num(s.done)+' / '+num(s.all)+'칸':''
-    if(s.mode==='on')return [bar,h('p',{className:'plan-sum'},s.again?'빠진 칸을 다시 놓는 중':count||'지을 준비를 하는 중'),may&&h('div',{className:'plan-acts'},btn('멈추기',say('멈춰'),'small'))]
+    if(s.mode==='on')return [bar,...controls,h('p',{className:'plan-sum'},s.again?'빠진 칸을 다시 놓는 중':count||'지을 준비를 하는 중'),may&&h('div',{className:'plan-acts'},btn('멈추기',say('멈춰'),'small'))]
     return [bar,h('p',{className:'plan-sum'},(count?count+'까지 지음':'짓던 자리를 기억해요')),h('p',{className:'plan-say'},s.auto?'하던 일이 끝나면 알아서 이어 지어요.':'자리와 방향을 기억하고 있어요.'),may&&h('div',{className:'plan-acts'},btn('이어서 짓기',say(s.say),'small go'))]
   }
   function paint(s,{may=false}={}){
+    if(waiting&&(!may||s?.ticket!==waiting)){waiting='';clearTimeout(timer)}
+    if(scene?.draft&&(!may||s?.ticket!==scene.draft.ticket))scene.endDraft()
     shown=[s,{may}];box.hidden=!s;if(!s){key='';return}
-    const folded=shut&&!(s.mode==='see'&&s.ask),k=JSON.stringify([s,may,folded,sent]);if(k===key)return;key=k
+    const folded=s.mode==='see'&&s.ticket?collapsedTicket===s.ticket:shut&&!(s.mode==='see'&&s.ask),k=JSON.stringify([s,may,folded,sent,scene?.zone?.k,scene?.mapTool,!!scene?.draft,waiting]);if(k===key)return;key=k
     box.className='dark is-'+s.mode+(folded?' folded':'')
-    const head=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'집 상자 펼치기':'집 상자 접기',on:{click:()=>{shut=!folded;try{localStorage.setItem(FOLD,shut?'1':'0')}catch{}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}}},h('b',{},s.title),h('span',{className:'plan-state is-'+s.mode},HOUSE[s.mode]),s.pct!==undefined&&h('span',{className:'plan-pct'},s.pct+'%'),h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
+    const head=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'집 상자 펼치기':'집 상자 접기',on:{click:()=>{if(s.mode==='see'&&s.ticket)collapsedTicket=folded?null:s.ticket;else{shut=!folded;try{localStorage.setItem(FOLD,shut?'1':'0')}catch{}}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}}},h('b',{},s.title),h('span',{className:'plan-state is-'+s.mode},HOUSE[s.mode]),s.pct!==undefined&&h('span',{className:'plan-pct'},s.pct+'%'),h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
     box.replaceChildren(head,...(folded?[]:body(s,may).filter(Boolean)))
   }
   return {paint}
