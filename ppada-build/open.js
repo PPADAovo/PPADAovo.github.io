@@ -1,9 +1,9 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
-import { usable, order, merge, size } from './plans.js?v=p14'
+import { usable, order, merge, size } from './plans.js?v=film27'
 import { can, open as ask } from './ask.js?v=bot1'
-import { setup, hear, fill } from './add.js?v=p26'
+import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film } from './gallery.js?v=p26'
+import { showPlans, showFilms, film } from './gallery.js?v=film27'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -89,7 +89,8 @@ function render() {
     kinds = count(cells, sorted(cells)), // 상자는 큰 상자와 작은 상자를 따로 셉니다.
     whole = sum(kinds)
   $('summary').replaceChildren(
-    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(doc.note ? [['상태', doc.note]] : [])].map(([k, v]) => {
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(doc.note ? [['상태', doc.note]] : []),
+      ...(doc.note?.startsWith('GPT') ? [['추정', num(cells.filter(c => c[6] === 'guess').length) + '칸']] : [])].map(([k, v]) => {
       const s = document.createElement('span'),
         t = document.createElement('small')
       t.textContent = k
@@ -209,7 +210,7 @@ function wall() {
   const look = (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() }
   if (side === 'films') showFilms($('gallery'), videos, {
     make: fill,
-    plan: (id) => plans.find((p) => film(p) === id),
+    plan: (id) => plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
     build: ask,
     look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
   })
@@ -296,7 +297,11 @@ const save = () =>
     s.put([...gone], 'removed')
     s.put(spot(), 'view')
     return s.put({ plans, ...spot() }, 'all')
-  }).catch(() => {})
+  }).catch(() => {
+    const alert = $('boot-error')
+    alert.firstChild.textContent = '브라우저에 도면을 저장하지 못했습니다. PC 건축실에서 원본을 확인하세요. '
+    alert.hidden = false
+  })
 async function load() {
   const [all, removed, view] = await Promise.all(['all', 'removed', 'view'].map((k) => table('readonly', (s) => s.get(k)))).catch(() => [])
   gone = new Set(Array.isArray(removed) ? removed : [])
@@ -308,17 +313,28 @@ async function load() {
 const say = (text) => ($('status').textContent = text)
 addEventListener('message', async (e) => {
   if (e.origin !== STUDIO || e.data?.from !== 'ppada-studio') return
-  hear(e)
+  const analysis = hear(e)
   if (e.data.state === 'locked') say('작은 창의 안내대로 「건축실 열기」를 실행하면 바로 넘어옵니다.')
   if (e.data.state !== 'done') return
   const good = (Array.isArray(e.data.plans) ? e.data.plans : []).filter(usable)
+  if (e.data.fresh || analysis) {
+    if (!analysis) return
+    const result = good.find(p => p.id === e.data.fresh)
+    if (!result || (analysis.video && result.id !== analysis.video && result.sourceProject !== analysis.video))
+      return finish('선택한 영상의 도면을 확인할 수 없습니다. PC 건축실에서 결과를 확인하세요.')
+    good.splice(0, good.length, result)
+  }
   if (!good.length) return say('건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
   await load()
   gone.delete(e.data.fresh)
   const come = good.filter((p) => !gone.has(p.id))
   plans = order(merge(plans.filter(p => p.note !== '건축소' || !come.some(g => g.title === p.title)), come))
-  turn('houses', e.data.fresh || doc?.id)
-  save()
+  await turn('houses', e.data.fresh || doc?.id)
+  if (analysis) {
+    scrollTo(0, 0)
+    finish()
+  }
+  await save()
   if (e.data.skin instanceof Blob && e.data.skin.size < 3e6) {
     dressUp(e.data.skin)
     table('readwrite', (s) => s.put(e.data.skin, 'skin')).catch(() => {})
