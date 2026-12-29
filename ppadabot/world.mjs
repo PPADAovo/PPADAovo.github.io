@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=309d32adcd'
-import {Figures,known,CALL} from './figures.mjs?v=309d32adcd'
-import {Clock,Track,untrail} from './motion.mjs?v=309d32adcd'
-import {planMesh} from './area.mjs?v=309d32adcd'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=f0bb8d616b'
+import {Figures,known,CALL} from './figures.mjs?v=f0bb8d616b'
+import {Clock,Track,untrail} from './motion.mjs?v=f0bb8d616b'
+import {planMesh} from './area.mjs?v=f0bb8d616b'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -517,7 +517,7 @@ export class Scene{
     }
     this.raf=requestAnimationFrame(loop)
   }
-  stop(){this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
+  stop(){this.siteLabel?.remove();this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
   build(){
     const gl=this.gl,sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
@@ -1287,7 +1287,7 @@ export class Scene{
       gl.clear(gl.DEPTH_BUFFER_BIT);M.clear();this.hand(m,me,now);this.upload(this.moving,M,gl.DYNAMIC_DRAW)
       gl.disable(gl.BLEND);gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);gl.bindVertexArray(this.moving.vao);if(this.moving.n)gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0);this.fig.render(env)
     }
-    gl.bindVertexArray(null);this.drawGroup(m);this.names(m,now,lay)
+    gl.bindVertexArray(null);this.drawGroup(m);this.names(m,now,lay);this.siteTag(m)
   }
   under(){ // 머리 위가 막혔는지
     const L=this.land,f=this.focus;if(!L||!f)return false
@@ -1520,21 +1520,47 @@ export class Scene{
     const t=(h-a.eye[1])/a.d[1]
     return t>0?[a.eye[0]+t*a.d[0],a.eye[2]+t*a.d[2]]:null
   }
+  // 이 점에서 집어 들 수 있는 미리 보기 집이 있는지. canGrab은 집 상자(plan.mjs)가 정합니다.
+  grabbable(x,y){
+    const z=this.zone;if(this.draft||this.mapTool||this.mode!=='top'||z?.k!=='house'||z.on||!z.g?.ticket||!z.b||!this.canGrab?.())return false
+    const a=this.screenRay(x,y);if(!a)return false;let lo=0,hi=1e9
+    for(let i=0;i<3;i++){const d=a.d[i],p=z.b[i]-a.eye[i],q=z.b[i+3]-a.eye[i];if(Math.abs(d)<1e-6){if(p>0||q<0)return false;continue}lo=Math.max(lo,Math.min(p/d,q/d));hi=Math.min(hi,Math.max(p/d,q/d))}
+    return lo<=hi
+  }
+  // 집 위에 뜨는 “꾹 눌러서 옮기기” 표시와 건축 확정 단추(빠다씨 지시, 2026-12-29 12:02, 12:06). 왼쪽 상자를 안 봐도 집에서 바로 옮기고 짓습니다.
+  siteTag(m){
+    const z=this.draft?.zone||this.zone,b=z?.b,on=!!this.tags&&this.mode==='top'&&z?.k==='house'&&b?.length===6&&!z.on&&(!!this.draft||!!this.siteSay?.()||!!z.g?.ticket&&!!this.canGrab?.());let l=this.siteLabel
+    // 집 위, 가운데, 아래 가운데 다른 창에 안 가리는 데에 띄웁니다. 가리는지는 가끔만 봅니다.
+    const at=k=>{const q=this.project(m,(b[0]+b[3])/2,[b[4],(b[1]+b[4])/2,b[1]][k],(b[2]+b[5])/2);return q.w<=0?null:[clamp(q.x,110,Math.max(110,m.w-110)),clamp(q.y-6,84,Math.max(84,m.h-20))]}
+    if(on&&!this.held0&&!(performance.now()<this.siteLook)){this.siteLook=performance.now()+350;const r=this.canvas.getBoundingClientRect(),free=k=>{const q=at(k);return q&&[[-95,-30],[95,-30],[0,-55],[0,-8]].every(([x,y])=>{const e=document.elementFromPoint(q[0]+x+r.left,q[1]+y+r.top);return e===this.canvas||l?.contains(e)})};const k=this.siteSpot??0;if(!free(k)||k){const n=[0,1,2].find(free);this.siteSpot=n??0}}
+    const q=on&&at(this.siteSpot??0);if(!q){if(l)l.hidden=true;return}
+    if(!l){l=this.siteLabel=document.createElement('div');l.className='tag site-tag';l.innerHTML='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 1h2v1h1v1h1v1H9v3h3V5h1v1h1v1h1v2h-1v1h-1v1h-1V9H9v3h2v1h-1v1H9v1H7v-1H6v-1H5v-1h2V9H4v2H3v-1H2V9H1V7h1V6h1V5h1v2h3V4H5V3h1V2h1z"/></svg><span></span><button type="button">건축 확정</button>';l.lastChild.addEventListener('click',()=>this.onConfirm?.());this.tags.append(l)}
+    if(l.hidden)l.hidden=false;const say=this.siteSay?.(),t=say||(this.held0?'놓으면 여기에 둬요':this.draft?'끌어서 옮기기':'꾹 눌러서 옮기기'),w=l.children[1],k=l.lastChild;if(w.textContent!==t)w.textContent=t;const hide=!!say||!!this.held0;if(k.hidden!==hide)k.hidden=hide;l.classList.toggle('on',!!this.held0)
+    const p='translate('+Math.round(q[0])+'px,'+Math.round(q[1])+'px) translate(-50%,-100%)';if(l._p!==p){l._p=p;l.style.transform=p}
+  }
   input(){
-    const c=this.canvas,pts=new Map();let moved=0,from,action,start,base,flat
-    this.cancelGesture=()=>{pts.clear();moved=99;action=''}
+    const c=this.canvas,pts=new Map();let moved=0,from,action,start,base,flat,hold=0
+    this.cancelGesture=()=>{pts.clear();moved=99;action='';clearTimeout(hold);this.held0=false;c.style.cursor=''}
+    // 미리 보기 집을 꾹 누르면 그대로 집어 옮깁니다(빠다씨 지시, 2026-12-29 12:02). 자리 옮기기 단추를 안 눌러도 됩니다.
+    const grab=id=>{
+      const p=pts.get(id);if(!p||pts.size!==1||!this.grabbable(...from)||!this.beginDraft())return
+      pts.set(id,p);from=p.slice();moved=99;action='place';flat=this.draft.zone.b[1];start=this.groundPoint(...from,flat);base=this.draft.delta.slice()
+      this.held0=true;c.style.cursor='grabbing';try{if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(18)}catch{}this.onGrab?.();this.wake(600)
+    }
     const loose=e=>e.pointerType==='mouse'?5:10
     c.addEventListener('pointerdown',e=>{
       c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);this.spin=0;this.wake(400)
-      if(pts.size>1){moved=99;action='multi';return}
+      clearTimeout(hold);if(pts.size>1){moved=99;action='multi';this.held0=false;return}
       moved=0;from=[e.clientX,e.clientY]
       action=this.mode==='top'&&(e.button===1||e.button===2||e.shiftKey||this.mapTool==='pan')?'pan':this.draft?'place':e.button===0?'orbit':'ignore'
-      if(action==='place'){flat=this.draft.zone.b[1];start=this.groundPoint(...from,flat);base=this.draft.delta.slice()} // 끄는 동안 바닥 높이가 바뀌어도 손가락을 그대로 따라갑니다.
+      if(action==='orbit'&&this.grabbable(...from))hold=setTimeout(grab,340,e.pointerId)
+      if(action==='place'){this.held0=true;c.style.cursor='grabbing';flat=this.draft.zone.b[1];start=this.groundPoint(...from,flat);base=this.draft.delta.slice()} // 끄는 동안 바닥 높이가 바뀌어도 손가락을 그대로 따라갑니다.
     })
     c.addEventListener('pointermove',e=>{
-      const p=pts.get(e.pointerId);if(!p)return
+      const p=pts.get(e.pointerId)
+      if(!p){if(e.pointerType==='mouse'&&!pts.size){const s=this.draft&&this.mapTool!=='pan'||this.grabbable(e.clientX,e.clientY)?'grab':'';if(c.style.cursor!==s)c.style.cursor=s}return}
       const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY
-      moved=Math.max(moved,Math.hypot(p[0]-from[0],p[1]-from[1]));this.wake(400)
+      moved=Math.max(moved,Math.hypot(p[0]-from[0],p[1]-from[1]));this.wake(400);if(moved>loose(e))clearTimeout(hold)
       if(pts.size===2){
         const other=[...pts.values()].find(q=>q!==p),x=p[0]-other[0],y=p[1]-other[1],d=Math.hypot(x,y)
         if(d>3)this.zoom(Math.max(3,Math.hypot(x-dx,y-dy))/d)
@@ -1549,6 +1575,7 @@ export class Scene{
       if(action==='orbit'&&this.mode!=='first'){this.touched=performance.now();this.goal.yaw-=dx*.0065;this.goal.pitch=clamp(this.goal.pitch+dy*.005,this.mode==='back'?-.35:.32,1.5)}
     })
     const up=e=>{
+      clearTimeout(hold);if(pts.has(e.pointerId)&&this.held0){this.held0=false;c.style.cursor=e.pointerType==='mouse'?'grab':'';this.wake(300)}
       if(!pts.delete(e.pointerId)||e.type!=='pointerup'||moved>loose(e)||pts.size)return
       if(action==='orbit')this.pick(e.clientX,e.clientY)
       if(action==='place'&&this.draft){

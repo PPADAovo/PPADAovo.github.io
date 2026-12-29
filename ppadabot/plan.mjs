@@ -1,4 +1,4 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=309d32adcd'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=f0bb8d616b'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
@@ -123,6 +123,7 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     if(o&&s.ask&&askKey(s.ask)!==w.ask){waiting=null;clearTimeout(timer);sent=askKey(s.ask);send('응').then(ok=>{if(!ok){sent='';refresh()}})}
   }
   function refresh(){key='';paint(...shown)}
+  if(scene){scene.canGrab=()=>!waiting&&!!shown?.[1].may&&shown[0]?.mode==='see'&&!!shown[0].ticket;scene.onGrab=refresh;scene.siteSay=()=>waiting&&shown?.[1].may?waiting.build?'확인하고 바로 지을게요':'자리 확인하는 중':'';scene.onConfirm=()=>{if(shown?.[0]&&shown[1].may)build(shown[0])}}
   function cancel(){scene?.endDraft();refresh()}
   function tools(s,may){
     if(!scene||!may||scene.zone?.k!=='house')return []
@@ -150,7 +151,7 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
       scene.mapTool=pan?'':'pan';refresh()
     }
     if(!d)return [map,row(button('지도 이동',toggle,pan),s.ticket&&btn(s.unknown?'자리 재확인':'자리 옮기기',()=>{prepare();if(scene.beginDraft())refresh()},'small go')),
-      h('p',{className:'site-help'},pan?'끌어서 이동 · 다시 누르면 회전':'오른쪽 드래그 · 두 손가락 이동')]
+      h('p',{className:'site-help'},pan?'끌어서 이동 · 다시 누르면 회전':'집을 꾹 눌러 끌면 옮겨져요 · 오른쪽 드래그로 지도 이동')]
     const info=h('output',{className:'site-pos'})
     scene.onDraft=v=>{
       const [x,y,z]=v.zone.b
@@ -158,24 +159,32 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     }
     scene.onDraft(d)
     const step=(i,n)=>{const a=d.delta.slice();a[i]+=n;scene.offsetDraft(a)}
-    // 높이를 모르는 땅이면 봇이 가서 바닥에 맞춥니다. 옛 판인 봇은 보이는 높이를 그대로 받습니다.
     const apply=build=>()=>{
       if(scene.draft!==d||scene.zone?.g?.ticket!==d.ticket)return
-      const o=d.zone.g.o.slice();if(d.auto&&d.blind&&s.floor)o[1]='~'
-      return order(o,build)
+      return order(spotOf(s,d),build)
     }
     return [map,row(button('지도 이동',toggle,pan),button('도면 이동',()=>{scene.mapTool='';refresh()},!pan),btn('바닥 맞춤',()=>{scene.snapDraft();if(d.blind)toast(s.floor?'아직 안 보이는 땅이에요. 자리를 확인할 때 봇이 바닥에 맞춰요.':'아직 안 보이는 땅이에요. 자리 확인을 먼저 눌러 주세요.')},'small')),
       h('p',{className:'site-help'},pan?'드래그로 지도를 옮기세요.':'땅을 누르거나 집을 끌어 옮기세요.'),
       info,row(...['X','Y','Z'].map((n,i)=>h('div',{className:'site-step'},...[-1,1].map(sign=>btn(n+(sign<0?'−':'+'),()=>step(i,sign),'small',{title:n+'축 '+sign+'칸'}))))),
       h('div',{className:'plan-acts site-acts'},btn('자리 확인',apply(false),'small'),btn('되돌리기',cancel,'small'),btn('건축 확정',apply(true),'small go',{title:'자리를 확인하고 겹치는 것이 없으면 바로 짓습니다'}))]
   }
+  // 건축 확정. 집 상자의 단추와 집 위에 뜬 단추가 같이 씁니다.
+  function build(s){
+    const d=scene?.draft;if(waiting)return
+    if(d){if(scene.zone?.g?.ticket===d.ticket)return order(spotOf(s,d),true);return}
+    if(s.bad>0)return toast('겹치는 블록이 있어서 아직 못 지어요. 집을 꾹 눌러 옮겨 주세요.')
+    if(s.ask&&!s.unknown){if(sent!==askKey(s.ask))return answer(s.ask,'응')();return}
+    if(s.ticket&&scene)return order(scene.zone.g.o.slice(),true)
+  }
+  // 높이를 모르는 땅이면 봇이 가서 바닥에 맞춥니다. 옛 판인 봇은 보이는 높이를 그대로 받습니다.
+  function spotOf(s,d){const o=d.zone.g.o.slice();if(d.auto&&d.blind&&s.floor)o[1]='~';return o}
   // 미리 보기의 맨 아래 단추. 물음이 살아 있으면 바로 대답하고, 지났거나 못 본 칸이 있으면 같은 자리를 다시 확인한 뒤 짓습니다.
   function confirmed(s){
     const off=btn('미리 보기 끄기',say('미리 보기 꺼'),'small'),live=s.ask&&!s.unknown&&!s.bad
     if(s.ask&&sent===askKey(s.ask))return [off]
     if(live)return [btn('건축 확정',answer(s.ask,'응'),'small go'),s.floor?btn('취소',answer(s.ask,'아니'),'small'):off] // 옛 판인 봇은 “아니”라고 하면 미리 보기까지 지워서 옮길 수 없게 됩니다(빠다씨, 2026-12-29 11:37).
     if(!s.ticket||!scene)return [off]
-    return [btn('건축 확정',()=>s.bad>0?toast('겹치는 블록이 있어서 아직 못 지어요. 자리 옮기기로 옮겨 주세요.'):order(scene.zone.g.o.slice(),true),'small go',s.bad>0?{'aria-disabled':'true'}:{}),off]
+    return [btn('건축 확정',()=>build(s),'small go',s.bad>0?{'aria-disabled':'true'}:{}),off]
   }
   function body(s,may){
     const controls=tools(s,may)

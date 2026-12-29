@@ -1,5 +1,5 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {look} from './blocks.mjs?v=309d32adcd'
+import {look} from './blocks.mjs?v=f0bb8d616b'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
@@ -247,7 +247,7 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   c.addEventListener('pointerdown',e=>{
     if(!on){
       // 3D 화면에서 땅을 꾹 눌러도 바로 고르기가 시작됩니다.
-      clearTimeout(hold);hold=null;if(!e.isPrimary||e.button!==0||e.ctrlKey||!enabled()||!source())return
+      clearTimeout(hold);hold=null;if(!e.isPrimary||e.button!==0||e.ctrlKey||!enabled()||!source()||scene.grabbable?.(e.clientX,e.clientY))return // 미리 보기 집을 꾹 누르면 집을 옮깁니다(world.mjs grab).
       from=e;hold=setTimeout(()=>{hold=null;if(!enabled()||!refresh())return;const at=spot(from);if(!at)return;scene.cancelGesture();open();a=at;b=[...at];drag={id:from.pointerId};pts.set(from.pointerId,[from.clientX,from.clientY]);tell()},460);return
     }
     if(e.pointerType!=='mouse'||e.button===0){pts.set(e.pointerId,[e.clientX,e.clientY])}

@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=309d32adcd) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=f0bb8d616b) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -185,6 +185,7 @@ body.creative :is(#bars .vital,#xp){visibility:hidden} /* 게임처럼 크리에
 #stop{grid-area:stop;justify-self:end;width:min(148px,100%);margin-top:11px;min-height:50px}
 #view-home{position:absolute;right:16px;top:74px}
 /* 이름표와 말풍선 */
+.tag.site-tag{grid-auto-flow:column;position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:4px 10px 6px;background:#16181ee6;color:#ffd83d;border:2px solid #ffc400;font-size:15px;line-height:18px;white-space:nowrap;z-index:9500;animation:site-tag 1.5s ease-in-out infinite}.tag.site-tag[hidden]{display:none}.tag.site-tag span{padding:0;background:none}.tag.site-tag button{pointer-events:auto;min-height:34px;margin:2px 0 2px 4px;padding:3px 12px 6px;font-size:15px;background:#2f8a3e;color:#fff}.tag.site-tag button[hidden]{display:none}.tag.site-tag.on{background:#2c7438;color:#fff;animation:none}@keyframes site-tag{50%{border-color:#fff}}@media(prefers-reduced-motion:reduce){.tag.site-tag{animation:none}}
 #tags{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .tag{position:absolute;left:0;top:0;display:grid;justify-items:center;gap:5px;white-space:nowrap}
 .tag span{padding:0 5px 1px;background:rgba(0,0,0,.42)}
