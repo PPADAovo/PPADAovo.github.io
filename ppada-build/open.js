@@ -68,7 +68,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=winter-review-1')
+  const view = await import('./view.js?v=crimson1')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -225,7 +225,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=winter-review-1'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=crimson1'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
