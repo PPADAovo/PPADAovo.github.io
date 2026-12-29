@@ -4,7 +4,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 // 직접 조작해 녹화한 웹 체험판. 다른 프로젝트는 영상이 생기면 여기에 더한다.
 const clips={calendar:{mobile:'design/media/calendar.mp4'},gemma:{pc:'design/media/gemma.mp4'}};
 const media=(src,size)=>/\.svg$/.test(src)?src:src.replace(/^images\/(.+)\.\w+$/,`design/media/$1-${size}.webp`);
-const sizes={'images/calendar.jpg':[1600,1131],'images/calendar-mobile.png':[760,1647],'images/laundry.jpg':[1600,1044],'images/laundry-mobile.jpg':[760,1672],'images/gemma.jpg':[1600,992],'images/transit-mobile.jpg':[390,844],'images/figure-cabinet.webp':[1280,720],'images/figure-cabinet-mobile.webp':[390,844],'images/weeding.jpg':[1600,970],'images/weeding-mobile.jpg':[760,1672],'images/shorts-android.png':[576,780]};
+const sizes={'images/calendar.jpg':[1600,1131],'images/calendar-mobile.png':[760,1647],'images/laundry.jpg':[1600,1044],'images/laundry-mobile.jpg':[760,1672],'images/gemma.jpg':[1600,992],'images/transit-mobile.jpg':[374,844],'images/figure-cabinet.webp':[1280,720],'images/figure-cabinet-mobile.webp':[390,844],'images/weeding.jpg':[1600,970],'images/weeding-mobile.jpg':[760,1672],'images/shorts-android.png':[576,780]};
 // 프로젝트 한 화면. kind: 'pc' | 'mobile'. 영상이 있으면 화면에 들어올 때만 재생한다.
 function shot(p,kind,{clip=true,eager=false,sizes:s='100vw'}={}){
   const src=p.screens?.[kind];

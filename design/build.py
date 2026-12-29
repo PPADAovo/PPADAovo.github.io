@@ -23,6 +23,8 @@ def images():
            'weeding.jpg', 'weeding-mobile.jpg', 'shorts-android.png']
     for name in src:
         im = Image.open('images/' + name).convert('RGB')
+        if name == 'transit-mobile.jpg':  # 캡처에 함께 찍힌 스크롤 막대를 뺀다
+            im = im.crop((0, 0, 374, im.height))
         base = os.path.splitext(name)[0]
         for tag, width in (('l', 760 if im.height > im.width else 1600), ('s', 400 if im.height > im.width else 800)):
             w = min(width, im.width)
