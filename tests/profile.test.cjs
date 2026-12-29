@@ -20,7 +20,9 @@ test('profile replaces the counters and preserves other sections', t => {
   assert.ok(doc.querySelector('#projects') && doc.querySelector('#contactList').children.length);
   assert.equal(doc.querySelector('[href="#about"]').textContent,'프로필');
   assert.doesNotMatch(doc.querySelector('#about').textContent,/제작 방식|AI를 활용|직접 써 보기/);
-  assert.deepEqual([...doc.querySelectorAll('.profile-info dt')].map(d=>d.textContent),['플랫폼','언어','학력']);
+  assert.deepEqual([...doc.querySelectorAll('.profile-info dt')].map(d=>d.textContent),['플랫폼','언어','학력','활동 기간']);
+  assert.equal(doc.querySelector('#about h2').textContent,'빠다');
+  assert.equal(doc.querySelector('.profile-info > div:last-child dd').textContent,'2026년 11월 19일부터 활동');
 });
 
 test('all three providers display only their own recorded days and totals', t => {

@@ -115,25 +115,25 @@
 .bin-body .desk-icon{width:86px;height:82px}
 html.desk-lock{overflow:hidden}
 #show.desk-expanded{position:fixed;inset:0;height:auto;min-height:0;background:#f1f3f6;z-index:1000}
-@media(max-width:999px),(max-height:559px){
+@media(max-width:999px),(max-height:499px){
   #show{height:auto}
   #projects .section-head{margin-bottom:5px}
   #projects #count{font-size:13px}
 }
-@media(min-width:1000px) and (min-height:560px){
-  #projects{min-height:478px}
+@media(min-width:1000px) and (min-height:500px){
+  #projects{min-height:420px}
 }
-@media(min-width:1000px) and (max-height:700px) and (min-height:560px){
+@media(min-width:1000px) and (max-height:700px) and (min-height:500px){
   #projects{padding:14px 0 12px;row-gap:10px}
   #projects .section-head h2{font-size:24px}
   #projects .section-head h2::before{margin-bottom:4px;font-size:10px}
   #show{--bar:44px}
 }
-@media(max-width:999px){
+@media(max-width:999px),(max-height:499px){
   #projects{
-    scroll-margin-top:var(--hh,65px);display:grid;grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto auto minmax(448px,1fr);
-    height:min(910px,calc(100svh - var(--hh,65px) - 12px));min-height:560px;
+    display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr);
+    height:var(--section-height);min-height:560px;padding-bottom:22px;
   }
   #projects .section-head{padding-top:24px}
 }

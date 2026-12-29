@@ -72,7 +72,8 @@ test('the viewer preserves official titles and distinguishes expiration from com
   const viewer = win.document.querySelector('.credential-viewer');
   viewer.showModal = () => { viewer.open = true };
   viewer.close = () => { viewer.open = false };
-  assert.equal(section.querySelector('.credential-total').textContent,'총 13건');
+  assert.doesNotMatch(section.textContent,/총 13건/);
+  assert.equal(section.querySelector('.credential-open, .credential-total, .credential-title svg'),null);
   const openers = section.querySelectorAll('[aria-haspopup="dialog"]');
   assert.equal(openers.length,13);
   openers[1].click();
@@ -102,7 +103,7 @@ test('all six IBM badges precede the five K-MOOC certificates in the list and vi
   assert.deepEqual(rows.filter(row => row.classList.contains('course-break')), [rows[6]]);
   const viewer = section.ownerDocument.querySelector('.credential-viewer');
   viewer.showModal = () => { viewer.open = true };
-  rows[0].querySelector('.credential-open').click();
+  rows[0].querySelector('h4 button').click();
   for (const row of rows) {
     assert.ok(viewer.querySelector('h2').textContent.includes(row.querySelector('h4').textContent));
     viewer.querySelector('[aria-label="다음 항목"]').click();

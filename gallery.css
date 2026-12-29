@@ -141,7 +141,6 @@ header{position:sticky;top:0;z-index:20}
 .reveal>*{transform:translateY(24px);transition:transform .6s ease}
 .reveal.in{opacity:1}
 .reveal.in>*{transform:none}
-#projects,.records{scroll-margin-top:24px}
 
 footer{padding:24px 0 48px}
 
@@ -153,7 +152,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 @media(max-width:800px){
   .hero{grid-template-columns:1fr;padding:56px 0 24px}
-  #projects,.records{scroll-margin-top:56px}
   .section-head{padding-top:56px}
   .card{grid-template-columns:96px minmax(0,1fr);padding:16px;gap:8px 16px}
   .thumb{width:96px;height:64px}
@@ -288,14 +286,14 @@ footer{font-size:14px}
 .stat span{font-size:16px}
 .stack-cell h3,.profile-cell h3{font-size:15px}
 .profile-cell li span{font-size:15px}
-#about,#contact{scroll-margin-top:80px}
+#contact{scroll-margin-top:80px}
 
 
 @media(max-width:800px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 16px}
   .intro-cell{grid-column:1/-1;grid-row:auto}
   .stack-cell,.profile-cell,.profile-cell.wide{grid-column:1/-1}
-  #about,#contact{scroll-margin-top:64px}
+  #contact{scroll-margin-top:64px}
 }
 @media(max-width:540px){
   .grid{grid-template-columns:1fr}
@@ -310,10 +308,16 @@ footer{font-size:14px}
 @media(prefers-reduced-motion:reduce){.thumb{transition:none}}
 .brand-sub{font-style:normal}
 
-@media(min-width:1000px) and (min-height:560px){
-  #projects{scroll-margin-top:var(--hh,81px);box-sizing:border-box;height:calc(var(--vh,100vh) - var(--hh,81px));min-height:500px;padding:26px 0 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:18px 24px;align-items:end}
-  /* 프로젝트 영역의 높이는 유지하고, 첫 화면과 제목 사이만 48~56px로 넓힌다. */
-  .stage + #projects{margin-top:clamp(22px,3.5vh,30px)}
+/* 고정 메뉴 아래에 각 구역을 한 화면씩 배치한다. 긴 목록은 문서와 함께 늘어난다. */
+main.wrap{--section-height:calc(var(--vh,100dvh) - var(--hh,80px))}
+#projects,#records,#about,.stage{scroll-margin-top:var(--hh,80px)}
+#records,#about{min-height:var(--section-height);margin:0;border:0}
+@media(pointer:coarse) and (prefers-reduced-motion:no-preference){
+  html{scroll-snap-type:y proximity}
+  .stage,#projects,#records,#about,#contact{scroll-snap-align:start}
+}
+@media(min-width:1000px) and (min-height:500px){
+  #projects{height:var(--section-height);padding:26px 0 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:18px 24px;align-items:end}
   #projects .section-head{padding:0;margin:0}
   #projects .section-head h2{font-size:30px;line-height:1.1;letter-spacing:-1px}
   #projects .section-head h2::before{content:"SELECTED WORKS";display:block;margin-bottom:8px;font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--blue)}
@@ -398,7 +402,7 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .dv-act button::after{content:" →"}
 .dv-act a::after{content:" ↗"}
 .dv-act button:hover,.dv-act a:hover{color:var(--blue)}
-@media(min-width:1000px) and (min-height:560px){
+@media(min-width:1000px) and (min-height:500px){
   .dv-stage{height:auto;max-height:none;min-height:0}
   .dv-info h3{font-size:22px}
 }
@@ -454,7 +458,7 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 .dv-act .dv-live:hover{background:#232a38;color:#fff;box-shadow:none}
 .dv-act .dv-live[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
 .dv-act .dv-live[aria-pressed=true]::before{width:9px;height:9px;border:0;border-radius:2px;background:currentColor}
-@media(min-width:1000px) and (min-height:560px){.dv-info h3{font-size:24px}}
+@media(min-width:1000px) and (min-height:500px){.dv-info h3{font-size:24px}}
 @media(max-width:540px){.dv-act{width:100%}.dv-act .dv-live{flex:1 1 100%;justify-content:center}.dv-act button:not(.dv-live),.dv-act a{flex:1;justify-content:center;padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.dv-act button,.dv-act a{transition:none}}
 /* 모형 화면이 꺼진 상태: 그 기기에서 돌아가지 않는 프로젝트. 모니터는 '신호 없음', 휴대폰은 꺼진 화면 */
@@ -478,7 +482,7 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(hover:none){.soc-pop{display:none}}
 @media(prefers-reduced-motion:reduce){.soc-pop{transition:none}}
 /* 수상 · 자격증 · 이수증 */
-.records{scroll-margin-top:81px;padding-top:72px}
+.records{display:grid;align-content:center;grid-template-columns:minmax(0,1fr);padding:24px 0}
 .records .section-head{
   display:flex;
   align-items:flex-end;
@@ -490,8 +494,6 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 }
 .records h2{font-size:32px;letter-spacing:-.045em;line-height:1.25}
 .records .eyebrow{font-size:13px;line-height:1.25;letter-spacing:.16em;margin-bottom:11px}
-.records + .about{margin-top:20px;border-top:0}
-.credential-total{color:var(--muted);font-size:15px;font-weight:500;white-space:nowrap;margin-bottom:3px}
 .credentials{--badge:56px;--gap:24px;--space:28px;border-top:1px solid #dadfe6}
 .credential-group{
   display:grid;
@@ -510,7 +512,7 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
   position:relative;
   display:grid;
   align-items:center;
-  grid-template-columns:var(--badge) minmax(0,1fr) minmax(190px,24%) 44px;
+  grid-template-columns:var(--badge) minmax(0,1fr) minmax(190px,24%);
   column-gap:var(--gap);
   padding:var(--space) 0;
   word-break:keep-all;
@@ -541,7 +543,7 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
   width:20px;height:20px;stroke:currentColor;fill:none;
   stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;
 }
-.credential-open,.credential-viewer button{
+.credential-viewer button{
   width:44px;height:44px;
   border:1px solid var(--line);
   background:white;
@@ -551,13 +553,21 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
   place-items:center;
   padding:0;
 }
-.credential-open{grid-column:4}
-.credential-open::after{content:"";position:absolute;inset:0}
+.credential-title{
+  display:block;
+  border:0;
+  background:none;
+  color:inherit;
+  text-align:inherit;
+  letter-spacing:inherit;
+  padding:0;
+}
+.credential-title::after{content:"";position:absolute;inset:0}
 .credentials button:focus-visible,.credential-viewer button:focus-visible{
   outline:2px solid var(--blue);
   outline-offset:3px;
 }
-.credential:has(.credential-open:focus-visible) h4{color:var(--blue)}
+.credential:has(.credential-title:focus-visible) h4{color:var(--blue)}
 /* 상세 보기의 클릭 영역보다 배지 버튼이 앞에 온다. */
 .badge-stack{
   position:relative;
@@ -581,12 +591,12 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 }
 .badge-hint{
   position:absolute;
-  right:-7px;
-  bottom:-4px;
+  right:0;
+  bottom:0;
   display:grid;
   place-items:center;
-  height:22px;
-  width:22px;
+  height:18px;
+  width:18px;
   background:white;
   color:var(--blue);
   border-radius:50%;
@@ -621,7 +631,6 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
   @keyframes credential-drop{from{opacity:0;transform:translateY(-14px)}}
 }
 @media(max-width:980px){
-  .records{padding-top:52px}
   .records h2{font-size:27px}
   .credentials{--gap:18px;--badge:48px;--space:24px}
   .credential-group{grid-template-columns:10% minmax(0,1fr)}
@@ -638,33 +647,23 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
     font-size:13px;line-height:18px;color:var(--blue);padding:0;pointer-events:none;
   }
   .credential{
-    grid-template-columns:var(--badge) minmax(0,1fr) 40px;
+    grid-template-columns:var(--badge) minmax(0,1fr);
     row-gap:8px;
   }
   .credential-copy{display:contents}
-  .credential img{align-self:start}
+  .credential img{align-self:center}
   .credential h4{grid-area:1/2;padding-top:22px;font-size:20px}
-  .credential-open{grid-area:1/3;align-self:start;width:40px;height:40px;margin-top:4px}
-  .credential-group > div > .credential h4{grid-column:2/-1}
-  .credential-group > div > .credential .credential-open{
-    width:28px;height:28px;margin-top:-5px;justify-self:end;
-    background:transparent;border:0;color:var(--muted);
-  }
-  .credential-group > div > .credential .credential-open svg{width:18px;height:18px}
   .credential p,.credential small{grid-column:1/-1}
   .credential p{margin:5px 0 0;line-height:1.45}
   .credential small{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:space-between;font-size:14px;font-weight:500}
-  .badge-stack{align-self:start}
-  @media(hover:hover){.credential:has(.badge-stack) small{grid-column:2/-1}}
+  .badge-stack{align-self:center}
   .credential-list .credential{padding:19px 0}
   .credential-list h4{padding-top:0;align-self:center}
   .credential-list .credential img{width:42px;height:42px}
 }
 @media(max-width:540px){
-  .records{scroll-margin-top:65px;padding-top:42px}
   .records h2{font-size:24px}
   .records .eyebrow{font-size:12px}
-  .credential-total{font-size:14px}
   .credential h4{font-size:19px}
   .credential small,.credential small span + span{font-size:13px}
   .credential-list h4{font-size:17px}
@@ -672,9 +671,19 @@ iframe.live{position:absolute;left:0;top:0;border:0;background:#fff;transform-or
 @media(max-width:380px){
   .credentials{--gap:10px;--badge:42px}
   .records h2{font-size:22px}
-  .credential-open{width:36px;height:36px}
-  .credential{grid-template-columns:var(--badge) minmax(0,1fr) 36px}
   .credential h4{font-size:18px}
+}
+
+@media(max-width:800px) and (max-height:700px){
+  .credentials{--space:14px}
+  .records .section-head{margin-bottom:14px}
+  .records{padding:14px 0}
+}
+
+@media(min-width:801px) and (max-height:580px){
+  .credentials{--space:16px}
+  .records{padding:12px 0}
+  .records .section-head{margin-bottom:14px}
 }
 
 /* 선택한 항목의 배지와 정식 명칭 */
@@ -705,7 +714,7 @@ html:has(.credential-viewer[open]){overflow:hidden}
 .credential-panel dd{margin:0;text-align:right;font-weight:550;word-break:keep-all;overflow-wrap:anywhere}
 .credential-pager{display:flex;flex:none;align-items:center;justify-content:space-between;padding:0 22px 20px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .credential-viewer button,.credentials button{-webkit-tap-highlight-color:transparent}
-.credential-viewer button:active,.credential-open:active{background:#eaf0ff;color:var(--blue)}
+.credential-viewer button:active{background:#eaf0ff;color:var(--blue)}
 @media(max-width:420px){
   .credential-panel{padding:26px 22px 20px}
   .credential-panel h2{font-size:20px}
@@ -723,11 +732,11 @@ html:has(.credential-viewer[open]){overflow:hidden}
   .credential-pager{padding-bottom:10px}
 }
 @media(hover:hover){
-  .credential:has(.credential-open:hover) h4{color:var(--blue)}
-  .credential-open:hover,.credential-viewer button:hover{background:var(--blue);color:white;border-color:var(--blue)}
+  .credential:has(.credential-title:hover) h4{color:var(--blue)}
+  .credential-viewer button:hover{background:var(--blue);color:white;border-color:var(--blue)}
 }
 @media(prefers-reduced-motion:no-preference){
-  .credential h4,.credential-open,.credential-viewer button{transition:color .18s,background .18s,border-color .18s}
+  .credential h4,.credential-viewer button{transition:color .18s,background .18s,border-color .18s}
   .credential-viewer[open]{animation:credential-in .2s ease-out}
   @keyframes credential-in{from{opacity:0;transform:translateY(8px)}}
 }

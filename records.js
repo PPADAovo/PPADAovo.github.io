@@ -50,7 +50,6 @@ const courses = [
 
   function icon(key) {
     const paths = {
-      expand:'M14 5h5v5M19 5l-6 6M10 19H5v-5m0 5 6-6',
       prev:'m14 6-6 6 6 6', next:'m10 6 6 6-6 6',
       close:'M6 6l12 12M6 18 18 6', down:'m6 9 6 6 6-6'
     };
@@ -107,7 +106,7 @@ const courses = [
       const preview = el('img');
       preview.src = item.excerpt;
       preview.alt = item.title + ' 이수증 발췌본';
-      link.append(preview, el('span','개인정보를 가린 이수증 확대 보기 ↗'));
+      link.append(preview);
       panel.append(link);
     } else if (item.img) panel.append(badge(item));
     panel.append(title);
@@ -157,7 +156,12 @@ const courses = [
     if (stack) row.append(stack);
     else if (item.img) row.append(badge(item));
     const copy = el('div', '', 'credential-copy');
-    const heading = el('h4', item.headline || item.title);
+    const heading = el('h4');
+    const open = el('button', item.headline || item.title, 'credential-title');
+    open.type = 'button';
+    open.setAttribute('aria-haspopup','dialog');
+    open.setAttribute('aria-label',open.textContent + ' 상세 보기');
+    heading.append(open);
     if (item.headline) heading.title = item.title;
     copy.append(heading);
     if (item.description) copy.append(el('p',item.description));
@@ -167,13 +171,10 @@ const courses = [
     if (item.date) meta.append(el('span',item.date));
     if (meta.childElementCount) row.append(meta);
     const index = all.findIndex(record => record.item === item);
-    const open = control((item.headline || item.title) + ' 상세 보기','expand', () => {
+    open.addEventListener('click', () => {
       show(index);
       viewer.showModal();
     });
-    open.className = 'credential-open';
-    open.setAttribute('aria-haspopup','dialog');
-    row.append(open);
     return row;
   }
 
@@ -228,7 +229,6 @@ const courses = [
     section.append(el('h3',name),body);
     root.append(section);
   }
-  root.closest('.records').querySelector('.section-head').append(el('span','총 ' + all.length + '건','credential-total'));
   groups.forEach(group);
 })();
 
