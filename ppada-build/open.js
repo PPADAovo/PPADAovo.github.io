@@ -1,9 +1,9 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=position1'
-import { setup, hear, fill } from './add.js?v=p23'
-import { count, sum, sets } from './amount.js?v=p23'
-import { showPlans, showFilms, film } from './gallery.js?v=p23'
+import { setup, hear, fill } from './add.js?v=p24'
+import { count, sum, sets } from './amount.js?v=p24'
+import { showPlans, showFilms, film } from './gallery.js?v=p24'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -66,7 +66,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p23')
+  const view = await import('./view.js?v=p24')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -122,7 +122,7 @@ function render() {
           total = document.createElement('b'),
           all = document.createElement('small')
         swatch.className = 'swatch'
-        const art = icon(bare(id))
+        const art = icon(id)
         if (art) swatch.append(art)
         else swatch.style.background = color(bare(id))
         code.textContent = id.endsWith(':big') ? '두 칸짜리 큰 상자 ' + num(count / 2) + '개' : bare(id)
@@ -179,8 +179,8 @@ async function turn(to, id) {
     $(v).setAttribute('aria-pressed', to === k)
   }
   try {
-    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p23')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p23')).videos
+    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p24')).builds
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p24')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
@@ -218,16 +218,18 @@ function wall() {
 let back = 0, seen
 // 목록의 그림은 도면을 열었을 때와 같은 모형, 같은 각도로 찍습니다.
 let booth
-async function photo(p) {
+async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=p23'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=p24'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
     booth = view.viewer(canvas, () => {})
     booth.animate?.(false)
+    booth.width = (px) => (box.style.width = px + 'px')
   }
+  booth.width(wide ? 750 : 420)
   await official(p.cells).catch(() => {})
   const [w, h, d] = size(p.cells)
   booth.set({ full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })

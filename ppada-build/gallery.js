@@ -1,6 +1,6 @@
 // 건축실의 목록 화면. 도면은 모형 사진과 원본 영상 썸네일로, 튜토리얼은 영상 썸네일로 보여 주고 거기서 바로 짓게 합니다.
 import { size } from './plans.js?v=p14'
-import { count, sum } from './amount.js?v=p23'
+import { count, sum } from './amount.js?v=p24'
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
   e.append(...kids.filter((k) => k || k === 0))
@@ -33,7 +33,7 @@ export async function showPlans(box, plans, { photo, look, build }) {
   })))
   for (const [p, img] of shots) {
     if (mine !== turn || !img.isConnected) return
-    const src = await photo(p).catch(() => '')
+    const src = await photo(p, img.parentElement.matches('.wide .one')).catch(() => '')
     if (src) img.src = src
     await new Promise((ok) => setTimeout(ok)) // 찍는 동안에도 화면이 멈추지 않게 합니다.
   }

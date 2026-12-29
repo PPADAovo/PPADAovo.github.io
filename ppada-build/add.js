@@ -45,7 +45,7 @@ function draw() {
   box.replaceChildren(
     el('header', {}, el('h2', { id: 'film-title', textContent: '영상으로 도면 만들기' }), Object.assign(el('button', { type: 'button', className: 'x', textContent: '×', onclick: () => box.close() }), { ariaLabel: '닫기' })),
     el('div', { className: 'fields' }, el('label', {}, '유튜브 주소', url), el('label', {}, '또는 영상 파일', file)),
-    el('div', { id: 'film-foot' }, state.text && el('p', { role: 'status', className: state.bad ? 'why' : '', textContent: state.text }), el('div', { className: 'go' }, go)),
+    el('div', { id: 'film-foot' }, !state.text && el('p', { className: 'say', textContent: '영상 장면을 내 ChatGPT 구독으로 GPT에게 보내 읽습니다. 1시간 영상은 오래 걸릴 수 있고, 창을 닫아도 계속됩니다.' }), state.text && el('p', { role: 'status', className: state.bad ? 'why' : '', textContent: state.text }), el('div', { className: 'go' }, go)),
   )
 }
 function start(url, file) {
