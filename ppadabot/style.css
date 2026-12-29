@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=c997bc4be9) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=261a3fde6e) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -435,7 +435,20 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 .land-pick button[aria-pressed=true]{color:#ffeb67;outline:2px solid #ffeb67;outline-offset:-2px}
 .land-pick .land-crops button[aria-pressed=true]{background:#ffeb67;color:#221e17;text-shadow:none}
 .land-pick .go{margin-left:auto}
-.land-pick .go:disabled{opacity:.5}
+.land-pick button:disabled{opacity:.48}
+.land-pick .land-brush{border-top:1px solid #55636e;padding-top:8px;gap:6px}
+.land-brush label{display:flex;align-items:center;gap:5px;font-size:14px;white-space:nowrap}
+.land-brush input[type=number]{width:4em;min-width:0;height:32px;padding:2px 3px;text-align:center;color:#ffeb67;background:#111920;border:1px solid #758392;font:inherit}
+.land-brush input[type=range]{flex:1 1 92px;min-width:72px;width:130px;max-width:250px;accent-color:#ffeb67;cursor:pointer;padding:0;touch-action:none}
+.land-pick{max-height:65dvh;overflow:auto}
+@media(max-width:550px){
+ .land-pick .land-brush{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:4px}
+ .land-pick .land-brush[hidden]{display:none}
+ .land-pick .land-brush label{font-size:13px;gap:2px;justify-content:center}
+ .land-brush input[type=range]{grid-column:2/-1;max-width:none;width:100%}
+ .land-brush input[type=number]{width:3.4em;height:31px}
+ .land-pick .land-brush button{white-space:nowrap}
+}
 .land-dot{position:fixed;left:-8px;top:-8px;width:16px;height:16px;z-index:899;background:white;border:3px solid #221e17;pointer-events:none}
 .land-dot[hidden]{display:none}
 .land-picking :is(#bars,#acts,#log,#say,#hotbar,#stop){visibility:hidden}

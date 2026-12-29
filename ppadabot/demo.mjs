@@ -1,4 +1,5 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=c997bc4be9'
+import {practice,insert,ingredients} from './inventory.mjs?v=261a3fde6e'
+import {painted} from './brush.mjs?v=261a3fde6e'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
@@ -125,12 +126,12 @@ export class Demo{
     const hit=()=>{this.face(best[0]+.5,best[1]+.5,best[2]+.5);this.digging={at:best,left:this.job.kind==='나무'?1.5:.9}}
     near<3.2?hit():this.walk(best[0],best[2],hit)
   }
-  practiceFarm(text){
+  practiceFarm(text,mask){
     const rect=text.match(/^(-?\d+) (-?\d+) 부터 (-?\d+) (-?\d+) 까지 /)
     const round=text.match(/^X (-?\d+) Z (-?\d+) 반경 (\d+)칸 /)
-    if(!rect&&!round)return this.log('영역 선택에서 연습용 밀밭을 끌어 주세요.')
-    const [x,z,u,v]=(rect||round).slice(1).map(Number)
-    const picked=this.plot.filter(([a,b])=>round?Math.hypot(a-x,b-z)<=u+.5:a>=x&&a<=u&&b>=z&&b<=v)
+    if(!rect&&!round&&!mask)return this.log('영역 선택에서 연습용 밀밭을 끌어 주세요.')
+    const [x,z,u,v]=(rect||round||[]).slice(1).map(Number)
+    const picked=this.plot.filter(([a,b])=>mask?painted(mask,a,b):round?Math.hypot(a-x,b-z)<=u+.5:a>=x&&a<=u&&b>=z&&b<=v)
     if(!picked.length)return this.log('고른 곳에 밭이 없어요. 연습용 밀밭은 X -3~3, Z 1~4에 있어요.')
     let n=0
     for(const [a,b] of picked){
@@ -142,6 +143,11 @@ export class Demo{
     else this.log('선택한 밭의 밀이 아직 자라고 있어요.')
   }
   async command(raw){
+    if(raw.startsWith('>붓영역 ')){
+      const [job,mask,crops]=JSON.parse(raw.slice('>붓영역 '.length))
+      if(job==='existing')return this.practiceFarm('',mask)
+      return this.log('연습용 미리 보기 · 브러시 '+mask.count+'칸 · '+(job==='farm'?crops.join('·')+' 밭 만들기':'평지화'))
+    }
     const s=raw.trim(),say=t=>this.log(t);this.history.unshift({time:new Date().toISOString(),type:'command',name:'조작실',message:s})
     const halt=()=>{this.route=this.then=this.job=this.digging=null;this.follow=false}
     let m

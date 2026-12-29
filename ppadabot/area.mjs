@@ -3,6 +3,7 @@
 // 뼈대는 제미나이가 짰고(빠다씨 지시), 줄이 언덕에 묻히는 것, 큰 원의 울타리, 구역이 없는 일을 고쳐 넣었습니다.
 // z = {k:'plan', y:목표 높이|null, o:[cx,cz,r]|없음, b:[x0,z0,x1,z1], t:[[b에서 잰 x, z, 너비, 길이, 상태]…]}. 상태는 0 대기, 1 작업 중, 2 완료, 3 못 함, 4 다른 봇이 하는 중.
 // 원은 g=[[바깥 반지름, 조각 수]…]와 s(구역마다의 상태 글자)로 받습니다. 마인크래프트 원 도안처럼 블록 한 칸 한 칸을 가운데에서 잰 거리로 넣으므로 봇이 실제로 파는 칸과 똑같습니다(빠다씨 지시, 2026-12-27 16:49: “청크 기준 원형말고 진짜 원을 그리라고 블럭마다”).
+import {painted,validMask} from './brush.mjs?v=261a3fde6e'
 export const TINT=[[255,226,110],[255,150,20],[90,205,120],[235,80,70],[90,150,240]],EDGE=[255,196,0]
 const MOST=45000,CUT=24,FENCE=.8
 const flat=(x0,z0,x1,z1,y,c)=>({p:[[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],c})
@@ -19,7 +20,26 @@ export function zoneMap(r,g){
   const W=2*r+1;m=new Int16Array(W*W);for(let z=0;z<W;z++)for(let x=0;x<W;x++)m[x+z*W]=zoneAt(g,x-r,z-r);if(maps.size>5)maps.clear();maps.set(k,m);return m
 }
 function roundMesh(z,H,fill,line){
-  const [cx,cz,r]=z.o,g=z.g?.length?z.g:[[r,1]],W=2*r+1,own=zoneMap(r,g),st=i=>z.g?.length?+z.s?.[i]||0:1,Y=new Float64Array(W*W),X=x=>cx-r+x,Z=c=>cz-r+c,room=()=>fill.length+line.length<MOST
+  const [cx,cz,r]=z.o,g=z.g?.length?z.g:[[r,1]]
+  cellMesh(2*r+1,cx-r,cz-r,zoneMap(r,g),i=>z.g?.length?+z.s?.[i]||0:1,H,fill,line)
+}
+function brushMesh(z,H,fill,line){
+  const m=z.mask
+  if(!validMask(m))return
+  const W=Math.max(m.w,m.h),own=new Int16Array(W*W).fill(-1),tiles=z.t||[]
+  for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++){
+    if(painted(m,m.x+i,m.z+j))own[i+j*W]=0
+  }
+  tiles.forEach(([a,b,w,h],index)=>{
+    const x=z.b[0]+a-m.x,q=z.b[1]+b-m.z
+    for(let j=Math.max(0,q);j<Math.min(m.h,q+h);j++)for(let i=Math.max(0,x);i<Math.min(m.w,x+w);i++){
+      if(own[i+j*W]>=0)own[i+j*W]=index+1
+    }
+  })
+  cellMesh(W,m.x,m.z,own,i=>i?tiles[i-1][4]:tiles.length?2:1,H,fill,line)
+}
+function cellMesh(W,x0,z0,own,st,H,fill,line){
+  const Y=new Float64Array(W*W),X=x=>x0+x,Z=c=>z0+c,room=()=>fill.length+line.length<MOST
   for(let k=0;k<W*W;k++)if(own[k]>=0)Y[k]=H(X(k%W),Z(Math.floor(k/W)))
   // 블록 모서리를 따라 바깥에는 낮은 담, 구역 사이에는 줄을 긋습니다. 같은 높이로 곧게 이어지면 한 장으로 묶습니다.
   const at=(x,c)=>x<0||c<0||x>=W||c>=W?-1:x+c*W
@@ -41,6 +61,13 @@ function roundMesh(z,H,fill,line){
 export function planMesh(z,heightAt,fallbackY){
   const fill=[],line=[],none={fill,line},ok=Number.isFinite;if(z?.k!=='plan'||!Array.isArray(z.b)||z.b.length<4||!z.b.every(ok))return none
   const base=ok(fallbackY)?fallbackY:ok(z.y)?z.y:0,H=(x,q)=>{const v=heightAt?.(x,q);return ok(v)?v:base},[bx0,bz0,bx1,bz1]=z.b
+  if(z.cursor){
+    const [x,q,r,erase]=z.cursor,outline=[]
+    roundMesh({o:[x,q,r]},H,[],outline)
+    for(const face of outline)line.push({p:face.p.map(([a,y,b])=>[a,y+.18,b]),c:erase?[255,90,90]:[150,244,255]})
+    if(z.previewOnly)return none
+  }
+  if(z.mask){brushMesh(z,H,fill,line);return none}
   if(Array.isArray(z.o)&&z.o.length>2&&z.o.every(ok)){if(z.o[2]>=0&&z.o[2]<=400)roundMesh(z,H,fill,line);return none}
   const room=()=>fill.length+line.length<MOST,tiles=(Array.isArray(z.t)?z.t:[]).filter(t=>Array.isArray(t)&&t.length>4&&t.every(ok)).map(([a,b,w,d,s])=>[bx0+a,bz0+b,bx0+a+w-1,bz0+b+d-1,s])
   {

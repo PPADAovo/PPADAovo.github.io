@@ -1,6 +1,7 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {bands,cropNames,fits,groupsOf} from './crop-plan.mjs?v=c997bc4be9'
-import {look} from './blocks.mjs?v=c997bc4be9'
+import {bands,cropNames,fits,groupsOf} from './crop-plan.mjs?v=261a3fde6e'
+import {Brush,painted as hasCell,bounds,limits,brushMessage} from './brush.mjs?v=261a3fde6e'
+import {look} from './blocks.mjs?v=261a3fde6e'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
@@ -152,7 +153,7 @@ export const roundDraft=([x,z],r)=>'X '+x+' Z '+z+' 반경 '+r+'칸 원형으로
 // 농사할 땅의 한계. 물을 다 긷고 가는 데 너무 오래 걸리지 않게 합니다.
 export const FARMR=24
 export const OLDR=48 // 있는 밭을 돌보는 것은 물을 새로 안 놓으므로 더 넓게 고를 수 있습니다.
-export const cellsOf=q=>{const l=[],[x0,z0,x1,z1]=q.b;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)if(!q.o||Math.hypot(x-q.o[0],z-q.o[1])<=q.o[2]+.5)l.push([x,z]);return l}
+export const cellsOf=q=>{const l=[],[x0,z0,x1,z1]=q.b;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)if(hasCell(q.mask,x,z)&&(!q.o||Math.hypot(x-q.o[0],z-q.o[1])<=q.o[2]+.5))l.push([x,z]);return l}
 export const farmDraft=(shape,a,b)=>shape==='round'?'X '+a[0]+' Z '+a[1]+' 반경 '+reach(a,b)+'칸 농사해줘':(([x,z,u,v])=>x+' '+z+' 부터 '+u+' '+v+' 까지 농사해줘')(rect(a,b))
 export const plotDraft=(shape,a,b,existing,crop='')=>{
   const name=Array.isArray(crop)?crop.join('·'):crop
@@ -193,10 +194,28 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   const c=scene.canvas,el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   const button=(label,fn,style)=>{const b=el('button',label,style);b.type='button';b.onclick=fn;return b}
   const root=el('div',null,'land-pick'),size=el('strong'),head=el('b','평지화하기'),info=el('span');root.hidden=true;root.setAttribute('role','group');root.setAttribute('aria-label','평지화할 땅 고르기')
-  const shapes={box:button('네모',()=>setShape('box')),round:button('원형',()=>setShape('round'))},tools={draw:button('땅 고르기',()=>setTool('draw')),look:button('시점 돌리기',()=>setTool('look'))}
+  const shapes={box:button('네모',()=>setShape('box')),round:button('원형',()=>setShape('round')),brush:button('브러시',()=>setShape('brush'))},tools={draw:button('땅 고르기',()=>{erase=false;setTool('draw')}),look:button('시점 돌리기',()=>setTool('look'))}
   const seeds=Object.fromEntries(CROPS.map(([k,name])=>[k,button(name,()=>toggleCrop(k))])),chips=el('div',null,'land-crops'),count=el('span');chips.setAttribute('role','group');chips.setAttribute('aria-label','심을 작물 여러 개 선택');chips.append(count,...Object.values(seeds))
   const go=button('',apply,'go'),row=(...l)=>{const d=el('div');d.append(...l);return d}
-  root.append(row(head,size,button('닫기',()=>finish())),info,chips,row(shapes.box,shapes.round,tools.draw,tools.look,go));document.body.append(root)
+  let brush=new Brush(),radius=3,erase=false,hover=null,sending=false,waterRevision=-1
+  const slider=el('input'),number=el('input'),label=el('label','반경')
+  slider.type='range';number.type='number';number.inputMode='numeric'
+  for(const n of [slider,number]){
+    n.min='0';n.step='1';n.setAttribute('aria-label',n===slider?'브러시 반경 조절':'브러시 반경 입력')
+    n.oninput=()=>{if(n.value==='')return;radius=clamp(Math.round(+n.value),0,most());tell()}
+    n.onchange=()=>tell()
+  }
+  label.append(number,'칸')
+  const eraser=button('지우개',()=>{erase=!erase;setTool('draw')})
+  const undoBtn=button('되돌리기',()=>{brush.undo();tell()})
+  const clearBtn=button('모두 지우기',()=>{brush.clear();tell()})
+  const brushBar=row(label,slider,eraser,undoBtn,clearBtn)
+  brushBar.className='land-brush';brushBar.hidden=true
+  root.append(row(head,size,button('닫기',()=>finish())),info,chips,brushBar,row(...Object.values(shapes),tools.draw,tools.look,go));document.body.append(root)
+  const brushing=()=>shape==='brush'
+  const picked=()=>brushing()?brush.count>0:!!a
+  const region=()=>brushing()?{k:'plan',y:null,mask:brush.mask,b:bounds(brush.mask)}:area(shape,a,b)
+
   // 두 손가락을 뗀 직후 브라우저가 다음 탭의 click을 생략하는 경우에도 한 번만 실행한다.
   let tap=null
   root.addEventListener('touchstart',e=>{
@@ -229,8 +248,13 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   const mark=(set,k)=>{for(const n in set)set[n].setAttribute('aria-pressed',String(n===k))}
   function setShape(k){
     // 모양을 바꿔도 고른 땅의 가운데는 그대로 둡니다.
-    if(k!==shape&&a){if(k==='round'){const [x,z,u,v]=rect(a,b),r=Math.max(1,Math.round(Math.max(u-x,v-z)/2));a=[Math.round((x+u)/2),Math.round((z+v)/2)];b=[a[0]+Math.min(r,most()),a[1]]}else{const r=reach(a,b),m=a;a=[m[0]-r,m[1]-r];b=[m[0]+r,m[1]+r]}}
-    shape=k;mark(shapes,k);tell()
+    if(drag||sending)return
+    hover=null;water=[];waterRevision=-1
+    if(k==='brush'||brushing()){
+      if(k!==shape)a=b=null
+      if(k==='brush'){erase=false;tool='draw';mark(tools,tool);c.classList.add('box-aim')}
+    }else if(k!==shape&&a){if(k==='round'){const [x,z,u,v]=rect(a,b),r=Math.max(1,Math.round(Math.max(u-x,v-z)/2));a=[Math.round((x+u)/2),Math.round((z+v)/2)];b=[a[0]+Math.min(r,most()),a[1]]}else{const r=reach(a,b),m=a;a=[m[0]-r,m[1]-r];b=[m[0]+r,m[1]+r]}}
+    shape=k;brushBar.hidden=!brushing();tools.draw.textContent=brushing()?'칠하기':'땅 고르기';mark(shapes,k);tell()
   }
   function markCrops(){
     for(const k in seeds)seeds[k].setAttribute('aria-pressed',String(chosen.includes(k)))
@@ -243,31 +267,39 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   function cropError(){
     if(job!=='farm')return ''
     if(!chosen.length)return '심을 작물을 골라 주세요'
-    if(a&&!drag){
-      const q=area(shape,a,b)
-      if(bands(q.b,groupsOf(chosen)).some(p=>!fits(p,q.o)))return '작물을 심을 땅을 더 넓게 골라 주세요'
+    if(picked()&&!drag){
+      const q=region()
+      if(bands(q.b,groupsOf(chosen)).some(p=>!fits(p,q.o,q.mask)))return '작물을 심을 땅을 더 넓게 골라 주세요'
     }
     return ''
   }
   const most=()=>job==='farm'?FARMR:job==='existing'?OLDR:MAXR
-  function setTool(k){tool=k;mark(tools,k);c.classList.toggle('box-aim',on&&k==='draw');tell()}
+  function setTool(k){if(drag)return;hover=null;tool=k;mark(tools,k);c.classList.toggle('box-aim',on&&k==='draw');tell()}
   function tell(){
     if(!on)return
     if(!a)size.textContent='';else if(shape==='round')size.textContent='반경 '+reach(a,b)+'칸';else{const [x,z,u,v]=rect(a,b);size.textContent=(u-x+1)+' × '+(v-z+1)+'칸'}
     info.textContent=tool==='look'?'끌어서 돌리고, 휠이나 두 손가락으로 확대해서 둘러보세요. 하얀 점은 끌어서 옮길 수 있어요.':!a?(shape==='round'?'원의 가운데를 누르고 바깥으로 끄세요':'화면을 캡처할 때처럼 끌면 땅에 네모가 펼쳐져요')+(phone.matches?' · 두 손가락으로 이동·확대':' · 오른쪽 단추로 이동, 휠로 확대')
       :(shape==='round'?'중심 X '+a[0]+', Z '+a[1]:(([x,z,u,v])=>'X '+x+'~'+u+', Z '+z+'~'+v)(rect(a,b)))+' · 안쪽은 이동, '+(shape==='round'?'원 둘레':'모서리')+'의 흰 점은 크기 조절, 바깥은 새로 그리기'
+    if(brushing()){
+      for(const n of [slider,number]){n.max=String(most());n.value=String(radius);n.disabled=!!drag}
+      eraser.setAttribute('aria-pressed',String(erase))
+      tools.draw.setAttribute('aria-pressed',String(tool==='draw'&&!erase))
+      undoBtn.disabled=!!drag||!brush.history.length;clearBtn.disabled=!!drag||!brush.count;eraser.disabled=!!drag
+      size.textContent=brush.count.toLocaleString('ko-KR')+'칸 선택'
+      info.textContent=tool==='look'?'시점을 맞춘 뒤 칠하기를 누르세요':erase?'누르거나 드래그해서 지우세요':'여러 곳을 찍거나 끌어서 칠하세요 · 반경 0은 한 칸'
+    }
     const error=cropError()
-    if(job==='farm'&&a){
-      if(water.length&&!error)size.textContent+=' · 물 '+water.length+'칸'
-      const hint=groupsOf(chosen).length>1?'재배 방식별로 나눠 심어요':chosen.length>1?'번갈아 심어요':HOW[chosen[0]]||'파란 칸에 물을 놓아요'
+    if(job==='farm'&&picked()){
+      if(!drag&&water.length&&!error)size.textContent+=' · 예상 물 '+water.length+'칸'
+      const hint=groupsOf(chosen).length>1?'재배 방식별로 나눠 심어요':chosen.length>1?'번갈아 심어요':HOW[chosen[0]]||'물자리 외에 갈 수 있는 흙을 모두 갈아요'
       if(tool==='draw')info.textContent+=' · '+(error||hint)
     }
     if(job==='existing'&&tool==='draw')info.textContent+=' · 영역 안에서만 수확하고 다시 심어요'
-    go.disabled=!a||!!drag||!!error
+    go.disabled=sending||!picked()||!!drag||!!error
   }
   const phone=matchMedia('(pointer:coarse)')
   const spot=e=>{const r=scene.screenRay(e.clientX,e.clientY);return r&&data?ground(atlas,r.eye,r.d,data.bots[0][1][1]):null}
-  const ends=()=>a?[a,b]:[]
+  const ends=()=>!brushing()&&a?[a,b]:[]
   function place(){
     // 두 점은 땅에 붙어 보이게 매 화면 다시 놓습니다.
     const m=scene.view,box=c.getBoundingClientRect()
@@ -275,11 +307,17 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   }
   function loop(now){
     if(!on)return;raf=requestAnimationFrame(loop);if(!enabled())return finish()
-    const k=a?JSON.stringify([shape,a,b]):'';if(k!==painted&&now-paintAt>(drag?33:0)){
-      painted=k;paintAt=now;const q=a?area(shape,a,b):{k:'none'}
-      if(a&&job==='farm'){
-        if(drag&&cellsOf(q).length>400){q.w=water=[];painted='-'}
-        else q.w=water=cropWater(q,chosen)
+    const cursor=brushing()&&tool==='draw'&&hover&&!drag?[...hover,radius,erase]:null
+    const k=brushing()?JSON.stringify([shape,brush.revision,cursor,!!drag]):a?JSON.stringify([shape,a,b,!!drag]):''
+    if(k!==painted&&now-paintAt>(drag||cursor?33:0)){
+      const updateWater=!brushing()||painted==='-'||waterRevision!==brush.revision
+      painted=k;paintAt=now
+      const q=picked()?region():cursor?{k:'plan',b:[...hover,...hover],previewOnly:true}:{k:'none'}
+      if(cursor)q.cursor=cursor
+      if(picked()&&job==='farm'){
+        if(drag){water=[];waterRevision=-1}
+        else if(updateWater){water=cropWater(q,chosen);waterRevision=brush.revision}
+        q.w=water
         tell()
       }
       scene.setPick(q)
@@ -288,6 +326,16 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   }
   const near=(e,inner)=>{let best=-1,d=inner?8:phone.matches?30:18;dots.forEach((n,i)=>{if(n.hidden)return;const q=Math.hypot(n._x-e.clientX,n._y-e.clientY);if(q<d){d=q;best=i}});return best}
   function begin(e){
+    if(sending)return true
+    if(brushing()){
+      if(tool!=='draw')return false
+      hover=null
+      const at=spot(e)
+      if(!at){toast('땅이 보이는 데를 눌러 주세요');return true}
+      drag={id:e.pointerId,brush:true}
+      if(!brush.start(at,radius,erase,limits[job]))limitNotice()
+      tell();return true
+    }
     const at=spot(e),inner=a&&at&&inside(shape,a,b,at),i=near(e,inner)
     undo=a?[a,b]:null
     if(i>=0&&!(shape==='round'&&i===0)){
@@ -302,17 +350,25 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
     }
     tell();return true
   }
+  function limitNotice(){
+    if(drag.warned)return
+    drag.warned=true;toast('선택 전체의 가로와 세로는 각각 '+limits[job]+'칸까지예요.')
+  }
   function follow(e){
-    const at=spot(e),R=most();if(!at)return
-    if(drag.move)[a,b]=translated(undo[0],undo[1],drag.move,at)
+    const at=spot(e),R=most()
+    if(!at){if(drag.brush)drag.gap=true;return}
+    if(drag.brush){
+      if(drag.gap){brush.stroke.prev=at;drag.gap=false}
+      if(!brush.line(at)){drag.gap=true;limitNotice()}
+    }else if(drag.move)[a,b]=translated(undo[0],undo[1],drag.move,at)
     else if(shape==='round'){const d=Math.hypot(at[0]-a[0],at[1]-a[1]);b=d>R?[Math.round(a[0]+(at[0]-a[0])/d*R),Math.round(a[1]+(at[1]-a[1])/d*R)]:at}
     else b=[clamp(at[0],a[0]-2*R,a[0]+2*R),clamp(at[1],a[1]-2*R,a[1]+2*R)]
     tell()
   }
-  const back=()=>{[a,b]=undo||[null,null];drag=null;tell()}
+  const back=()=>{if(drag?.brush)brush.end(true);else [a,b]=undo||[null,null];drag=null;hover=null;tell()}
   function open(what='level'){
-    if(on)return;if(!enabled()||!refresh())return toast('먼저 지형을 불러와 주세요')
-    prepare();on=true;job=what;head.textContent=job==='existing'?'기존 밭 관리':job==='farm'?'새 밭 만들기':'평지화하기';root.setAttribute('aria-label',head.textContent+' 영역 선택');chips.hidden=job!=='farm';markCrops();go.textContent=job==='existing'?'여기만 돌보기':job==='farm'?'여기에 밭 만들기':'여기 평지화하기';water=[];a=b=drag=null;painted='-';was=scene.group?'group':scene.mode
+    if(on||sending)return;if(!enabled()||!refresh())return toast('먼저 지형을 불러와 주세요')
+    prepare();on=true;job=what;brush=new Brush();radius=Math.min(radius,most());erase=false;hover=null;head.textContent=job==='existing'?'기존 밭 관리':job==='farm'?'새 밭 만들기':'평지화하기';root.setAttribute('aria-label',head.textContent+' 영역 선택');chips.hidden=job!=='farm';markCrops();go.textContent=job==='existing'?'여기만 돌보기':job==='farm'?'여기에 밭 만들기':'여기 평지화하기';water=[];a=b=drag=null;painted='-';was=scene.group?'group':scene.mode
     if(scene.group||scene.mode!=='top')scene.show('top')
     const me=data.bots[0][1];scene.mapAt=[me[0],me[1],me[2]];Object.assign(scene.goal,{pitch:1.12,yaw:Math.round((scene.goal.yaw||0)/(Math.PI/2))*(Math.PI/2),dist:Math.max(scene.goal.dist,62)})/* 화면을 동서남북에 맞춰 돌려서, 캡처할 때처럼 끈 그대로 땅에 네모가 펼쳐집니다(빠다씨 지시, 2026-12-29 14:51: “윈도우 캡처처럼”, “지면에 딱 붙어서”). 비스듬한 화면에서는 대각선으로 끌면 가는 띠가 됐습니다. */ // 봇이 움직여도 고르던 땅이 밀리지 않게 화면을 그 자리에 둡니다.
     root.hidden=false;document.body.classList.add('land-picking');shape='box';setShape('box');setTool('draw');scene.wake(900);raf=requestAnimationFrame(loop)
@@ -323,7 +379,16 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
     if(was==='group')scene.groupView?.();else if(was&&was!=='top')scene.show(was);scene.wake(600)
   }
   async function apply(){
-    if(!a||drag||!refresh()||!on||cropError())return
+    if(sending||!picked()||drag||!refresh()||!on||cropError())return
+    if(brushing()){
+      const mask=brush.mask,session=brush
+      sending=true;tell()
+      try{
+        const text=brushMessage(job,mask,chosen,data.world,data.dim)
+        if(await submit(text,job==='farm'&&chosen.length>1,mask)!==false&&session===brush)finish()
+      }finally{sending=false;tell()}
+      return
+    }
     if(shape==='round'&&reach(a,b)<1)return toast('원을 조금 더 크게 그려 주세요')
     const text=job!=='level'?plotDraft(shape,a,b,job==='existing',chosen):shape==='round'?roundDraft(a,reach(a,b)):draft(rect(a,b));go.disabled=true
     try{if(await submit(text,job==='farm'&&chosen.length>1)!==false)finish()}finally{tell()}
@@ -344,18 +409,29 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   },true)
   c.addEventListener('pointermove',e=>{
     if(hold&&from?.pointerId===e.pointerId&&Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY)>(e.pointerType==='mouse'?6:12)){clearTimeout(hold);hold=null}
-    const p=on&&pts.get(e.pointerId);if(!p)return
+    const p=on&&pts.get(e.pointerId)
+    if(!p){
+      if(on&&brushing()&&tool==='draw'&&e.pointerType==='mouse'&&!e.buttons)hover=spot(e)
+      return
+    }
     e.stopImmediatePropagation();const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY
     if(pts.size===2){const o=[...pts.values()].find(q=>q!==p),x=p[0]-o[0],y=p[1]-o[1],d=Math.hypot(x,y);if(d>3)scene.zoom(Math.max(3,Math.hypot(x-dx,y-dy))/d);scene.pan(dx/2,dy/2);scene.wake(400);return}
     if(drag?.id===e.pointerId)follow(e)
   },true)
+  c.addEventListener('pointerleave',()=>{hover=null})
   for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,e=>{
     clearTimeout(hold);hold=null;if(!on||!pts.delete(e.pointerId))return
     e.stopImmediatePropagation();if(drag?.id!==e.pointerId)return
-    if(type==='pointercancel')return back()
+    if(type==='pointercancel'||type==='lostpointercapture'&&drag.brush)return back()
+    if(drag.brush){follow(e);brush.end();hover=e.pointerType==='mouse'?spot(e):null}
     drag=null;tell()
   },true)
-  addEventListener('blur',()=>{pts.clear();if(drag)back()})
+  addEventListener('keydown',e=>{
+    if(on&&brushing()&&!drag&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target!==number){
+      e.preventDefault();e.stopImmediatePropagation();brush.undo();tell()
+    }
+  },true)
+  addEventListener('blur',()=>{hover=null;pts.clear();if(drag)back()})
   addEventListener('keydown',e=>{if(on&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();if(drag)back();else finish()}},true)
   return {reset,open,close:finish,get on(){return on}}
 }

@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=c997bc4be9'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=turn5'
-import {portrait} from './portrait.mjs?v=c997bc4be9'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=c997bc4be9'
-import {icon} from './icons.mjs?v=c997bc4be9'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=c997bc4be9'
-import {Demo} from './demo.mjs?v=c997bc4be9'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=c997bc4be9'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=turn5'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=turn5'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=c997bc4be9'
-import {gateForms} from './gate.mjs?v=c997bc4be9'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=c997bc4be9'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=c997bc4be9'
-import {recorder} from './replay.mjs?v=c997bc4be9'
-import {installBoxes} from './box-area.mjs?v=c997bc4be9'
-import {installSurvey} from './survey.mjs?v=c997bc4be9'
-import {installMinimap} from './minimap.mjs?v=c997bc4be9'
-import {Here} from './here.mjs?v=c997bc4be9'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=261a3fde6e'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=261a3fde6e'
+import {portrait} from './portrait.mjs?v=261a3fde6e'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=261a3fde6e'
+import {icon} from './icons.mjs?v=261a3fde6e'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=261a3fde6e'
+import {Demo} from './demo.mjs?v=261a3fde6e'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=261a3fde6e'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=261a3fde6e'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=261a3fde6e'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=261a3fde6e'
+import {gateForms} from './gate.mjs?v=261a3fde6e'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=261a3fde6e'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=261a3fde6e'
+import {recorder} from './replay.mjs?v=261a3fde6e'
+import {installBoxes} from './box-area.mjs?v=261a3fde6e'
+import {installSurvey} from './survey.mjs?v=261a3fde6e'
+import {installMinimap} from './minimap.mjs?v=261a3fde6e'
+import {Here} from './here.mjs?v=261a3fde6e'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -603,7 +603,7 @@ function areaMenu(){
     btn('기존 밭 관리',()=>{close();survey.open('existing')},'go'),
     btn('새 밭 만들기',()=>{close();survey.open('farm')}),
     btn('블록 선택 · 상자',()=>{close();boxTool.arm()},'go')
-  ),h('p',{},mode==='demo'?'연습용 밀밭은 X -3~3, Z 1~4에 있어요. 기존 밭 관리로 한 바퀴 연습해 보세요.':phone.matches?'작업을 고르고 원하는 땅을 손가락으로 끌어 주세요':'작업을 고르고 원하는 땅을 마우스로 끌어 주세요'))
+  ),h('p',{},mode==='demo'?'연습용 밀밭은 X -3~3, Z 1~4에 있어요. 기존 밭 관리로 한 바퀴 연습해 보세요.':'새 밭은 흙을 갈고 심어요. 기존 밭은 수확하고 다시 심어요.'))
 }
 const boxTool=scene&&!watchPage?installBoxes(scene,{
   h,btn,source:surveySource,menu:areaMenu,toast,
@@ -627,7 +627,15 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   source:surveySource,toast,
   enabled:()=>!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!document.body.classList.contains('big')&&!$('stop').why,
   prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
-  async submit(text,multiple){
+  async submit(text,multiple,brush){
+    if(brush){
+      if(mode!=='demo'&&!state.brushArea){toast('이 봇은 브러시 업데이트가 필요해요. 선택은 그대로 둘게요.');return false}
+      try{
+        if(await src.command(text,false)===false)throw Error('영역을 보내지 못했어요. 접속 상태를 확인해 주세요.')
+        if(mode!=='demo')sent('브러시로 고른 '+brush.count+'칸')
+        return true
+      }catch(e){toast(e.message||'영역을 보내지 못했어요.');return false}
+    }
     if(multiple&&mode==='remote'&&(state.build||0)<2026122928){toast('이 봇은 작물 여러 개 선택을 지원하는 업데이트가 필요해요.');return false}
     return send(text)
   }
