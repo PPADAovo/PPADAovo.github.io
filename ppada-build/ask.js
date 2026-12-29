@@ -225,7 +225,10 @@ const rest = () => {
 }
 const coords = () => {
   const m = spot.at.match(/^\s*(-?\d{1,8})[\s,]+(-?\d{1,4})[\s,]+(-?\d{1,8})\s*$/)
-  return m && m.slice(1).join(' ')
+  if (m) return m.slice(1).join(' ')
+  // Y를 빼고 X Z만 적으면 봇이 바닥에 맞춥니다. 그것을 아는 판(house.js floor)에만 보냅니다.
+  const f = state?.house?.floor && !GEAR[doc?.id] && spot.at.match(/^\s*(-?\d{1,8})[\s,]+(?:~[\s,]+)?(-?\d{1,8})\s*$/)
+  return f ? f[1] + ' ~ ' + f[2] : null
 }
 async function send(text, doing, done = bot.name + '에게 전했습니다.') {
   const ticket = session
@@ -291,8 +294,8 @@ function position() {
   function check(apply = false) {
     const value = coords()
     input.setAttribute('aria-invalid',String(!value && !!spot.at))
-    hint.textContent = value ? (apply?'적용됨 · ':'')+'X '+value.split(' ')[0]+'   Y '+value.split(' ')[1]+'   Z '+value.split(' ')[2] :
-      'X Y Z를 띄어 적으세요. Y는 발이 놓이는 높이입니다.'
+    hint.textContent = value ? (apply?'적용됨 · ':'')+'X '+value.split(' ')[0]+'   Y '+value.split(' ')[1].replace('~','바닥에 맞춤')+'   Z '+value.split(' ')[2] :
+      state?.house?.floor ? 'X Y Z를 띄어 적으세요. X Z만 적으면 바닥에 짓습니다.' : 'X Y Z를 띄어 적으세요. Y는 발이 놓이는 높이입니다.'
     if (apply && value) input.value = spot.at = value
     if (apply && !value) input.focus()
   }
@@ -378,7 +381,7 @@ function foot() {
   else if (GEAR[doc.id] && !state.house?.creative) why = '이 장치는 크리에이티브에서만 지을 수 있습니다. 봇을 크리에이티브로 바꿔 주세요.'
   else if (spot.rest) why = ''
   else if (spot.near && !me) why = '게임에 들어와 있어야 서 있는 자리를 압니다. 좌표로 정할 수도 있습니다.'
-  else if (!spot.near && !coords()) why = '좌표 세 개를 입력하면 아래 버튼이 활성화됩니다.'
+  else if (!spot.near && !coords()) why = '좌표를 입력하면 아래 버튼이 활성화됩니다.'
   const ready = !why
   return el(
     'div',
