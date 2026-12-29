@@ -3,7 +3,7 @@ import { usable, order, merge, size } from './plans.js?v=film27'
 import { can, open as ask } from './ask.js?v=team1'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film } from './gallery.js?v=film27'
+import { showPlans, showFilms, film } from './gallery.js?v=chosen72'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -183,7 +183,7 @@ async function turn(to, id) {
   }
   try {
     if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p26')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p26')).videos
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=chosen72')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
@@ -208,7 +208,7 @@ function wall() {
   $('plans').hidden = true
   $('summary').replaceChildren()
   $('welcome').hidden = true
-  $('project').textContent = { films: '30분이 넘는 집 튜토리얼', houses: '내 도면' }[side] || '건축 도면'
+  $('project').textContent = { films: '선택한 건축 튜토리얼', houses: '내 도면' }[side] || '건축 도면'
   const look = (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() }
   if (side === 'films') showFilms($('gallery'), videos, {
     make: fill,

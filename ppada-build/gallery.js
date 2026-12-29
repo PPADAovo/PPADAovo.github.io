@@ -44,8 +44,8 @@ export function showFilms(box, videos, { make, plan, build, look }) {
   turn++
   const kinds = new Map([['전체', videos.length]])
   for (const v of videos) kinds.set(v.kind, (kinds.get(v.kind) || 0) + 1)
-  // 도면이 있는 영상이 먼저 옵니다.
-  const list = videos.map((v) => [v, plan(v.id)]).sort((a, b) => !!b[1] - !!a[1])
+  // 선택한 순서를 유지하고 영상을 고유 번호로 도면에 연결합니다.
+  const list = videos.map((v) => [v, plan(v.id)])
   const draw = () => box.replaceChildren(
     el('div', { className: 'chips', role: 'group' }, ...[...kinds].map(([k, n]) => {
       const b = el('button', { type: 'button', onclick: () => { chosen = k; draw(); box.querySelector('[aria-pressed=true]').focus() } }, k, el('small', { textContent: n }))
@@ -53,7 +53,7 @@ export function showFilms(box, videos, { make, plan, build, look }) {
       return b
     })),
     el('div', { className: 'cards films' }, ...list.filter(([v]) => chosen === '전체' || v.kind === chosen).map(([v, p]) => el('article', { className: 'card' },
-      el('a', { className: 'shots one', href: watch(v.id), target: '_blank', rel: 'noopener noreferrer', ariaLabel: v.title + ' 영상 보기' }, thumb(v.id), el('span', { className: 'time', textContent: v.time }), p && el('span', { className: 'ready', textContent: '도면 있음' })),
+      el('a', { className: 'shots one', href: watch(v.id), target: '_blank', rel: 'noopener noreferrer', ariaLabel: v.title + ' 영상 보기' }, thumb(v.id), el('span', { className: 'time', textContent: v.time }), p && el('span', { className: 'ready', textContent: p.cells.some(c => c[6] === 'guess') ? '검토 중인 도면' : '도면 있음' })),
       el('b', { textContent: v.title, title: v.title }),
       el('small', { textContent: v.by }),
       el('div', { className: 'acts' }, ...(p ? [button('짓기', () => build(p), 'main'), button('도면 보기', () => look(p))] : [button('도면 만들기', () => make(watch(v.id), v))])))) ),
