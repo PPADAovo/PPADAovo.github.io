@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3e19139f30'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=3e19139f30'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=a2573641e9'
 import {portrait} from './portrait.mjs?v=3e19139f30'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3e19139f30'
 import {icon} from './icons.mjs?v=3e19139f30'
@@ -12,7 +12,7 @@ import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=3e19139f3
 import {gateForms} from './gate.mjs?v=3e19139f30'
 import {armorPoints,wearOf,magicOf} from './wear.mjs?v=3e19139f30'
 import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3e19139f30'
-import {recorder} from './replay.mjs?v=3e19139f30'
+import {recorder} from './replay.mjs?v=a2573641e9'
 import {installBoxes} from './box-area.mjs?v=3e19139f30'
 import {installSurvey} from './survey.mjs?v=3e19139f30'
 import {installMinimap} from './minimap.mjs?v=3e19139f30'
@@ -1149,7 +1149,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(){tape.reset();if(!scene)return;scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(keepWorld=false){tape.reset();if(!scene)return;if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
@@ -1282,6 +1282,9 @@ function feed(b){
 const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),lastId=new Map()
 const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
 const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
+function mapScope(l){
+  return mode==='watch'||!l?null:JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
+}
 function together(l,draw=true){
   if(!scene)return l
   const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];const peers=list.map(f=>({id:f.b.id,land:f.land,wide:f.wide||null,me:f.live.me}))
@@ -1290,9 +1293,9 @@ function together(l,draw=true){
     why:f.live.dim!==l.dim?'다른 차원':f.state.worlds?.here!==state.worlds?.here?'다른 월드':'별도 시야'
   })):[]
   const wide=cur?.wide||null // 새 땅을 받는 동안에도 받아 둔 땅을 그대로 보여 줍니다. 전에는 번호가 바뀔 때마다 지워서 땅이 사라졌다 나타났습니다(빠다씨, 2026-12-29 01:43). 월드나 차원이 바뀌면 f.wide가 비워집니다. 되돌리지 마세요.
-  const world=JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
+  const world=mapScope(l)
   if(draw){
-    scene.memoryScope(mode==='watch'?null:world)
+    scene.memoryScope(world)
     if(scene.wideRequest&&!wide)scene.noWide()
     if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
     scene.others(peers)
@@ -1332,7 +1335,7 @@ function together(l,draw=true){
 function replay(f){
   if(cur!==f)tape.reset()
   cur=f;src=f.src;if(f.state)sink.state({...f.state,...(f.skin&&{skin:f.skin})});if(f.on!==true)sink.status(false,f.text||undefined)
-  scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
+  scene?.memoryScope(mapScope(f.live));scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
 }
 async function swap(b){
   if(b.id===bot.id)return
@@ -1341,7 +1344,7 @@ async function swap(b){
   if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요')
   let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
   if(!f||mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
-  const at=page;cur=null;src=null;blank();bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
+  const at=page;cur=null;src=null;blank(true);bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
   paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
   replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
 }
@@ -1410,7 +1413,7 @@ async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).c
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 // 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
 function clearView(){scene?.memoryScope(null);src?.stop?.();src=null;blank()}
-function blank(){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe()}
+function blank(keepWorld=false){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe(keepWorld)}
 const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
 const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
 function peek(){

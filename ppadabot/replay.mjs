@@ -62,7 +62,7 @@ export function recorder({h,btn,scene,onReturn,toast}){
   function leave(restore){
     pause();frames=[]
     if(!active)return
-    active=false;bar.hidden=true;document.body.classList.remove('rewinding')
+    active=false;scene.rewinding=false;bar.hidden=true;document.body.classList.remove('rewinding')
     clear()
     if(restore)onReturn(tape.land?.data)
   }
@@ -71,7 +71,7 @@ export function recorder({h,btn,scene,onReturn,toast}){
     start(){
       if(active)return
       if(!scene||tape.frames.length<2)return toast('지형과 움직임이 들어온 뒤 다시 시도해 주세요')
-      frames=tape.frames.slice();active=true;bar.hidden=false;document.body.classList.add('rewinding')
+      frames=tape.frames.slice();active=true;scene.rewinding=true;bar.hidden=false;document.body.classList.add('rewinding')
       scene.setCrates([]);scene.scanUntil=0
       seek.max=frames.length-1;show(frames.length-1);seek.focus()
     },

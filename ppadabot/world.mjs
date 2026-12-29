@@ -18,7 +18,7 @@ const MOST=8,SLOT=256 // 한 화면에 합치는 땅의 수(봇마다 가까운 
 const SIMPLE_MATERIAL=false
 const FS=`#version 300 es
 precision highp float;precision highp int;precision mediump sampler2DArray;
-uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec4 hole;uniform vec3 me;uniform float lamp;uniform float alpha;uniform sampler2D mask;uniform vec4 box[${MOST}];uniform int slot[${MOST}];uniform int boxes;uniform int over;uniform vec3 sight[${MOST}];uniform bool team;
+uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec4 hole;uniform vec3 me;uniform float lamp;uniform float alpha;uniform sampler2D mask;uniform vec4 box[${MOST}];uniform vec2 levels[${MOST}];uniform int slot[${MOST}];uniform int boxes;uniform int over;uniform vec3 sight[${MOST}];uniform bool team;
 const int DRAWN=${LAYERS.length};
 in vec2 uv;in vec3 w;flat in int layer;in float sky;in vec3 k1;in vec3 k2;in float torch;flat in float glow;
 out vec4 o;
@@ -91,7 +91,7 @@ void main(){
  float q=0.,edge=-1000.;vec2 e=clamp(fwidth(w.xz),.02,.7); // e는 화면 한 점의 너비입니다. 이음매에서 그만큼 겹쳐 그려야 틈이 안 보입니다.
  if(team)for(int i=0;i<boxes;i++)edge=max(edge,sight[i].z-distance(w.xz,sight[i].xy)); // 봇이 보는 데의 테두리. 받은 땅의 빈칸이나 기억한 땅 위에서도 끊기지 않게 원으로만 셉니다(빠다씨, 2026-12-29 01:43). 되돌리지 마세요.
  for(int i=0;i<boxes;i++){vec4 k=box[i];if(w.x>k.x&&w.x<k.z&&w.z>k.y&&w.z<k.w){float m=texelFetch(mask,ivec2(floor(w.xz-k.xy))+ivec2(0,slot[i]*${SLOT}),0).r*255.;
- if(i<over&&m>95.&&all(greaterThan(w.xz,k.xy+e))&&all(lessThan(w.xz,k.zw-e)))discard;q=max(q,m>95.?(m-100.)/20.:m/10.);}}
+ if(i<over&&m>95.&&w.y>=levels[i].x&&w.y<=levels[i].y&&all(greaterThan(w.xz,k.xy+e))&&all(lessThan(w.xz,k.zw-e)))discard;q=max(q,m>95.?(m-100.)/20.:m/10.);}}
  vec4 t=texture(tex,vec3(uv,float(layer)));
  if(t.a<.5&&${SIMPLE_MATERIAL?'':`layer!=${LAYERS.indexOf('fire')}&&`}!(layer==${LAYERS.indexOf('tint')}&&alpha<.8))discard;
  if(w.y>me.y+1.25&&gl_FragCoord.z<hole.w){
@@ -109,8 +109,7 @@ ${SIMPLE_MATERIAL?'':`
  if(layer==${LAYERS.indexOf('water')}||layer==${LAYERS.indexOf('lava')}||layer==${LAYERS.indexOf('rift')}||layer==${LAYERS.indexOf('voidsky')})c=mix(c,litBase,smoothstep(.12,.62,max(e.x,e.y)));`}
  float f=boxes>0?1.-smoothstep(.6,6.,q):smoothstep(rim.z,rim.w,distance(w.xz,rim.xy));
  if(team&&boxes>0){
-   float lit=smoothstep(-2.,4.,edge);
-   c*=mix(vec3(.88,.9,.93),vec3(1.),lit);
+   // 시야 밖에도 마지막으로 본 밝기를 유지하고 현재 범위는 선으로만 구분합니다.
    c+=vec3(.055,.13,.11)*(1.-smoothstep(.0,1.1,abs(edge-.45)));
    f=0.; // 기억한 땅과 이어지는 데가 허옇게 뜨지 않게 가장자리를 흐리지 않습니다.
  }
@@ -308,11 +307,84 @@ export function commonFloor(tops){
   if(l===soil)return [...n].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0]
   return Math.min(...[...n].filter(v=>v[1]>=l.length*.15).map(v=>v[0]),[...n].sort((a,b)=>b[1]-a[1])[0][0]) // 흙이 안 보이면 넓은 높이 가운데 가장 낮은 데
 }
+// 광역 지도는 층간 바닥 아래를 돌로 압축할 수 있습니다. 가까이서 확인한 공기까지
+// 16³ 단위로 기억합니다. 0은 미수신, 1은 확인한 공기입니다. 월드별 화면 전용입니다.
+export class DetailMemory{
+  constructor(limit=globalThis.matchMedia?.('(pointer:coarse)').matches?768:2048){
+    this.limit=limit;this.cells=new Map();this.names=[null,'air'];this.by=new Map([['air',1]])
+  }
+  observe(L){
+    const [X,Y,Z]=L.o,[W,H,D]=L.s,WD=W*D
+    const ids=Uint16Array.from(L.p,name=>{
+      let id=this.by.get(name)
+      if(id===undefined&&this.names.length<65536){id=this.names.push(name)-1;this.by.set(name,id)}
+      return id||0
+    })
+    let changed=false
+    for(let z=Z&~15;z<Z+D;z+=16)for(let x=X&~15;x<X+W;x+=16){
+      const a=Math.max(x,X),b=Math.min(x+16,X+W),c=Math.max(z,Z),d=Math.min(z+16,Z+D)
+      // 빈 청크 전체를 공기로 덮어 쓰지 않습니다.
+      let valid=false
+      for(let h=0;h<H&&!valid;h++)for(let k=c;k<d&&!valid;k++){
+        for(let i=a-X+(k-Z)*W+h*WD,end=i+b-a;i<end;i++)if(L.v[i]){valid=true;break}
+      }
+      if(!valid)continue
+      for(let y=Y&~15;y<Y+H;y+=16){
+        const key=x+','+y+','+z,t=this.cells.get(key)||{x,y,z,data:new Uint16Array(4096)}
+        this.cells.delete(key);this.cells.set(key,t)
+        for(let h=Math.max(Y,y);h<Math.min(Y+H,y+16);h++)for(let k=c;k<d;k++){
+          let i=a-X+(k-Z)*W+(h-Y)*WD,j=a-x+(k-z)*16+(h-y)*256
+          for(let u=a;u<b;u++,i++,j++){
+            const id=ids[L.v[i]]
+            if(id&&t.data[j]!==id){t.data[j]=id;changed=true}
+          }
+        }
+      }
+    }
+    while(this.cells.size>this.limit)this.cells.delete(this.cells.keys().next().value)
+    return changed
+  }
+  display(L){
+    const [X,Y,Z]=L.o,[W,H,D]=L.s,WD=W*D,stone=L.p.indexOf('stone')
+    if(stone<1||!this.cells.size)return L
+    let v=L.v,p=L.p,ids
+    const tops=new Int16Array(WD).fill(-1)
+    // 표면과 새로 도착한 실제 재질을 우선합니다. 원본과 리플레이에는 쓰지 않습니다.
+    for(const {x,y,z,data} of this.cells.values()){
+      if(x>=X+W||z>=Z+D||y>=Y+H||x+16<=X||z+16<=Z||y+16<=Y)continue
+      const a=Math.max(x,X),b=Math.min(x+16,X+W),c=Math.max(z,Z),d=Math.min(z+16,Z+D)
+      for(let h=Math.max(Y,y);h<Math.min(Y+H-1,y+16);h++)for(let k=c;k<d;k++){
+        let i=a-X+(k-Z)*W+(h-Y)*WD,j=a-x+(k-z)*16+(h-y)*256
+        for(let u=a;u<b;u++,i++,j++){
+          if(L.v[i]!==stone||!data[j])continue
+          const name=this.names[data[j]]
+          if(name==='stone')continue
+          const col=i%WD
+          if(tops[col]<0){
+            let top=H-1
+            while(top>0&&!L.v[col+top*WD])top--
+            tops[col]=top
+          }
+          if(h-Y>=tops[col])continue
+          if(!ids){v=L.v.slice();p=L.p.slice();ids=new Map(p.map((n,k)=>[n,k]))}
+          let id=ids.get(name)
+          if(id===undefined){
+            if(p.length>=65536)continue
+            if(p.length===256&&v.BYTES_PER_ELEMENT===1)v=Uint16Array.from(v)
+            id=p.push(name)-1;ids.set(name,id)
+          }
+          v[i]=id
+        }
+      }
+    }
+    return ids?{...L,p,v}:L
+  }
+}
 export class TerrainMemory{
   constructor(limit=globalThis.matchMedia?.('(pointer:coarse)').matches?160:360){this.tiles=new Map();this.limit=limit}
   // key는 32칸 타일 자리, o는 그래픽카드에 올린 타일, area는 그 타일에서 받은 칸 수입니다. 일부만 받은 타일은 다 받았던 것을 밀어내지 않습니다.
   keep(gl,key,o,area){
-    const old=this.tiles.get(key);if(!o?.n||old&&old.area>area*1.15){this.release(gl,o);return}
+    const old=this.tiles.get(key);if(!o?.n||old&&old.area>area){this.release(gl,o);return}
     if(old&&old.o!==o)this.release(gl,old.o);const [x,z]=key.split(',').map(Number);this.tiles.delete(key);this.tiles.set(key,{o,area,X:x*32,Z:z*32})
     while(this.tiles.size>this.limit){const k=this.tiles.keys().next().value;this.release(gl,this.tiles.get(k).o);this.tiles.delete(k)}
   }
@@ -322,7 +394,7 @@ export class TerrainMemory{
     const reach=s.cam.dist*1.7+70
     for(const {X,Z,o} of this.tiles.values()){
       if(Math.abs(X+16-s.focus[0])>reach||Math.abs(Z+16-s.focus[2])>reach)continue
-      if(lay.some(({land:L})=>L.fullSurface&&X>L.o[0]&&Z>L.o[2]&&X+32<L.o[0]+L.s[0]&&Z+32<L.o[2]+L.s[2]))continue
+      if(lay.some(({land:L,far})=>far&&L.fullSurface&&X>L.o[0]&&Z>L.o[2]&&X+32<L.o[0]+L.s[0]&&Z+32<L.o[2]+L.s[2]))continue
       yield {X,Z,o}
     }
   }
@@ -475,7 +547,20 @@ export class Scene{
   memoryScope(key){
     if(this.worldKey===key)return
     this.separate([]);this.worldKey=key;this.memory?.clear(this.gl);this.memory=key?new TerrainMemory():null
+    this.details=key?new DetailMemory():null
     this.formation=null
+  }
+  observeLand(land){
+    if(this.rewinding||!this.details?.observe(land))return
+    // 광역 지도의 번호가 그대로여도 주변에서 새로 확인한 칸을 반영합니다.
+    const [x,,z]=land.o,[w,,d]=land.s
+    const mark=(p,L)=>{
+      if(!p||!L)return
+      const [a,,b]=L.o
+      if(x<a+L.s[0]&&z<b+L.s[2]&&x+w>a&&z+d>b)p.refresh=true
+    }
+    mark(this.wideTiles,this.wideLand)
+    for(const e of this.extra.values())mark(e.wide,e.wide.next||e.wide.land)
   }
   groupView(on=true){
     this.show('top')
@@ -560,7 +645,7 @@ export class Scene{
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
     ;['p','a','c1','c2'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p)
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
-    this.u=Object.fromEntries(['vp','time','wave','tex','fog','rim','sun','hole','me','lamp','alpha','mask','box','slot','boxes','over','sight','team'].map(n=>[n,gl.getUniformLocation(p,n)]))
+    this.u=Object.fromEntries(['vp','time','wave','tex','fog','rim','sun','hole','me','lamp','alpha','mask','box','levels','slot','boxes','over','sight','team'].map(n=>[n,gl.getUniformLocation(p,n)]))
     const q=this.skyProg=gl.createProgram();gl.attachShader(q,sh(gl.VERTEX_SHADER,SKYV));gl.attachShader(q,sh(gl.FRAGMENT_SHADER,SKYF));gl.linkProgram(q)
     if(!gl.getProgramParameter(q,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(q))
     this.su=Object.fromEntries(['fog','top','rt','up','dir','lens','eye','ang','night','time','open'].map(n=>[n,gl.getUniformLocation(q,n)]));this.blank=gl.createVertexArray()
@@ -626,6 +711,7 @@ export class Scene{
     m.set(name,out);return out
   }
   setLand(land){if(this.slots.size>this.room-LAYERS.length-90){this.slots.clear();this.known=null;this.redo();if(this.wideLand)queueMicrotask(()=>this.paintWide())} // 오래 걸으면 안 쓰는 그림을 비웁니다.
+    this.observeLand(land)
     this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.cover();this.mesh();this.wake(300)}
   // 봇 머리 위가 막혔다고 땅을 걷어 내지 않습니다. 나무 밑이나 구덩이를 지날 때마다 먼 땅이 통째로 사라지고 둘레가 잘려서 땅이 꺼진 것처럼 보였습니다(빠다씨 지시, 2026-12-29 03:35:
   // “봇 주변은 그냥 냅두면 되잖아”, “볼 때 예쁘도록 땅은 안 꺼지게 하자고”). 되돌리지 마세요. 하늘까지 막힌 네더에서만 천장을 걷습니다.
@@ -657,8 +743,8 @@ export class Scene{
   others(list){
     const has=new Set(list.map(q=>q.id));for(const [k,e] of this.extra)if(!has.has(k)){for(const p of [e.near,e.wide])this.drop(p);this.extra.delete(k);this.wake(300)}
     for(const q of list){
-      let e=this.extra.get(q.id);if(!e){if(this.free.length<2)continue;this.extra.set(q.id,e={near:this.part(),wide:this.part()})}
-      e.me=e.near.eye=e.wide.eye=q.me;if(q.land&&e.near.from!==q.land){e.near.from=q.land;e.near.dirty=true}
+      let e=this.extra.get(q.id);if(!e){if(this.free.length<2)continue;this.extra.set(q.id,e={near:this.part(),wide:{...this.part(),far:true}})}
+      e.me=e.near.eye=e.wide.eye=q.me;if(q.land&&e.near.from!==q.land){this.observeLand(q.land);e.near.from=q.land;e.near.dirty=true}
       const w=q.wide;if(w&&e.wide.from!==w.id){e.wide.from=w.id;unpack(w.house).then(h=>{if(e.wide.from===w.id&&this.extra.get(q.id)===e){e.wide.nextId=w.id;e.wide.next=h;e.wide.dirty=true;this.wake(300)}}).catch(()=>{})}
       if(!w){e.wide.land=e.wide.from=e.wide.next=e.wide.id=e.wide.job=null;this.leave(e.wide);e.wide.dirty=false}
       if(!q.land){e.near.land=e.near.from=null;e.near.solid.n=e.near.fluid.n=0;e.near.dirty=false}
@@ -668,6 +754,9 @@ export class Scene{
   drop(p){const gl=this.gl;p.gone=true;p.job=null;this.leave(p);this.free.push(p.slot);for(const o of [p.solid,p.fluid]){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}}
   // 한 번에 하나만 다시 그려 화면이 끊기지 않게 합니다. 일하는 봇의 땅은 쉴 새 없이 바뀌므로 조금씩 모아서 합니다.
   tend(now){
+    const p0=this.wideTiles
+    if(p0?.refresh&&!p0.job&&now-(p0.lastPaint??-Infinity)>1100)this.paintWide()
+    for(const {wide:p} of this.extra.values())if(p.refresh&&!p.job&&p.land)p.dirty=true
     if(!this.extra.size||now-(this.tended||0)<180||!this.land)return
     for(const far of [false,true])for(const e of this.extra.values()){
       const p=far?e.wide:e.near,L=far?p.next||p.land:p.from;if(p.job||!p.dirty||!L||now-p.at<(this.replayTime?320:far?4200:1400))continue
@@ -682,7 +771,7 @@ export class Scene{
   // 지금 그릴 땅들. 앞에 있을수록 자세합니다: 내 가까운 땅, 다른 봇의 가까운 땅, 내 먼 땅, 다른 봇의 먼 땅. 굴속을 들여다볼 때는 내 가까운 땅만 그립니다.
   get layers(){
     const out=[],L=this.land;if(L)out.push({slot:0,land:L,solid:this.solid,fluid:this.fluid,mine:true});if(this.cut!==null)return out
-    const E=[...this.extra.values()],add=p=>{if(p.solid.n&&p.land)out.push(p)};for(const e of E)add(e.near);if(this.wide.n&&this.wideShown)out.push({slot:1,land:this.wideShown,solid:this.wide});for(const e of E)add(e.wide);return out.slice(0,MOST)
+    const E=[...this.extra.values()],add=p=>{if(p.solid.n&&p.land)out.push(p)};for(const e of E)add(e.near);if(this.wide.n&&this.wideShown)out.push({slot:1,far:true,land:this.wideShown,solid:this.wide});for(const e of E)add(e.wide);return out.slice(0,MOST)
   }
   // 받은 땅 모두를 두르는 네모
   get around(){const l=this.layers.map(p=>p.land);return l.length?[Math.min(...l.map(v=>v.o[0])),0,Math.min(...l.map(v=>v.o[2])),Math.max(...l.map(v=>v.o[0]+v.s[0])),0,Math.max(...l.map(v=>v.o[2]+v.s[2]))]:null}
@@ -698,9 +787,11 @@ export class Scene{
   // 먼 땅은 32칸 타일로 나눠 바뀐 타일만 다시 만듭니다. 전에는 봇이 한 칸만 캐도 300만 칸을 다시 만들어 화면이 0.6초씩 멈췄습니다(빠다씨, 2026-12-29 01:06: “왜 이렇게 렉 걸려?”). 되돌리지 마세요.
   // p는 {tiles, solid, ...}을 담을 곳입니다. 한 장면에 몇 밀리초씩만 일하고, 바뀐 타일만 그래픽카드에 올립니다.
   queueFar(p,land,done){
+    p.refresh=false;p.lastPaint=performance.now()
     p.job={land,done,step:0,at:0,tiles:null};(this.jobs??=new Set()).add(p);this.wake(300)
   }
   plan0(p){ // 땅을 읽을 준비. 타일마다 내용을 한 수로 줄여, 앞서 만든 것과 다른 타일만 다시 만듭니다.
+    if(this.details&&!this.rewinding)p.job.land=this.details.display(p.job.land)
     const j=p.job,land=j.land,[W,H,D]=land.s,WD=W*D,v=land.v,hash=n=>{let h=2166136261;for(let i=0;i<n.length;i++)h=Math.imul(h^n.charCodeAt(i),16777619);return h|0}
     j.looks=land.p.map(look);j.uses=land.p.map(usage);j.coats=land.p.map(n=>this.skinOf(n));j.ids=Int32Array.from(land.p,hash);const solid=Uint8Array.from(j.looks,b=>b?.solid?1:b?.leaf?2:0)
     const cover=j.cover=new Int16Array(WD).fill(-1),leafy=j.leafy=new Int16Array(WD).fill(-1)
@@ -709,12 +800,26 @@ export class Scene{
     for(let tz=Z>>5;tz<=(Z+D-1)>>5;tz++)for(let tx=X>>5;tx<=(X+W-1)>>5;tx++){
       const key=tx+','+tz;j.keep.add(key);j.tiles.push({key,rect:[Math.max(0,tx*32-X),Math.min(W,tx*32+32-X),Math.max(0,tz*32-Z),Math.min(D,tz*32+32-Z)],far:Math.hypot(tx*32+16-me[0],tz*32+16-me[2])})
     }
+    // 인접 타일의 등불도 영향권에 넣습니다. 바뀐 조명은 해당 타일만 다시 그립니다.
+    const power=Uint8Array.from(j.looks,b=>b?.light||0)
+    if(power.some(Boolean)){
+      const tiles=new Map(j.tiles.map(t=>[t.key,t]))
+      for(let q=0;q<v.length;q++){
+        const n=power[v[q]];if(!n)continue
+        const x=q%W+.5,z=Math.floor(q/W)%D+.5,y=Math.floor(q/WD)+.5
+        for(let tz=(Z+z-n)>>5;tz<=(Z+z+n)>>5;tz++)for(let tx=(X+x-n)>>5;tx<=(X+x+n)>>5;tx++){
+          const t=tiles.get(tx+','+tz)
+          if(t&&(!t.lights||t.lights.length<60))(t.lights??=[]).push([x,y,z,n])
+        }
+      }
+    }
     j.tiles.sort((q,r)=>q.far-r.far)
   }
-  sumOf(j,[a,b,c,d]){
+  sumOf(j,[a,b,c,d],lights){
     const {land,ids}=j,[W,H,D]=land.s,WD=W*D,v=land.v,[X,Y,Z]=land.o,A=Math.max(0,a-1),B=Math.min(W,b+1),C=Math.max(0,c-1),E=Math.min(D,d+1)
     let h=2166136261;for(const n of [A+X,B+X,C+Z,E+Z,Y])h=Math.imul(h^n,16777619)
     for(let y=0;y<H;y++)for(let z=C;z<E;z++)for(let x=A,q=A+z*W+y*WD,s=Math.imul(z+Z,83492791)^Math.imul(y+Y,19349663);x<B;x++,q++){const k=v[q];if(k)h=Math.imul(h^ids[k]^Math.imul(x+X,73856093)^s,16777619)}
+    if(lights)for(const [x,y,z,n] of lights)for(const k of [x+X,y+Y,z+Z,n])h=Math.imul(h^(k*2),16777619)
     return h
   }
   // ms만큼만 일합니다. 남았으면 true
@@ -724,10 +829,13 @@ export class Scene{
       const j=p.job;if(!j||p.gone){this.jobs.delete(p);continue}
       p.tiles??=new Map();if(!j.tiles){this.plan0(p);if(performance.now()>=end)return this.wake(200),true}
       while(j.at<j.tiles.length){
-        const t=j.tiles[j.at++],h=this.sumOf(j,t.rect),area=(t.rect[1]-t.rect[0])*(t.rect[3]-t.rect[2]);let old=p.tiles.get(t.key)
+        const t=j.tiles[j.at++],h=this.sumOf(j,t.rect,t.lights),area=(t.rect[1]-t.rect[0])*(t.rect[3]-t.rect[2]);let old=p.tiles.get(t.key)
         if(old?.h!==h){
-          if(old&&old.area>area*1.15){this.recall(t.key,old);old=null} // 봇이 옮겨 가서 일부만 남은 타일이면 다 보이던 것을 남깁니다.
-          const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;o.area=area;o.top=tileHeights(j,t.rect);this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy})
+          const rect=t.rect.map((v,i)=>v+j.land.o[i<2?0:2]),top=tileHeights(j,t.rect)
+          // 가로세로 크기가 같아도 청크 일부가 누락됐거나 경계가 한 칸 움직일 수 있습니다.
+          if(old&&(old.area>area||old.rect?.some((v,i)=>i%2?v>rect[i]:v<rect[i])||
+            old.top?.some((v,i)=>v!==-32768&&top[i]===-32768))){this.recall(t.key,old);old=null}
+          const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;o.area=area;o.top=top;o.rect=rect;this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy,lights:t.lights})
           this.upload(o,M,this.gl.STATIC_DRAW);this.gl.bindVertexArray(null);p.tiles.set(t.key,o);p.made=(p.made||0)+1
         }
         if(performance.now()>=end)break
@@ -748,12 +856,13 @@ export class Scene{
     const cut=G?null:this.cut=this.roof(),top=cut===null?H-1:Math.min(H-1,cut)
     const at=(x,y,z)=>x<0||z<0||x>=W||z>=D||y>top?null:y<0?undefined:looks[v[x+z*W+y*WD]]
     const full=(x,y,z)=>{const b=at(x,y,z);return b===undefined||!!b?.solid}
-    const cover=G?.cover||new Int16Array(WD).fill(-1),leafy=G?.leafy||new Int16Array(WD).fill(-1),lights=[]
+    const cover=G?.cover||new Int16Array(WD).fill(-1),leafy=G?.leafy||new Int16Array(WD).fill(-1),lights=G?.lights||[]
     if(!G?.cover)for(let i=0;i<WD;i++)for(let y=top;y>=0;y--){const b=looks[v[i+y*WD]];if(b?.solid){cover[i]=y;break}if(b?.leaf&&leafy[i]<0)leafy[i]=y}
     if(!G?.far)for(let y=0;y<=top;y++)for(let i=0;i<WD;i++){const b=looks[v[i+y*WD]];if(b?.light&&lights.length<60)lights.push([i%W+.5,y+.5,Math.floor(i/W)+.5,b.light])}
     const dest=G?.to?.solid||(G?.far?this.wide:!G?this.solid:null)
     const open=cut!==null
-    const sky=(x,y,z)=>{if(x<0||z<0||x>=W||z>=D||open)return 1;const i=x+z*W;return y<=cover[i]?.5:y<=leafy[i]?.7:1}
+    const ambient=this.dim==='overworld' ? .67 : .5
+    const sky=(x,y,z)=>{if(x<0||z<0||x>=W||z>=D||open)return 1;const i=x+z*W;return y<=cover[i]?ambient:y<=leafy[i]?.7:1}
     const torch=(x,y,z)=>{let m=0;for(const l of lights){const d=Math.abs(l[0]-x)+Math.abs(l[1]-y)+Math.abs(l[2]-z);if(d<l[3])m=Math.max(m,1-d/l[3])}return m*m*.4+m*.6}
     const X=o[0],Y=o[1],Z=o[2],shade=[.5,.7,.86,1]
     // 사람과 동물도 선 자리의 밝기를 받습니다: [하늘빛, 불빛]
@@ -1285,7 +1394,7 @@ export class Scene{
       const a=p.eye||this.spot||[0,0,0]
       return [a[0],a[2],Math.min(p.land.s[0],p.land.s[2])*.5]
     }))
-    if(lay.length){gl.uniform4fv(u.box,lay.flatMap(({land:{o,s}})=>[o[0]+.001,o[2]+.001,o[0]+s[0]-.001,o[2]+s[2]-.001]));gl.uniform1iv(u.slot,lay.map(p=>p.slot))}clip(true);gl.uniform1i(u.over,0);gl.uniform4f(u.rim,f[0],f[2],13.5,18.5);gl.uniform3fv(u.me,f);gl.uniform1f(u.lamp,SIMPLE?0:this.cut!==null||this.mode!=='top'&&this.under()?1:this.dim==='overworld'?Math.max(0,.62-mood.sun[1]*.7):.5)
+    if(lay.length){gl.uniform4fv(u.box,lay.flatMap(({land:{o,s}})=>[o[0]+.001,o[2]+.001,o[0]+s[0]-.001,o[2]+s[2]-.001]));gl.uniform2fv(u.levels,lay.flatMap(({land:{o,s},far})=>far?[-1e6,1e6]:[o[1],o[1]+s[1]]));gl.uniform1iv(u.slot,lay.map(p=>p.slot))}clip(true);gl.uniform1i(u.over,0);gl.uniform4f(u.rim,f[0],f[2],13.5,18.5);gl.uniform3fv(u.me,f);gl.uniform1f(u.lamp,SIMPLE?0:this.cut!==null||this.mode!=='top'&&this.under()?1:this.dim==='overworld'?Math.max(0,.62-mood.sun[1]*.7):.5)
     gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);if(this.lidded&&this.mode==='top'&&!this.mapAt&&!this.whole)gl.uniform4f(u.hole,b.x*dpr,(m.h-b.y)*dpr,unit*2*dpr,b.d-.0006);else gl.uniform4f(u.hole,-999,-999,1,0)
     // 가까운 땅과 먼 표면이 겹친 자리에서 두 면이 번갈아 보이지 않도록 깊이 순서를 고정한다.
     gl.enable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL)
