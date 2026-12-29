@@ -219,7 +219,7 @@ export function installConsole(c){
   const tin=tool('in','확대','확대 (+)',()=>zoom(.78)),tout=tool('out','축소','축소 (−)',()=>zoom(1.28)),tmap=tool('map','지도','지도 켜고 끄기 (M)',()=>{c.mapButton.click();tools()})
   const tfull=tool('full','전체','전체화면 (F)',full),thide=tool('hide','숨김','화면 도구 숨기기 (H)',()=>hide(true))
   $('cam').append(tview,tfollow,tteam,tin,tout,tmap,...(document.fullscreenEnabled?[tfull]:[]),thide)
-  const more=h('div',{id:'cam-more'},btn('확대',()=>zoom(.78),'small'),btn('축소',()=>zoom(1.28),'small'),btn('봇 모두 보기',()=>tteam.click(),'small'),btn('지도',()=>tmap.click(),'small'))
+  const more=h('div',{id:'cam-more'},btn('확대',()=>zoom(.78),'small'),btn('축소',()=>zoom(1.28),'small'),btn('모두 보기',()=>tteam.click(),'small'),btn('지도',()=>tmap.click(),'small'))
   $('show-ui').onclick=()=>hide(false)
   function tools(){
     text(tview.lastChild,c.view);const press=(b,v)=>{v=String(!!v);if(b.getAttribute('aria-pressed')!==v)b.setAttribute('aria-pressed',v)}
