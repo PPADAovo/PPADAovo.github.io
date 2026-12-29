@@ -1,5 +1,5 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=f0f99eed8b'
-import {painted} from './brush.mjs?v=f0f99eed8b'
+import {practice,insert,ingredients} from './inventory.mjs?v=0d444fbe3c'
+import {painted} from './brush.mjs?v=0d444fbe3c'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
