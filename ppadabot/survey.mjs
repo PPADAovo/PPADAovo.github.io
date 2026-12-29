@@ -1,7 +1,7 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {bands,cropNames,fits,groupsOf} from './crop-plan.mjs?v=0d444fbe3c'
-import {Brush,painted as hasCell,bounds,limits,brushMessage} from './brush.mjs?v=0d444fbe3c'
-import {look} from './blocks.mjs?v=0d444fbe3c'
+import {bands,cropNames,fits,groupsOf} from './crop-plan.mjs?v=c796b444dd'
+import {Brush,painted as hasCell,bounds,limits,brushMessage} from './brush.mjs?v=c796b444dd'
+import {look} from './blocks.mjs?v=c796b444dd'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
