@@ -22,6 +22,13 @@ export function setup(origin, button) {
   }
   state.button = button
 }
+// 튜토리얼 목록에서 고른 영상 주소를 채워서 엽니다.
+export function fill(url) {
+  if (!state.busy) state.text = ''
+  draw()
+  if (!state.busy) box.querySelector('#film-url').value = url
+  if (!box.open) box.showModal()
+}
 function put(text, busy = false, bad = false) {
   Object.assign(state, { text, busy, bad })
   state.button.textContent = busy ? '분석 중' : '영상 넣기'

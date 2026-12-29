@@ -1066,9 +1066,8 @@ const pages={
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
     if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))
     if(mode!=='watch'&&mode!=='demo'){
-      if(online && state.phase && ['local','remote'].includes(mode)){
-        group.append(row('빠다 건축실','영상 분석과 층별 도면 검토',h('a',{className:'button small',href:'/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')))
-      }
+      group.append(row('빠다 건축실','건축 100과 내 도면을 입체로 보고 봇에게 짓게 하기',h('a',{className:'button small',href:'https://ppadaovo.github.io/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')),
+        row('빠다 건축소','손님이 보는 주문·결제 화면 (체험판)',h('a',{className:'button small',href:'https://ppadaovo.github.io/ppada-shop/',target:'_blank',rel:'noopener noreferrer'},'건축소 열기 ↗')))
     }
     out.push(group)
     if(mode==='watch')return [...out,held&&!watchPage?btn('조작 화면으로 돌아가기',()=>unpeek(),'wide go'):btn('관리자 로그인',()=>location.assign('control.html'),'wide')]

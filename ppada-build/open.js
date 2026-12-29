@@ -1,17 +1,20 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=position1'
-import { setup, hear } from './add.js?v=p14'
+import { setup, hear, fill } from './add.js?v=p21'
+import { groupOf, showHundred, showFilms } from './gallery.js?v=p21'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const STUDIO = 'http://127.0.0.1:18427'
-let shop = ''
+let shop = 'https://ppadaovo.github.io/ppada-shop/'
 try {
-  shop = localStorage.getItem('ppada-shop-at') || ''
+  shop = localStorage.getItem('ppada-shop-at') || shop
 } catch {}
 let plans = [],
   devices = [],
+  hundred = [],
+  videos = [],
   side = 'houses',
   doc,
   W,
@@ -62,7 +65,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p20')
+  const view = await import('./view.js?v=p21')
   ;({color,name,wear,picture,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -149,29 +152,49 @@ function pick(from, to, full = false) {
   focus = ''
   render()
 }
-const shelf = () => (side === 'gear' ? devices : plans)
+const TABS = { hundred: 'tab-hundred', houses: 'houses', gear: 'gear', films: 'films' }
+const shelf = () => (side === 'gear' ? devices : side === 'hundred' ? hundred : plans)
 // 건축과 장치를 오갑니다. 보여 줄 도면이 없으면 PC에서 가져오는 첫 화면이 나옵니다.
 async function turn(to, id) {
   side = to
-  $('houses').classList.toggle('on', to === 'houses')
-  $('gear').classList.toggle('on', to === 'gear')
+  document.body.classList.toggle('mine', to === 'houses')
+  for (const [k, v] of Object.entries(TABS)) {
+    $(v).classList.toggle('on', to === k)
+    $(v).setAttribute('aria-pressed', to === k)
+  }
+  try {
+    if (to === 'hundred' && !hundred.length) hundred = (await import('./hundred.js?v=p21')).hundred
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p21')).videos
+  } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
     catch { $('boot-error').hidden = false; return turn('houses', doc?.id) }
   }
   if (side !== to) return
+  if (to === 'films' || (to === 'hundred' && !hundred.some((p) => p.id === id))) return wall()
   if (shelf().length) return show(id)
   doc = undefined
+  document.body.classList.remove('browse')
   document.body.classList.add('empty')
   $('welcome').hidden = false
   $('plans').hidden = true
-  $('project').textContent = '집을 입체로 둘러보기'
+  $('project').textContent = '내 도면'
   $('summary').replaceChildren()
-
 }
+// 건축 100과 튜토리얼 영상의 목록 화면
+function wall() {
+  doc = undefined
+  document.body.classList.add('browse')
+  $('plans').hidden = true
+  $('summary').replaceChildren()
+  $('project').textContent = side === 'films' ? '집 튜토리얼 영상 100' : '바로 지을 수 있는 건축 100'
+  if (side === 'films') showFilms($('gallery'), videos, fill)
+  else showHundred($('gallery'), hundred, (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() })
+}
+let back = 0
 function show(id) {
   doc = shelf().find((p) => p.id === id) || shelf()[0]
-  document.body.classList.remove('empty')
+  document.body.classList.remove('empty', 'browse')
   $('welcome').hidden = true
   $('plans').hidden = false
   ;[W, H, D] = size(doc.cells)
@@ -180,8 +203,10 @@ function show(id) {
   $('project').textContent = doc.title
   $('build').hidden = !can(doc)
   $('order').hidden = !shop || side === 'gear'
+  const near = side === 'hundred' && groupOf('hundred') !== '전체' ? hundred.filter((p) => p.group === doc.group) : shelf()
   $('plans').replaceChildren(
-    ...shelf().map((p) => {
+    ...(side === 'hundred' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
+    ...near.map((p) => {
       const b = btn(p.title, () => {
         show(p.id)
         keep()
@@ -193,6 +218,8 @@ function show(id) {
   )
   scene.reset()
   pick(0, H - 1, true)
+  const now = $('plans').querySelector('[aria-current=true]')
+  if (now) $('plans').scrollLeft = now.offsetLeft - $('plans').offsetLeft - 120
 }
 
 // 도면은 이 브라우저에만 남겨 두고 다음에 바로 보여 줍니다.
@@ -216,7 +243,7 @@ async function table(mode, work) {
     db.close()
   }
 }
-const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id, side }, 'all')).catch(() => {})
+const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id, side, home: 1 }, 'all')).catch(() => {})
 
 // PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다.
 const say = (text) => ($('status').textContent = text)
@@ -262,6 +289,8 @@ addEventListener('hashchange', receive)
 setup(STUDIO, $('film-open'))
 $('houses').onclick = () => turn('houses').then(keep)
 $('gear').onclick = () => turn('gear').then(keep)
+$('tab-hundred').onclick = () => turn('hundred').then(keep)
+$('films').onclick = () => turn('films').then(keep)
 $('iso').onclick = () => {
   flat = false
   render()
@@ -323,7 +352,7 @@ $('catalog-file').onchange = async e => {
 async function updateLibrary(restore) {
   const old = { plans, last: doc?.id, side }
   const next = restore ? await table('readonly', s => s.get('before-catalog')) :
-    { plans: combine(plans, incoming, $('remove-auto').checked), last: doc?.id, side: 'houses' }
+    { plans: combine(plans, incoming, $('remove-auto').checked), last: doc?.id, side: 'houses', home: 1 }
   if (!next || !Array.isArray(next.plans) || !next.plans.every(usable)) throw Error()
   await table('readwrite', s => {
     s.put(old, 'before-catalog')
@@ -344,9 +373,11 @@ for (const id of ['apply-catalog', 'restore-catalog']) {
 }
 
 const kept = await table('readonly', (s) => s.get('all')).catch(() => null)
-if (!doc && kept?.plans?.length) {
-  plans = order(kept.plans.filter(usable))
-  if (plans.length && kept.side !== 'gear') show(kept.last)
-}
+if (!doc && kept?.plans?.length) plans = order(kept.plans.filter(usable))
 if (/^#plan=/.test(location.hash)) await receive()
-if (!doc && (decodeURIComponent(location.hash) === '#장치' || kept?.side === 'gear')) turn('gear', kept?.last)
+// 처음 열면 건축 100이 보이고, 그다음부터는 마지막에 보던 곳을 엽니다.
+if (!doc) {
+  const asked = { '#장치': 'gear', '#내도면': 'houses', '#영상': 'films', '#건축100': 'hundred' }[decodeURIComponent(location.hash)]
+  const last = kept?.home && kept.side in TABS && (kept.side !== 'houses' || plans.length) ? kept.side : 'hundred'
+  await turn(asked || last, asked ? '' : kept?.last)
+}
