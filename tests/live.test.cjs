@@ -102,7 +102,7 @@ test('rapid selection and late image loads keep the last project on both devices
 test('each dual-device project uses distinct preview files and restores both mockups after a phone-only app',()=>{
  const dom=setup(),d=dom.window.document;
  try {
-   for(const [i,project] of [[0,'calendar'],[1,'laundry'],[5,'figure-cabinet'],[6,'weeding']]){
+   for(const [i,project] of [[0,'calendar'],[1,'laundry'],[5,'figure-cabinet'],[6,'weeding'],[8,'ppadabot'],[9,'build']]){
      click(dom,d.querySelector('[data-pick="7"]'));
      assert.ok(d.querySelector('.mon-screen.off'));
      click(dom,d.querySelector('[data-pick="'+i+'"]'));
@@ -126,7 +126,9 @@ test('the detail links reach both calendar stores, the current laundry site, Gem
      [0,['https://apps.microsoft.com/detail/9P2NJN5DRHL9','https://play.google.com/store/apps/details?id=com.ppada.campuscalendar']],
      [1,['https://cju-laundry.vercel.app/']],
      [2,['https://github.com/PPADAovo/local-gemma-agent']],
-     [6,['https://ppadaovo.github.io/weeding-exam/']]
+     [6,['https://ppadaovo.github.io/weeding-exam/']],
+     [8,['https://ppadaovo.github.io/ppadabot/']],
+     [9,['https://ppadaovo.github.io/ppada-build/']]
    ]){
      click(dom,d.querySelector('[data-pick="'+i+'"]'));
      click(dom,d.querySelector('.dv-act [data-detail]'));
@@ -190,13 +192,13 @@ test('minimize preserves a running session, close clears it, search and recycle 
   q('.recycle').click();
   assert.equal(q('.bin-body').hidden,false);
   assert.equal(q('.win-body').hidden,true);
-  assert.equal(d.querySelectorAll('[data-pick]').length,8);
+  assert.equal(d.querySelectorAll('[data-pick]').length,10);
  }finally{dom.window.close()}
 });
 test('only supported devices are shown for each project',()=>{
  const dom=setup(),d=dom.window.document;
  try{
-  for(const [i,mode] of ['both','both','pc','pc','mobile','both','both','mobile'].entries()){
+  for(const [i,mode] of ['both','both','pc','pc','mobile','both','both','mobile','both','both'].entries()){
    d.querySelector('[data-pick="'+i+'"]').click();
    assert.equal(d.querySelector('.dv-rig').dataset.show,mode);
    assert.equal(d.querySelector('.mon').hidden,mode==='mobile');
@@ -213,7 +215,7 @@ test('the watch opens from the desktop without an extra navigation section or pr
   const shortcut=d.querySelector('.desk-space .watch-launch');
   const viewer=d.getElementById(shortcut.getAttribute('aria-controls'));
   assert.ok(viewer.matches('dialog:not([open])'));
-  assert.equal(d.querySelectorAll('[data-pick]').length,8);
+  assert.equal(d.querySelectorAll('[data-pick]').length,10);
   assert.ok(require('node:fs').existsSync(path.join(root,shortcut.querySelector('img').getAttribute('src'))));
   assert.deepEqual([...viewer.querySelectorAll('[data-mode]')].map(b=>b.dataset.mode),['assembled','exploded','movement']);
   assert.ok(viewer.querySelector('form[method=dialog] .watch-close'));
@@ -225,7 +227,7 @@ test('the monitor contains the desktop, taskbar and window controls even in full
  try{
   const screen=d.querySelector('#show > .studio-monitor > .mon-body > .desktop-screen');
   assert.ok(screen);
-  assert.equal(screen.querySelectorAll('[data-pick]').length,8);
+  assert.equal(screen.querySelectorAll('[data-pick]').length,10);
   for(const sel of ['.desk-window','.watch-launch','.recycle','.taskbar','.desk-full'])assert.ok(screen.querySelector(sel),sel);
   screen.querySelector('.desk-full').click();
   assert.equal(d.querySelector('#show.desk-expanded > .studio-monitor > .mon-body > .desktop-screen'),screen);
@@ -252,4 +254,21 @@ test('touch screens open the start menu without raising the keyboard, search sti
 test('the detail window keeps its close button while scrolling',()=>{
  const css=fs.readFileSync(path.join(root,'gallery.css'),'utf8');
  assert.match(css,/\n\.close\{position:sticky;[^}]*top:16px/);
+});
+
+test('the bot links to its public viewer without framing it, and the build studio opens inside the mockups',()=>{
+ const dom=setup(),d=dom.window.document,q=s=>d.querySelector(s);
+ try{
+  // 관람실은 다른 화면 안에서 열리지 않게 막아 두었으므로 새 탭으로만 연다. 관리자용 조작실은 연결하지 않는다.
+  q('[data-pick="8"]').click();
+  assert.equal(q('.dv-act [data-live]'),null);
+  assert.equal(q('.dv-act a').textContent,'관람실 열기');
+  assert.equal(q('.dv-act a').href,'https://ppadaovo.github.io/ppadabot/');
+  assert.match(q('.dv-kind em').textContent,/연습용 세계/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'app.js'),'utf8'),/control\.html/);
+  q('[data-pick="9"]').click();
+  assert.equal(q('.dv-act a').textContent,'건축실 열기');
+  q('.dv-act [data-live]').click();
+  assert.deepEqual([...d.querySelectorAll('iframe.live')].map(f=>[f.getAttribute('src'),f.dataset.w]),[['ppada-build/','1024'],['ppada-build/','390']]);
+ }finally{dom.window.close()}
 });

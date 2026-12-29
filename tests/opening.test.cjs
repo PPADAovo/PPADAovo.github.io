@@ -34,7 +34,7 @@ test('slow screenshots keep the ring hidden until decoded, failed ones leave a u
   w.eval(read('app.js')+'\n'+read('ring.js'));
   const scene=d.querySelector('.scene');
   assert.equal(scene.hasAttribute('inert'),true,'no invisible targets while loading');
-  assert.equal(pending.length,7);
+  assert.equal(pending.length,9);
   for(const {src} of pending){
    const file=new URL(src,w.location.href).pathname;
    assert.ok(fs.statSync(path.join(root,file)).size<80000,'a small preview is available');
@@ -46,7 +46,7 @@ test('slow screenshots keep the ring hidden until decoded, failed ones leave a u
   pending.at(-1).resolve();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(scene.hasAttribute('inert'),false);
-  assert.equal(scene.ringState().length,8);
+  assert.equal(scene.ringState().length,10);
   const next=()=>scene.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
   next();
   next();

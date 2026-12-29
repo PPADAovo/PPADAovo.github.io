@@ -9,10 +9,10 @@ function setup(){
  dom.window.eval(fs.readFileSync(path.join(root,'app.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'gallery.js'),'utf8'));
  return dom;
 }
-test('selection updates fixed preview in place and keeps all nine project files',()=>{
+test('selection updates fixed preview in place and keeps all ten project files',()=>{
  const dom=setup(),d=dom.window.document;
  try{
- assert.equal(d.querySelectorAll('.orbit-file').length,8);
+ assert.equal(d.querySelectorAll('.orbit-file').length,10);
  const preview=d.querySelector('.orbit-preview');
  d.querySelector('[data-project-index="1"]').click();
  assert.equal(d.querySelector('.orbit-title').textContent,'CJU Laundry');
@@ -27,12 +27,12 @@ test('previous wraps and keyboard end/home navigates without losing focus',()=>{
  try{
  assert.ok(d.querySelector('.orbit-prev'),'previous control exists');
  d.querySelector('.orbit-prev').click();
- assert.equal(d.querySelector('.orbit-title').textContent,'쇼츠 거르기');
+ assert.equal(d.querySelector('.orbit-title').textContent,'빠다 건축실');
  const stage=d.querySelector('.orbit-stage');
  stage.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Home',bubbles:true}));
  assert.equal(d.querySelector('.orbit-title').textContent,'디자인 캘린더');
  stage.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'End',bubbles:true}));
- assert.equal(d.querySelector('.orbit-title').textContent,'쇼츠 거르기');
+ assert.equal(d.querySelector('.orbit-title').textContent,'빠다 건축실');
  }finally{dom.window.close()}
 });
 test('horizontal swipe selects once, vertical/cancelled gestures do not select',()=>{

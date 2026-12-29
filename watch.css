@@ -15,6 +15,13 @@
   .desk-files{bottom:23%}
   .watch-launch,.recycle{width:24%;height:19%;bottom:1%}
 }
+/* 폴더 마지막 줄의 빈 두 칸에 시계와 휴지통을 놓는다(desktop.css 의 작은 휴대폰 규칙과 짝) */
+@container (orientation:portrait) and (max-height:400px){
+  .desk-files{bottom:1%}
+  .watch-launch,.recycle{width:32%;height:20%;bottom:1%}
+  .watch-launch{left:34%}
+  .recycle{right:2%}
+}
 @media (prefers-reduced-motion:no-preference){
   .watch-launch img{transition:transform .2s}
   .watch-launch:hover img{transform:scale(1.07) rotate(5deg)}

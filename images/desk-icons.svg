@@ -51,6 +51,13 @@
  <symbol id="shorts" viewBox="0 0 36 36">
   <rect x="1" y="4" width="34" height="28" rx="9" fill="#ed3450"/><path fill="white" d="M14 11L26 18L14 25Z"/>
  </symbol>
+ <symbol id="ppadabot" viewBox="0 0 36 36">
+  <rect x="2" y="2" width="32" height="32" rx="5" fill="#c98a5c"/><path fill="#4a2f22" d="M7 2h22q5 0 5 5v8h-5v-4H7v4H2V7q0-5 5-5"/>
+  <path fill="#fff" d="M7 17h8v5H7zm14 0h8v5h-8z"/><path fill="#1c6d74" d="M11 17h4v5h-4zm10 0h4v5h-4z"/><path fill="#8d5636" d="M15 22h6v3h-6z"/><path fill="#6d3b26" d="M12 28h12v2H12z"/>
+ </symbol>
+ <symbol id="build" viewBox="0 0 36 36">
+  <rect x="1" y="1" width="34" height="34" rx="8" fill="#123137"/><path fill="#52dfc0" d="M18 5L30 11.5L18 18L6 11.5Z"/><path fill="#2aa9a1" d="M6 14L16.6 19.8V31L6 25Z"/><path fill="#a1f6dc" d="M19.4 19.8L30 14V25L19.4 31Z"/>
+ </symbol>
  <symbol id="bin" viewBox="0 0 80 72">
   <path d="M14 12H66L60 60C59 70 21 70 20 60Z" fill="url(#glass)" stroke="#91b2d5"/>
   <ellipse cx="40" cy="12" rx="26" ry="7" fill="#c6dcf3" stroke="#fff" stroke-width="4"/>

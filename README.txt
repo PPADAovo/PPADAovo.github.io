@@ -10,7 +10,7 @@ PPADA STUDIO — 독립형 웹사이트 소스
 index.html: 페이지 구조와 기본 스타일
 app.js: 프로젝트 목록, 상세창
  contact.js: 바닥글의 연락처 아이콘(주소는 이 파일의 contacts 에 적는다), 바닥글 목록, 소개 칸
- ring.js: 첫 화면. 최신 프로젝트 폴더 9개의 고리와 상세 화면, 누르기·끌기·방향키 처리
+ ring.js: 첫 화면. 프로젝트 폴더 10개의 고리와 상세 화면, 누르기·끌기·방향키 처리
  graphics.js, watch.css: 바탕화면의 3D 시계를 클릭하면 열리는 시계 상세 창. 조립 상태, 분해도와 기어를 살펴볼 수 있습니다.
  ring.css: 첫 화면 무대와 프로젝트 폴더, 상세 화면 스타일
  desktop.css: 프로젝트 모니터와 전체 화면 바탕화면, 작업 표시줄, 기기 선택 창
@@ -18,7 +18,7 @@ app.js: 프로젝트 목록, 상세창
  gallery.js, orbit.css, gallery-3d.mjs, file-models.mjs, vendor/: 이전 첫 화면(고정 화면 + 3D 파일). 지금은 불러오지 않는다.
    되돌리려면 index.html에서 ring.css → orbit.css, ring.js → gallery.js 두 줄만 바꾸면 된다.
  default-cover.svg: 대표 이미지가 없을 때 표시하는 기본 이미지
- images/: 디자인 캘린더는 Windows 스토어 화면(calendar.jpg), Android 앱 캡처(calendar-mobile.png), 모바일 웹 체험판 화면(calendar-mobile.jpg), CJU Laundry는 실제 서비스 구성을 참고한 예시 데이터 화면입니다. Gemma는 웹 체험판, 제초 5급은 공개 사이트를 캡처했습니다. 앱과 웹 체험판은 독립적인 화면입니다.
+ images/: 디자인 캘린더는 Windows 스토어 화면(calendar.jpg), Android 앱 캡처(calendar-mobile.png), 모바일 웹 체험판 화면(calendar-mobile.jpg), CJU Laundry는 실제 서비스 구성을 참고한 예시 데이터 화면입니다. Gemma는 웹 체험판, 제초 5급은 공개 사이트를 캡처했습니다. 빠다봇은 연습용 세계(ppadabot/control.html#demo), 빠다 건축실은 공개 도면 화면을 캡처했습니다. 앱과 웹 체험판은 독립적인 화면입니다.
  records.js: 수상·자격증·이수증 목록, 배지 상세 보기(항목을 누른 뒤 스와이프하거나 화살표 버튼 또는 방향키로 이동), 메뉴 강조, 스크롤 등장 효과
 
 수정

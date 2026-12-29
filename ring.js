@@ -44,8 +44,9 @@ const DIR=-aSign,AUTO=reduce?0:DIR*5;
 let W=0,H=0,SW=0,RS=1,U=0,C=[0,0,0],S=1,R=0,P=[0,0,0],qP=qAx(0,1,0,0),exit=0,zmax=1,CAM=1000;
 let spin=20,vel=AUTO,target=null,sel=-1,selCard=null,tour=TOUR&&!reduce,tourT=0,visible=true,drag=null,last=0,hover=false,quiet=0,supersample=1.5,slow=0;
 
-// 첫 폴더와 마지막 폴더 사이 60도는 비워 둔다. 양 끝을 포함해 9장 사이에 간격은 8개다.
-const arc=300,stepAngle=arc/Math.max(n-1,1);
+// 첫 폴더와 마지막 폴더 사이 45도는 비워 둔다. 간격 수는 폴더 수보다 하나 적다(10장이면 35도씩 9개).
+// 폴더를 더하면 겹치는 정도가 그대로인지 layout 의 S(카드 크기)와 R(고리 반지름)도 함께 본다.
+const arc=315,stepAngle=arc/Math.max(n-1,1);
 const cards=projects.map((_,k)=>({k,th:-DIR*stepAngle*k,pull:0,goal:0}));
 // HTML에서 먼저 요청한 작은 화면만 고리에 쓴다. 원본은 상세 화면에서 연다.
 const pics=Array(n).fill(null);
@@ -74,7 +75,7 @@ scene.ringState=()=>cards.map(c=>({project:c.k,x:c.A?c.A[4]:0,y:c.A?c.A[5]:0,z:c
 function layout(){const hd=document.querySelector('header');if(hd&&hd.offsetHeight)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
   W=scene.clientWidth;H=scene.clientHeight;const m=W<700;scene.style.setProperty('--sh',H+'px');
   // 고리의 중심을 화면 오른쪽 끝에 두어 왼쪽 절반만 보이게 하고, 그만큼 크게 그린다. 원근의 기준점(카메라)도 고리 중심 정면에 둔다
-  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.31/240;R=U*.42;CAM=Math.max(1000,U*2.3);
+  SW=stage.clientWidth||W;U=Math.max(1,m?Math.min(SW*1.45,H*1.1):Math.min(SW*.74,H*1.36));C=[SW/2,-H*.09,0];S=U*.285/240;R=U*.45;CAM=Math.max(1000,U*2.3);
   // 일반 모니터에서도 글자와 윤곽을 더 촘촘히 그리고, 느린 기기에서도 기본 해상도는 지킨다.
   const zoom=parseFloat(document.documentElement.style.zoom)||1;
   const native=zoom*(window.devicePixelRatio||1);

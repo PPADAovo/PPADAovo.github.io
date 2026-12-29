@@ -181,6 +181,14 @@ html.desk-lock{overflow:hidden}
   .recycle{width:24%;height:17%;bottom:2%}
   .recycle>.desk-icon{width:min(44px,10cqh)}
 }
+/* 작은 휴대폰: 폴더 마지막 줄의 빈 두 칸에 시계와 휴지통을 나란히 놓아 겹치지 않게 한다. */
+@container (orientation:portrait) and (max-height:400px){
+  .desk-files{top:3%;bottom:1%;gap:1cqh;grid-template-rows:1fr 2.5fr}
+  .file-label{font-size:11px;margin-bottom:0}
+  .desk-file{font-size:11px;line-height:1.2;gap:1px}
+  .folder{width:min(16cqw,10cqh)}
+  .recycle>.desk-icon{width:min(40px,9cqh)}
+}
 @container (max-width:600px){
   .desk-window{--width:100%;--height:100%;border-radius:0;border:0}
   .win-bar button{width:36px}

@@ -20,7 +20,8 @@ def images():
     from PIL import Image
     src = ['calendar.jpg', 'calendar-mobile.png', 'laundry.jpg', 'laundry-mobile.jpg', 'gemma.jpg',
            'transit-mobile.jpg', 'figure-cabinet.webp', 'figure-cabinet-mobile.webp',
-           'weeding.jpg', 'weeding-mobile.jpg', 'shorts-android.png']
+           'weeding.jpg', 'weeding-mobile.jpg', 'shorts-android.png',
+           'ppadabot.jpg', 'ppadabot-mobile.jpg', 'build.jpg', 'build-mobile.jpg']
     for name in src:
         im = Image.open('images/' + name).convert('RGB')
         if name == 'transit-mobile.jpg':  # 캡처에 함께 찍힌 스크롤 막대를 뺀다
