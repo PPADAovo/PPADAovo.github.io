@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1d2024">
+<meta name="panel-local" content="">
+<title>빠다봇 조작실 · 새 화면 미리보기</title>
+<link rel="icon" href="../ppadabot/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<canvas id="view" aria-label="빠다봇 주변 지형. 두 번 누른 곳으로 빠다봇을 보낼 수 있습니다"></canvas>
+<i id="cross" aria-hidden="true"></i>
+<div id="tags" aria-hidden="true"></div>
+<div id="room" hidden>
+  <header id="bar">
+    <h1>빠다봇 조작실</h1>
+    <button id="who" type="button" aria-label="봇 목록 열기"><i class="lamp"></i><b></b><span></span></button>
+    <p id="where"><span>위치 </span><b>확인 중</b></p>
+    <nav id="menu" aria-label="메뉴"><button id="b-more">설정</button></nav>
+    <button id="bar-more" type="button">설정</button>
+  </header>
+  <aside id="left" class="panel" aria-label="봇 목록">
+    <div class="pull" aria-hidden="true"></div>
+    <header><h2>봇</h2><button class="fold" type="button" data-side="left"></button></header>
+    <ul id="fleet"></ul>
+    <div class="grip" data-side="left" role="separator" aria-orientation="vertical" aria-label="봇 목록 너비" tabindex="0"></div>
+  </aside>
+  <aside id="right" class="panel" aria-label="작업과 명령">
+    <div class="pull" aria-hidden="true"></div>
+    <header><h2>작업</h2><button class="fold" type="button" data-side="right"></button></header>
+    <div id="jobs">
+      <section id="top" aria-label="현재 작업"><h3>지금</h3><div id="now"><b id="action">연결 중</b><span id="meter" hidden><i></i></span></div></section>
+      <section id="queue" aria-label="작업 대기열"><h3>대기열</h3><ol></ol></section>
+      <section id="results" aria-label="최근 성공과 실패"><h3>최근 결과</h3><ul></ul></section>
+    </div>
+    <div class="grip flat" data-side="split" role="separator" aria-orientation="horizontal" aria-label="작업과 기록의 높이" tabindex="0"></div>
+    <section id="chat" aria-label="기록과 명령">
+      <div id="tabs" role="group" aria-label="기록 종류"></div>
+      <ol id="log" role="log" tabindex="0" aria-label="기록"></ol>
+      <div id="quick" role="group" aria-label="자주 쓰는 명령"></div>
+      <form id="say"><input id="msg" maxlength="97" autocomplete="off" enterkeyhint="send" aria-label="명령" placeholder=".나무 3개 캐와 또는 >상태"><button class="go">보내기</button></form>
+    </section>
+    <div class="grip" data-side="right" role="separator" aria-orientation="vertical" aria-label="작업 패널 너비" tabindex="0"></div>
+  </aside>
+  <nav id="cam" aria-label="화면 도구"></nav>
+  <section id="deck" aria-label="핫바와 조작">
+    <section id="hud" aria-label="빠다봇 상태와 핫바">
+      <div id="bars">
+        <div class="vital" tabindex="0"><span>체력 <b id="health-value">–</b></span><div id="health" class="bar" role="img" aria-label="체력"></div></div>
+        <button id="bag-open" aria-haspopup="dialog" aria-controls="inventory" aria-keyshortcuts="E" title="인벤토리 열기 (E)" aria-label="인벤토리 열기"></button>
+        <div class="vital" tabindex="0"><span>허기 <b id="food-value">–</b></span><div id="food" class="bar" role="img" aria-label="허기"></div></div>
+      </div>
+      <div id="xp" role="img" aria-label="경험치"><i></i></div>
+      <div id="hotbar" role="group" aria-label="핫바"></div>
+    </section>
+    <div id="opens" role="group" aria-label="가방 열기"></div>
+    <div id="tools" class="panel"><div class="pull" aria-hidden="true"></div><section id="acts" aria-label="행동"></section></div>
+    <button id="stop" class="stop"></button>
+  </section>
+  <nav id="dock" aria-label="패널 고르기"></nav>
+  <p id="toast" role="status"></p>
+  <button id="view-home" class="small" hidden>시점 처음으로</button>
+  <button id="show-ui" type="button">화면 도구 보이기 <kbd>H</kbd></button>
+</div>
+<dialog id="inventory" aria-labelledby="inv-title" aria-describedby="capacity" tabindex="-1">
+  <div class="inv-body">
+    <canvas id="panel-art" aria-hidden="true" hidden></canvas>
+    <div class="equipment">
+      <div id="gear" role="group" aria-label="방어구와 보조 손"></div>
+      <div id="portrait" aria-hidden="true"><div id="in-hand"></div><div id="off-hand"></div></div>
+      <section class="recipe" aria-label="제작">
+        <h3>제작</h3>
+        <div id="craft" class="cells" role="group" aria-label="제작 재료"></div>
+        <button type="button" id="recipe-book" aria-label="제작법" title="제작법" aria-expanded="false" aria-controls="recipes"></button>
+        <button id="made" type="button" class="cell result" aria-label="제작 결과 없음"></button>
+      </section>
+    </div>
+    <div id="storage" class="cells" role="group" aria-label="보관 칸"></div>
+    <div id="belt" class="cells" role="group" aria-label="인벤토리 핫바"></div>
+    <p id="bag-notice" role="status"></p>
+  </div>
+  <div class="inv-side">
+    <header><h2 id="inv-title">인벤토리</h2><button id="bag-close" type="button" autofocus aria-label="인벤토리 닫기">닫기</button></header>
+    <p id="sync" role="status"></p><span id="capacity"></span>
+    <div id="recipes" role="group" aria-label="간단한 제작법" hidden></div>
+    <div id="item">
+      <div id="item-card"></div>
+      <div id="take" role="group" aria-label="들 수량"></div>
+      <div id="bag-acts" role="group" aria-label="고른 물건"><button id="hold-it" type="button">손에 들기</button><button id="drop-one" type="button">1개 버리기 <kbd>Q</kbd></button><button id="drop-all" type="button">다 버리기</button></div>
+      <div id="toss" role="group" aria-label="버릴 개수"></div>
+    </div>
+  </div>
+  <div id="drag-icon" aria-hidden="true" hidden></div>
+  <p id="detail" role="status"></p>
+</dialog>
+<div id="pop" role="dialog" aria-label="선택" hidden></div>
+<aside id="sheet" hidden></aside>
+<main id="gate" hidden></main>
+<noscript><p>조작실을 쓰려면 자바스크립트를 켜 주세요.</p></noscript>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

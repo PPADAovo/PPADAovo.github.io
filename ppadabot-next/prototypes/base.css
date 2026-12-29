@@ -1,0 +1,35 @@
+/* 세 방향이 함께 쓰는 뼈대. 내용과 태그는 똑같고 배치와 재질만 a.css, b.css, c.css에서 바뀝니다. */
+@font-face{font-family:Dung;src:url(../../ppadabot/font.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html,body{height:100%;overflow:hidden}
+body{font:16px/22px Dung,'Malgun Gothic',sans-serif;word-break:keep-all;color:var(--ink);background:var(--bg);display:grid}
+button,input{font:inherit;color:inherit;border:0;border-radius:0}ul,ol{list-style:none}h1,h2,h3,b,strong,em{font:inherit}
+button,label{cursor:pointer}:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.k{position:fixed;opacity:0;pointer-events:none}
+.scene{position:fixed;inset:0;background:#9cc4ec url(scene-wide.jpg) center/cover;image-rendering:pixelated}
+.slot{position:relative;display:grid;place-items:center;aspect-ratio:1}
+.slot i{width:80%;aspect-ratio:1;background:url(items.png) calc(var(--n)*100%/15) 0/1600% 100%;image-rendering:pixelated}
+.slot b{position:absolute;right:3px;bottom:0;color:#fff;text-shadow:2px 2px #2b2b2b}
+.hot{display:grid;grid-template-columns:repeat(9,1fr)}
+.v{display:grid;grid-template-columns:auto 1fr 22px auto 1fr 22px;gap:6px;align-items:center;font-size:14px;line-height:16px}
+.v u,.m{display:block;height:8px;background:linear-gradient(var(--bar,#d8483d),var(--bar,#d8483d)) 0/var(--v) 100% no-repeat var(--well)}
+.v u.f{--bar:#c98a3a}.m{--bar:var(--busy)}
+.left li{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:4px 8px}
+.left li :is(p,.v,.m){grid-column:1/-1}.left small{opacity:.7}.left em{grid-column:4}
+.lamp{width:14px;height:14px}
+.log li{padding:3px 0}.log time{opacity:.65;margin-right:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+form{display:grid;grid-template-columns:1fr auto;gap:8px}.quick{grid-column:1/-1}
+.switch{position:fixed;z-index:20;display:flex;gap:2px;top:0;left:50%;transform:translateX(-50%)}
+.switch a{padding:3px 14px 5px;background:#fff;color:#111;text-decoration:none}.switch a[aria-current]{background:#111;color:#fff}
+.tabs{display:none}
+@media(prefers-reduced-motion:no-preference){aside,.deck,.cam{transition:transform .2s ease-out}}
+@media(max-width:860px){
+ .scene{background-image:url(scene-tall.jpg);background-position:center 30%}
+ .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:9;left:0;right:0;bottom:0}
+ .tabs label{display:grid;place-items:center;min-height:48px}
+ .top h1,.top p{white-space:nowrap}
+ .top nav,.left h2 label,.right h2 label{display:none!important}
+ #t1:not(:checked)~.left,#t2:not(:checked)~.right,#t3:not(:checked)~.deck .acts{display:none!important}
+ .switch{top:auto;bottom:50%;left:auto;right:0;transform:none;flex-direction:column}.switch a{padding:4px 9px 6px}
+}
