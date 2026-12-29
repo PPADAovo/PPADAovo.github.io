@@ -233,3 +233,5 @@ kbd{font:inherit;font-size:.85em;color:var(--dim)}
   .inv-side{width:280px;min-width:0;height:auto}#item{grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}#item-card{grid-row:auto}#toss{align-self:auto}
 }
 @media(prefers-reduced-motion:reduce){*,#inventory[open]{transition:none!important;animation:none!important}}
+/* 패널을 다 편 좁은 컴퓨터 화면: 글자가 단추 밖으로 나가지 않게 줄입니다 */
+@media(min-width:861px) and (max-width:1339px) and (min-height:481px){#acts button{font-size:14px;line-height:17px}#acts button span,#acts #select-area span{white-space:normal}#worn{font-size:12px;white-space:nowrap}#worn *{font-size:12px}}
