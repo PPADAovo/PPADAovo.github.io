@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=99372d5980'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=99372d5980'
-import {portrait} from './portrait.mjs?v=99372d5980'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=99372d5980'
-import {icon} from './icons.mjs?v=99372d5980'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=99372d5980'
-import {Demo} from './demo.mjs?v=99372d5980'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=99372d5980'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=99372d5980'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=99372d5980'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=99372d5980'
-import {gateForms} from './gate.mjs?v=99372d5980'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=99372d5980'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=99372d5980'
-import {recorder} from './replay.mjs?v=99372d5980'
-import {installBoxes} from './box-area.mjs?v=99372d5980'
-import {installSurvey} from './survey.mjs?v=99372d5980'
-import {installMinimap} from './minimap.mjs?v=99372d5980'
-import {Here} from './here.mjs?v=99372d5980'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=82a3352fbb'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=82a3352fbb'
+import {portrait} from './portrait.mjs?v=82a3352fbb'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=82a3352fbb'
+import {icon} from './icons.mjs?v=82a3352fbb'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=82a3352fbb'
+import {Demo} from './demo.mjs?v=82a3352fbb'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=82a3352fbb'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=82a3352fbb'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=82a3352fbb'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=82a3352fbb'
+import {gateForms} from './gate.mjs?v=82a3352fbb'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=82a3352fbb'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=82a3352fbb'
+import {recorder} from './replay.mjs?v=82a3352fbb'
+import {installBoxes} from './box-area.mjs?v=82a3352fbb'
+import {installSurvey} from './survey.mjs?v=82a3352fbb'
+import {installMinimap} from './minimap.mjs?v=82a3352fbb'
+import {Here} from './here.mjs?v=82a3352fbb'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -947,7 +947,7 @@ function paint(motion=false){
   why($('stop'),off);putText(peopleCount,(state.players||[]).length);const hideBoth=!many||mode!=='remote';if(bothButton.hidden!==hideBoth)bothButton.hidden=hideBoth
   if(!motion)board.paint(ok?state.plan:null,{may:mode!=='watch',small:phone.matches})
   const home=ok?houseState(state.house,live.zone,state.ask,live.act):null;homes.paint(home,{may:mode!=='watch'&&!tape.active})
-  asks.paint(ok&&state.plan?.state!=='ask'&&!home?.ask&&!(home?.mode==='see'&&/지을까/.test(state.ask?.text))?state.ask:null,{may:mode!=='watch'})
+  asks.paint(ok&&state.plan?.state!=='ask'&&!home?.ask&&!((state.house?.numbered||home?.mode==='see')&&/지을까/.test(state.ask?.text))?state.ask:null,{may:mode!=='watch'})
   away(ok)
 }
 function swapAccount(){if(confirm('빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?'))send('로그아웃')}
@@ -1384,7 +1384,7 @@ async function side(id){
   return s.v
 }
 async function route(v,t,typed){
-  let c=typed?called(t):null;if(both&&!c?.named&&!/^[.>＞]?도면이동 /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
+  let c=typed?called(t):null;if(both&&!c?.named&&!/^[.>＞]?도면(?:이동|확정) /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
   if(c?.ids.length>1&&housing(c.text))c={ids:[c.ids.includes(bot.id)?bot.id:c.ids[0]],text:'.'+c.ids.length+'대로 '+c.text.replace(/^\s*[.>＞!！<＜]\s*/,''),named:true}
   if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)

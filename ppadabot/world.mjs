@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=99372d5980'
-import {Figures,known,CALL} from './figures.mjs?v=99372d5980'
-import {Clock,Track,untrail} from './motion.mjs?v=99372d5980'
-import {planMesh} from './area.mjs?v=99372d5980'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=82a3352fbb'
+import {Figures,known,CALL} from './figures.mjs?v=82a3352fbb'
+import {Clock,Track,untrail} from './motion.mjs?v=82a3352fbb'
+import {planMesh} from './area.mjs?v=82a3352fbb'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -1733,7 +1733,7 @@ export class Scene{
     if(on&&!this.held0&&!(performance.now()<this.siteLook)){this.siteLook=performance.now()+350;const r=this.canvas.getBoundingClientRect(),free=k=>{const q=at(k);return q&&[[-95,-30],[95,-30],[0,-55],[0,-8]].every(([x,y])=>{const e=document.elementFromPoint(q[0]+x+r.left,q[1]+y+r.top);return e===this.canvas||l?.contains(e)})};const k=this.siteSpot??0;if(!free(k)||k){const n=[0,1,2].find(free);this.siteSpot=n??0}}
     const q=on&&at(this.siteSpot??0);if(!q){if(l)l.hidden=true;return}
     if(!l){l=this.siteLabel=document.createElement('div');l.className='tag site-tag';l.innerHTML='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 1h2v1h1v1h1v1H9v3h3V5h1v1h1v1h1v2h-1v1h-1v1h-1V9H9v3h2v1h-1v1H9v1H7v-1H6v-1H5v-1h2V9H4v2H3v-1H2V9H1V7h1V6h1V5h1v2h3V4H5V3h1V2h1z"/></svg><span></span><button type="button" class="off" aria-label="미리 보기 취소">취소</button><button type="button">건축 확정</button>';l.children[2].addEventListener('click',()=>this.onCancel?.());l.lastChild.addEventListener('click',()=>this.onConfirm?.());this.tags.append(l)}
-    if(l.hidden)l.hidden=false;const say=this.siteSay?.(),t=say||(this.held0?'놓으면 여기에 둬요':this.draft?this.draft.hit?'빨간 데가 겹쳐요':'집을 끌어서 옮기기':'꾹 눌러서 옮기기'),w=l.children[1],k=l.lastChild;if(w.textContent!==t)w.textContent=t;const hide=!!say||!!this.held0;if(k.hidden!==hide)k.hidden=hide;if(l.children[2].hidden!==!!this.held0)l.children[2].hidden=!!this.held0;l.classList.toggle('on',!!this.held0)
+    if(l.hidden)l.hidden=false;const say=this.siteSay?.(),t=say||(this.held0?'놓으면 여기에 둬요':this.draft?this.draft.hit?'빨간 데가 겹쳐요':'집을 끌어서 옮기기':'꾹 눌러서 옮기기'),w=l.children[1],k=l.lastChild;const label=z.g?.receipt?'자리 변경':'건축 확정';if(k.textContent!==label)k.textContent=label;if(w.textContent!==t)w.textContent=t;const hide=!!say||!!this.held0;if(k.hidden!==hide)k.hidden=hide;if(l.children[2].hidden!==!!this.held0)l.children[2].hidden=!!this.held0;l.classList.toggle('on',!!this.held0)
     const p='translate('+Math.round(q[0])+'px,'+Math.round(q[1])+'px) translate(-50%,-100%)';if(l._p!==p){l._p=p;l.style.transform=p}
   }
   input(){
