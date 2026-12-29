@@ -16,3 +16,7 @@ For development checks: `npm ci`, then `npm test`. Serve with an HTTP server (fo
 # Black Han Sans
 
 The header uses a WOFF2 subset of [Black Han Sans](https://github.com/google/fonts/tree/main/ofl/blackhansans) for the Korean lettering. Copyright 2015 The Black Han Sans Project Authors. Distributed under the [SIL Open Font License 1.1](vendor/BLACK-HAN-SANS-OFL.txt).
+
+# Profile icons
+
+The Claude, Gemini and OpenAI marks in `images/profile/` are from LobeHub Icons (MIT). See `images/profile/LICENSE`. Each mark belongs to its respective owner.

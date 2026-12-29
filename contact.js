@@ -30,12 +30,3 @@ contacts.forEach(c=>{const el=document.createElement(c.url?'a':'span');el.classN
       show(ok?'done':'fail',ok?'복사됨':'복사 실패');clearTimeout(b._t);b._t=setTimeout(()=>show('copy',label),1400)});
     pop.append(v,b);wrap.append(pop)}
   contactList.append(wrap)});
-// 소개 칸의 수치는 프로젝트 목록에서 계산한다.
-document.querySelector('#statProjects').textContent=projects.length;document.querySelector('#statLive').textContent=projects.filter(p=>p.embed).length;
-// 자기소개 칸: items에 ['내용','기간이나 날짜','상세 설명(선택)'] 형태로 적는다. 비어 있는 칸은 화면에 나오지 않는다.
-const profile=[
-{title:'학력',items:[['청주대학교 신소재화학과','2023 – 현재']]},
-{title:'교외활동',items:[]}
-];
-const filled=profile.filter(g=>g.items.length),about=document.querySelector('#about');
-filled.forEach(g=>{const cell=document.createElement('article');cell.className='cell profile-cell'+(filled.length===1?' wide':'');const h=document.createElement('h3');h.textContent=g.title;const ul=document.createElement('ul');g.items.forEach(([text,when,detail])=>{const li=document.createElement('li'),b=document.createElement('b');b.textContent=text;if(detail){const d=document.createElement('small');d.textContent=detail;b.append(d)}li.append(b);if(when){const t=document.createElement('span');t.textContent=when;li.append(t)}ul.append(li)});cell.append(h,ul);about.append(cell)});

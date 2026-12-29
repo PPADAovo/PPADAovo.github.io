@@ -203,7 +203,19 @@ const courses = [
 
 // 메뉴: 지금 보고 있는 구역의 메뉴를 강조한다.
 const navLinks=[...document.querySelectorAll('.navlinks a')],navSections=navLinks.map(a=>document.querySelector(a.getAttribute('href')));
-function markNav(){const line=window.innerHeight*.35;let current=0;navSections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=line)current=i});if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2&&navSections[navSections.length-1].getBoundingClientRect().top<window.innerHeight)current=Math.max(current,navSections.findLastIndex(s=>s.getBoundingClientRect().top<window.innerHeight*.8));navLinks.forEach((a,i)=>{if(i===current)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
-window.addEventListener('scroll',markNav,{passive:true});window.addEventListener('resize',markNav);markNav();
+function markNav(){
+  const line=window.innerHeight*.35;
+  let current=0;
+  navSections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=line)current=i});
+  // 큰 화면에서 프로필과 연락처가 동시에 끝까지 보이면 선택한 메뉴를 유지한다.
+  if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2 &&
+     navSections.at(-1).getBoundingClientRect().top<window.innerHeight){
+    const profile=navSections.findIndex(s=>s.id==='about');
+    current=location.hash==='#about' && profile>=0 && navSections[profile].getBoundingClientRect().top>=0
+      ? profile : Math.max(current,navSections.findLastIndex(s=>s.getBoundingClientRect().top<window.innerHeight*.8));
+  }
+  navLinks.forEach((a,i)=>{if(i===current)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+}
+window.addEventListener('scroll',markNav,{passive:true});window.addEventListener('resize',markNav);window.addEventListener('hashchange',markNav);markNav();
 // 스크롤해서 구역이 화면에 들어오면 나타난다.
 if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.records,.about').forEach(s=>{s.classList.add('reveal');io.observe(s)})}
