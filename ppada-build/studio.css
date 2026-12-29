@@ -300,6 +300,11 @@ footer {
   white-space: nowrap;
   margin-bottom: 12px;
 }
+#floors button {
+  flex: 0 0 auto;
+  scroll-margin-inline: 8px;
+  outline-offset: -2px;
+}
 .slice {
   gap: 8px;
 }
