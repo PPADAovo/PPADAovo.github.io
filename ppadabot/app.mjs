@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=8c69925129'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=8c69925129'
-import {portrait} from './portrait.mjs?v=8c69925129'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=8c69925129'
-import {icon} from './icons.mjs?v=8c69925129'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=8c69925129'
-import {Demo} from './demo.mjs?v=8c69925129'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=8c69925129'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=8c69925129'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=8c69925129'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=8c69925129'
-import {gateForms} from './gate.mjs?v=8c69925129'
-import {armorPoints,wearOf} from './wear.mjs?v=8c69925129'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=8c69925129'
-import {recorder} from './replay.mjs?v=8c69925129'
-import {installBoxes} from './box-area.mjs?v=8c69925129'
-import {installSurvey} from './survey.mjs?v=8c69925129'
-import {installMinimap} from './minimap.mjs?v=8c69925129'
-import {Here} from './here.mjs?v=8c69925129'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=0ac53e82a6'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=0ac53e82a6'
+import {portrait} from './portrait.mjs?v=0ac53e82a6'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=0ac53e82a6'
+import {icon} from './icons.mjs?v=0ac53e82a6'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=0ac53e82a6'
+import {Demo} from './demo.mjs?v=0ac53e82a6'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=0ac53e82a6'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=0ac53e82a6'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=0ac53e82a6'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=0ac53e82a6'
+import {gateForms} from './gate.mjs?v=0ac53e82a6'
+import {armorPoints,wearOf} from './wear.mjs?v=0ac53e82a6'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=0ac53e82a6'
+import {recorder} from './replay.mjs?v=0ac53e82a6'
+import {installBoxes} from './box-area.mjs?v=0ac53e82a6'
+import {installSurvey} from './survey.mjs?v=0ac53e82a6'
+import {installMinimap} from './minimap.mjs?v=0ac53e82a6'
+import {Here} from './here.mjs?v=0ac53e82a6'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -552,7 +552,7 @@ function digPop(anchor,kind,need){
 const act=(name,text,run,needOwner)=>{const b=h('button',{type:'button',on:{click:()=>b.why?toast(b.why):run(b)}},icon(name),h('span',{},text));b.needOwner=needOwner;return b}
 const mineButton=act('pick','채굴',b=>opened===b?close():pop(b,h('h2',{},'채굴할 자원'),resources))
 mineButton.id='mine'
-const farmButton=act('farm','농사',b=>opened===b?close():pop(b,h('h2',{},'농사'),h('div',{className:'stack'},btn('거두고 다시 심기',()=>{close();send('농사해')},'go'),btn('계속 돌보기',()=>{close();send('알아서 농사해')}),btn('물 옆에 밭 만들기',()=>{close();send('밭 만들어')}))))
+const farmButton=act('farm','농사',b=>opened===b?close():pop(b,h('h2',{},'농사'),h('div',{className:'stack'},btn('영역 선택 · 기존 밭 관리',()=>{close();survey.open('existing')},'go'),btn('영역 선택 · 새 밭 만들기',()=>{close();survey.open('farm')}),btn('거두고 다시 심기',()=>{close();send('농사해')},'go'),btn('계속 돌보기',()=>{close();send('알아서 농사해')}),btn('물 옆에 밭 만들기',()=>{close();send('밭 만들어')}))))
 const selectButton=act('area','영역 선택',areaMenu)
 selectButton.id='select-area';selectButton.title='영역 선택 · Ctrl 또는 Ctrl + 드래그'
 const acts=[...(!watchPage?[selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
@@ -591,16 +591,17 @@ function basePop(anchor){
 // 화면을 눌렀을 때 --------------------------------------------------------------
 // 누른 쪽으로 바로 걷습니다. 캐던 중이면 하던 일이 끊기므로 한 번 물어봅니다.
 let steer,steered=0,marked,taps=0,tapping
-let again=twice()
+let again=twice(),tapSource=null
 function areaMenu(){
   if(opened===selectButton)return close()
   if(!survey||!surveySource())return toast('실시간 지도가 들어오면 선택할 수 있습니다')
   boxTool.reset()
   pop(selectButton,h('h2',{},'영역 선택'),h('div',{className:'stack'},
     btn('평지화하기',()=>{close();survey.open()},'go'),
-    btn('농사짓기',()=>{close();survey.open('farm')},'go'),
+    btn('기존 밭 관리',()=>{close();survey.open('existing')},'go'),
+    btn('새 밭 만들기',()=>{close();survey.open('farm')}),
     btn('블록 선택 · 상자',()=>{close();boxTool.arm()},'go')
-  ),h('p',{},phone.matches?'상자를 감싸도록 손가락으로 드래그하세요':'Ctrl + 드래그로 상자 바로 선택'))
+  ),h('p',{},mode==='demo'?'연습용 밀밭은 X -3~3, Z 1~4에 있어요. 기존 밭 관리로 한 바퀴 연습해 보세요.':phone.matches?'작업을 고르고 원하는 땅을 손가락으로 끌어 주세요':'작업을 고르고 원하는 땅을 마우스로 끌어 주세요'))
 }
 const boxTool=scene&&!watchPage?installBoxes(scene,{
   h,btn,source:surveySource,menu:areaMenu,toast,
@@ -629,6 +630,12 @@ const survey=scene&&!watchPage?installSurvey(scene,{
 // 지도. 설정에서 켤 때만 나옵니다.
 const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden,
   source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
+  pick:watchPage?null:(at,x,y,key)=>{
+    if(tape.active||survey?.on||scene.mapTool||scene.draft||bag.open||page||!surveySource())return
+    if(!at){again=twice();tapSource=null;return toast('아직 지형을 모르는 곳입니다')}
+    const me=scene.spot
+    picked({kind:'go',at,flat:true,map:key,here:!!me&&at[0]===Math.floor(me[0])&&at[2]===Math.floor(me[2])},x,y)
+  },
   rank:(k,p)=>{const v=k==='me'?scene.botRank:p.kind==='bot'||p.kind==='player'?scene.rank?.(p.name):'';return String(v||'').match(/[1-4]호/)?.[0]||''}}):null
 const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 function surveySource(){
@@ -647,11 +654,15 @@ function surveySource(){
   if(scene.wideId&&scene.wideId===live.far)far.push(scene.wideLand)
   return {key,world,dim,scope:JSON.stringify([mode,world,dim]),bots,lands:[...far,...near,scene.land],zone:live.zone}
 }
-function walk(at){
+function walk(at,flat=false){
   if(tape.active)return
   if(scene){scene.chosen=at;scene.wake(2600);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===at)scene.chosen=null},2500)}
   // 연달아 누르면 마지막에 누른 곳만 보냅니다. 원격 조작은 10초에 15번까지 받습니다.
-  clearTimeout(steer);const go=()=>{steered=Date.now();send('이동 '+at.join(' '))},wait=steered+700-Date.now()
+  const key=surveySource()?.key
+  clearTimeout(steer);const go=()=>{
+    if(tape.active||survey?.on||$('stop').why||key!==surveySource()?.key)return
+    steered=Date.now();send('이동 '+(flat?[at[0],at[2]]:at).join(' '))
+  },wait=steered+700-Date.now()
   if(wait>0)steer=setTimeout(go,wait);else go()
 }
 function picked(hit,x,y){
@@ -663,6 +674,8 @@ function picked(hit,x,y){
   if(opened||document.body.classList.contains('big')){document.body.classList.remove('big');return close()} // 열린 것이 있으면 닫기만 합니다.
   if(!hit)return
   const at={left:x,right:x,top:y,bottom:y},why=$('stop').why
+  const source=(hit.map?'map:':'scene:')+surveySource()?.key
+  if(tapSource!==source){tapSource=source;again=twice({far:hit.map?12:44})}
   if(hit.kind==='bot')return basePop(at)
   if(hit.kind==='box'){if(['local','remote'].includes(mode)&&online&&state.connected&&(state.build||0)>=2026122810){clearTimeout(tapping);if(again(x,y)&&hit.at&&!why)return walk(hit.at);return boxPop(at,hit)}hit={kind:'go',at:hit.at,crate:hit.box}} // 관람실과 체험판, 옛 판인 봇은 받은 목록에 있는 상자만 보여 줍니다.
   // 화면을 돌리거나 살피다가 스친 것으로 하던 일을 끊지 않게, 두 번 눌러야 갑니다.
@@ -670,12 +683,13 @@ function picked(hit,x,y){
   if(!again(x,y)){
     if(hit.crate&&crateLook(hit,at,why))return
     if(hit.at&&!hit.here&&!why&&scene){scene.chosen=hit.at;scene.wake(900);clearTimeout(marked);marked=setTimeout(()=>{if(scene.chosen===hit.at)scene.chosen=null},800)}
+    if(mode!=='watch'&&hit.flat&&hit.at&&!why&&!hit.here)return toast('X '+hit.at[0]+' · Z '+hit.at[2]+' · 한 번 더 누르면 이동')
     if(taps<3)tapping=setTimeout(()=>{taps++;toast(mode==='watch'?'두 번 누르면 그쪽으로 갑니다':'두 번 누르면 이동 · 꾹 누르면 영역 편집')},700)
     return
   }
   if(why)return toast(why)
   if(!hit.at||hit.here)return toast(hit.here?'여기서 더 갈 곳이 없습니다. 조금 옆을 눌러 보세요':'그쪽에는 걸어갈 수 있는 땅이 없습니다')
-  const go=()=>{walk(hit.at);if(hit.name)toast(hit.name+'님 쪽으로 갑니다')},j=live.prog
+  const go=()=>{walk(hit.at,hit.flat);if(hit.name)toast(hit.name+'님 쪽으로 갑니다')},j=live.prog
   if(j)return pop(at,h('p',{},j[0]+' '+j[1]+'/'+j[2]+' 캐는 중입니다'),btn('멈추고 이쪽으로 가기',()=>{close();go()},'go'))
   go()
 }
@@ -1061,7 +1075,7 @@ const pages={
     paintGroup()
     if(groupAvailable())group.append(row('통합 시야','같은 월드와 차원의 봇을 선으로 잇고 가운데를 따라갑니다.',groupButton))
     group.append(row('시점','눌러서 전환 · V',viewButton),
-      row('지도','봇과 사람, 몹의 자리를 위에서 봄',mapButton),
+      row('지도',watchPage?'봇과 사람, 몹의 자리를 위에서 봄':'땅이나 사람 표시를 두 번 눌러 이동',mapButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
     if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))

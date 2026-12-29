@@ -1,4 +1,4 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=8c69925129'
+import {practice,insert,ingredients} from './inventory.mjs?v=0ac53e82a6'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
@@ -13,13 +13,21 @@ export class Demo{
     // 눌러 볼 상자. 큰 상자 하나와 작은 상자 하나
     {const y=Math.max(this.ground(-3,-3),this.ground(-2,-3)),z=this.ground(1,-4);for(const [x,k,h,n] of [[-3,y,-3,'chest#sE'],[-2,y,-3,'chest#sW'],[1,z,-4,'chest#s']]){for(let d=1;this.block(x,k-d,h)==='air'&&d<3;d++)this.changed.set(x+','+(k-d)+','+h,'dirt');this.changed.set(x+','+k+','+h,n)}
       const at=Date.now()-240000;this.depot={kit:[],free:9,need:6,jobs:[],hung:[],owned:[{at:[1,z,-4],who:'초코우유'}],ai:[{at:[-3,y,-3],two:[-2,-3]},{at:[1,z,-4],only:'cobblestone'}],boxes:[{at:[-3,y,-3],two:[-2,-3],keep:true,used:6,size:54,seen:at,items:[['oak_log',128],['iron_ingot',37],['bread',24],['torch',64],['coal',18],['iron_sword',1]]},{at:[1,z,-4],keep:true,only:'cobblestone',used:3,size:27,seen:at,items:[['cobblestone',192]]}]}}
+    // 연습용 밭. 같은 높이의 잔디 위에서 범위를 그려 수확 전후를 비교할 수 있다.
+    this.plot=[]
+    for(let x=-3;x<=3;x++)for(let z=1;z<=4;z++){
+      const water=x===0&&z===2
+      this.changed.set([x,64,z].join(','),water?'water':'farmland#w')
+      this.changed.set([x,65,z].join(','),water?'air':'wheat#7')
+      if(!water)this.plot.push([x,z])
+    }
     this.presence('빠다봇','입장');this.presence('나','접속 중 확인');this.log('연습용 세계입니다. 마음껏 눌러 보세요')
     this.a=setInterval(()=>this.tick(.1),100);this.b=setInterval(()=>this.emit(),250);this.c=setInterval(()=>this.state(),500);this.land();this.emit();this.state()
     on.status(true,'연습용')
   }
   stop(){clearInterval(this.a);clearInterval(this.b);clearInterval(this.c)}
   height(x,z){const pond=Math.hypot(x+9,z+7);if(pond<4.6)return 60;return 62+Math.floor(noise(x/13+40,z/13+40,3)*5.4+noise(x/5+9,z/5+9,4)*1.3)}
-  ground(x,z){let y=80;while(y>50&&/^(air|water|short_grass|dandelion|poppy|torch)$/.test(this.block(x,y-1,z)))y--;return y}
+  ground(x,z){let y=80;while(y>50&&/^(air|water|short_grass|dandelion|poppy|torch|wheat#[0-7])$/.test(this.block(x,y-1,z)))y--;return y}
   tree(x,z){for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const a=x+i,b=z+j;if((a*7+b*13)%5===0&&rnd(a,b,8)>.87&&Math.hypot(a+9,b+7)>6.5&&Math.hypot(a,b)>3.5&&Math.hypot(a-9,b+9)>5)return [a,b,this.height(a,b),4+Math.floor(rnd(a,b,9)*2)]}return null}
   block(x,y,z){
     const c=this.changed.get(x+','+y+','+z);if(c)return c
@@ -117,6 +125,22 @@ export class Demo{
     const hit=()=>{this.face(best[0]+.5,best[1]+.5,best[2]+.5);this.digging={at:best,left:this.job.kind==='나무'?1.5:.9}}
     near<3.2?hit():this.walk(best[0],best[2],hit)
   }
+  practiceFarm(text){
+    const rect=text.match(/^(-?\d+) (-?\d+) 부터 (-?\d+) (-?\d+) 까지 /)
+    const round=text.match(/^X (-?\d+) Z (-?\d+) 반경 (\d+)칸 /)
+    if(!rect&&!round)return this.log('영역 선택에서 연습용 밀밭을 끌어 주세요.')
+    const [x,z,u,v]=(rect||round).slice(1).map(Number)
+    const picked=this.plot.filter(([a,b])=>round?Math.hypot(a-x,b-z)<=u+.5:a>=x&&a<=u&&b>=z&&b<=v)
+    if(!picked.length)return this.log('고른 곳에 밭이 없어요. 연습용 밀밭은 X -3~3, Z 1~4에 있어요.')
+    let n=0
+    for(const [a,b] of picked){
+      const key=[a,65,b].join(',')
+      if(this.changed.get(key)!=='wheat#7')continue
+      this.changed.set(key,'wheat#0');n++
+    }
+    if(n){this.land();this.log('연습 한 바퀴 · 고른 밭에서 밀 '+n+'칸을 거두고 다시 심었어요.')}
+    else this.log('선택한 밭의 밀이 아직 자라고 있어요.')
+  }
   async command(raw){
     const s=raw.trim(),say=t=>this.log(t);this.history.unshift({time:new Date().toISOString(),type:'command',name:'조작실',message:s})
     const halt=()=>{this.route=this.then=this.job=this.digging=null;this.follow=false}
@@ -125,7 +149,10 @@ export class Demo{
     else if(this.off)throw Error('빠다봇이 꺼져 있습니다')
     else if(/멈춰|정지|그만/.test(s)){halt();this.paused=true;say('멈췄어. 다음 지시까지 쉴게.')}
     else if(m=s.match(/^(나무|돌|석탄|철|다이아)\D*(\d+)?/)){halt();this.paused=false;this.job={kind:m[1],n:+(m[2]||8),have:0,from:this.pos.map(Math.floor)};say(`${m[1]} ${this.job.n}개 구해 볼게.`);this.seek()}
+    else if(m=s.match(/^이동\s+(-?\d+)\s+(-?\d+)$/)){halt();this.paused=false;say('X '+m[1]+' Z '+m[2]+' 이동 중');this.walk(+m[1],+m[2],()=>say('이동을 마쳤어.'))}
     else if(m=s.match(/^이동\s*(-?\d+)[ ,]+(-?\d+)[ ,]+(-?\d+)/)){halt();this.paused=false;say(`(${m[1]}, ${m[2]}, ${m[3]}) 이동 중`);this.walk(+m[1],+m[3],()=>say('도착했어.'))}
+    else if(s.endsWith('기존 밭만 계속 돌봐')){halt();this.paused=false;this.practiceFarm(s)}
+    else if(s.endsWith('새 밭 만들어 계속 농사해줘'))say('연습용 물자리 미리보기예요. 실제 봇은 주변 무한물을 찾고 없으면 물 두 양동이로 2×2 무한물을 만들어요.')
     else if(/이리/.test(s)){halt();this.paused=false;say('이동 중');this.walk(Math.floor(this.friend.at[0])-1,Math.floor(this.friend.at[2]),()=>say('도착했어.'))}
     else if(/따라/.test(s)){halt();this.paused=false;this.follow=true;say('따라가는 중')}
     else if(/복귀/.test(s)){if(!this.base)say('기지를 먼저 지정해 줘.');else{halt();say('기지로 복귀 중');this.walk(this.base[0],this.base[2],()=>say('도착했어.'))}}

@@ -105,6 +105,9 @@ const verbFirst=new RegExp(start+resource+'(?:좀)?'+mineVerb+mineEnding+count+'
 // 농사 말투. 작물 이름이 있으면 그 작물만 돌봅니다.
 const crop={밀:'밀',당근:'당근',감자:'감자',비트:'비트',비트루트:'비트',사탕무:'비트',사탕수수:'사탕수수',수수:'사탕수수',선인장:'선인장',대나무:'대나무',호박:'호박',수박:'수박',코코아콩:'코코아',코코아:'코코아',스위트베리:'스위트베리',달콤한열매:'스위트베리',베리:'스위트베리',발광열매:'발광열매',글로우베리:'발광열매',버섯:'버섯',토치플라워:'토치플라워',횃불꽃:'토치플라워',피처플랜트:'피처플랜트',네더사마귀:'네더사마귀',네더와트:'네더사마귀'}
 function field(s){
+  if(/^(?:여기서)?기존(?:밭|농작지)(?:만|을)?(?:계속|한번)?(?:돌봐|관리해|농사해)(?:줘)?$/.test(s))return {action:'farm',crop:null,forever:!s.includes('한번'),make:false,existing:true,here:true}
+  if(/^(?:여기서)?새밭만들어계속농사해줘$/.test(s))return {action:'farm',crop:null,forever:true,make:true,irrigate:true,here:true}
+
   const DO='(?:해|하|지어|짓|시작|좀|계속|줘|라|봐|요|고|주세요|자|기|와|서|니까|니깐|는데|구)*',once=/한번|한바퀴|1번|이번만|거두기만|수확만|까지만/.test(s),forever=!once&&/계속|알아서|자동|쭉|맨날|매일/.test(s) // “농사해”는 그만하라고 할 때까지 이어서 합니다. 한 번만 하라고 하면 한 바퀴만 돕니다.
   if(/^(?:물옆에|여기|여기에|여기다|근처에|좀|이제|새|가서)*밭(?:을|를|좀)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|고|서|가지고)*(?:농사|씨|씨앗)[가-힣]*$/.test(s))return {action:'farm',crop:null,forever,make:true,size:12}
   if(/^(?:물옆에|여기|여기에|여기다|근처에|좀|이제|새)*밭(?:을|를|도|좀|하나|한개|더|크게|작게)*(?:만들|일궈|일구|갈아|가꿔|파)(?:어|줘|라|봐|요|주세요|고|서)*$/.test(s))return {action:'farm',crop:null,forever:false,make:true,size:s.includes('크게')?24:s.includes('작게')?6:12}

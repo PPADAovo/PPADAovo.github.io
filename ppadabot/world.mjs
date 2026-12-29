@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=8c69925129'
-import {Figures,known,CALL} from './figures.mjs?v=8c69925129'
-import {Clock,Track,untrail} from './motion.mjs?v=8c69925129'
-import {planMesh} from './area.mjs?v=8c69925129'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=0ac53e82a6'
+import {Figures,known,CALL} from './figures.mjs?v=0ac53e82a6'
+import {Clock,Track,untrail} from './motion.mjs?v=0ac53e82a6'
+import {planMesh} from './area.mjs?v=0ac53e82a6'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -268,7 +268,38 @@ export function twice({ms=650,far=44}={}){
   return (x,y,now=performance.now())=>{const two=!!last&&now-last.t<=ms&&Math.hypot(x-last.x,y-last.y)<=far;last=two?null:{x,y,t:now};return two}
 }
 // 봇이 떠난 땅을 보던 모습 그대로 남깁니다. 먼 땅 타일을 지우지 않고 넘겨받아 같은 무늬로 그립니다(빠다씨 지시, 2026-12-29 01:43: “불러왔던 지형들도 … 원래 표시하던 대로만 유지하면 되는데”).
-// 전에는 겉면의 높이와 색만 적어 두고 무늬 없는 어두운 기둥으로 다시 그려서 이상해 보였습니다. 되돌리지 마세요. 명령·길찾기·상자 선택·생물 표시에는 쓰지 않습니다.
+// 전에는 겉면의 높이와 색만 적어 두고 무늬 없는 어두운 기둥으로 다시 그려서 이상해 보였습니다. 되돌리지 마세요. 이동할 X/Z 선택에만 사용하고 길찾기·상자 선택·생물 표시에는 쓰지 않습니다.
+// 화면에 그린 지형의 경계에서 시작한다. 시점을 멀리 빼도 카메라와 땅 사이 빈 공간은 건너뛴다.
+function traceLand(eye,d,o,size,limit,visit){
+  let start=0,end=limit,side=-1
+  for(let i=0;i<3;i++){
+    if(!d[i]){if(eye[i]<o[i]||eye[i]>=o[i]+size[i])return;continue}
+    const a=(o[i]-eye[i])/d[i],b=(o[i]+size[i]-eye[i])/d[i]
+    if(Math.min(a,b)>start){start=Math.min(a,b);side=i}
+    end=Math.min(end,Math.max(a,b));if(start>=end)return
+  }
+  const step=d.map(Math.sign),delta=d.map(v=>Math.abs(1/v)),cell=eye.map((v,i)=>Math.floor(v+d[i]*(start+1e-7)))
+  const next=cell.map((v,i)=>d[i]?(v+(step[i]>0?1:0)-eye[i])/d[i]:Infinity)
+  for(let t=start;t<end;){
+    if(side>=0&&visit(cell,side,step[side],t))return
+    side=next[0]<next[1]?(next[0]<next[2]?0:2):(next[1]<next[2]?1:2)
+    t=next[side];cell[side]+=step[side];next[side]+=delta[side]
+  }
+}
+// 이전 지형은 좌표 선택용 높이만 남긴다. 현장에 가까워졌을 때 봇이 다시 길을 확인한다.
+export function tileHeights(j,[a,b,c,d]){
+  const {o:[X,Y,Z],s:[W,H,D],v}=j.land,top=new Int16Array(1024).fill(-32768)
+  for(let z=c;z<d;z++)for(let x=a;x<b;x++){
+    const i=x+z*W
+    for(let y=H-1;y>=0;y--){
+      const k=j.uses[v[i+y*W*D]]
+      if(k===OPEN)continue
+      if(k!==HOT)top[((X+x)&31)+((Z+z)&31)*32]=Y+y
+      break
+    }
+  }
+  return top
+}
 // 도면을 놓을 바닥을 고를 때 지나치는 것과 땅으로 보는 것. 봇의 house.js commonFloor와 같은 규칙입니다.
 const SKIM=/leaves|_log$|_stem$|_wood$|snow_layer|carpet$|azalea|bamboo|mushroom_block/,SOIL=/^(grass_block|dirt|coarse_dirt|rooted_dirt|dirt_with_roots|podzol|mycelium|mud|moss_block|clay|snow|sand|red_sand|gravel|stone|deepslate|granite|diorite|andesite|tuff|calcite|sandstone|red_sandstone|netherrack|end_stone|grass_path|farmland)$/
 export function commonFloor(tops){
@@ -287,12 +318,18 @@ export class TerrainMemory{
   }
   release(gl,o){if(o?.vao){gl.deleteVertexArray(o.vao);gl.deleteBuffer(o.vb);gl.deleteBuffer(o.ib)}}
   clear(gl){for(const t of this.tiles.values())this.release(gl,t.o);this.tiles.clear()}
-  draw(s,lay){
-    const gl=s.gl;if(!this.tiles.size||s.cut!==null)return
-    gl.uniform1i(s.u.over,MOST);const reach=s.cam.dist*1.7+70
+  *visible(s,lay){
+    const reach=s.cam.dist*1.7+70
     for(const {X,Z,o} of this.tiles.values()){
       if(Math.abs(X+16-s.focus[0])>reach||Math.abs(Z+16-s.focus[2])>reach)continue
       if(lay.some(({land:L})=>L.fullSurface&&X>L.o[0]&&Z>L.o[2]&&X+32<L.o[0]+L.s[0]&&Z+32<L.o[2]+L.s[2]))continue
+      yield {X,Z,o}
+    }
+  }
+  draw(s,lay){
+    const gl=s.gl;if(!this.tiles.size||s.cut!==null)return
+    gl.uniform1i(s.u.over,MOST)
+    for(const {o} of this.visible(s,lay)){
       gl.bindVertexArray(o.vao);gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_INT,0)
     }
     gl.uniform1i(s.u.over,0)
@@ -612,7 +649,7 @@ export class Scene{
     for(let z=0;z<D;z++)for(let x=0;x<W;x++){const i=x+z*W;if(far[i])far[i]=Math.min(far[i],(x?far[i-1]:0)+1,(z?far[i-W]:0)+1)}
     for(let z=D-1;z>=0;z--)for(let x=W-1;x>=0;x--){const i=x+z*W;if(far[i])far[i]=Math.min(far[i],(x<W-1?far[i+1]:0)+1,(z<D-1?far[i+W]:0)+1)}
     for(let i=0;i<WD;i++)if(far[i])out[i]=any||v[i]?100+far[i]*20:far[i]*10
-    L.fullSurface=!far.includes(0)
+    L.masked=out;L.fullSurface=!far.includes(0)
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,slot*SLOT,W,D,gl.RED,gl.UNSIGNED_BYTE,out);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0)
   }
   // 같은 월드에 있는 다른 봇들이 보는 땅(빠다씨 지시, 2026-12-27 19:30: “다른 봇들 시야도 확보돼 있을 거 아니야. 그럼 그것까지 같이 보여줘야지, 같은 월드에 있으면”). 되돌리지 마세요.
@@ -665,7 +702,7 @@ export class Scene{
   }
   plan0(p){ // 땅을 읽을 준비. 타일마다 내용을 한 수로 줄여, 앞서 만든 것과 다른 타일만 다시 만듭니다.
     const j=p.job,land=j.land,[W,H,D]=land.s,WD=W*D,v=land.v,hash=n=>{let h=2166136261;for(let i=0;i<n.length;i++)h=Math.imul(h^n.charCodeAt(i),16777619);return h|0}
-    j.looks=land.p.map(look);j.coats=land.p.map(n=>this.skinOf(n));j.ids=Int32Array.from(land.p,hash);const solid=Uint8Array.from(j.looks,b=>b?.solid?1:b?.leaf?2:0)
+    j.looks=land.p.map(look);j.uses=land.p.map(usage);j.coats=land.p.map(n=>this.skinOf(n));j.ids=Int32Array.from(land.p,hash);const solid=Uint8Array.from(j.looks,b=>b?.solid?1:b?.leaf?2:0)
     const cover=j.cover=new Int16Array(WD).fill(-1),leafy=j.leafy=new Int16Array(WD).fill(-1)
     for(let i=0;i<WD;i++)for(let y=H-1,q=i+(H-1)*WD;y>=0;y--,q-=WD){const k=solid[v[q]];if(k===1){cover[i]=y;break}if(k===2&&leafy[i]<0)leafy[i]=y}
     const [X,,Z]=land.o,me=this.spot||[X+W/2,0,Z+D/2];j.keep=new Set();j.tiles=[]
@@ -690,7 +727,7 @@ export class Scene{
         const t=j.tiles[j.at++],h=this.sumOf(j,t.rect),area=(t.rect[1]-t.rect[0])*(t.rect[3]-t.rect[2]);let old=p.tiles.get(t.key)
         if(old?.h!==h){
           if(old&&old.area>area*1.15){this.recall(t.key,old);old=null} // 봇이 옮겨 가서 일부만 남은 타일이면 다 보이던 것을 남깁니다.
-          const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;o.area=area;this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy})
+          const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;o.area=area;o.top=tileHeights(j,t.rect);this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy})
           this.upload(o,M,this.gl.STATIC_DRAW);this.gl.bindVertexArray(null);p.tiles.set(t.key,o);p.made=(p.made||0)+1
         }
         if(performance.now()>=end)break
@@ -1622,37 +1659,62 @@ export class Scene{
   pick(cx,cy){
     const m=this.view,L=this.land,me=this.spot;if(!m||!L||!me)return this.onpick(null,cx,cy)
     const {d}=this.screenRay(cx,cy)
-    let who=null,best=99,spot,wall=false
+    let who=null,best=Infinity,spot,wall=false
     for(const p of this.people.values()){
       // 1인칭과 뒤에서 볼 때 봇은 앞을 가릴 뿐이고, 바로 앞에 선 사람도 화면을 거의 다 가리므로 지나칩니다.
       if(p.kind==='bot'?this.mode!=='top':p.kind!=='player'||Math.hypot(p.at[0]-me[0],p.at[2]-me[2])<2.4)continue
-      const lo=[p.at[0]-.4,p.at[1],p.at[2]-.4],hi=[p.at[0]+.4,p.at[1]+1.9,p.at[2]+.4];let a=0,b=99
+      const lo=[p.at[0]-.4,p.at[1],p.at[2]-.4],hi=[p.at[0]+.4,p.at[1]+1.9,p.at[2]+.4];let a=0,b=Infinity
       for(let i=0;i<3;i++){const t1=(lo[i]-m.eye[i])/d[i],t2=(hi[i]-m.eye[i])/d[i];a=Math.max(a,Math.min(t1,t2));b=Math.min(b,Math.max(t1,t2))}
       if(a<=b&&a<best){best=a;who=p}
     }
-    let crate=null
-    // 빛줄기가 처음 닿는 블록과 그 면
-    const [W,H,D]=L.s,q=m.eye.map((v,i)=>v-L.o[i]),cell=q.map(Math.floor),st=d.map(Math.sign),dt=d.map(v=>Math.abs(1/v)),t=q.map((v,i)=>(st[i]>0?cell[i]+1-v:v-cell[i])*dt[i]),top=this.cut===null?H-1:this.cut
-    for(let i=0,T=0,side=-1;i<220&&T<best;i++){
-      const [x,y,z]=cell
-      if(y<0)break
-      if(side>=0&&x>=0&&z>=0&&x<W&&z<D&&y<=top){ // 눈이 들어 있는 첫 칸은 보지 않고, 울타리와 작은 장식은 살 사이로 뒤를 봅니다.
-        const at=[x+L.o[0],y+L.o[1],z+L.o[2]],b=this.looks[L.v[x+z*W+y*W*D]]
-        if(this.use(...at)!==OPEN&&b?.link!=='fence'&&!/^(post|small)$/.test(b?.shape)&&!(this.mode==='top'&&this.focus&&at[1]>this.focus[1]+1.2&&this.covers(m,at[0]+.5,at[1]+.5,at[2]+.5))){
-          const n=L.p[L.v[x+z*W+y*W*D]]||'',c=isChest(n)&&(this.crates||[]).find(c=>c.at[1]===at[1]&&(c.at[0]===at[0]&&c.at[2]===at[2]||c.two&&c.two[0]===at[0]&&c.two[1]===at[2]))
-          if(!c||hitsBox(m.eye,d,...crateBounds(c),best)){
-            who=null;wall=side!==1;spot=this.beside(at,side,st[side],b);if(c||/^(?:(?:trapped_|\w*copper_)?chest|barrel)(?:#|$)/.test(n))crate=c?c.at:at;break // 표시가 없는 상자도 누르면 무슨 상자인지 보여 줍니다(빠다씨, 2026-12-28 13:20).
-          }
-        }
+    let crate=null,flat=false
+    const layers=this.layers
+    const hidden=(x,z,i)=>layers.slice(0,i).some(({land:L})=>{
+      const a=x-L.o[0],b=z-L.o[2],w=L.s[0]
+      if(a<0||b<0||a>=w||b>=L.s[2])return false
+      const q=a+b*w
+      return L.masked?L.masked[q]>95:!!L.v[q]
+    })
+    // 내 주변, 다른 봇 주변, 광역 지형을 화면과 같은 순서로 겹쳐 가장 먼저 보인 블록을 찾는다.
+    layers.forEach(({land:L,mine},i)=>{
+      const [w,,depth]=L.s
+      traceLand(m.eye,d,L.o,L.s,best,(at,side,way,t)=>{
+        const [x,y,z]=at,a=x-L.o[0],b=y-L.o[1],c=z-L.o[2]
+        if(mine&&this.cut!==null&&b>this.cut)return
+        const idx=L.v[a+c*w+b*w*depth],n=L.p[idx]||''
+        if(!idx||hidden(x,z,i))return
+        const shape=mine?this.looks[idx]:look(n),use=mine?this.uses[idx]:usage(n)
+        if(use===OPEN||shape?.link==='fence'||/^(post|small)$/.test(shape?.shape))return
+        if(mine&&this.mode==='top'&&this.focus&&y>this.focus[1]+1.2&&this.covers(m,x+.5,y+.5,z+.5))return
+        const box=mine&&isChest(n)&&(this.crates||[]).find(q=>q.at[1]===y&&(q.at[0]===x&&q.at[2]===z||q.two&&q.two[0]===x&&q.two[1]===z))
+        if(box&&!hitsBox(m.eye,d,...crateBounds(box),best))return
+        best=t;who=null;flat=!mine;wall=mine&&side!==1;crate=null
+        if(mine){
+          spot=this.beside(at,side,way,shape)
+          if(box||/^(?:(?:trapped_|\w*copper_)?chest|barrel)(?:#|$)/.test(n))crate=box?box.at:at.slice()
+        }else spot=use===HOT?null:[x,y+1,z]
+        return true
+      })
+    })
+    if(this.memory&&this.cut===null&&this.focus&&this.cam){
+      for(const {X,Z,o} of this.memory.visible(this,layers)){
+        if(!o.top)continue
+        traceLand(m.eye,d,[X,-64,Z],[32,384,32],best,([x,y,z],side,way,t)=>{
+          if(o.top[(x-X)+(z-Z)*32]!==y||hidden(x,z,layers.length))return
+          best=t;who=crate=null;wall=false;flat=true;spot=[x,y+1,z];return true
+        })
       }
-      const k=t[0]<t[1]?(t[0]<t[2]?0:2):(t[1]<t[2]?1:2);cell[k]+=st[k];T=t[k];t[k]+=dt[k];side=k
     }
     if(who?.kind==='bot')return this.onpick({kind:'bot'},cx,cy)
-    if(who)spot=this.reach(who.at[0],who.at[2],who.at[1],false,1.3)
+    if(who){
+      const [x,y,z]=who.at
+      flat=this.use(Math.floor(x),Math.floor(y),Math.floor(z))===SHUT
+      spot=flat?[Math.floor(x),Math.floor(y),Math.floor(z)]:this.reach(x,z,y,false,1.3)
+    }
     // 벽 바로 앞에 서서 그 벽을 누르면 벽 너머 그쪽으로 돌아갑니다.
-    if(!who&&(spot===undefined||wall&&spot&&Math.hypot(spot[0]+.5-me[0],spot[2]+.5-me[2])<1.6))spot=this.toward(d,m.eye)||spot||null
+    if(!who&&(spot===undefined&&this.mode!=='top'||wall&&spot&&Math.hypot(spot[0]+.5-me[0],spot[2]+.5-me[2])<1.6))spot=this.toward(d,m.eye)||spot||null
     if(crate&&!who)return this.onpick({kind:'box',box:crate,at:spot},cx,cy) // 상자를 누르면 무슨 상자인지 보여 줍니다.
-    this.onpick({kind:'go',at:spot,name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
+    this.onpick({kind:'go',at:spot||null,flat,name:who?.name,here:!!spot&&spot[0]===Math.floor(me[0])&&spot[2]===Math.floor(me[2])},cx,cy)
   }
   use(x,y,z){const L=this.land,[W,H,D]=L.s;x-=L.o[0];y-=L.o[1];z-=L.o[2];return x<0||y<0||z<0||x>=W||y>=H||z>=D?SHUT:this.uses[L.v[x+z*W+y*W*D]]}
   // 봇이 설 수 있는 칸: 발밑은 단단하고 발과 머리는 비었으며, 둘레 한 칸에 용암이나 불, 선인장, 아직 받지 못한 땅이 없습니다.
