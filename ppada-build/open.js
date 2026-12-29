@@ -1,6 +1,6 @@
 import { catalog, combine } from './catalog.js?v=reviews72'
-import { usable, order, merge, size } from './plans.js?v=film27'
-import { can, open as ask } from './ask.js?v=team1'
+import { usable, order, merge, size } from './plans.js?v=turn5'
+import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
 import { showPlans, showFilms, film } from './gallery.js?v=reviews72'
@@ -184,7 +184,7 @@ async function turn(to, id) {
   }
   try {
     if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p26')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=reviews72')).videos
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=turn5')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
@@ -446,7 +446,7 @@ async function updateLibrary(restore) {
     return s.put(next, 'all')
   })
   gone = left
-  plans = next.plans
+  plans = order(next.plans)
   incoming = []
   library.close()
   await turn(next.side === 'gear' ? 'gear' : 'houses', next.last)

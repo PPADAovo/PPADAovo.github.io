@@ -3,7 +3,7 @@
 import { Viewer } from '../ppadabot/link.mjs'
 import { stayed } from '../ppadabot/google.mjs'
 import { bots, chosen, choose } from '../ppadabot/doors.mjs'
-import { houseState } from '../ppadabot/plan.mjs'
+import { houseState } from '../ppadabot/plan.mjs?v=turn5'
 import { convert, pack, sound } from './house.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const ROOM = '../ppadabot/control.html'
@@ -86,6 +86,7 @@ export function open(d) {
   }).catch(() => { if(ticket === session){ note = '도면 번호를 확인할 수 없습니다. 다시 열어 주세요.'; tell() } })
   bot = chosen()
   if (!team.has(bot.id)) (team.clear(), team.add(bot.id))
+  spot.front = ''
   spot.near = !GEAR[d.id]
   spot.rest = touched = false
   shown = 0
@@ -233,7 +234,7 @@ function ways() {
 }
 const guide = () => {
   const k = 1 + crew().filter(here1).length, n = doc.cells.length / (k > 1 ? k * 0.85 : 1), away = crew().filter((b) => !here1(b)), min = (v) => (v >= 90 ? '약 ' + Math.round(v / 60) + '시간' : '약 ' + Math.max(1, Math.round(v)) + '분')
-  const land = (k > 1 ? names([bot, ...crew().filter(here1)]) + '가 나눠 짓습니다. ' : '') + (away.length ? names(away) + '는 이 월드에 없어 빼고 짓습니다. ' : '') + '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. '
+  const land = (k > 1 ? names([bot, ...crew().filter(here1)]) + '가 나눠 짓습니다. ' : '') + (away.length ? names(away) + '는 이 월드에 없어 빼고 짓습니다. ' : '') + '자리는 평평한 빈 땅이어야 합니다. 일반 횃불·꽃·풀은 시공할 칸에서 치웁니다. '
   if (hand()) return land + '시작하면 봇이 게임에서 재료를 상자에 넣어 달라고 합니다. 다 모이면 짓기 시작하고, ' + min(n / 60) + '쯤 걸립니다.'
   return land + (state?.house?.creative ? '' : '봇이 지금 서바이벌입니다. 곁에 크리에이티브 버튼이 있으면 스스로 누르고, 없으면 바꿔 줄 때까지 기다립니다. ') + min(n / (state?.house?.quick ? 400 : 150)) + ' 걸립니다.'
 }
@@ -249,10 +250,23 @@ function status(s) {
   const n = (v) => Number(v || 0).toLocaleString('ko-KR'), size = s.size && s.size[0] + ' × ' + s.size[1] + '칸, 높이 ' + s.size[2] + '칸'
   const text = s.mode === 'see' ? '조작실 화면에 띄워 뒀습니다. ' + (size || '') + (s.bad ? ' · 겹치는 블록이 있어 비워야 합니다.' : '') : s.mode === 'keep' ? n(s.done) + ' / ' + n(s.all) + '칸까지 지었습니다. ' + (s.auto ? '하던 일이 끝나면 알아서 이어 짓습니다.' : '자리와 방향을 기억하고 있습니다.') : s.again ? '빠진 칸을 다시 놓는 중입니다.' : s.all ? n(s.done) + ' / ' + n(s.all) + '칸' : '지을 준비를 하는 중입니다.'
   return el('div', { className: 'job is-' + s.mode }, el('div', { className: 'top' }, el('b', { textContent: s.title }), el('span', { className: 'chip', textContent: NAME[s.mode] }), s.pct !== undefined && el('span', { className: 'pct', textContent: s.pct + '%' })), s.pct !== undefined && el('progress', { max: 100, value: s.pct, ariaLabel: '진행' }), el('p', { textContent: text }),
-    el('div', { className: 'go' }, s.mode === 'see' && act('미리 보기 끄기', () => send('미리 보기 꺼', '미리 보기를 끄는 중입니다.')), s.mode === 'on' && act('멈추기', () => send('멈춰', '멈추는 중입니다.')), s.mode === 'keep' && act('이어서 짓기', () => send(s.say, '이어서 지으라고 시키는 중입니다.'))))
+    s.mode==='see'&&Number.isInteger(live.zone?.g?.turn)&&el('p',{textContent:(s.hand?'서바이벌':'크리에이티브')+(s.crew?.length?' · '+s.crew.join(', ')+'호':' · 혼자')+' · 정면 '+'남서북동'[live.zone.g.turn]+'쪽 · 조작실에서 좌우 90°씩 돌릴 수 있습니다.'}),
+    s.crew?.length&&s.active?.length&&el('p',{textContent:'참여 확인 '+s.active.join(', ')+'호 · '+s.active.length+'대 / 요청 '+s.crew.length+'대'}),
+    el('div', { className: 'go' }, s.mode === 'see' && act('미리 보기 끄기', () => send('미리 보기 꺼', '미리 보기를 끄는 중입니다.')), s.mode === 'on' && act('멈추기', () => send('멈춰', '멈추는 중입니다.')), s.mode === 'keep' && act('이어서 짓기', () => send(s.say, '이어서 지으라고 시키는 중입니다.')),
+      s.mode === 'keep' && s.end && act('종료하기', () => {
+        if(confirm(s.title+' 이어 짓기를 종료할까요? 이 봇의 이어 짓기 기록만 지우고 이미 지은 블록은 그대로 둡니다.'))return send('건축종료 '+s.end,'이어 짓기를 종료하고 있습니다.')
+      })))
 }
 const board = () => el('div', { id: 'ask-job' }, online && !going && status(job())) // 굴리지 않아도 보이게 제목 바로 아래에 둡니다.
-const spot = { near: true, at: '', rest: false }
+const spot = { near: true, at: '', rest: false, front: '' }
+function direction() {
+  const select = el('select', { id:'ask-front', ariaLabel:'건물 정면', onchange:e=>{spot.front=e.target.value; touched=true; note=''; tell()} },
+    ...[['','자동 · 나를 향하게'],['북','북쪽 (−Z)'],['동','동쪽 (+X)'],['남','남쪽 (+Z)'],['서','서쪽 (−X)']].map(([value,textContent])=>el('option',{value,textContent,selected:spot.front===value})))
+  select.style.cssText='max-width:100%;padding:7px 10px;border:1px solid #9aa9a3;border-radius:8px;background:#fff;color:#20362e;font:inherit'
+  const row=el('label',{id:'ask-direction'},el('b',{textContent:'건물 정면'}),select)
+  row.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px'
+  return row
+}
 // 짓던 자리에서 이어 지을 수 있는지. 0 안 됨, 1 둘레에서 찾아봄, 2부터는 봇이 자리를 기억함(진행률 + 2)
 let shown = 0, touched = false
 const rest = () => {
@@ -292,7 +306,11 @@ async function start(look = false) {
   const ticket = session, id = planId, connection = link, realm = state.worlds?.here || state.realm
   const place1 = spot.near ? '여기' : coords()
   if (!spot.rest && !place1) return
-  const where = look ? place1 : spot.rest ? '이어서' : (state?.house?.hand ? (hand() ? '서바이벌 ' : '크리에이티브 ') : '') + place1
+  const controls=!!state?.house?.rotate
+  if(look&&!controls&&crew().length){note='이 봇의 이전 버전에서는 미리 보기에 팀 선택이 저장되지 않습니다. 봇을 업데이트하거나 짓기 시작을 사용하세요.';return tell()}
+  if(!spot.rest&&hand()&&state?.house?.creative){note='현재 봇은 크리에이티브입니다. 짓는 방법을 크리에이티브로 선택하거나 게임 모드를 바꿔 주세요.';return tell()}
+  const suffix=(look&&!controls?'':withCrew())+(controls&&!spot.rest&&spot.front?' 정면 '+spot.front:'')
+  const where = look&&!controls ? place1 : spot.rest ? '이어서' : (state?.house?.hand ? (hand() ? '서바이벌 ' : '크리에이티브 ') : '') + place1
   if (GEAR[doc.id]) return send(GEAR[doc.id] + ' ' + place1, '보내는 중입니다.')
   busy = true
   note = '도면을 보내는 중입니다.'
@@ -313,8 +331,8 @@ async function start(look = false) {
     note = e.message
     return tell()
   }
-  if (look) return send('도면 ' + id + ' 보기 ' + where, '미리 보기를 띄우는 중입니다.', '조작실에 미리 보기를 요청했습니다.')
-  return send('도면 ' + id + ' 지어 ' + where + withCrew(), '짓기를 시키는 중입니다.')
+  if (look) return send('도면 ' + id + ' 보기 ' + where + suffix, '미리 보기를 띄우는 중입니다.', '조작실에 미리 보기를 요청했습니다.')
+  return send('도면 ' + id + ' 지어 ' + where + suffix, '짓기를 시키는 중입니다.')
 }
 const act = (text, run, cls = '', off = false) => el('button', { type: 'button', textContent: text, onclick: run, className: cls, disabled: off || busy })
 function revealPosition() {
@@ -384,7 +402,7 @@ function draw() {
     ...who(),
     worlds(),
     ...(gear ? [] : [ways()]),
-    el('div', { className: 'where', id:'ask-location' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), botHere(), !spot.rest && !spot.near && position())),
+    el('div', { className: 'where', id:'ask-location' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), botHere(), !spot.rest && !spot.near && position(), !gear && !spot.rest && direction())),
     foot(),
   )
   $('ask-fields').scrollTop=scroll
@@ -399,6 +417,12 @@ function tell() {
   const old = $('ask-foot')
   if (!box.open || !old) return
   // 미리 보기 상태가 뒤늦게 들어와 위에 카드가 생겨도 좌표 입력 줄을 가리지 않는다.
+  const face=$('ask-front')
+  if(face){
+    face.disabled=busy||!state?.house?.rotate
+    face.title=state?.house?.rotate?'미리 보기에서 다시 돌릴 수 있습니다.':'방향 선택은 업데이트된 봇에 연결하면 사용할 수 있습니다.'
+    if(!state?.house?.rotate)face.value=spot.front=''
+  }
   const fields = $('ask-fields'), at = $('ask-position')
   const keepPosition = at && (at.contains(document.activeElement) ||
     (at.getBoundingClientRect().top >= fields.getBoundingClientRect().top &&

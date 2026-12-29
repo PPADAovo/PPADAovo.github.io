@@ -300,7 +300,7 @@ export function tileHeights(j,[a,b,c,d]){
   return top
 }
 // 도면을 놓을 바닥을 고를 때 지나치는 것과 땅으로 보는 것. 봇의 house.js commonFloor와 같은 규칙입니다.
-const SKIM=/leaves|_log$|_stem$|_wood$|snow_layer|carpet$|azalea|bamboo|mushroom_block/,SOIL=/^(grass_block|dirt|coarse_dirt|rooted_dirt|dirt_with_roots|podzol|mycelium|mud|moss_block|clay|snow|sand|red_sand|gravel|stone|deepslate|granite|diorite|andesite|tuff|calcite|sandstone|red_sandstone|netherrack|end_stone|grass_path|farmland)$/
+const SKIM=/^(?:(?:soul_)?(?:wall_)?torch|short_grass|tall_grass|tallgrass|grass|wildflowers|sunflower|rose_bush|lilac|peony|large_fern|fern|poppy|dandelion|cornflower|allium|blue_orchid|azure_bluet|lily_of_the_valley|oxeye_daisy|[a-z]+_tulip|pink_petals|torchflower|wither_rose)$|leaves|_log$|_stem$|_wood$|snow_layer|carpet$|azalea|bamboo|mushroom_block/,SOIL=/^(grass_block|dirt|coarse_dirt|rooted_dirt|dirt_with_roots|podzol|mycelium|mud|moss_block|clay|snow|sand|red_sand|gravel|stone|deepslate|granite|diorite|andesite|tuff|calcite|sandstone|red_sandstone|netherrack|end_stone|grass_path|farmland)$/
 export function commonFloor(tops){
   if(!tops.length)return null
   const soil=tops.filter(t=>t[1]),l=soil.length>=tops.length*.1?soil:tops,n=new Map();for(const [y] of l)n.set(y,(n.get(y)||0)+1)
@@ -474,6 +474,19 @@ export function inView(m,p){
   if(w < -r)return false
   const X=v[0]*x+v[4]*h+v[8]*z+v[12],Y=v[1]*x+v[5]*h+v[9]*z+v[13]
   return Math.abs(X)<=w+r*(m.fl*m.h/m.w+1+Math.abs(m.ox))&&Math.abs(Y)<=w+r*(m.fl+1+Math.abs(m.oy))
+}
+// 1칸 중심을 기준으로 90도씩 회전합니다. b의 끝 좌표는 범위 밖입니다.
+export function rotateFootprint(zone,steps=0){
+  const {b,g:{o}}=zone
+  let w=b[3]-b[0],d=b[5]-b[2],u=o[0]-b[0],v=o[2]-b[2]
+  for(let i=0;i<((steps%4)+4)%4;i++)[u,v,w,d]=[d-1-v,u,d,w]
+  const x=Math.floor((b[0]+b[3])/2)-Math.floor(w/2),z=Math.floor((b[2]+b[5])/2)-Math.floor(d/2)
+  return {b:[x,b[1],z,x+w,b[4],z+d],o:[x+u,o[1],z+v]}
+}
+export function draftMatrix(vp,zone,draft){
+  const r=draft.steps||0,c=[1,0,-1,0][r],s=[0,1,0,-1][r]
+  const a=zone.g.o,b=draft.zone.g.o,x=a[0]+.5,z=a[2]+.5
+  return mul(vp,[c,0,s,0,0,1,0,0,-s,0,c,0,b[0]+.5-c*x+s*z,b[1]-a[1],b[2]+.5-s*x-c*z,1])
 }
 export class Scene{
   // 다른 월드의 지형에는 현재 월드 좌표를 사용하지 않습니다.
@@ -1418,8 +1431,7 @@ export class Scene{
     if(this.ghost.n){ // 지을 집. 먼저 깊이만 적어 안쪽 벽이 겹쳐 보이지 않게 하고, 그 위에 비쳐 보이게 칠합니다.
       // 마우스를 움직일 때마다 큰 도면을 다시 만들지 않고 그릴 위치만 바꿉니다.
       if(this.draft){
-        const [x,y,z]=this.draft.delta,v=m.vp.slice()
-        for(let i=0;i<4;i++)v[12+i]+=v[i]*x+v[4+i]*y+v[8+i]*z
+        const v=draftMatrix(m.vp,this.zone,this.draft)
         gl.uniformMatrix4fv(u.vp,false,v)
       }
       clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5);gl.uniform1f(u.wave,0);gl.bindVertexArray(this.ghost.vao);gl.colorMask(false,false,false,false);gl.uniform1f(u.alpha,1);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
@@ -1634,8 +1646,16 @@ export class Scene{
     const z=this.zone
     if(z?.k!=='house'||z.on||!z.g?.ticket||!z.b)return false
     if(this.mode!=='top')this.overview('site')
-    this.cancelGesture();this.mapTool='';this.draft={ticket:z.g.ticket,auto:true,delta:[0,0,0]}
+    this.cancelGesture();this.mapTool='';this.draft={ticket:z.g.ticket,auto:true,steps:0,delta:[0,0,0]}
     this.offsetDraft([0,0,0]);this.paintGhost();return true
+  }
+  rotateDraft(step){
+    const d=this.draft,z=this.zone
+    if(!d||d.ticket!==z?.g?.ticket||!Number.isInteger(z.g.turn)||![-1,1].includes(step))return false
+    d.steps=((d.steps||0)+step+4)%4
+    if(d.auto)this.settleDraft()
+    this.offsetDraft(d.delta.slice())
+    return true
   }
   offsetDraft(delta){
     const z=this.zone,d=this.draft
@@ -1644,15 +1664,15 @@ export class Scene{
     // 높이를 따로 정하지 않으면 옮긴 자리의 바닥에 맞춥니다(빠다씨 지시, 2026-12-29 11:33). Y를 직접 바꾸면 그 높이를 지킵니다.
     if(d.delta[1]!==was[1])d.auto=d.blind=false
     else if(d.auto&&(d.delta[0]!==was[0]||d.delta[2]!==was[2]))this.settleDraft()
-    const b=z.b.map((v,i)=>v+d.delta[i%3]),o=z.g.o.map((v,i)=>v+d.delta[i])
+    const base=rotateFootprint(z,d.steps),b=base.b.map((v,i)=>v+d.delta[i%3]),o=base.o.map((v,i)=>v+d.delta[i])
     const hit=this.hitsAt(b);d.hit=hit.length // 겹치는 데는 끄는 동안에도 바로 빨갛게 보입니다(빠다씨 지시, 2026-12-29 18:26).
-    d.zone={k:'house',b,g:{...z.g,o},r:[[b[0],b[2],b[3]-1,b[5]-1,1,b[1]-1],...hit]}
+    d.zone={k:'house',b,g:{...z.g,o,...(Number.isInteger(z.g.turn)&&{turn:(z.g.turn+(d.steps||0))%4})},r:[[b[0],b[2],b[3]-1,b[5]-1,1,b[1]-1],...hit]}
     if(this.land)this.paintZone()
     this.onDraft?.(d);this.wake(350)
   }
   // 옮긴 자리의 바닥 높이를 delta에 적습니다. 아직 못 받은 땅이면 높이는 그대로 두고 blind로 알립니다.
   settleDraft(){
-    const d=this.draft,z=this.zone,b=z.b.map((v,i)=>v+d.delta[i%3]);let y=this.floorAt(b);d.blind=y===null
+    const d=this.draft,z=this.zone,b=rotateFootprint(z,d.steps).b.map((v,i)=>v+d.delta[i%3]);let y=this.floorAt(b);d.blind=y===null
     // 길이나 낮은 둔덕에 걸치면 겹치지 않는 높이까지 세 칸 안에서 올립니다. 그래도 겹치면 건물이나 나무라서 땅 높이에 둡니다.
     if(y!==null&&this.hitsAt(b,y).length)for(let k=1;k<4;k++)if(!this.hitsAt(b,y+k).length){y+=k;break}
     if(y!==null)d.delta[1]=clamp(y-z.g.o[1],-256,256)
@@ -1691,7 +1711,7 @@ export class Scene{
   // 지금 자리에서 가장 가까운, 아무것도 없는 평평한 자리로 옮깁니다. 없으면 false입니다(빠다씨 지시, 2026-12-29 18:26).
   findSpot(far=160){
     const d=this.draft;if(!d)return false
-    const z=this.zone,b=z.b,top=this.roofAt(),W=b[3]-b[0]+2,D=b[5]-b[2]+2,x0=b[0]+d.delta[0]-1,z0=b[2]+d.delta[2]-1,near=[]
+    const z=this.zone,b=rotateFootprint(z,d.steps).b,top=this.roofAt(),W=b[3]-b[0]+2,D=b[5]-b[2]+2,x0=b[0]+d.delta[0]-1,z0=b[2]+d.delta[2]-1,near=[]
     const X=x0-far,Z=z0-far,w=2*far+W,h=2*far+D,T=new Int16Array(w*h).fill(-999);for(let c=0;c<h;c++)for(let a=0;a<w;a++){const t=top(X+a,Z+c);if(t!==null)T[a+c*w]=t}
     for(let c=0;c<=2*far;c+=2)for(let a=0;a<=2*far;a+=2){const k=Math.hypot(a-far,c-far);if(k<=far&&Math.abs(d.delta[0]+a-far)<=256&&Math.abs(d.delta[2]+c-far)<=256)near.push([k,a,c])}
     near.sort((p,q)=>p[0]-q[0])

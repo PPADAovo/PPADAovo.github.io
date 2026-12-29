@@ -1,5 +1,5 @@
 // 선택한 건축 튜토리얼. 제목이 같아도 영상 번호가 다르면 별개 항목입니다.
-export const videos = [{"id":"I6DhBQS5zAM","title":"Minecraft: How To Build A Fairy Castle | Easy Tutorial","by":"Lex The Builder","time":"48:34","kind":"30분~1시간"},
+export const videos = [{"id":"I6DhBQS5zAM","title":"페어리성","by":"Lex The Builder","time":"48:34","kind":"30분~1시간"},
 {"id":"e-47MCNgO1A","title":"Minecraft House Tutorial | Roseridge Manor","by":"EcoSMP","time":"2:24:20","kind":"1시간 이상"},
 {"id":"fPXcgdyodd4","title":"How to build Cherry Blossom Castle: Minecraft Tutorial","by":"Enchanted Architecture new","time":"1:52:08","kind":"1시간 이상"},
 {"id":"7YPeTsBvuz0","title":"Minecraft: How To Build The Most Beautiful Wooden Mansion (Easy to Build) | Tutorial","by":"MyMinecraftHouse","time":"1:40:09","kind":"1시간 이상"},

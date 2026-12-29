@@ -87,12 +87,12 @@ export function houseState(house,zone,ask,act=''){
   if(!house)return null
   const z=zone?.k==='house'?zone:null,now=house.now,left=house.left,pct=(a,b)=>b?Math.min(100,Math.floor(a/b*100)):0
   const confirmed=now?.receipt||left?.receipt,finished=house.finished
-  if(z&&!z.on&&!(z.g?.receipt&&!z.g?.from)&&!(z.g?.ticket&&[confirmed,finished?.receipt].includes(z.g.ticket))&&!((now?.receipt||left?.receipt)&&z.g?.ticket!==house.ticket)){const b=z.b;return {mode:'see',numbered:house.numbered,from:z.g?.from,moving:z.g?.receipt,ticket:z.g?.ticket,unknown:z.g?.unknown,...(house.floor&&{floor:true}),...(house.ticket&&{asked:house.ticket}),title:now?.title||'지을 집',size:b?[b[3]-b[0],b[5]-b[2],b[4]-b[1]]:null,bad:z.r.filter(r=>r[4]===2).length,ask:ask&&/지을까/.test(ask.text)&&(!z.g?.ticket||z.g.ticket===house.ticket)?ask:null}}
+  if(z&&!z.on&&!(z.g?.receipt&&!z.g?.from)&&!(z.g?.ticket&&[confirmed,finished?.receipt].includes(z.g.ticket))&&!((now?.receipt||left?.receipt)&&z.g?.ticket!==house.ticket)){const b=z.b;return {mode:'see',...(Number.isInteger(z.g?.turn)&&{hand:z.g.hand,crew:z.g.crew,creative:house.creative}),numbered:house.numbered,from:z.g?.from,moving:z.g?.receipt,ticket:z.g?.ticket,unknown:z.g?.unknown,...(house.floor&&{floor:true}),...(house.ticket&&{asked:house.ticket}),title:now?.title||'지을 집',size:b?[b[3]-b[0],b[5]-b[2],b[4]-b[1]]:null,bad:z.r.filter(r=>r[4]===2).length,ask:ask&&/지을까/.test(ask.text)&&(!z.g?.ticket||z.g.ticket===house.ticket)?ask:null}}
   // 멈춘 집도 now로 옵니다. 봇이 쉬고 있으면 기억해 둔 집입니다.
   if(now?.repairing)return {mode:'on',title:'다른 집 빈칸 보수 중',done:0,all:0,repairing:true}
-  if(now&&(z?.on||!IDLE.test(act)))return now.stage==='stock'?{mode:'stock',...now,need:now.need||[],ticket:z?.g?.ticket}:{mode:'on',receipt:now.receipt,title:now.title,done:now.done,all:now.all,pct:pct(now.done,now.all),again:now.again}
-  if(now)return {mode:'keep',title:now.title,done:now.done,all:now.all,pct:pct(now.done,now.all),say:'이어서 해'}
-  if(left?.key)return {mode:'keep',title:left.title||'짓던 집',done:left.done,all:left.all,pct:pct(left.done,left.all),auto:left.on,say:'도면 '+left.key+' 지어 이어서'}
+  if(now&&(z?.on||!IDLE.test(act)))return now.stage==='stock'?{mode:'stock',...now,need:now.need||[],ticket:z?.g?.ticket}:{mode:'on',...(now.crew&&{crew:now.crew,active:now.active}),receipt:now.receipt,title:now.title,done:now.done,all:now.all,pct:pct(now.done,now.all),again:now.again}
+  if(now)return {mode:'keep',...(house.endHouse&&{end:now.receipt}),title:now.title,done:now.done,all:now.all,pct:pct(now.done,now.all),say:'이어서 해'}
+  if(left?.key)return {mode:'keep',...(house.endHouse&&{end:left.receipt}),title:left.title||'짓던 집',done:left.done,all:left.all,pct:pct(left.done,left.all),auto:left.on,say:'도면 '+left.key+' 지어 이어서'}
   if(finished&&Date.now()-finished.at<1800000)return {...finished,mode:finished.issues?'review':'done',pct:pct(finished.done,finished.all)}
   return null
 }
@@ -123,10 +123,12 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
   const askKey=q=>q?q.at+q.text:''
   function arm(ms){clearTimeout(timer);timer=setTimeout(()=>{if(!waiting)return;const b=waiting.build;finish((b?'자리 확인이 늦어서 건축은 시작하지 않았어요. ':'자리 확인이 늦어지고 있어요. ')+'봇의 응답을 확인해 주세요.')},ms)}
   function finish(text){waiting=null;clearTimeout(timer);if(text)toast(text);key='';if(shown)paint(...shown)}
-  async function order(at,build){
+  async function order(at,build,mode=''){
     const g=scene?.zone?.g;if(!g?.ticket||waiting)return
-    const w=waiting={ticket:g.ticket,at,build,ask:askKey(shown[0]?.ask)};refresh();arm(20000)
-    if(!await send('도면이동 '+w.ticket+' '+at.join(' '))&&waiting===w)finish()
+    const turn=scene.draft?.zone?.g?.turn
+    if(at.some((v,i)=>v!=='~'&&Math.abs(v-g.o[i])>256))return toast('한 번에 256칸까지만 이동할 수 있어요.')
+    const w=waiting={ticket:g.ticket,at,build,turn,ask:askKey(shown[0]?.ask)};refresh();arm(20000)
+    if(!await send('도면이동 '+w.ticket+' '+at.join(' ')+mode+(Number.isInteger(turn)?' 정면 '+'남서북동'[turn]:''))&&waiting===w)finish()
   }
   // 새로 확인한 자리가 맞을 때만 짓습니다. 옛 자리에 대한 물음에는 대답하지 않습니다.
   function check(s,may){
@@ -137,6 +139,7 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     if(s.ticket===w.ticket)return
     if(!w.build||s.from!==w.ticket){waiting=null;clearTimeout(timer);return}
     const o=scene.zone?.g?.ticket===s.ticket?scene.zone.g.o:null
+    if(o&&Number.isInteger(w.turn)&&scene.zone.g.turn!==w.turn){waiting=null;clearTimeout(timer);toast('방향이 달라서 시작하지 않았어요. 정면을 다시 확인해 주세요.');return}
     if(s.unknown||s.bad>0||o&&w.at.some((v,i)=>v!=='~'&&v!==o[i])){waiting=null;clearTimeout(timer);toast(s.bad>0?'겹치는 블록이 있어서 건축은 시작하지 않았어요. 자리를 옮겨 주세요.':'아직 안 보이는 칸이 있어서 건축은 시작하지 않았어요.');return}
     if(!w.seen){w.seen=true;arm(12000)}
     if(o&&s.ask&&askKey(s.ask)!==w.ask){waiting=null;clearTimeout(timer);queueMicrotask(()=>submit(s))}
@@ -168,12 +171,15 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     const map=row(btn('전체 보기',()=>view('all'),'small'),btn('집 중심',()=>view('site'),'small'),btn(d?'내 발밑':'내 위치',locate,'small'))
     if(waiting)return [map,row(tool('지도 이동','pan')),h('p',{className:'plan-say'},waiting.build?'봇이 자리를 확인하고 있어요. 겹치는 것이 없으면 바로 지어요.':'새 자리의 지형을 확인하고 있어요.'),h('p',{className:'site-help'},pan?'끌어서 지도를 옮기세요.':'기다리는 동안 끌어서 둘러봐도 돼요.'),
       h('div',{className:'plan-acts'},waiting.build&&btn('짓지는 않기',()=>{waiting.build=false;refresh();toast('자리만 확인하고 짓지는 않을게요.')},'small'),btn('미리 보기 취소',quit,'small'))]
-    if(!d)return [map,row(tool('지도 이동','pan'),see&&s.ticket&&btn(s.unknown?'자리 재확인':'자리 옮기기',()=>{prepare();if(scene.beginDraft())refresh()},'small go')),
+    const face=(d?.zone||scene.zone).g?.turn
+    const rotate=step=>()=>{if(!scene.canGrab())return;prepare();if(!scene.draft&&!scene.beginDraft())return;if(scene.rotateDraft(step))refresh()}
+    const turns=see&&s.ticket&&Number.isInteger(face)&&scene.canGrab()?[row(btn('↶ 왼쪽 90°',rotate(-1),'small'),h('strong',{'aria-live':'polite'},'정면 '+'남서북동'[face]+'쪽'),btn('오른쪽 90° ↷',rotate(1),'small'))]:[]
+    if(!d)return [...turns,map,row(tool('지도 이동','pan'),see&&s.ticket&&btn(s.unknown?'자리 재확인':'자리 옮기기',()=>{prepare();if(scene.beginDraft())refresh()},'small go')),
       h('p',{className:'site-help'},pan?'끌어서 이동 · 다시 누르면 회전':see&&s.ticket?'집을 꾹 눌러 끌면 옮겨져요 · 집 밖을 끌면 화면이 돌아요':'끌면 화면이 돌아요 · 오른쪽 드래그로 지도 이동')]
     const info=h('output',{className:'site-pos'})
     scene.onDraft=v=>{
       const [x,y,z]=v.zone.b
-      info.textContent='시작점  X '+x+'   Y '+y+'   Z '+z+(v.blind?' · 땅이 안 보여요':v.auto?' · 바닥에 맞춤':' · 높이 직접 정함')+(v.hit?' · 겹치는 데가 있어요':'');info.classList.toggle('bad',v.hit>0)
+      info.textContent=(v.zone.b[3]-x)+'×'+(v.zone.b[5]-z)+'칸 · 시작점  X '+x+'   Y '+y+'   Z '+z+(v.blind?' · 땅이 안 보여요':v.auto?' · 바닥에 맞춤':' · 높이 직접 정함')+(v.hit?' · 겹치는 데가 있어요':'');info.classList.toggle('bad',v.hit>0)
     }
     scene.onDraft(d)
     const step=(i,n)=>{const a=d.delta.slice();a[i]+=n;scene.offsetDraft(a)}
@@ -181,7 +187,7 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
       if(scene.draft!==d||scene.zone?.g?.ticket!==d.ticket)return
       return order(spotOf(s,d),build)
     }
-    return [row(button('집 옮기기',()=>{scene.mapTool='';refresh()},!scene.mapTool),tool('화면 돌리기','turn'),tool('지도 이동','pan')),row(btn('바닥 맞춤',()=>{scene.snapDraft();if(!d.blind&&d.hit)toast('바닥 높이에 맞췄지만 여기에 다른 건물이나 나무가 있어요. 빨간 데를 피하거나 “빈 자리 찾기”를 눌러 주세요.');if(d.blind)toast(s.floor?'아직 안 보이는 땅이에요. 자리를 확인할 때 봇이 바닥에 맞춰요.':'아직 안 보이는 땅이에요. 자리 확인을 먼저 눌러 주세요.')},'small'),btn('빈 자리 찾기',()=>{if(scene.findSpot()){scene.overview('site');refresh()}else toast('보이는 땅에서는 이만한 빈 자리를 못 찾았어요. 지도를 옮겨 다른 데를 골라 주세요.')},'small')),
+    return [...turns,row(button('집 옮기기',()=>{scene.mapTool='';refresh()},!scene.mapTool),tool('화면 돌리기','turn'),tool('지도 이동','pan')),row(btn('바닥 맞춤',()=>{scene.snapDraft();if(!d.blind&&d.hit)toast('바닥 높이에 맞췄지만 여기에 다른 건물이나 나무가 있어요. 빨간 데를 피하거나 “빈 자리 찾기”를 눌러 주세요.');if(d.blind)toast(s.floor?'아직 안 보이는 땅이에요. 자리를 확인할 때 봇이 바닥에 맞춰요.':'아직 안 보이는 땅이에요. 자리 확인을 먼저 눌러 주세요.')},'small'),btn('빈 자리 찾기',()=>{if(scene.findSpot()){scene.overview('site');refresh()}else toast('보이는 땅에서는 이만한 빈 자리를 못 찾았어요. 지도를 옮겨 다른 데를 골라 주세요.')},'small')),
       info,row(...['X','Y','Z'].map((n,i)=>h('div',{className:'site-step'},...[-1,1].map(sign=>btn(n+(sign<0?'−':'+'),()=>step(i,sign),'small',{title:n+'축 '+sign+'칸'}))))),map,
       h('div',{className:'plan-acts site-acts'},btn('자리 확인',apply(false),'small'),btn('처음 자리로',cancel,'small'),btn('취소',quit,'small',{'aria-label':'미리 보기 취소',title:'미리 보기를 끕니다'}),btn(s.moving?'자리 변경':'건축 확정',apply(true),'small go',{title:'자리를 확인하고 겹치는 것이 없으면 바로 짓습니다'}))]
   }
@@ -211,6 +217,8 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     const controls=tools(s,may)
     if(s.mode==='see'&&(scene?.draft||waiting))return controls
     if(s.mode==='see')return [
+      typeof s.hand==='boolean'&&h('p',{className:'plan-sum'},(s.hand?'서바이벌':'크리에이티브')+(s.crew?.length?' · '+s.crew.join(', ')+'호':' · 혼자 짓기')),
+      s.hand&&s.creative&&may&&s.ticket&&scene&&btn('크리에이티브로 다시 보기',()=>order(scene.zone.g.o.slice(),false,' 크리에이티브'),'small go'),
       s.size&&h('p',{className:'plan-sum'},'가로 '+s.size[0]+' · 세로 '+s.size[1]+' · 높이 '+s.size[2]+'칸'),
       h('ul',{className:'plan-key'},dot('room','비워 둘 자리'),s.bad>0&&dot('fail','겹치는 블록')),
       ...controls,
@@ -234,7 +242,7 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     const bar=h('div',{className:'plan-bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':s.pct,'aria-label':'진행'},h('i',{}));bar.firstChild.style.width=s.pct+'%'
     const count=s.all?num(s.done)+' / '+num(s.all)+'칸':''
     if(s.mode==='on')return [bar,...controls,h('p',{className:'plan-sum'},s.repairing?'기존 집은 재료를 기다리고 있어요.':s.again?'빠진 칸을 다시 놓는 중':count||'지을 준비를 하는 중'),may&&h('div',{className:'plan-acts'},btn('멈추기',say('멈춰'),'small'))]
-    return [bar,h('p',{className:'plan-sum'},(count?count+'까지 지음':'짓던 자리를 기억해요')),h('p',{className:'plan-say'},s.auto?'하던 일이 끝나면 알아서 이어 지어요.':'자리와 방향을 기억하고 있어요.'),may&&h('div',{className:'plan-acts'},btn('이어서 짓기',say(s.say),'small go'))]
+    return [bar,h('p',{className:'plan-sum'},(count?count+'까지 지음':'짓던 자리를 기억해요')),h('p',{className:'plan-say'},s.auto?'하던 일이 끝나면 알아서 이어 지어요.':'자리와 방향을 기억하고 있어요.'),may&&h('div',{className:'plan-acts'},btn('이어서 짓기',say(s.say),'small go'),s.end&&btn('종료하기',()=>{if(globalThis.confirm?.(s.title+' 이어 짓기를 종료할까요? 이 봇의 이어 짓기 기록만 지우고 이미 지은 블록은 그대로 둡니다.'))return send('건축종료 '+s.end)},'small'))]
   }
   function paint(s,{may=false}={}){
     check(s,may)
@@ -251,7 +259,8 @@ export function houseBoard({h,btn,send,place,scene,ownerAt,prepare,toast}){
     const folded=s.mode==='sent'?false:s.mode==='see'&&s.ticket?collapsedTicket===s.ticket:shut&&!(s.mode==='see'&&s.ask),k=JSON.stringify([s,may,folded,sent,scene?.zone?.k,scene?.mapTool,!!scene?.draft,waiting&&[waiting.build]]);if(k===key)return;key=k
     box.className='dark is-'+s.mode+(folded?' folded':'')
     const head=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'집 상자 펼치기':'집 상자 접기',on:{click:()=>{if(s.mode==='see'&&s.ticket)collapsedTicket=folded?null:s.ticket;else{shut=!folded;try{localStorage.setItem(FOLD,shut?'1':'0')}catch{}}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}}},h('b',{},s.title),h('span',{className:'plan-state is-'+s.mode},s.moving&&s.mode==='see'?'자리 변경':HOUSE[s.mode]),s.pct!==undefined&&h('span',{className:'plan-pct'},s.pct+'%'),h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
-    box.replaceChildren(head,...(folded?[]:body(s,may).filter(Boolean)))
+    const crew=s.crew?.length&&s.active?.length?h('p',{className:'site-help'},'참여 확인 '+s.active.join(', ')+'호 · '+s.active.length+'대 / 요청 '+s.crew.length+'대'):null
+    box.replaceChildren(head,...(folded?[]:[crew,...body(s,may)].filter(Boolean)))
   }
   return {paint}
 }

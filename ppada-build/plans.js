@@ -28,8 +28,18 @@ const floors = (p, height) => {
   return good.length && good[0].y ? [{ y: 0, name: '기초' }, ...good] : good
 }
 // 가장 높은 집이 먼저 옵니다.
+// 같은 페어리성 원본에서 나온 기본 도면과 검토본이 함께 있으면 검토본만 보여 줍니다.
+function fairy(plans) {
+  const id='I6DhBQS5zAM'
+  const same=p=>p.sourceProject===id&&p.modelRevision==='video-frame-review'||p.id===id||p.id==='shop:'+id||/^페어리\s*성.*(?:오프닝|5프레임).*검토/.test(p.title)
+  const rank=p=>/오프닝.*검토/.test(p.title)?3:p.modelRevision==='video-frame-review'||/5프레임.*검토/.test(p.title)?2:1
+  const group=plans.filter(same)
+  if(!group.length)return plans
+  const keep=group.reduce((a,b)=>rank(b)>rank(a)?b:a)
+  return plans.filter(p=>p===keep||!same(p)).map(p=>p===keep?{...keep,title:'페어리성'}:p)
+}
 export const order = (plans) =>
-  plans
+  fairy(plans)
     .map((p) => ({
       id: p.id,
       ...(typeof p.sourceProject === 'string' && /^[\w-]{11}$/.test(p.sourceProject) && { sourceProject: p.sourceProject }),
