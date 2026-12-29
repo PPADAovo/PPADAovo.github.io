@@ -264,6 +264,8 @@ html.desk-lock{overflow:hidden}
   .win-bar button{width:30px}
   #windowName{font-size:11px}
   #windowName .desk-icon{display:none}
+  /* 좁은 창에서는 위 탭이 같은 말을 하므로 종류 표시를 빼고 단추가 다 보이게 합니다. */
+  .win-body .dv-kind{display:none}
 }
 @container (max-height:324px){
   .desk-window{grid-template-rows:32px auto minmax(0,1fr)}
