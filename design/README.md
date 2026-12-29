@@ -1,6 +1,6 @@
 # 디자인 시안
 
-`design.html`에서 현재 사이트와 시안 A·B·C를 비교한다. 기존 `index.html`과 하위 사이트 파일은 바꾸지 않았다.
+`design.html`에서 현재 사이트와 시안 A·B·C를 비교한다. 기존 첫 페이지의 디자인과 하위 사이트 파일은 바꾸지 않았다.
 
 - `design-a.html` · `design-b.html` · `design-c.html`: 시안 페이지. 검색에 잡히지 않게 `noindex`를 넣었다.
 - `ring.js`: 기존 `ring.js`의 사본. 고리의 배치·각도·속도·끌기 계산은 바꾸지 않는다(`tests/design.test.mjs`가 확인한다). 폴더 색만 각 페이지의 `ringSkin`으로 정한다.
