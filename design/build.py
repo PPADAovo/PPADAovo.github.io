@@ -19,7 +19,7 @@ with open('design/projects.js', 'w', encoding='utf8', newline='\n') as f:
 def images():
     from PIL import Image
     src = ['calendar.jpg', 'calendar-mobile.png', 'laundry.jpg', 'laundry-mobile.jpg', 'gemma.jpg',
-           'transit-route.jpg', 'transit-mobile.jpg', 'figure-cabinet.webp', 'figure-cabinet-mobile.webp',
+           'transit-mobile.jpg', 'figure-cabinet.webp', 'figure-cabinet-mobile.webp',
            'weeding.jpg', 'weeding-mobile.jpg', 'shorts-android.png']
     for name in src:
         im = Image.open('images/' + name).convert('RGB')
