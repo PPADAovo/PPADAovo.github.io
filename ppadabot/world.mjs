@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=930978be98'
-import {Figures,known,CALL} from './figures.mjs?v=930978be98'
-import {Clock,Track,untrail} from './motion.mjs?v=930978be98'
-import {planMesh} from './area.mjs?v=930978be98'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=2ffda5d8f6'
+import {Figures,known,CALL} from './figures.mjs?v=2ffda5d8f6'
+import {Clock,Track,untrail} from './motion.mjs?v=2ffda5d8f6'
+import {planMesh} from './area.mjs?v=2ffda5d8f6'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -267,6 +267,14 @@ export function twice({ms=650,far=44}={}){
 }
 // 봇이 떠난 땅을 보던 모습 그대로 남깁니다. 먼 땅 타일을 지우지 않고 넘겨받아 같은 무늬로 그립니다(빠다씨 지시, 2026-12-29 01:43: “불러왔던 지형들도 … 원래 표시하던 대로만 유지하면 되는데”).
 // 전에는 겉면의 높이와 색만 적어 두고 무늬 없는 어두운 기둥으로 다시 그려서 이상해 보였습니다. 되돌리지 마세요. 명령·길찾기·상자 선택·생물 표시에는 쓰지 않습니다.
+// 도면을 놓을 바닥을 고를 때 지나치는 것과 땅으로 보는 것. 봇의 house.js commonFloor와 같은 규칙입니다.
+const SKIM=/leaves|_log$|_stem$|_wood$|snow_layer|carpet$|azalea|bamboo|mushroom_block/,SOIL=/^(grass_block|dirt|coarse_dirt|rooted_dirt|dirt_with_roots|podzol|mycelium|mud|moss_block|clay|snow|sand|red_sand|gravel|stone|deepslate|granite|diorite|andesite|tuff|calcite|sandstone|red_sandstone|netherrack|end_stone|grass_path|farmland)$/
+export function commonFloor(tops){
+  if(!tops.length)return null
+  const soil=tops.filter(t=>t[1]),l=soil.length>=tops.length*.1?soil:tops,n=new Map();for(const [y] of l)n.set(y,(n.get(y)||0)+1)
+  if(l===soil)return [...n].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0]
+  return Math.min(...[...n].filter(v=>v[1]>=l.length*.15).map(v=>v[0]),[...n].sort((a,b)=>b[1]-a[1])[0][0]) // 흙이 안 보이면 넓은 높이 가운데 가장 낮은 데
+}
 export class TerrainMemory{
   constructor(limit=globalThis.matchMedia?.('(pointer:coarse)').matches?160:360){this.tiles=new Map();this.limit=limit}
   // key는 32칸 타일 자리, o는 그래픽카드에 올린 타일, area는 그 타일에서 받은 칸 수입니다. 일부만 받은 타일은 다 받았던 것을 밀어내지 않습니다.
@@ -1463,17 +1471,40 @@ export class Scene{
     const z=this.zone
     if(z?.k!=='house'||z.on||!z.g?.ticket||!z.b)return false
     if(this.mode!=='top')this.overview('site')
-    this.cancelGesture();this.mapTool='';this.draft={ticket:z.g.ticket}
+    this.cancelGesture();this.mapTool='';this.draft={ticket:z.g.ticket,auto:true,delta:[0,0,0]}
     this.offsetDraft([0,0,0]);this.paintGhost();return true
   }
   offsetDraft(delta){
     const z=this.zone,d=this.draft
     if(!d||d.ticket!==z?.g?.ticket||!delta.every(Number.isFinite))return
-    d.delta=delta.map(v=>clamp(Math.round(v),-256,256))
+    const was=d.delta;d.delta=delta.map(v=>clamp(Math.round(v),-256,256))
+    // 높이를 따로 정하지 않으면 옮긴 자리의 바닥에 맞춥니다(빠다씨 지시, 2026-12-29 11:33). Y를 직접 바꾸면 그 높이를 지킵니다.
+    if(d.delta[1]!==was[1])d.auto=d.blind=false
+    else if(d.auto&&(d.delta[0]!==was[0]||d.delta[2]!==was[2]))this.settleDraft()
     const b=z.b.map((v,i)=>v+d.delta[i%3]),o=z.g.o.map((v,i)=>v+d.delta[i])
     d.zone={k:'house',b,g:{...z.g,o},r:[[b[0],b[2],b[3]-1,b[5]-1,1,b[1]-1]]}
     if(this.land)this.paintZone()
     this.onDraft?.(d);this.wake(350)
+  }
+  // 옮긴 자리의 바닥 높이를 delta에 적습니다. 아직 못 받은 땅이면 높이는 그대로 두고 blind로 알립니다.
+  settleDraft(){
+    const d=this.draft,z=this.zone,b=z.b.map((v,i)=>v+d.delta[i%3]),y=this.floorAt(b);d.blind=y===null
+    if(y!==null)d.delta[1]=clamp(y-z.g.o[1],-256,256)
+  }
+  snapDraft(){const d=this.draft;if(!d)return;d.auto=true;this.settleDraft();this.offsetDraft(d.delta.slice())}
+  // 네모 안 땅의 바닥 높이(발이 놓이는 칸). 나무와 풀은 지나치고, 지붕이나 담이 아니라 흙과 돌 가운데 가장 넓은 높이를 고릅니다.
+  floorAt(b){
+    const lands=[this.land,this.wideLand,...[...this.extra.values()].flatMap(e=>[e.near.land,e.wide.land])].filter(Boolean),memo=this.tops??=new WeakMap(),tops=[]
+    const top=(L,x,z)=>{
+      const {o,s:[W,H,D],v,p}=L,a=x-o[0],c=z-o[2];if(a<0||c<0||a>=W||c>=D)return null
+      let m=memo.get(L);if(!m)memo.set(L,m={kind:p.map(n=>{const k=n.split('#')[0],q=look(n);return !q||SKIM.test(k)||!(q.solid||/^(low|half|fluid)$/.test(q.shape))?0:SOIL.test(k)?2:1}),seen:new Map()})
+      const i=a+c*W;let r=m.seen.get(i);if(r!==undefined)return r
+      let j=H-1;while(j>=0&&!m.kind[v[i+j*W*D]])j--
+      m.seen.set(i,r=j<0?null:[o[1]+j+1,m.kind[v[i+j*W*D]]===2]);return r
+    }
+    const step=(b[3]-b[0])*(b[5]-b[2])>1600?2:1;let all=0
+    for(let x=b[0]-2;x<b[3]+2;x+=step)for(let z=b[2]-2;z<b[5]+2;z+=step){all++;for(const L of lands){const t=top(L,x,z);if(t){tops.push(t);break}}}
+    return tops.length<all*.3?null:commonFloor(tops)
   }
   endDraft(){
     if(!this.draft)return
@@ -1481,14 +1512,14 @@ export class Scene{
     if(this.land){this.paintZone();this.paintGhost()}
     this.wake(350)
   }
-  groundPoint(x,y){
+  groundPoint(x,y,h=this.draft.zone.b[1]){
     const a=this.screenRay(x,y)
     if(!a||a.d[1]>=-.01)return null
-    const t=(this.draft.zone.b[1]-a.eye[1])/a.d[1]
+    const t=(h-a.eye[1])/a.d[1]
     return t>0?[a.eye[0]+t*a.d[0],a.eye[2]+t*a.d[2]]:null
   }
   input(){
-    const c=this.canvas,pts=new Map();let moved=0,from,action,start,base
+    const c=this.canvas,pts=new Map();let moved=0,from,action,start,base,flat
     this.cancelGesture=()=>{pts.clear();moved=99;action=''}
     const loose=e=>e.pointerType==='mouse'?5:10
     c.addEventListener('pointerdown',e=>{
@@ -1496,7 +1527,7 @@ export class Scene{
       if(pts.size>1){moved=99;action='multi';return}
       moved=0;from=[e.clientX,e.clientY]
       action=this.mode==='top'&&(e.button===1||e.button===2||e.shiftKey||this.mapTool==='pan')?'pan':this.draft?'place':e.button===0?'orbit':'ignore'
-      if(action==='place'){start=this.groundPoint(...from);base=this.draft.delta.slice()}
+      if(action==='place'){flat=this.draft.zone.b[1];start=this.groundPoint(...from,flat);base=this.draft.delta.slice()} // 끄는 동안 바닥 높이가 바뀌어도 손가락을 그대로 따라갑니다.
     })
     c.addEventListener('pointermove',e=>{
       const p=pts.get(e.pointerId);if(!p)return
@@ -1510,8 +1541,8 @@ export class Scene{
       if(pts.size!==1||moved<=loose(e))return
       if(action==='pan')this.pan(dx,dy)
       if(action==='place'&&start&&this.draft){
-        const at=this.groundPoint(...p)
-        if(at)this.offsetDraft([base[0]+at[0]-start[0],base[1],base[2]+at[1]-start[1]])
+        const at=this.groundPoint(...p,flat)
+        if(at)this.offsetDraft([base[0]+at[0]-start[0],this.draft.delta[1],base[2]+at[1]-start[1]])
       }
       if(action==='orbit'&&this.mode!=='first'){this.touched=performance.now();this.goal.yaw-=dx*.0065;this.goal.pitch=clamp(this.goal.pitch+dy*.005,this.mode==='back'?-.35:.32,1.5)}
     })
@@ -1520,7 +1551,7 @@ export class Scene{
       if(action==='orbit')this.pick(e.clientX,e.clientY)
       if(action==='place'&&this.draft){
         const at=this.groundPoint(e.clientX,e.clientY),b=this.zone.b
-        if(at)this.offsetDraft([at[0]-(b[0]+b[3])/2,base[1],at[1]-(b[2]+b[5])/2])
+        if(at)this.offsetDraft([at[0]-(b[0]+b[3])/2,this.draft.delta[1],at[1]-(b[2]+b[5])/2])
       }
     }
     for(const t of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(t,up)
