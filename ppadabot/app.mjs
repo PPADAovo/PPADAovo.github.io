@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=2ffda5d8f6'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=2ffda5d8f6'
-import {portrait} from './portrait.mjs?v=2ffda5d8f6'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=2ffda5d8f6'
-import {icon} from './icons.mjs?v=2ffda5d8f6'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=2ffda5d8f6'
-import {Demo} from './demo.mjs?v=2ffda5d8f6'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=2ffda5d8f6'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=2ffda5d8f6'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=2ffda5d8f6'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=2ffda5d8f6'
-import {gateForms} from './gate.mjs?v=2ffda5d8f6'
-import {armorPoints,wearOf} from './wear.mjs?v=2ffda5d8f6'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=2ffda5d8f6'
-import {recorder} from './replay.mjs?v=2ffda5d8f6'
-import {installBoxes} from './box-area.mjs?v=2ffda5d8f6'
-import {installSurvey} from './survey.mjs?v=2ffda5d8f6'
-import {installMinimap} from './minimap.mjs?v=2ffda5d8f6'
-import {Here} from './here.mjs?v=2ffda5d8f6'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=309d32adcd'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=309d32adcd'
+import {portrait} from './portrait.mjs?v=309d32adcd'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=309d32adcd'
+import {icon} from './icons.mjs?v=309d32adcd'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=309d32adcd'
+import {Demo} from './demo.mjs?v=309d32adcd'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=309d32adcd'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=309d32adcd'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=309d32adcd'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=309d32adcd'
+import {gateForms} from './gate.mjs?v=309d32adcd'
+import {armorPoints,wearOf} from './wear.mjs?v=309d32adcd'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=309d32adcd'
+import {recorder} from './replay.mjs?v=309d32adcd'
+import {installBoxes} from './box-area.mjs?v=309d32adcd'
+import {installSurvey} from './survey.mjs?v=309d32adcd'
+import {installMinimap} from './minimap.mjs?v=309d32adcd'
+import {Here} from './here.mjs?v=309d32adcd'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -910,7 +910,7 @@ function paint(motion=false){
   const sw=powerControl,down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
   const cls=!online?'lost':down?'off':ok?'on':'busy';if(sw.className!==cls)sw.className=cls;if(sw.lastChild.textContent!==label){sw.lastChild.textContent=label;sw.setAttribute('aria-label','빠다봇 전원 '+label+(online?down?', 누르면 켭니다':', 누르면 끕니다':''))}
   putAttr(sw,'aria-pressed',online&&!down)
-  if($('top').hidden!==down)$('top').hidden=down;document.body.classList.toggle('off',down);putText($('where').lastChild,mode==='watch'?(phone.matches?'위치 비공개':'비공개'):ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중')
+  if($('top').hidden!==down)$('top').hidden=down;document.body.classList.toggle('off',down);document.body.classList.toggle('creative',ok&&state.house?.creative===true);putText($('where').lastChild,mode==='watch'?(phone.matches?'위치 비공개':'비공개'):ok&&live.me?live.me.slice(0,3).map(v=>Math.floor(v+(v%1>.999?.001:0))).join(', '):'확인 중')
   putText($('action'),(mode==='demo'?'연습용 · ':'')+(ok?(live.act||'쉬는 중')+(live.prog?' '+live.prog[1]+'/'+live.prog[2]:''):online?state.state||'렐름 밖에 있음':'응답을 기다리는 중'))
   const noMeter=!ok||!live.prog;if($('meter').hidden!==noMeter)$('meter').hidden=noMeter;if(live.prog)$('meter').firstChild.style.width=Math.min(100,live.prog[1]/live.prog[2]*100)+'%'
   const fresh=ok&&Date.now()-liveAt<6500
@@ -918,7 +918,7 @@ function paint(motion=false){
   bars('health','heart','체력',fresh?live.hp:NaN);bars('food','meat','허기',fresh?live.food:NaN)
   const progress=fresh&&Number.isFinite(live.xp)?Math.round(100*Math.max(0,Math.min(1,live.xp))):null
   const level=fresh&&Number.isFinite(live.level)?live.level:null
-  putText($('bag-open'),level>0?level:'')
+  putText($('bag-open'),level>0&&!state.house?.creative?level:'')
   $('xp').firstChild.style.width=(progress??0)+'%'
   const xp=progress===null?'경험치 확인 중':'레벨 '+level+' · '+progress+'%'
   if($('xp').title!==xp){$('xp').title=xp;putAttr($('xp'),'aria-label',xp)}

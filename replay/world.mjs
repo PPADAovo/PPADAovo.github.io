@@ -254,7 +254,9 @@ class Mesh{
 }
 export async function unpack(world){
   const raw=Uint8Array.from(atob(world.d),c=>c.charCodeAt(0)),size=world.s[0]*world.s[1]*world.s[2]
-  const v=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+  let v=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+  // 블록 종류가 256가지를 넘으면 칸마다 두 바이트입니다. 앞 절반이 아래 바이트, 뒤 절반이 위 바이트입니다(봇의 wide.js squash).
+  if(world.p.length>256&&v.length===size*2){const w=new Uint16Array(size);for(let i=0;i<size;i++)w[i]=v[i]|v[i+size]<<8;v=w}
   if(v.length!==size)throw Error('지형 크기가 맞지 않습니다')
   return {o:world.o,s:world.s,p:world.p,v}
 }

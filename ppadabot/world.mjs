@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=2ffda5d8f6'
-import {Figures,known,CALL} from './figures.mjs?v=2ffda5d8f6'
-import {Clock,Track,untrail} from './motion.mjs?v=2ffda5d8f6'
-import {planMesh} from './area.mjs?v=2ffda5d8f6'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=309d32adcd'
+import {Figures,known,CALL} from './figures.mjs?v=309d32adcd'
+import {Clock,Track,untrail} from './motion.mjs?v=309d32adcd'
+import {planMesh} from './area.mjs?v=309d32adcd'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -254,7 +254,9 @@ class Mesh{
 }
 export async function unpack(world){
   const raw=Uint8Array.from(atob(world.d),c=>c.charCodeAt(0)),size=world.s[0]*world.s[1]*world.s[2]
-  const v=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+  let v=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+  // 블록 종류가 256가지를 넘으면 칸마다 두 바이트입니다. 앞 절반이 아래 바이트, 뒤 절반이 위 바이트입니다(봇의 wide.js squash).
+  if(world.p.length>256&&v.length===size*2){const w=new Uint16Array(size);for(let i=0;i<size;i++)w[i]=v[i]|v[i+size]<<8;v=w}
   if(v.length!==size)throw Error('지형 크기가 맞지 않습니다')
   return {o:world.o,s:world.s,p:world.p,v}
 }
