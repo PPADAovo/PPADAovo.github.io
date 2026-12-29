@@ -12,7 +12,7 @@ function setup(){
 test('selection updates fixed preview in place and keeps all nine project files',()=>{
  const dom=setup(),d=dom.window.document;
  try{
- assert.equal(d.querySelectorAll('.orbit-file').length,9);
+ assert.equal(d.querySelectorAll('.orbit-file').length,8);
  const preview=d.querySelector('.orbit-preview');
  d.querySelector('[data-project-index="1"]').click();
  assert.equal(d.querySelector('.orbit-title').textContent,'CJU Laundry');

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko" class="has-stage"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPADA — AI를 활용한 프로젝트 모음</title>
+<!-- 시안 C 인터랙티브 갤러리. 검색에 잡히지 않게 막아 둔다. 첫 페이지로 쓸 때는 아래 robots 줄을 지운다. -->
+<meta name="robots" content="noindex">
+<meta name="description" content="AI를 활용해 기획, 설계, 디자인, 배포까지 직접 진행한 빠다의 프로젝트 모음.">
+<meta name="theme-color" content="#080a10">
+<link rel="preload" as="font" type="font/woff2" href="design/fonts/pretendard.woff2" crossorigin>
+<link rel="preload" as="image" data-ring="calendar" href="images/ring/calendar.webp">
+<link rel="preload" as="image" data-ring="laundry" href="images/ring/laundry.webp">
+<link rel="preload" as="image" data-ring="gemma" href="images/ring/gemma.webp">
+<link rel="preload" as="image" data-ring="transit" href="images/ring/transit.webp">
+<link rel="preload" as="image" data-ring="keyring" href="images/figure-cabinet.webp">
+<link rel="preload" as="image" data-ring="weeding" href="images/ring/weeding.webp">
+<link rel="preload" as="image" data-ring="shorts" href="images/ring/shorts.webp">
+<link rel="stylesheet" href="ring.css">
+<link rel="stylesheet" href="profile.css">
+<link rel="stylesheet" href="watch.css">
+<link rel="stylesheet" href="design/records.css">
+<link rel="stylesheet" href="design/site.css">
+<link rel="stylesheet" href="design/c.css">
+</head><body>
+<a class="skip" href="#projects">프로젝트로 바로가기</a>
+<header class="top"><nav class="wrap"><a class="brand" href="#">PPADA<i class="brand-sub"><span> / </span>STUDIO</i></a><div class="navlinks"><a href="#projects">프로젝트</a><a href="#records">수상·자격</a><a href="#about">프로필</a><a href="#contact">연락</a></div></nav></header>
+<main>
+<section class="stage" aria-label="프로젝트 둘러보기">
+  <div class="stage-light" aria-hidden="true"></div>
+  <div class="stage-in">
+    <div class="stage-copy">
+      <section class="hero"><div><div class="eyebrow">AI PRODUCT MAKER</div><h1 tabindex="0">AI를 활용해 <em>전<span class="unfold"><span><b data-k="plan">기획</b> <b data-k="arch">설계</b> <b data-k="design">디자인</b> <b data-k="ship">배포</b></span></span><span class="bu"><span class="bu-in">부.</span></span></em></h1></div><p class="intro">AI로 만든 작업물 전시</p></section>
+      <div class="sel-copy" aria-live="polite"><div class="sel-no"></div><div class="sel-name"></div><div class="sel-meta"></div></div></div>
+    <div class="scene" inert><canvas class="ring-canvas" aria-hidden="true"></canvas></div>
+    <div class="index" role="group" aria-label="프로젝트 파일 고르기"></div>
+  </div>
+</section>
+<section class="works" id="projects"><div class="count wrap"><h2>프로젝트</h2><div class="filters" id="filters" role="group" aria-label="분류"></div></div><div id="show"></div></section>
+<section class="clock wrap" id="watch" aria-labelledby="clockTitle"><h2 id="clockTitle">3D 시계</h2><div class="clock-row"><button type="button" class="see" data-watch="assembled"><img src="design/media/watch-assembled.webp" width="721" height="900" alt="" loading="lazy" decoding="async">완성형</button><button type="button" class="see" data-watch="exploded"><img src="design/media/watch-exploded.webp" width="1500" height="935" alt="" loading="lazy" decoding="async">분해도</button><button type="button" class="see" data-watch="movement"><img src="design/media/watch-movement.webp" width="1200" height="1062" alt="" loading="lazy" decoding="async">기어 투시</button></div></section>
+<section class="records wrap" id="records"><div class="section-head"><h2>수상 · 자격증 · 이수증</h2></div><div class="credentials" id="credentials"></div></section>
+<section class="about wrap" id="about" aria-label="프로필">
+  <div class="profile-intro">
+    <div class="eyebrow">PROFILE</div>
+    <h2>빠다</h2>
+  </div>
+  <dl class="profile-info">
+    <div><dt>플랫폼</dt><dd>웹 · Windows · Android · 브라우저 확장</dd></div>
+    <div><dt>언어</dt><dd>TypeScript · JavaScript · Python · C#</dd></div>
+    <div><dt>학력</dt><dd>청주대학교 신소재화학과 <span>2023 – 현재</span></dd></div>
+    <div><dt>활동 기간</dt><dd><time datetime="2026-11-19">2026년 11월 19일</time>부터 활동</dd></div>
+  </dl>
+  <div class="usage" data-provider="gpt">
+    <div class="providers" role="group" aria-label="AI 선택">
+      <button type="button" data-ai="claude" aria-pressed="false"><img src="images/profile/claude-color.svg" alt="">Claude</button>
+      <button type="button" data-ai="gemini" aria-pressed="false"><img src="images/profile/gemini-color.svg" alt="">Gemini</button>
+      <button type="button" data-ai="gpt" aria-pressed="true"><img src="images/profile/openai.svg" alt="">GPT</button>
+    </div>
+    <dl class="usage-stats" aria-live="polite">
+      <div><dt>누적 토큰</dt><dd>—</dd></div>
+      <div><dt>하루 최다 토큰</dt><dd>—</dd></div>
+      <div><dt>활동 일수</dt><dd>—</dd></div>
+      <div><dt>최장 연속 기록</dt><dd>—</dd></div>
+    </dl>
+    <div class="usage-head">
+      <h3>토큰 활동</h3>
+      <div class="usage-modes" role="group" aria-label="토큰 활동 보기">
+        <button type="button" data-mode="daily" aria-pressed="true">일별</button>
+        <button type="button" data-mode="weekly" aria-pressed="false">주간</button>
+        <button type="button" data-mode="total" aria-pressed="false">누적</button>
+      </div>
+    </div>
+    <div class="usage-plot">
+      <div class="usage-scroll">
+        <div class="usage-graph"></div>
+        <div class="usage-months" aria-hidden="true"></div>
+      </div>
+      <output class="usage-tip" hidden></output>
+    </div>
+    <div class="usage-note">
+      <span class="usage-source"></span>
+      <span class="usage-scale" aria-hidden="true">적음 <i></i><i></i><i></i><i></i><i></i> 많음</span>
+    </div>
+    <noscript>토큰 활동을 보려면 JavaScript를 켜 주세요.</noscript>
+  </div>
+</section>
+<footer class="foot wrap" id="contact" aria-label="바닥글"><div class="foot-social"><div class="social" id="contactList" aria-label="연락처"></div></div><div class="foot-bottom"><span>© 2026 PPADA STUDIO</span><span>프로젝트 정보 확인일 2026-12-16</span></div></footer></main>
+<dialog id="work" aria-labelledby="workTitle"><form method="dialog"><button class="work-close" aria-label="상세 닫기" title="닫기 (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form><div class="work-body"></div></dialog>
+<dialog id="watchViewer" aria-labelledby="watchTitle">
+  <div class="gx-stage">
+    <div class="watch-top">
+      <h2 id="watchTitle">PPADA <span>3D 시계</span></h2>
+      <form method="dialog"><button class="watch-close" aria-label="시계 닫기" title="닫기 (Esc)" autofocus><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    </div>
+    <canvas class="gx-canvas" role="img" aria-label="PPADA 오리지널 3D 시계. 끌어서 돌리고 휠이나 두 손가락으로 확대할 수 있습니다. 터치 화면에서 두 번 누르면 확대하거나 원래 크기로 돌아갑니다" tabindex="0"></canvas>
+    <div class="watch-poster" role="status"><img src="images/watch-preview.webp" alt=""><span>3D 시계를 불러오는 중…</span></div>
+    <div class="watch-controls">
+      <div class="watch-modes" role="group" aria-label="시계 보기"><button type="button" data-mode="assembled" aria-pressed="true">완성형</button><button type="button" data-mode="exploded" aria-pressed="false">분해도</button><button type="button" data-mode="movement" aria-pressed="false">기어 투시</button></div>
+      <div class="watch-zoom" role="group" aria-label="시계 확대와 축소">
+        <button type="button" data-zoom="out" aria-label="축소" title="축소">−</button>
+        <button type="button" data-zoom="reset" aria-label="처음 각도와 크기로" title="처음 각도와 크기로"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+        <button type="button" data-zoom="in" aria-label="확대" title="확대">+</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script>window.ringSkin={shell:[[0,'#93d8df'],[.2,'#4c98a7'],[.5,'#28505f'],[1,'#172632']],edge:'rgba(190,244,250,.5)',depth:'#0e1a24'}</script>
+<script src="design/projects.js"></script>
+<script src="design/site.js"></script>
+<script src="design/c.js"></script>
+<script src="design/ring.js"></script>
+<script src="contact.js"></script>
+<script src="profile-data.js"></script>
+<script src="design/usage.js"></script>
+<script src="records.js"></script>
+<script defer src="brand-flap.js"></script>
+</body></html>

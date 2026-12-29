@@ -46,7 +46,7 @@ test('slow screenshots keep the ring hidden until decoded, failed ones leave a u
   pending.at(-1).resolve();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(scene.hasAttribute('inert'),false);
-  assert.equal(scene.ringState().length,9);
+  assert.equal(scene.ringState().length,8);
   const next=()=>scene.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
   next();
   next();

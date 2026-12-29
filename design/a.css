@@ -1,0 +1,48 @@
+/* 시안 A · 제품 전시: 한 번에 한 제품. 이름은 조용하고 화면이 크다 */
+.stage{--st-accent:#a9d8dd;background:linear-gradient(180deg,#0a0c11,#10151b 70%,#0c1015)}
+.stage .hero h1{font-weight:640}
+.count{padding-top:clamp(72px,9vw,136px);display:flex;align-items:baseline;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.count h2{font-size:clamp(32px,4.4vw,64px);letter-spacing:-.045em;line-height:1.1;font-weight:640}
+.count p{color:var(--muted)}
+.product{padding-top:clamp(64px,8vw,120px)}
+.product+.product{padding-top:var(--gap-l)}
+.product-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:18px 40px;margin-bottom:clamp(24px,3vw,44px)}
+.product h3{font-size:clamp(40px,6vw,92px);font-weight:640;line-height:1.05;letter-spacing:-.052em}
+.product-head p{font-size:clamp(17px,1.45vw,21px);color:var(--muted);margin-top:14px;max-width:32em}
+.product-act{display:flex;flex-wrap:wrap;gap:10px}
+.product-act .act:first-child{background:var(--ink);color:#fff;border-color:var(--ink)}
+.product-act .act:first-child:hover{background:var(--blue);border-color:var(--blue)}
+.plinth{display:block;position:relative;width:100%;border:0;padding:clamp(24px,5vw,88px) var(--pad) 0;background:#e6ebec;text-align:left;overflow:hidden}
+.plinth .screens{display:grid;align-items:end;gap:clamp(12px,3vw,56px);max-width:1500px;margin:auto}
+.plinth .screens.two{grid-template-columns:minmax(0,1fr) minmax(0,21%)}
+.plinth .pc{border-radius:10px 10px 0 0}
+.plinth .mobile{border-radius:26px 26px 0 0;aspect-ratio:auto;height:auto;padding-bottom:178%}
+.plinth .shot{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.product .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:16px clamp(24px,4vw,64px);padding-top:26px;font-size:16px;line-height:1.55}
+.facts .state{align-self:start}
+.small{padding-top:var(--gap-l);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(48px,5vw,80px) clamp(20px,2.6vw,44px)}
+.small-head{grid-column:1/-1;font-size:clamp(24px,2.6vw,38px);font-weight:640;letter-spacing:-.04em}
+.tool{border:0;background:none;padding:0;text-align:left;display:grid;align-content:start}
+.tool .shot{aspect-ratio:16/11;border-radius:6px;width:100%;margin-bottom:18px;box-shadow:0 0 0 1px var(--line)}
+.tool .shot.mobile img{object-position:50% 12%}.tool .shot.pc img{object-position:0 0}.tool .shot.drawing img{object-fit:cover;object-position:50% 50%}
+.tool b{font-size:23px;font-weight:640;letter-spacing:-.035em;line-height:1.3}
+.tool span.d{color:var(--muted);margin:6px 0 12px;line-height:1.55}
+.tool:hover b{color:var(--blue)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.plinth:hover .shot{transform:translateY(-10px)}}
+.clock{background:#e3e8e9;color:var(--ink);padding-block:clamp(48px,7vw,112px);display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);align-items:center;gap:32px}
+.clock p{color:var(--muted);margin:16px 0 26px;max-width:24em}
+.clock h2{font-weight:640}
+.clock .see{width:100%}
+.clock .see img{width:100%}
+.records h2,.about h2{font-weight:640}
+.about{border-top:1px solid var(--line)}
+@media(max-width:900px){
+  .product-head{grid-template-columns:1fr}.product .facts{grid-template-columns:1fr;gap:8px}.facts .state{margin-top:8px}
+  .small{grid-template-columns:1fr 1fr}.clock{grid-template-columns:1fr}
+  .plinth .screens.two{grid-template-columns:minmax(0,1fr) 27%}
+}
+@media(max-width:560px){
+  .small{grid-template-columns:1fr;gap:44px}
+  .plinth{padding-inline:20px}.plinth .screens.two{grid-template-columns:1fr;gap:18px}
+  .plinth .screens.two .pc{border-radius:6px}.plinth .screens.two .mobile{width:62%;margin:auto;padding-bottom:88%;border-radius:20px 20px 0 0}
+}
