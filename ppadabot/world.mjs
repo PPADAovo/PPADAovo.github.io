@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=0ac53e82a6'
-import {Figures,known,CALL} from './figures.mjs?v=0ac53e82a6'
-import {Clock,Track,untrail} from './motion.mjs?v=0ac53e82a6'
-import {planMesh} from './area.mjs?v=0ac53e82a6'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=1d765f3259'
+import {Figures,known,CALL} from './figures.mjs?v=1d765f3259'
+import {Clock,Track,untrail} from './motion.mjs?v=1d765f3259'
+import {planMesh} from './area.mjs?v=1d765f3259'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -961,6 +961,7 @@ export class Scene{
     for(const [id,l] of untrail(live.tr)){const p=this.people.get(id);if(p)for(const [t,v] of l)p.track.add(t,v)}
     for(const [dt,id,w] of live.tr?.a||[]){const p=this.people.get(id),t=live.tr.t+dt;if(p&&!p.acts.some(a=>a[1]===w&&Math.abs(a[0]-t)<30))p.acts.push([t,w])}
     for(const [k,p] of this.people)if(seen.has(k))p.track.add(...p.last);else p.gone??=T
+    {const k=JSON.stringify(live.lid||[]);if(k!==this.lidKey){this.lidKey=k;this.lids=live.lid||[];this.wake(400)}}
     this.setZone(live.zone);this.path=live.path||[];if(Number.isFinite(live.day))this.day=live.day;if(live.dim&&live.dim!==this.dim){this.scanUntil=0;this.dim=live.dim}
     this.spot=[m[0],m[1],m[2]]
     if(this.land&&this.roof()!==this.cut)this.mesh()
@@ -1339,6 +1340,7 @@ export class Scene{
       if(first)return
       const from=i?path[i-1]:this.people.get('me')?.at||p,d=Math.hypot(p[0]-from[0],p[2]-from[2]);for(let k=.9;k<d-.5;k+=1.1)this.box(I(lerp(from[0],p[0],k/d),lerp(from[1],p[1],k/d)+.02,lerp(from[2],p[2],k/d)),0,0,0,.1,.02,.1,[255,255,255],1,.8)})
     if(!SIMPLE&&path.length)this.wake(200)
+    for(const p of this.lids||[])this.openLid(I,p)
     this.crateRects=[];this.ownerSeen=new Set()
     for(const c of this.crates||[])if(this.closeBy(c)){ // 종류별 정리 상자는 하늘색, AI 전용 상자는 노란색 테두리(빠다씨 지시, 2026-12-28)
       const [lo,hi]=crateBounds(c),m=I(0,0,0),w=.032,col=c.ai?[255,214,64]:c.only?[96,208,255]:[255,150,190] // 주인이 있는 상자는 분홍색
@@ -1358,6 +1360,18 @@ export class Scene{
     if(first){const q=this.aimed();if(q)this.frameBox(...q)}
     const s=this.chosen
     if(s){const m=I(s[0]+.5,s[1]+.04,s[2]+.5);for(const [x,z,w,d] of [[0,-.47,1,.07],[0,.47,1,.07],[-.47,0,.07,1],[.47,0,.07,1]])this.box(m,x,0,z,w,.06,d,[255,255,255],1,1)}
+  }
+  // 열려 있는 상자. 닫힌 상자 위에 어두운 속과 뒤로 젖힌 뚜껑을 덧그립니다. 여닫는 중간 동작은 없습니다(빠다씨 지시, 2026-12-29 14:36: “열린 모션 하나로”).
+  openLid(I,[x,y,z]){
+    const name=this.blockAt(x,y,z);if(!/chest(#|$)/.test(name||''))return
+    const t=name.split('#')[1]||'s',f=t[0],two=t[1],m=I(x+.5,y,z+.5),ns=f==='n'||f==='s',back=f==='s'||f==='e'?-1:1
+    const wood=/ender/.test(name)?[40,62,64]:/copper/.test(name)?[190,108,78]:[172,118,46],dark=wood.map(v=>v*.42|0),deep=[26,17,10]
+    // 짝이 있는 쪽은 끝까지 이어 붙입니다.
+    let lo=-.4375,hi=.4375;if(two==='W'||two==='N')lo=-.5;if(two==='E'||two==='S')hi=.5
+    const w=hi-lo,c=(hi+lo)/2,put=(a,py,b,wa,ph,wb,col,l=1,g=0)=>ns?this.box(m,a,py,b,wa,ph,wb,col,l,g):this.box(m,b,py,a,wb,ph,wa,col,l,g)
+    put(c,.885,0,w,.03,.875,dark);put(c,.9,0,w-(two?.06:.12),.03,.755,deep,1,.25)
+    put(c,1.31,back*.345,w,.84,.19,wood);put(c,1.31,back*.345-back*.1,w-(two?.05:.12),.72,.02,dark)
+    put(two==='W'||two==='N'?-.47:two?.47:0,1.72,back*.345-back*.11,two?.06:.125,.2,.05,[216,216,216])
   }
   // 상자 위에 뜨는 주인 이름
   ownerTag(c,x,y,z){

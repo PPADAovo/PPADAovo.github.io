@@ -1,4 +1,4 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=0ac53e82a6'
+import {practice,insert,ingredients} from './inventory.mjs?v=1d765f3259'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
@@ -54,12 +54,12 @@ export class Demo{
   emit(){
     const path=this.route?[...this.route]:[],f=this.friend,c=this.cow
     if(this.off)return
-    this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0],...this.floor.map(v=>[v.id,'item',v.it.name,...v.xyz,0,0])],path,day:this.t%24000,dim:'overworld',dig:!!this.digging,hp:18,food:15,level:7,xp:.42,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
+    this.on.live({me:[...this.pos,this.yaw,this.pitch,0],e:[['f','player',f.name,...f.at,f.yaw,0],['c','animal','cow',...c.at,c.yaw,0],...this.floor.map(v=>[v.id,'item',v.it.name,...v.xyz,0,0])],path,day:this.t%24000,dim:'overworld',...(Date.now()%9000<4000&&{lid:[...this.depot.boxes[0]?[this.depot.boxes[0].at,[-2,this.depot.boxes[0].at[1],-3]]:[],...this.depot.ai[1]?[this.depot.ai[1].at]:[]]}),dig:!!this.digging,hp:18,food:15,level:7,xp:.42,act:this.act(),prog:this.job?[this.job.kind,this.job.have,this.job.n]:null},250)
   }
   startBag(){
     const item=(name,count=1)=>count?{name,count}:null,worn=(name,left,max)=>({name,count:1,left,max,...(left<max&&{wear:Math.round(100*left/max)})}),bag=this.bag
     const inventory={
-      hotbar:[worn('iron_pickaxe',163,250),worn('stone_sword',24,131),item('oak_log',bag.나무),item('cobblestone',bag.돌),item('torch',16),null,item('apple',3),null,item('bread',5)],
+      hotbar:[{...worn('iron_pickaxe',163,250),glint:true,ench:[['efficiency',5],['unbreaking',3],['mending',1]]},worn('stone_sword',24,131),item('oak_log',bag.나무),item('cobblestone',bag.돌),item('torch',16),null,item('apple',3),null,item('bread',5)],
       main:Array(27).fill(null),gear:[null,worn('iron_chestplate',205,240),worn('iron_leggings',71,225),null,worn('shield',336,336)],craft:Array(4).fill(null),selected:0
     }
     inventory.main.splice(0,6,item('coal',bag.석탄),item('raw_iron',bag.철),item('diamond',bag.다이아),item('dirt',18),item('oak_planks',6),item('stick',4))

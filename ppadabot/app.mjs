@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=0ac53e82a6'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=0ac53e82a6'
-import {portrait} from './portrait.mjs?v=0ac53e82a6'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=0ac53e82a6'
-import {icon} from './icons.mjs?v=0ac53e82a6'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=0ac53e82a6'
-import {Demo} from './demo.mjs?v=0ac53e82a6'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=0ac53e82a6'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=0ac53e82a6'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=0ac53e82a6'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=0ac53e82a6'
-import {gateForms} from './gate.mjs?v=0ac53e82a6'
-import {armorPoints,wearOf} from './wear.mjs?v=0ac53e82a6'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=0ac53e82a6'
-import {recorder} from './replay.mjs?v=0ac53e82a6'
-import {installBoxes} from './box-area.mjs?v=0ac53e82a6'
-import {installSurvey} from './survey.mjs?v=0ac53e82a6'
-import {installMinimap} from './minimap.mjs?v=0ac53e82a6'
-import {Here} from './here.mjs?v=0ac53e82a6'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=1d765f3259'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=1d765f3259'
+import {portrait} from './portrait.mjs?v=1d765f3259'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=1d765f3259'
+import {icon} from './icons.mjs?v=1d765f3259'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=1d765f3259'
+import {Demo} from './demo.mjs?v=1d765f3259'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=1d765f3259'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=1d765f3259'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=1d765f3259'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=1d765f3259'
+import {gateForms} from './gate.mjs?v=1d765f3259'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=1d765f3259'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=1d765f3259'
+import {recorder} from './replay.mjs?v=1d765f3259'
+import {installBoxes} from './box-area.mjs?v=1d765f3259'
+import {installSurvey} from './survey.mjs?v=1d765f3259'
+import {installMinimap} from './minimap.mjs?v=1d765f3259'
+import {Here} from './here.mjs?v=1d765f3259'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -356,6 +356,7 @@ function inspect(b){
   action.disabled=!(has&&(worn||target||b.java>=36&&b.java<=44))
   tip.classList.toggle('magic',!!b?.classList.contains('glint'))
   tip.textContent=item?itemName(item.name):b?.gridKey||b?.classList.contains('ready')?b.dataset.description.split(' · ')[0]:''
+  for(const t of magicOf(item))tip.append(h('small',{className:'ench'},t))
   const left=wearOf(item);if(left)tip.append(h('small',{},'내구도 '+left.long))
   placeTip()
 }
@@ -455,7 +456,7 @@ function paintInventory(ok){
       const pos=id==='gear'?gearNames[i]:id==='craft'?'제작 칸 '+(i+1):(hot?'핫바 ':'보관 칸 ')+(i+1)
       const worn=wearOf(item),description=!items?'정보 없음':item?itemName(item.name)+' × '+item.count:'빈칸'
       b.dataset.description=item?description:pos+' · '+description
-      b.title=pos+' · '+description+(worn?' · 내구도 '+worn.long:'')+(holding?' · 선택 중':'')
+      b.title=pos+' · '+description+(worn?' · 내구도 '+worn.long:'')+(magicOf(item).length?' · 인챈트 '+magicOf(item).join(', '):'')+(holding?' · 선택 중':'')
       b.setAttribute('aria-label',b.title+(id==='hotbar'?' · 인벤토리 열기':''))
       if(id!=='hotbar')b.removeAttribute('title')
       const k=JSON.stringify(item||null)
@@ -479,6 +480,7 @@ function paintInventory(ok){
   const used=inv?[...inv.main,...inv.hotbar].filter(Boolean).length:0
   $('capacity').textContent=inv?used+' / 36칸 사용':'봇 업데이트 필요'
   const hand=inv?.hotbar?.[selected]
+  {const list=magicOf(hand),t=list.length?itemName(hand.name)+' · '+list.join(' · '):'',e=$('hand-magic');if(e.textContent!==t)e.textContent=t;e.hidden=!t}
   $('in-hand').replaceChildren(...(hand?[itemImage(hand.name)]:[]))
   const off=inv?.gear?.[4]
   $('off-hand').replaceChildren(...(off?[itemImage(off.name)]:[]))
@@ -871,14 +873,15 @@ function logs(){
 // 갑옷 칸은 체력 위, 입은 갑옷과 방패의 내구도는 허기 위에 둡니다. 도구의 내구도는 핫바 칸에 적습니다.
 const worn=Array.from({length:5},(_,i)=>btn('',()=>toast(worn[i].say),'worn'))
 $('bars').prepend(h('div',{className:'vital',tabIndex:0},h('span',{},'방어력 ',h('b',{id:'armor-value'},'–')),h('div',{id:'armor',className:'bar',role:'img','aria-label':'방어력'})),h('i',{}),h('div',{id:'worn',role:'group','aria-label':'입은 갑옷과 방패의 내구도'},worn))
+$('hotbar').before(h('div',{id:'hand-magic',hidden:true})) // 손에 든 도구의 인챈트
 function paintWorn(gear){
   $('worn').hidden=!gear
   if(gear)worn.forEach((b,i)=>{
     const it=gear[i],w=wearOf(it),key=JSON.stringify(it||null)
-    b.say=gearNames[i]+' · '+(it?itemName(it.name)+(w?' · 내구도 '+w.long:''):i<4?'안 입음':'빈손');b.title=b.say;b.setAttribute('aria-label',b.say)
+    b.say=gearNames[i]+' · '+(it?itemName(it.name)+(w?' · 내구도 '+w.long:'')+(magicOf(it).length?' · 인챈트 '+magicOf(it).join(', '):''):i<4?'안 입음':'빈손');b.title=b.say;b.setAttribute('aria-label',b.say)
     if(b.itemKey===key)return
     b.itemKey=key;b.classList.toggle('none',!it);b.classList.toggle('low',!!w?.low)
-    b.replaceChildren(it?itemImage(it.name):icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}),h('b',{},w?w.text:'–'))
+    b.replaceChildren(it?itemImage(it.name):icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}),h('b',{},w?w.text:'–'),...magicOf(it,true).slice(0,4).map(t=>h('small',{},t)))
   })
 }
 function bars(id,name,label,v,low=6){
