@@ -469,7 +469,7 @@ function checkout() {
     if (h) cart = { type: 'shop', id: h.id, plan: h.plan, title: h.title, price: h.price }
   }
   try { cart?.type === 'shop' ? sessionStorage.setItem('ppada-shop.house', cart.id) : sessionStorage.removeItem('ppada-shop.house') } catch {}
-  if (!cart) return [band(el('h2', {}, '먼저 집을 골라 주세요.'), el('p', {}, el('a', { href: '#home' }, '집 고르러 가기')))]
+  if (!cart) return [band(el('h2', {}, '먼저 집을 골라 주세요.'), el('p', {}, el('a', { href: '#build' }, '집 고르러 가기')), me && el('p', {}, '방금 주문했다면 ', el('a', { href: '#orders' }, '내 주문'), '에 있어요.'))]
   const free = cart.type === 'trial', c = cart, v = {}, err = el('p', { className: 'err', role: 'alert' }), radio = (n, val, t, s, on) => el('label', {}, el('input', { type: 'radio', name: n, id: n + '-' + val, value: val, checked: v[n] === val, on: { change: () => { v[n] = val; on?.() } } }), el('span', {}, t, el('small', {}, s))), tick = (id, ...t) => el('label', { className: 'check' }, el('input', { type: 'checkbox', id: 'agree-' + id }), el('span', {}, ...t)), xyz = el('div', { className: 'xyz', hidden: true }, ...['x', 'y', 'z'].map(k => el('input', { id: 'at-' + k, inputMode: 'numeric', placeholder: k.toUpperCase(), 'aria-label': k.toUpperCase() + ' 좌표', autocomplete: 'off' }))), player = el('input', { id: 'player', maxLength: 20, autocomplete: 'off', placeholder: '게임에서 보이는 이름' }), link = (h, t) => el('a', { href: '#' + h, target: '_blank', on: { click: e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); policySheet(h) } } }, t)
   v.place = written.place || 'here'; v.mode = written.mode || (free ? 'creative' : undefined); v.kind = written.kind || (free ? 'friend' : undefined)
   xyz.hidden = v.place !== 'coords'; player.value = written.player || ''
@@ -1004,7 +1004,7 @@ async function route(updatedOrder) {
   const paymentFailure = h === 'order' && firstPaymentFailure?.id === id ? firstPaymentFailure.message : undefined
   firstPaymentFailure = undefined
   try { k = await ({ home, services: home, build, house: () => house(id), trial: () => trial(id), design, sent: arrival, video: () => videoDraft ||= video(), checkout, orders, order: () => orderPage(id, paymentFailure), admin: () => id ? adminOrder(id, updatedOrder) : admin(), refund: () => policy('refund'), terms: () => policy('terms'), privacy: () => policy('privacy') }[h] || home)() } catch (e) { k = [band(el('h2', {}, e.message), el('p', { style: 'margin-top:12px' }, el('a', { href: '#home' }, '처음으로')))] }
-  if (mine !== page) return; document.body.classList.toggle('front', !!k[0]?.classList?.contains('hero')); document.body.dataset.view = h
+  if (mine !== page) return; document.body.classList.toggle('front', !!k[0]?.classList?.contains('hero')); document.body.dataset.view = h === 'sent' ? 'house' : h // 넘어온 설계도는 집 상세와 같은 모양으로 보입니다.
   if (me && paymentReturn && (h === 'orders' || h === 'order' && paymentReturn.id === id)) k.unshift(paymentRecheck())
   backLink(h)
   main.replaceChildren(...k)
