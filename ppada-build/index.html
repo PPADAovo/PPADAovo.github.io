@@ -90,6 +90,7 @@ body:has(dialog[open]){overflow:hidden}
 #ask-who label:has(:checked){border-color:var(--mint);background:#16332f}
 #ask #ask-way,#ask #ask-location{border-top:1px solid var(--line);padding-top:10px}
 #ask-position>div{display:flex;align-items:stretch;gap:8px}
+#ask-here{justify-self:start;min-height:42px;padding:8px 14px;color:var(--mint);font-variant-numeric:tabular-nums}
 #ask-position button{flex:none;min-height:42px;color:var(--mint)}
 #ask-at{min-width:0;font-size:16px;font-variant-numeric:tabular-nums}
 #ask-at:focus{outline:2px solid var(--mint);outline-offset:-2px}
@@ -148,4 +149,4 @@ body:has(dialog[open]){overflow:hidden}
 <div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
 <footer><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
 <aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div><div id="total" aria-live="polite"></div></section></aside></div></main>
-<script type="module" src="boot.js?v=p25"></script></body></html>
+<script type="module" src="boot.js?v=p26"></script></body></html>

@@ -17,6 +17,14 @@ const SHUT = { invite: '초대 전용이라 못 들어감', version: '게임 버
 let bot = chosen()
 // 봇이 지금 짓는 중인지, 미리 보기를 띄워 뒀는지. 실시간 소식에서 필요한 것만 둡니다.
 let live = {}, liveKey = ''
+// 봇이 서 있는 칸. 떠 있으면 집도 공중에 지어지므로, 바닥에 맞출 줄 아는 판에는 Y를 빼고 보냅니다.
+const FLY = 256
+function here() {
+  const p = live.me
+  if (!online || !state?.connected || going || !Array.isArray(p) || !p.slice(0, 3).every(Number.isFinite)) return null
+  const [x, y, z] = [p[0], p[1] + 0.2, p[2]].map(Math.floor), fly = !!(p[5] & FLY)
+  return { at: fly && state.house?.floor && !GEAR[doc?.id] ? x + ' ~ ' + z : x + ' ' + y + ' ' + z, fly }
+}
 const job = () => (state?.connected ? houseState(state.house, live.zone, state.ask, live.act) : null)
 // 도면함은 shop: 접두사도 쓰지만 빠다봇은 영문, 숫자, 밑줄, 붙임표 64자까지만 받는다.
 async function transferId(id) {
@@ -154,8 +162,8 @@ async function look() {
       },
       onlive: (l) => {
         if (mine !== bot || ticket !== session || !l) return
-        live = { zone: l.zone?.k === 'house' ? {...l.zone,r:Array.isArray(l.zone.r)?l.zone.r:[]} : null, act: l.act }
-        const k = JSON.stringify(job())
+        live = { zone: l.zone?.k === 'house' ? {...l.zone,r:Array.isArray(l.zone.r)?l.zone.r:[]} : null, act: l.act, me: l.me }
+        const k = JSON.stringify([job(), here()?.at])
         if (k !== liveKey) (liveKey = k), tell()
       },
       onstate: (s) => {
@@ -287,6 +295,22 @@ function revealPosition() {
   if (b.bottom > a.bottom) area.scrollTop += b.bottom - a.bottom + 10
   else if (b.top < a.top) area.scrollTop -= a.top - b.top + 10
 }
+// 누른 순간의 자리를 좌표 칸에 적어 둡니다. 미리 보기를 하러 봇이 움직여도 지을 자리는 그대로입니다.
+function botHere() {
+  const h = here()
+  const b = act(h ? '봇이 있는 좌표로 · ' + h.at.replace('~', '바닥') : '봇이 있는 좌표로', () => {
+    const now = here()
+    if (!now) return
+    Object.assign(spot, { near: false, rest: false, at: now.at })
+    touched = true
+    from = 0
+    note = '봇이 있던 좌표를 넣었습니다. ' + (GEAR[doc.id] ? '' : '집은 거기서 3칸 떨어져 들어섭니다. ') + (now.fly ? (now.at.includes('~') ? '봇이 떠 있어서 높이는 바닥에 맞춥니다.' : '봇이 떠 있으니 Y를 바닥 높이로 고치세요.') : state?.house?.look && !GEAR[doc.id] ? '미리 보기로 방향을 확인하세요.' : '')
+    draw()
+    revealPosition()
+  }, 'bot-here', !h)
+  b.id = 'ask-here'
+  return b
+}
 function position() {
   const hint = el('small', {id:'ask-help',role:'status'})
   const input = el('input', {id:'ask-at',placeholder:'예: 372 63 -83',value:spot.at,autocomplete:'off',maxLength:64,ariaLabel:'좌표'})
@@ -331,7 +355,7 @@ function draw() {
     ...(bots.length < 2 ? [] : [el('div', { id: 'ask-who', className: 'where', role: 'radiogroup', ariaLabel: '짓게 할 봇' }, ...bots.map((b) => el('label', {}, el('input', { type: 'radio', name: 'ask-bot', value: b.id, checked: b.id === bot.id, disabled: busy, onchange: () => turn(b) }), b.name + ' · ' + b.phone)))]),
     worlds(),
     ...(gear ? [] : [ways()]),
-    el('div', { className: 'where', id:'ask-location' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), !spot.rest && !spot.near && position())),
+    el('div', { className: 'where', id:'ask-location' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), botHere(), !spot.rest && !spot.near && position())),
     foot(),
   )
   $('ask-fields').scrollTop=scroll
@@ -357,6 +381,8 @@ function tell() {
   if (area && document.activeElement?.id !== 'ask-place' && next.outerHTML !== area.outerHTML) area.replaceWith(next)
   const top = $('ask-job'), now = board()
   if (top && top.outerHTML !== now.outerHTML) top.replaceWith(now)
+  const stand = $('ask-here'), nowHere = botHere()
+  if (stand && stand.outerHTML !== nowHere.outerHTML) stand.textContent = nowHere.textContent, (stand.disabled = nowHere.disabled)
   const fresh = foot()
   if (fresh.outerHTML !== old.outerHTML || fresh.querySelector('progress')?.value !== old.querySelector('progress')?.value) old.replaceWith(fresh)
   $('ask-fields').inert = busy

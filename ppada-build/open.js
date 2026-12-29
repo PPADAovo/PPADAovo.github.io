@@ -1,9 +1,9 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=p14'
-import { can, open as ask } from './ask.js?v=position1'
-import { setup, hear, fill } from './add.js?v=p25'
-import { count, sum, sets } from './amount.js?v=p25'
-import { showPlans, showFilms, film } from './gallery.js?v=p25'
+import { can, open as ask } from './ask.js?v=bot1'
+import { setup, hear, fill } from './add.js?v=p26'
+import { count, sum, sets } from './amount.js?v=p26'
+import { showPlans, showFilms, film } from './gallery.js?v=p26'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -66,7 +66,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p25')
+  const view = await import('./view.js?v=p26')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -179,8 +179,8 @@ async function turn(to, id) {
     $(v).setAttribute('aria-pressed', to === k)
   }
   try {
-    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p25')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p25')).videos
+    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p26')).builds
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p26')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
@@ -221,7 +221,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=p25'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=p26'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
