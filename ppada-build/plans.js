@@ -32,6 +32,7 @@ export const order = (plans) =>
   plans
     .map((p) => ({
       id: p.id,
+      ...(typeof p.sourceProject === 'string' && /^[\w-]{11}$/.test(p.sourceProject) && { sourceProject: p.sourceProject }),
       title: p.title.slice(0, 120),
       cells: p.cells,
       modelRevision: p.modelRevision || '',

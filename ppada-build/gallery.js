@@ -10,6 +10,7 @@ const num = (n) => n.toLocaleString('ko-KR')
 const watch = (id) => 'https://www.youtube.com/watch?v=' + id
 // 영상으로 만든 도면은 번호가 유튜브 영상 번호와 같습니다. 건축소에서 온 것은 앞에 shop:이 붙습니다.
 export const film = (p) => {
+  if (typeof p.sourceProject === 'string' && /^[\w-]{11}$/.test(p.sourceProject)) return p.sourceProject
   const id = p.id.replace(/^shop:/, '')
   return /^[\w-]{11}$/.test(id) && /\d|[A-Z]/.test(id) ? id : ''
 }
@@ -55,7 +56,7 @@ export function showFilms(box, videos, { make, plan, build, look }) {
       el('a', { className: 'shots one', href: watch(v.id), target: '_blank', rel: 'noopener noreferrer', ariaLabel: v.title + ' 영상 보기' }, thumb(v.id), el('span', { className: 'time', textContent: v.time }), p && el('span', { className: 'ready', textContent: '도면 있음' })),
       el('b', { textContent: v.title, title: v.title }),
       el('small', { textContent: v.by }),
-      el('div', { className: 'acts' }, ...(p ? [button('짓기', () => build(p), 'main'), button('도면 보기', () => look(p))] : [button('도면 만들기', () => make(watch(v.id)))])))) ),
+      el('div', { className: 'acts' }, ...(p ? [button('짓기', () => build(p), 'main'), button('도면 보기', () => look(p))] : [button('도면 만들기', () => make(watch(v.id), v))])))) ),
   )
   draw()
 }
