@@ -1,13 +1,14 @@
-import { catalog, combine } from './catalog.js?v=winter-review-1'
+import { catalog, combine } from './catalog.js?v=reviews72'
 import { usable, order, merge, size } from './plans.js?v=film27'
 import { can, open as ask } from './ask.js?v=team1'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film } from './gallery.js?v=chosen72'
+import { showPlans, showFilms, film } from './gallery.js?v=reviews72'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
 const winter = (plan) => plan?.modelRevision === 'winter-castle-review'
+const frameReview = (plan) => winter(plan) || plan?.modelRevision === 'video-frame-review'
 const STUDIO = 'http://127.0.0.1:18427'
 let shop = 'https://ppadaovo.github.io/ppada-shop/'
 try {
@@ -90,8 +91,8 @@ function render() {
     kinds = count(cells, sorted(cells)), // 상자는 큰 상자와 작은 상자를 따로 셉니다.
     whole = sum(kinds)
   $('summary').replaceChildren(
-    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(winter(doc) ? [['상태', '수정 중'], ['리소스팩', fallback || flat ? '평면도' : '빠다봇 팩']] : doc.note ? [['상태', doc.note]] : []),
-      ...((winter(doc) || doc.note?.startsWith('GPT')) ? [['추정', num(cells.filter(c => c[6] === 'guess').length) + '칸']] : [])].map(([k, v]) => {
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(winter(doc) ? [['상태', '수정 중'], ['리소스팩', fallback || flat ? '평면도' : '빠다봇 팩']] : frameReview(doc) ? [['상태', '수정 중']] : doc.note ? [['상태', doc.note]] : []),
+      ...((frameReview(doc) || doc.note?.startsWith('GPT')) ? [['추정', num(cells.filter(c => c[6] === 'guess').length) + '칸']] : [])].map(([k, v]) => {
       const s = document.createElement('span'),
         t = document.createElement('small')
       t.textContent = k
@@ -183,7 +184,7 @@ async function turn(to, id) {
   }
   try {
     if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p26')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=chosen72')).videos
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=reviews72')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
@@ -212,7 +213,7 @@ function wall() {
   const look = (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() }
   if (side === 'films') showFilms($('gallery'), videos, {
     make: fill,
-    plan: (id) => plans.find((p) => winter(p) && film(p) === id) || plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
+    plan: (id) => plans.find((p) => frameReview(p) && film(p) === id) || plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
     build: ask,
     look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
   })

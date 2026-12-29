@@ -11,7 +11,7 @@ export function catalog(file) {
       typeof p.title !== 'string' || !p.title.trim() || !Array.isArray(p.cells) || (total += p.cells.length) > 500000) fail()
     ids.add(p.id)
     const seen = new Set()
-    const review = p.modelRevision === 'winter-castle-review'
+    const review = ['winter-castle-review', 'video-frame-review'].includes(p.modelRevision)
     const cells = p.cells.map(c => {
       if (review && Array.isArray(c) && c.length === 8) {
         if (!Number.isFinite(c[5]) || c[5] < 0 || !['seen','guess'].includes(c[6]) ||
