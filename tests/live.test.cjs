@@ -125,7 +125,7 @@ test('the detail links reach both calendar stores, the current laundry site, Gem
    for(const [i,expected] of [
      [0,['https://apps.microsoft.com/detail/9P2NJN5DRHL9','https://play.google.com/store/apps/details?id=com.ppada.campuscalendar']],
      [1,['https://cju-laundry.vercel.app/']],
-     [2,['https://github.com/PPADAovo/local-gemma-agent']],
+     [2,['https://github.com/PPADAovo/local-gemma-releases/releases/latest','https://github.com/PPADAovo/local-gemma-agent']],
      [6,['https://ppadaovo.github.io/weeding-exam/']],
      [8,['https://ppadaovo.github.io/ppadabot/']],
      [9,['https://ppadaovo.github.io/ppada-build/']]
@@ -134,7 +134,7 @@ test('the detail links reach both calendar stores, the current laundry site, Gem
      click(dom,d.querySelector('.dv-act [data-detail]'));
      const links=[...d.querySelectorAll('#detailBody a')].map(a=>a.href);
      for(const url of expected) assert.ok(links.some(link=>link.startsWith(url)),url);
-     if(i===1)assert.match(d.querySelector('#detailBody .detail-status').textContent,/이메일 인증/);
+     if(i===1)assert.match(d.querySelector('#detailBody .detail-status').textContent,/시연 화면/);
      if(i===6){
        click(dom,d.querySelector('[data-live]'));
        assert.deepEqual([...d.querySelectorAll('iframe.live')].map(f=>f.src),[expected[0],expected[0]]);
