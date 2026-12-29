@@ -1,6 +1,6 @@
 // 건축실의 목록 화면. 도면은 모형 사진과 원본 영상 썸네일로, 튜토리얼은 영상 썸네일로 보여 주고 거기서 바로 짓게 합니다.
 import { size } from './plans.js?v=p14'
-import { count, sum } from './amount.js?v=p24'
+import { count, sum } from './amount.js?v=p25'
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
   e.append(...kids.filter((k) => k || k === 0))

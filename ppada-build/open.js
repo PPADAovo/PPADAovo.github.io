@@ -1,9 +1,9 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=position1'
-import { setup, hear, fill } from './add.js?v=p24'
-import { count, sum, sets } from './amount.js?v=p24'
-import { showPlans, showFilms, film } from './gallery.js?v=p24'
+import { setup, hear, fill } from './add.js?v=p25'
+import { count, sum, sets } from './amount.js?v=p25'
+import { showPlans, showFilms, film } from './gallery.js?v=p25'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -66,7 +66,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p24')
+  const view = await import('./view.js?v=p25')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -179,8 +179,8 @@ async function turn(to, id) {
     $(v).setAttribute('aria-pressed', to === k)
   }
   try {
-    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p24')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p24')).videos
+    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p25')).builds
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p25')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
@@ -221,7 +221,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=p24'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=p25'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
@@ -286,20 +286,39 @@ async function table(mode, work) {
     db.close()
   }
 }
-const keep = () => table('readwrite', (s) => s.put({ plans, last: doc?.id, side, home: 1 }, 'all')).catch(() => {})
+// 보던 곳과 도면은 따로 남깁니다. 오래 열어 둔 탭은 둘러보기만 하므로 옛 목록을 다시 쓰지 못합니다.
+const spot = () => ({ last: doc?.id, side, home: 1 })
+const keep = () => table('readwrite', (s) => s.put(spot(), 'view')).catch(() => {})
+// 지운 도면은 PC 건축실이나 옛 탭에서 다시 넘어와도 목록에 넣지 않습니다.
+let gone = new Set()
+const save = () =>
+  table('readwrite', (s) => {
+    s.put([...gone], 'removed')
+    s.put(spot(), 'view')
+    return s.put({ plans, ...spot() }, 'all')
+  }).catch(() => {})
+async function load() {
+  const [all, removed, view] = await Promise.all(['all', 'removed', 'view'].map((k) => table('readonly', (s) => s.get(k)))).catch(() => [])
+  gone = new Set(Array.isArray(removed) ? removed : [])
+  if (all?.plans?.length) plans = order(all.plans.filter((p) => usable(p) && !gone.has(p.id)))
+  return view || all
+}
 
 // PC 건축실의 작은 창이 도면을 넘기고 스스로 닫힙니다.
 const say = (text) => ($('status').textContent = text)
-addEventListener('message', (e) => {
+addEventListener('message', async (e) => {
   if (e.origin !== STUDIO || e.data?.from !== 'ppada-studio') return
   hear(e)
   if (e.data.state === 'locked') say('작은 창의 안내대로 「건축실 열기」를 실행하면 바로 넘어옵니다.')
   if (e.data.state !== 'done') return
   const good = (Array.isArray(e.data.plans) ? e.data.plans : []).filter(usable)
   if (!good.length) return say('건축실에 저장된 도면이 없습니다. 건축실에서 영상을 먼저 추가하세요.')
-  plans = order(merge(plans.filter(p => p.note === '건축소' && !good.some(g => g.title === p.title)), good))
+  await load()
+  gone.delete(e.data.fresh)
+  const come = good.filter((p) => !gone.has(p.id))
+  plans = order(merge(plans.filter(p => p.note !== '건축소' || !come.some(g => g.title === p.title)), come))
   turn('houses', e.data.fresh || doc?.id)
-  keep()
+  save()
   if (e.data.skin instanceof Blob && e.data.skin.size < 3e6) {
     dressUp(e.data.skin)
     table('readwrite', (s) => s.put(e.data.skin, 'skin')).catch(() => {})
@@ -323,9 +342,11 @@ async function receive() {
   }
   const p = { ...got.plan, cells: got.plan.cells.map((c) => [...c, 0, 'seen', '']), note: '건축소', floors: [] }
   if (!usable(p)) return say('건축소에서 온 도면을 읽을 수 없습니다.'), false
+  await load()
+  gone.delete(p.id)
   plans = order([...plans.filter((v) => v.id !== p.id), p])
   await turn('houses', p.id)
-  keep()
+  save()
   return true
 }
 addEventListener('hashchange', receive)
@@ -397,10 +418,15 @@ async function updateLibrary(restore) {
   const next = restore ? await table('readonly', s => s.get('before-catalog')) :
     { plans: combine(plans, incoming, $('remove-auto').checked), last: doc?.id, side: 'houses', home: 1 }
   if (!next || !Array.isArray(next.plans) || !next.plans.every(usable)) throw Error()
+  const left = new Set(gone)
+  for (const p of plans) left.add(p.id)
+  for (const p of next.plans) left.delete(p.id)
   await table('readwrite', s => {
     s.put(old, 'before-catalog')
+    s.put([...left], 'removed')
     return s.put(next, 'all')
   })
+  gone = left
   plans = next.plans
   incoming = []
   library.close()
@@ -415,8 +441,7 @@ for (const id of ['apply-catalog', 'restore-catalog']) {
   }
 }
 
-const kept = await table('readonly', (s) => s.get('all')).catch(() => null)
-if (!doc && kept?.plans?.length) plans = order(kept.plans.filter(usable))
+const kept = await load()
 if (/^#plan=/.test(location.hash)) await receive()
 // 처음 열면 건축 목록이 보이고, 그다음부터는 마지막에 보던 곳을 엽니다.
 if (!doc) {
