@@ -141,6 +141,14 @@ function deed(s){
   if(m)return {action:'make',tool:gear[m[2]],...(m[1]&&{tier:grades[m[1]]})}
   return null
 }
+// “X -18 Y 73 Z -30 부숴”, “-18 73 -30에 있는 점프맵 철거해”, “X -18 Z -30 이거 부숴”. 좌표를 말하면 보고 있지 않아도 됩니다(빠다씨, 2026-12-29 17:52).
+function razeAt(body){
+  const t=body.normalize('NFC').replace(/[xyzXYZ]\s*[:=]?\s*(?=-?\d)/g,' ').replace(/[(),]/g,' ').trim()
+  const m=t.match(/^(?:좌표)?\s*(-?\d{1,8})\s+(-?\d{1,8})(?:\s+(-?\d{1,8}))?\s*(?:좌표)?\s*([^\d]*)$/);if(!m||m[3]!==undefined&&Math.abs(+m[2])>400)return null
+  const s=m[4].replace(/[\s!?？.~，,。]+/g,'')
+  if(!RegExp('^(?:에|의|에서|근처|쪽|위|위에|있는|떠|공중|이|저|그|이거|저거|그거|여기|거기|거|것|블록|블럭|구조물|점프맵|파쿠르|발판|다리|통째로|전부|모두|싹|다|좀|가서|을|를)*(?:부숴|부셔|부수|부서|뿌셔|뿌수|깨|없애|치워|철거해|철거|제거해|제거)'+ASK+'$').test(s))return null
+  return {action:'break',x:+m[1],y:m[3]===undefined?null:+m[2],z:+(m[3]??m[2])}
+}
 // “도끼 만들어서 나무 캐와”, “나무 캐와 도끼 만들어서”처럼 도구를 곁들인 지시
 const withGear=RegExp('(?:^|(?<=[^가-힣]|와|줘|라|고))'+gearWord+'(?:을|를|로|으로|부터|하나|좀)*(?:만들어서|만들어|만들고|만든다음|만든다음에|들고|갖고|가지고|챙겨서|써서|쓰고)')
 function commandBody(input){
@@ -175,6 +183,7 @@ function plainParse(input){
   if(/^(?:네가|니가|직접|가서|저기|옆에있는)*(?:침대|리스폰|스폰|부활지점)(?:를|을|에서|에|로)?(?:한번|한번만|좀|직접|가서|우클릭|눌러서|클릭해서|리스폰|스폰|부활|재생성|지점|포인트|위치|설정|지정|등록|눌러|클릭|잡아|해|줘|라|주세요|해라|하라고)+$/.test(s))return {action:'bed'}
   if(/^(?:알아서|직접|좀)*(?:생)?(?:고기|생선)(?:를|을)?(?:좀)?구워(?:서)?(?:먹어|먹자|먹으라고|먹기)?(?:줘|라|주세요)?$/.test(s))return {action:'cook',eat:s.includes('먹')}
   if(/^(?:내가|네가|니가|너가|내|네|니|여기|거기|주변|근처|바닥|떨어진|떨어뜨린|떨군|흘린|죽어서|죽고|죽은곳|죽은자리|에|있는|던진|준|거|것|템|아이템|물건|짐|드롭|좀|이거|저거|전부|모두|다|을|를)*(?:주워|줍기|주워와|주워라|주워봐|주우라고|주어|줏어|줍자|회수해|챙겨)(?:줘|와|라|봐|주세요|줘라|달라고)?$/.test(s))return {action:'collect'}
+  const spotted=razeAt(body);if(spotted)return spotted
   const farm=field(s);if(farm)return farm
   const act=deed(s);if(act)return act
   const g=s.match(withGear)||s.match(RegExp('^'+gearWord+'(?:로|으로)'))
