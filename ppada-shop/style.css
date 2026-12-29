@@ -154,3 +154,4 @@ body:is([data-view=build],[data-view=video],[data-view=house],[data-view=checkou
 
 /* 사이트에 올린 체험판은 첫 화면에서도 체험이라고 알립니다. */
 [data-public='1'] .front #test{display:block;position:fixed;z-index:9;inset:0 0 auto;background:#0d0f10cc;color:#e8f3ec}
+.price b{font-size:1.25rem}form .err{margin:0;padding:10px 12px;border:1px solid #b3261e;background:#fdf1f0;color:#8c1d18;border-radius:8px}.sheet h4{margin:8px 0 2px}

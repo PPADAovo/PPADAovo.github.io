@@ -66,6 +66,15 @@ const shots = new Map(), jobs = [], shoot = () => { const f = jobs.shift(); if (
 const eye = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { eye.unobserve(e.target); jobs.push(e.target.paint); if (jobs.length === 1) requestAnimationFrame(shoot) } }, { rootMargin: '300px' })
 const thumb = h => { const k = h.id + ':' + h.blocks + ':' + h.title, c = el('canvas', { width: 560, height: 400, 'aria-hidden': 'true' }); c.paint = () => { if (!c.isConnected && !shots.has(k)) return; const src = shots.get(k) || picture(h.plan); shots.set(k, src); c.getContext('2d').drawImage(src, 0, 0) }; shots.has(k) ? c.paint() : eye.observe(c); return c }
 const matList = (list, got) => el('div', { className: 'mats' }, list.map(m => { const h = got?.[m.id] || 0; return el('div', { className: got && h < m.need ? 'less' : '' }, el('span', {}, m.name), el('b', {}, got ? num(Math.min(h, m.need)) + ' / ' + num(m.need) : stacks(m.need))) }))
+// 주문서와 같은 견적을 주문 전에도 보여 줍니다. 금액은 여기에 적지 않고 서버(app.js)의 값을 그대로 씁니다.
+const priceLine = source => {
+  const line = el('p', { className: 'price', hidden: true })
+  post('/api/orders/quote', { source }).then(quote => {
+    line.replaceChildren('주문 금액 ', el('b', {}, paymentQuote(quote)))
+    line.hidden = false
+  }).catch(() => {})
+  return line
+}
 const RAWNOTE = '판자, 계단, 문, 상자처럼 만들 수 있는 것은 봇이 알아서 만들어요.'
 const facts = (s, estimatedBuildMs = s.estimatedBuildMs) => el('p', { className: 'facts' }, el('span', {}, '크기 ', el('b', {}, s.w + '×' + s.d + '칸')), el('span', {}, '높이 ', el('b', {}, s.h + '칸')), el('span', {}, '블록 ', el('b', {}, num(s.blocks) + '개')), el('span', {}, '짓는 시간 ', el('b', {}, '약 ' + num(buildMinutes(estimatedBuildMs) ?? s.minutes) + '분')))
 function box(title, ...k) { const b = $('box'); b.replaceChildren(el('div', { className: 'sheet' }, el('h3', { id: 'box-title' }, title), ...k)); if (!b.open) b.showModal(); return b } const shut = () => $('box').close()
@@ -83,7 +92,7 @@ const ask = (title, text, yes, cls = 'main') => new Promise(ok => {
 const write = (title, text, yes) => new Promise(ok => { const t = el('textarea', { id: 'ask-text', rows: 4, maxLength: 300, 'aria-label': title }), b = box(title, el('p', { className: 'hint' }, text), t, el('div', { className: 'row' }, btn('닫기', () => { ok(''); shut() }), btn(yes, () => { ok(t.value.trim()); shut() }, 'main'))); b.addEventListener('close', () => ok(''), { once: true }) })
 // 로그인
 async function refresh() { info = await get('/api/me'); me = info.user; $('test').hidden = !info.test; $('test').textContent = DEMO ? '체험 모드 · 실제 결제와 건축은 진행되지 않아요. 새로고침하면 초기화돼요.' : '시험 모드예요. 진짜 돈은 나가지 않아요.'; $('contact').textContent = !info.contact && document.documentElement.dataset.public === '1' ? '' : '문의: ' + (info.contact || '팔기 전에 메일 주소를 적어야 하는 자리'); menu() }
-function menu() { const here = location.hash.slice(1).split('-')[0] || 'home', L = me && here !== 'order' ? [['orders', '내 주문']] : []; if (me?.admin) L.push(['admin', '운영']); $('nav').replaceChildren(...L.map(([h, t]) => { const a = el('a', { href: '#' + h }, t); if (h === here || h === 'home' && here === 'house' || h === 'orders' && here === 'order') a.setAttribute('aria-current', 'page'); return a })); $('me').replaceChildren(...(me ? [el('span', {}, me.name), btn('나가기', async () => { await post('/api/logout'); await refresh(); go('home') }, 'plain')] : [])) }
+function menu() { const here = location.hash.slice(1).split('-')[0] || 'home', L = me && here !== 'order' ? [['orders', '내 주문']] : []; if (me?.admin) L.push(['admin', '운영']); $('nav').replaceChildren(...L.map(([h, t]) => { const a = el('a', { href: '#' + h }, t); if (h === here || h === 'home' && here === 'house' || h === 'orders' && here === 'order') a.setAttribute('aria-current', 'page'); return a })); $('me').replaceChildren(...(me ? [el('span', {}, me.name), btn('나가기', async () => { await post('/api/logout'); written = {}; await refresh(); go('home') }, 'plain')] : [])) }
 async function withdraw() {
   const confirmed = await ask('회원 탈퇴', '탈퇴하면 계정과 주문 화면을 더 이상 이용할 수 없어요. 회원 탈퇴를 진행할까요?', '탈퇴하기')
   if (!confirmed) return
@@ -92,6 +101,7 @@ async function withdraw() {
   me = info.user = null
   info.trial.used = ''
   cart = null
+  written = {}
   videoDraft = undefined
   history.replaceState(null, '', '#home')
   await route()
@@ -231,7 +241,7 @@ function build() {
     ...['나무집', '콘크리트 집', '그 밖의 집'].flatMap(t => { const l = shop.filter(h => h.state === 'show' && h.tag === t); return l.length ? [el('h2', { className: 'kind' }, t, el('span', { className: 'tag wait' }, '구경만 가능')), cards(l)] : [] }),
     !shop.length && el('p', {}, '아직 올라온 집이 없어요.'))]
 }
-function house(id) { const h = shop.find(v => v.id === id); if (!h) return [band(el('h2', {}, '지금은 팔지 않는 집이에요.'), el('p', {}, el('a', { href: '#build' }, '다른 집 보기')))]; const first = h.trial && !info.trial.used; return [band(el('div', { className: 'two' }, scene(h.plan), el('div', { className: 'stackv' }, el('h1', {}, h.title), h.about && el('p', {}, h.about), facts(h), first && tryBox(h), h.state === 'show' ? el('p', { className: 'hint' }, '판매 준비 중이라 아직 주문할 수 없어요. 3D로 먼저 둘러보세요.') : el('div', { className: 'row' }, btn('이 집 지어 주세요', () => { cart = { type: 'shop', id: h.id, plan: h.plan, title: h.title, price: h.price }; go('checkout') }, first ? '' : 'main'), btn('고쳐서 내 설계로', () => { keepPut('draft', { title: h.title, plan: h.plan }); go('design') }), btn('건축실에서 보기 ↗', () => toBuildRoom(h))), h.trial && !first && tryBox(h), el('h3', {}, '야생에서 모을 재료'), el('p', { className: 'hint' }, RAWNOTE), matList(raws(materials(h.plan))))))] }
+function house(id) { const h = shop.find(v => v.id === id); if (!h) return [band(el('h2', {}, '지금은 팔지 않는 집이에요.'), el('p', {}, el('a', { href: '#build' }, '다른 집 보기')))]; const first = h.trial && !info.trial.used; return [band(el('div', { className: 'two' }, scene(h.plan), el('div', { className: 'stackv' }, el('h1', {}, h.title), h.about && el('p', {}, h.about), facts(h), h.state !== 'show' && priceLine({ type: 'shop', id: h.id }), first && tryBox(h), h.state === 'show' ? el('p', { className: 'hint' }, '판매 준비 중이라 아직 주문할 수 없어요. 3D로 먼저 둘러보세요.') : el('div', { className: 'row' }, btn('이 집 지어 주세요', () => { cart = { type: 'shop', id: h.id, plan: h.plan, title: h.title, price: h.price }; go('checkout') }, first ? '' : 'main'), btn('고쳐서 내 설계로', () => { keepPut('draft', { title: h.title, plan: h.plan }); go('design') }), btn('건축실에서 보기 ↗', () => toBuildRoom(h))), h.trial && !first && tryBox(h), el('h3', {}, '야생에서 모을 재료'), el('p', { className: 'hint' }, RAWNOTE), matList(raws(materials(h.plan))))))] }
 // 도면을 주소 뒤에 담아 건축실에서 엽니다. 새 창을 막은 브라우저에서는 이 창에서 엽니다.
 async function toBuildRoom(h) { const to = await toStudio({ ...h.plan, id: h.id, title: h.title }); if (!open(to, 'ppada-build')) location.href = to }
 // 건축실에서 「건축소에서 주문」으로 넘어온 도면을 직접 설계 화면에 엽니다. 그리던 설계가 있으면 먼저 묻습니다.
@@ -240,12 +250,36 @@ async function receive() {
   let got
   try { got = await arrived() } catch { got = null }
   if (!got) { history.replaceState(null, '', location.pathname + location.search + '#build'); return toast('건축실에서 온 도면을 읽지 못했어요.') }
-  const { title, ground, cells } = got.plan, old = keepGet('draft')
+  const { title, ground, cells } = got.plan
   let plan
   try { plan = check({ title, ground, cells }) } catch (e) { history.replaceState(null, '', location.pathname + location.search + '#build'); return toast(e.message) }
-  history.replaceState(null, '', location.pathname + location.search + '#design')
-  if (old?.plan?.cells?.length && old.title !== plan.title && !await ask('건축실에서 온 도면을 열까요?', '지금 그리던 「' + (old.title || '이름 없는 집') + '」은(는) 저장하지 않았다면 사라져요.', '새 도면 열기')) return
-  keepPut('draft', { title: plan.title, plan })
+  sent = plan
+  history.replaceState(null, '', location.pathname + location.search + '#sent')
+}
+// 넘어온 설계도를 주문하는 화면. 바로 맡기거나, 고치고 싶으면 설계 화면으로 가져갑니다.
+let sent = null
+function arrival() {
+  if (!sent) return [band(el('h2', {}, '설계도를 다시 보내 주세요.'), el('p', {}, '건축실에서 「건축소에서 주문하기」를 한 번 더 누르면 돼요. '), el('p', {}, el('a', { href: '#build' }, '다른 집 보기')))]
+  const plan = sent
+  const order = async () => {
+    if (!await need()) return
+    const saved = await post('/api/designs', { id: plan.saved, plan: { title: plan.title, ground: plan.ground, cells: plan.cells } })
+    plan.saved = saved.id
+    if (saved.floating) return toast('떠 있는 블록이 ' + saved.floating + '개 있어요. 「고쳐서 내 설계로」에서 땅이나 다른 블록에 이어 주세요.')
+    cart = { type: 'design', id: saved.id, plan, title: saved.title, price: info.price, from: 'sent' }
+    go('checkout')
+  }
+  const change = async () => {
+    const old = keepGet('draft')
+    if (old?.plan?.cells?.length && old.title !== plan.title && !await ask('이 설계도를 고칠까요?', '지금 그리던 「' + (old.title || '이름 없는 집') + '」은(는) 저장하지 않았다면 사라져요.', '새 도면 열기')) return
+    keepPut('draft', { id: plan.saved, title: plan.title, plan: { title: plan.title, ground: plan.ground, cells: plan.cells } })
+    go('design')
+  }
+  return [band(el('div', { className: 'two' }, scene(plan), el('div', { className: 'stackv' },
+    el('p', { className: 'hint' }, '건축실에서 가져온 설계도'), el('h1', {}, plan.title), facts(summary(plan)),
+    el('div', { className: 'row' }, btn('이 집 지어 주세요', order, 'main'), btn('고쳐서 내 설계로', change)),
+    el('p', { className: 'hint' }, '금액은 다음 주문서에서 보여 드려요. 확인하기 전에는 결제되지 않아요.'),
+    el('h3', {}, '야생에서 모을 재료'), el('p', { className: 'hint' }, RAWNOTE), matList(raws(materials(plan))))))]
 }
 const stepBar = (names, now) => el('ol', { className: 'stepper', 'aria-label': '진행 단계' }, names.map((t, i) => el('li', { className: i < now ? 'done' : i === now ? 'now' : '', ...(i === now && { 'aria-current': 'step' }) }, el('b', {}, i < now ? '✓' : i + 1), el('span', {}, t))))
 const TRY = ['블록 더하기', '신청서', '봇 초대', '짓는 중', '완료']
@@ -404,6 +438,7 @@ function video() {
     el('div', { className: 'url-row' }, url, btn('불러오기', () => {
       if (!/^https:\/\//i.test(url.value.trim()) || !url.checkValidity()) throw Error('https로 시작하는 영상 주소를 입력해 주세요.')
       const id = youtubeId(url.value.trim())
+      if (DEMO && (id || document.documentElement.dataset.public === '1')) { state.textContent = '체험판은 인터넷 주소의 영상을 읽지 않아요. 「예시 영상으로 체험하기」를 누르거나 내 기기의 영상을 골라 주세요.'; return }
       if (id) return youtube(id)
       file.value = ''; loadFilm(url.value.trim(), new URL(url.value).pathname.split('/').pop())
     }, 'main')),
@@ -423,9 +458,22 @@ function video() {
         el('label', { className: 'field' }, '요청 사항', hint), quote, next)))]
 }
 // 주문서
+// 약관을 읽고 오거나 뒤로 갔다 와도 적은 내용이 남게 합니다. 이 창을 닫거나 나가면 사라집니다.
+let written = {}
+const DRAFTNOTE = '초안이에요. 팔기 전에 빈칸을 채우고 전문가 확인을 받아야 해요.'
+const policySheet = k => box(POLICY[k].title, el('p', { className: 'draft' }, DRAFTNOTE), ...POLICY[k].body.map(([h, l]) => el('section', {}, el('h4', {}, h), ...l.map(t => el('p', {}, t)))), el('div', { className: 'row' }, btn('닫기', shut, 'main')))
 function checkout() {
+  if (!cart) { // 새로고침해도 고르던 집은 이어 갑니다.
+    let id; try { id = sessionStorage.getItem('ppada-shop.house') } catch {}
+    const h = id && shop.find(v => v.id === id && v.state === 'on')
+    if (h) cart = { type: 'shop', id: h.id, plan: h.plan, title: h.title, price: h.price }
+  }
+  try { cart?.type === 'shop' ? sessionStorage.setItem('ppada-shop.house', cart.id) : sessionStorage.removeItem('ppada-shop.house') } catch {}
   if (!cart) return [band(el('h2', {}, '먼저 집을 골라 주세요.'), el('p', {}, el('a', { href: '#home' }, '집 고르러 가기')))]
-  const free = cart.type === 'trial', c = cart, v = {}, err = el('p', { className: 'err', role: 'alert' }), radio = (n, val, t, s, on) => el('label', {}, el('input', { type: 'radio', name: n, id: n + '-' + val, value: val, checked: v[n] === val, on: { change: () => { v[n] = val; on?.() } } }), el('span', {}, t, el('small', {}, s))), tick = (id, ...t) => el('label', { className: 'check' }, el('input', { type: 'checkbox', id: 'agree-' + id }), el('span', {}, ...t)), xyz = el('div', { className: 'xyz', hidden: true }, ...['x', 'y', 'z'].map(k => el('input', { id: 'at-' + k, inputMode: 'numeric', placeholder: k.toUpperCase(), 'aria-label': k.toUpperCase() + ' 좌표', autocomplete: 'off' }))), player = el('input', { id: 'player', maxLength: 20, autocomplete: 'off', placeholder: '게임에서 보이는 이름' }), link = (h, t) => el('a', { href: '#' + h, target: DEMO ? '_self' : '_blank' }, t); v.place = 'here'; if (free) { v.mode = 'creative'; v.kind = 'friend' }
+  const free = cart.type === 'trial', c = cart, v = {}, err = el('p', { className: 'err', role: 'alert' }), radio = (n, val, t, s, on) => el('label', {}, el('input', { type: 'radio', name: n, id: n + '-' + val, value: val, checked: v[n] === val, on: { change: () => { v[n] = val; on?.() } } }), el('span', {}, t, el('small', {}, s))), tick = (id, ...t) => el('label', { className: 'check' }, el('input', { type: 'checkbox', id: 'agree-' + id }), el('span', {}, ...t)), xyz = el('div', { className: 'xyz', hidden: true }, ...['x', 'y', 'z'].map(k => el('input', { id: 'at-' + k, inputMode: 'numeric', placeholder: k.toUpperCase(), 'aria-label': k.toUpperCase() + ' 좌표', autocomplete: 'off' }))), player = el('input', { id: 'player', maxLength: 20, autocomplete: 'off', placeholder: '게임에서 보이는 이름' }), link = (h, t) => el('a', { href: '#' + h, target: '_blank', on: { click: e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); policySheet(h) } } }, t)
+  v.place = written.place || 'here'; v.mode = written.mode || (free ? 'creative' : undefined); v.kind = written.kind || (free ? 'friend' : undefined)
+  xyz.hidden = v.place !== 'coords'; player.value = written.player || ''
+  for (const input of xyz.children) input.value = written[input.id] || ''
   const rawMaterials = c.plan && raws(materials(c.plan))
   const need1 = c.plan && el('details', { className: 'matbox', hidden: v.mode !== 'survival' },
     el('summary', {}, '모아서 봇에게 줄 재료 ' + rawMaterials.length + '가지 보기'),
@@ -438,10 +486,10 @@ function checkout() {
   )
   const onMode = () => { if (need1) need1.hidden = v.mode !== 'survival' }
   const realmInput = el('input', {
-    id: 'realm-id', maxLength: 128, autocomplete: 'off', disabled: true,
+    id: 'realm-id', maxLength: 128, autocomplete: 'off', disabled: v.kind !== 'realm', value: written.realm || '',
     'aria-describedby': 'realm-id-format'
   })
-  const realmField = el('div', { hidden: true },
+  const realmField = el('div', { hidden: v.kind !== 'realm' },
     el('label', { className: 'field' }, '렐름 ID', realmInput,
       el('small', { id: 'realm-id-format' }, '초대에 표시된 렐름 ID를 입력해 주세요. 글자, 숫자(0–9), 밑줄(_), 하이픈(-)을 1~128자까지 쓸 수 있어요.')))
   const amount = el('p', { className: 'checkout-amount', role: 'status' }, free ? '' : '결제 금액을 확인하고 있어요.')
@@ -534,19 +582,32 @@ function checkout() {
       .then(showQuote)
       .catch(e => { amount.textContent = ''; err.textContent = e.message })
   }
+  // 빠진 칸 바로 아래에 까닭을 적고 그 칸으로 데려갑니다.
+  const lacking = (text, node) => {
+    (node.closest('fieldset, .field') || node).after(err)
+    err.textContent = text
+    node.focus({ preventScroll: true })
+    err.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }
   const submit = async () => {
     if (action.disabled) return
     submitting = true
     updateAction()
     err.textContent = ''
+    action.before(err)
     let orderId
     try {
       if (drawNotice && !await checkDraw()) return
-      if (!v.kind) {
-        err.textContent = '월드를 골라 주세요.'
-        return
-      }
+      const field = id => document.getElementById(id)
+      if (!v.mode) return lacking('야생인지 크리에이티브인지 골라 주세요.', field('mode-survival'))
+      if (!v.kind) return lacking('봇이 갈 월드를 골라 주세요.', field('kind-friend'))
       if (!await checkBuild()) return
+      if (v.kind === 'realm' && !REALM_ID.test(realmInput.value.trim())) return lacking('렐름 ID와 입력 형식을 확인해 주세요.', realmInput)
+      const wrong = v.place === 'coords' && [...xyz.children].find(input => !/^-?\d+$/.test(input.value.trim()))
+      if (wrong) return lacking(wrong.placeholder + ' 좌표를 숫자로 적어 주세요.', wrong)
+      if (!player.value.trim()) return lacking('게임 이름을 적어 주세요.', player)
+      const unchecked = ['terms', 'age', 'start'].map(id => field('agree-' + id)).find(input => !input.checked)
+      if (unchecked) return lacking('확인할 항목에 모두 체크해 주세요.', unchecked)
       const signInRequired = !me
       if (signInRequired && !await need()) return
       if (drawNotice && signInRequired && !await checkDraw()) return
@@ -556,11 +617,6 @@ function checkout() {
       const world = { mode: v.mode, kind: v.kind }
       if (world.kind === 'realm') {
         world.realmId = realmInput.value.trim()
-        if (!REALM_ID.test(world.realmId)) {
-          err.textContent = '렐름 ID와 입력 형식을 확인해 주세요.'
-          realmInput.focus()
-          return
-        }
       }
       const source = free ? { type: 'trial', id: c.id, extra: c.extra }
         : c.type === 'video' ? { type: 'video', frames: c.frames, meta: c.meta, title: c.title, hint: c.hint }
@@ -580,6 +636,7 @@ function checkout() {
       }
       orderId = o.id
       cart = null
+      try { sessionStorage.removeItem('ppada-shop.house') } catch {} // 주문한 뒤 뒤로 가도 같은 주문서가 다시 열리지 않게 합니다.
       if (free) {
         await refresh()
         toast('무료 체험을 신청했어요.')
@@ -601,12 +658,18 @@ function checkout() {
       updateAction()
     }
   }
-  return [band(free && stepBar(TRY, 1), el('h1', {}, free ? '무료 체험 신청' : '주문하기'), el('div', { className: 'two sheet2', style: 'margin-top:22px' }, el('form', { on: { submit: e => { e.preventDefault(); submit() } } },
+  const remember = () => {
+    written = { place: v.place, mode: v.mode, kind: v.kind, realm: realmInput.value, player: player.value, ...Object.fromEntries([...xyz.children].map(input => [input.id, input.value])) }
+    c.agreed = [...form.querySelectorAll('.check input:checked')].map(input => input.id)
+  }
+  const form = el('form', { on: { input: () => remember(), change: () => remember(), submit: e => { e.preventDefault(); submit() } } },
     el('fieldset', {}, el('legend', {}, '어떤 월드인가요?'), el('div', { className: 'pick' }, radio('mode', 'survival', '야생', '재료를 봇에게 건네주세요.', onMode), radio('mode', 'creative', '크리에이티브', '재료가 없어도 돼요.', onMode)), need1),
     el('fieldset', {}, el('legend', {}, '봇이 어디로 갈까요?'), el('div', { className: 'pick' }, radio('kind', 'friend', '내 월드', '봇을 친구로 추가하고 월드를 켜 두세요.', onWorld), radio('kind', 'realm', '렐름', '렐름 멤버에 봇을 추가해 주세요.', onWorld)), realmField),
     el('fieldset', {}, el('legend', {}, '지을 자리'), el('div', { className: 'pick' }, radio('place', 'here', '내가 서 있는 곳', '바라보는 쪽 3칸 앞에 지어요.', () => xyz.hidden = true), radio('place', 'coords', '좌표로 정하기', 'Y는 발이 놓이는 높이예요.', () => xyz.hidden = false)), xyz, el('p', { className: 'hint' }, '평평하고 비어 있어야 해요. 다른 블록이 있으면 부수지 않고 그냥 나와요.')),
     el('label', { className: 'field' }, '게임 이름', player, el('small', {}, '마인크래프트에서 내 머리 위에 보이는 이름이에요. 띄어쓰기까지 똑같이 적어 주세요.')),
-    el('fieldset', {}, el('legend', {}, '확인해 주세요'), tick('terms', link('terms', '이용약관'), '과 ', link('privacy', '개인정보처리방침'), '에 동의해요.'), tick('age', free ? '만 14세 이상이에요.' : '만 14세 이상이고, 미성년자라면 보호자가 이 결제에 동의했어요.'), tick('start', free ? '무료 체험은 한 번이고, 짓기 시작하면 다시 신청할 수 없는 것을 확인했어요.' : c.type === 'video' ? '도면을 받은 뒤에는 도면 몫이, 짓기 시작한 뒤에는 전액이 단순 변심으로 환불되지 않는 것을 확인했어요.' : '짓기 시작한 뒤에는 단순 변심으로 환불되지 않는 것을 확인했어요.')), err, !free && amount, buildNotice, drawNotice, action),
+    el('fieldset', {}, el('legend', {}, '확인해 주세요'), tick('terms', link('terms', '이용약관'), '과 ', link('privacy', '개인정보처리방침'), '에 동의해요.'), tick('age', free ? '만 14세 이상이에요.' : '만 14세 이상이고, 미성년자라면 보호자가 이 결제에 동의했어요.'), tick('start', free ? '무료 체험은 한 번이고, 짓기 시작하면 다시 신청할 수 없는 것을 확인했어요.' : c.type === 'video' ? '도면을 받은 뒤에는 도면 몫이, 짓기 시작한 뒤에는 전액이 단순 변심으로 환불되지 않는 것을 확인했어요.' : '짓기 시작한 뒤에는 단순 변심으로 환불되지 않는 것을 확인했어요.')), !free && amount, buildNotice, drawNotice, err, action)
+  for (const id of c.agreed || []) form.querySelector('#' + id).checked = true
+  return [band(free && stepBar(TRY, 1), el('h1', {}, free ? '무료 체험 신청' : '주문하기'), el('div', { className: 'two sheet2', style: 'margin-top:22px' }, form,
     el('div', { className: 'stackv' }, c.plan ? scene(c.plan) : el('div', { className: 'shots' }, c.frames.slice(0, 6).map(f => el('img', { src: 'data:image/jpeg;base64,' + f.data, alt: '고른 장면', style: 'border-radius:8px' }))), el('h3', {}, c.title), free && el('h2', {}, '무료'), free && el('p', { className: 'hint' }, c.extra.length ? '내가 더한 블록 ' + num(c.extra.length) + '개가 들어 있어요.' : '원래 설계도 그대로 지어요.'), planFacts)))]
 }
 async function pay(id, expectedPrice) {
@@ -702,7 +765,7 @@ async function orderPage(id, paymentFailure) {
     const S = o.state, b = [], free = o.source.type === 'trial', cancel = o.canDrop ? btn('체험 그만두기', async () => { if (await ask('체험을 그만둘까요?', '짓기 전이라 나중에 다시 신청할 수 있어요.', '그만두기', 'bad')) { await post(path + '/cancel'); await refresh(); key = ''; await tick(true) } }, 'plain') : o.refundable || S === 'awaiting_payment' ? btn(S === 'awaiting_payment' ? '주문 취소' : '취소하고 환불받기', async () => { if (await ask(S === 'awaiting_payment' ? '주문을 취소할까요?' : won(o.refundable) + '을 돌려받을까요?', S === 'awaiting_payment' ? '결제하지 않은 주문이 사라져요.' : o.refundable < o.paid ? '도면을 이미 드려서 도면 몫 ' + won(o.parts.draw) + '을 빼고 돌려드려요.' : '결제하신 전액을 돌려드려요.', '취소하기', 'bad')) await doit('cancel') }, 'plain') : null, trouble = btn('문제 알리기', async () => { const t = await write('어떤 문제인가요?', '운영자가 보고 다시 짓거나 환불해 드려요.', '보내기'); if (t) await doit('report', { text: t }) }, 'plain')
     const planVersion = o.planVersion ?? 0
     let calm = '', t = o.label, k = []
-    if (S === 'awaiting_payment') k = [el('p', {}, o.payStatus === 'mismatch' ? '결제 정보가 달라 전액 취소를 확인하고 있어요. 다시 결제하지 마세요.' : o.payStatus ? '결제사에 확인하고 있어요. 돈이 나갔다면 자동으로 이어져요.' : '결제하면 시작해요.'), el('p', {}, paymentQuote(o, o.timedBilling ? o.plan?.minutes : undefined)), !o.payStatus && btn('결제하기', retryPayment, 'dark')]
+    if (S === 'awaiting_payment') k = [el('p', {}, o.payStatus === 'mismatch' ? '결제 정보가 달라 전액 취소를 확인하고 있어요. 다시 결제하지 마세요.' : o.payStatus ? '결제사에 확인하고 있어요. 돈이 나갔다면 자동으로 이어져요.' : '아직 돈이 나가지 않았어요. 결제하면 시작해요.'), el('p', {}, paymentQuote(o, o.timedBilling ? o.plan?.minutes : undefined)), !o.payStatus && btn('결제하기', retryPayment, 'dark')]
     else if (S === 'canceled' && o.payStatus === 'canceled') { calm = ' calm'; k = [el('p', {}, '결제사가 전액 취소를 확인했어요. 카드사 화면에는 며칠 뒤 보일 수 있어요.')] }
     else if (S === 'extracting') k = [el('p', {}, '분석한 부분부터 입체로 표시해요. 도면이 수정되면 이미 놓인 블록도 바뀔 수 있어요.')]; else if (S === 'review') k = [el('p', {}, '초안이 준비됐어요. 검수가 끝난 후 건축 여부를 결정할 수 있어요.')]
     else if (S === 'confirm') k = [el('p', {}, '도면을 돌려 보고 내 집이 맞는지 확인해 주세요.'), el('div', { className: 'row' }, btn('맞아요, 이대로 지어 주세요', () => doit('accept', { planVersion }), 'dark'), btn('고칠 곳이 있어요', async () => { const x = await write('어디를 고칠까요?', '두 번까지 고쳐 드려요. 지금까지 ' + o.fixes + '번.', '보내기'); if (x) await doit('fix', { text: x }) }))]
@@ -723,7 +786,7 @@ async function orderPage(id, paymentFailure) {
     }
     else if (S === 'ready') k = [el('p', {}, (o.place.how === 'here' ? '지을 곳을 바라보고 서 주세요. 3칸 앞부터 지어요.' : '좌표 ' + [o.place.x, o.place.y, o.place.z].join(', ') + '에 지어요.') + (free ? ' 시작하면 봇이 짓는 모습을 볼 수 있어요.' : ' 시작한 뒤에는 단순 변심으로 환불되지 않아요.')), btn('짓기 시작', async () => { if (await ask('지금 지을까요?', free ? '무료 체험은 한 번이라 시작하면 다시 신청할 수 없어요.' : '시작하면 단순 변심으로는 환불되지 않아요. 저희 잘못으로 못 끝내면 전액 돌려드려요.', '시작')) await doit('start') }, 'dark')]
     else if (S === 'building') { const p = o.progress || { done: 0, all: 1 }, pct = Math.floor(p.done / p.all * 100); t = p.again ? '빠진 블록을 다시 놓는 중' : '짓는 중 ' + pct + '%'; k = [el('div', { className: 'bar', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('i', { style: 'width:' + pct + '%' })), el('p', {}, num(p.done) + ' / ' + num(p.all) + '칸' + (o.left == null ? '' : ' · ' + (o.left < 60 ? '1분 안에 끝나요' : '약 ' + Math.ceil(o.left / 60) + '분 남았어요'))), el('p', { className: 'hint' }, '월드를 켜 두고, 집 지을 자리에서 비켜 서 주세요.')] }
-    else if (S === 'done') k = [free && el('div', { className: 'kpi' }, [[num(o.plan.blocks) + '칸', '지은 블록'], [num(o.source.extra) + '개', '내가 더한 블록'], ['0원', '결제']].map(([a, b]) => el('div', {}, el('b', {}, a), b))), el('p', {}, '도면의 모든 칸을 하나씩 확인했어요. ' + num(o.plan.blocks) + '칸 가운데 빠진 칸이 없어요.'), free && el('p', {}, '체험이 끝났어요. 마음에 들면 다른 집도 맡겨 주세요.'), free && btn('다른 집 보기', () => go('build'), 'dark')]; else if (S === 'problem') { calm = ' calm'; k = [el('p', {}, o.why || ''), el('p', { className: 'hint' }, free ? '운영자가 확인하고 이어서 지어 드릴게요.' : '운영자가 확인하고 있어요. 다시 짓거나 돌려드릴게요.')] } else if (S === 'refunded' || S === 'refunding' || S === 'canceled') { calm = ' calm'; const back = o.refunds.filter(r => r.status === 'done').reduce((s, r) => s + r.amount, 0); k = [el('p', {}, back ? won(back) + '을 돌려드렸어요. 카드사 화면에는 며칠 뒤 보일 수 있어요.' : S === 'canceled' ? free ? '짓기 전에 그만뒀어요. 언제든 다시 신청할 수 있어요.' : '돈은 나가지 않았어요.' : '결제사에 환불을 요청했어요.'), free && !info.trial.used && btn('다시 체험하기', () => go('house-' + o.source.id), 'dark')] }
+    else if (S === 'done') k = [free && el('div', { className: 'kpi' }, [[num(o.plan.blocks) + '칸', '지은 블록'], [num(o.source.extra) + '개', '내가 더한 블록'], ['0원', '결제']].map(([a, b]) => el('div', {}, el('b', {}, a), b))), el('p', {}, '도면의 모든 칸을 하나씩 확인했어요. ' + num(o.plan.blocks) + '칸 가운데 빠진 칸이 없어요.'), free && el('p', {}, '체험이 끝났어요. 마음에 들면 다른 집도 맡겨 주세요.'), btn('다른 집 보기', () => go('build'), free ? 'dark' : '')]; else if (S === 'problem') { calm = ' calm'; k = [el('p', {}, o.why || ''), el('p', { className: 'hint' }, free ? '운영자가 확인하고 이어서 지어 드릴게요.' : '운영자가 확인하고 있어요. 다시 짓거나 돌려드릴게요.')] } else if (S === 'refunded' || S === 'refunding' || S === 'canceled') { calm = ' calm'; const back = o.refunds.filter(r => r.status === 'done').reduce((s, r) => s + r.amount, 0); k = [el('p', {}, back ? won(back) + '을 돌려드렸어요. 카드사 화면에는 며칠 뒤 보일 수 있어요.' : S === 'canceled' ? free ? '짓기 전에 그만뒀어요. 언제든 다시 신청할 수 있어요.' : '돈은 나가지 않았어요.' : '결제사에 환불을 요청했어요.'), free && !info.trial.used && btn('다시 체험하기', () => go('house-' + o.source.id), 'dark')] }
     if (o.entryBlocked === 'build-bot-offline') {
       k = [
         el('p', { role: 'status', 'data-entry-blocked': '' },
@@ -917,7 +980,7 @@ async function adminOrder(id, updated) {
         }, 'bad')))
     }, 'bad'))), el('h3', { style: 'margin-block:26px 8px' }, '기록'), el('ul', { className: 'log' }, [...o.events].reverse().map(e => el('li', {}, el('time', {}, clock(e.at)), el('span', {}, e.by + ': ' + e.text)))))]
 }
-const policy = k => [band(el('div', { className: 'doc' }, el('h1', {}, POLICY[k].title), el('p', { className: 'draft' }, '초안이에요. 팔기 전에 빈칸을 채우고 전문가 확인을 받아야 해요.'), ...POLICY[k].body.map(([h, l]) => el('section', {}, el('h3', {}, h), ...l.map(t => el('p', {}, t))))))]
+const policy = k => [band(el('div', { className: 'doc' }, el('h1', {}, POLICY[k].title), el('p', { className: 'draft' }, DRAFTNOTE), ...POLICY[k].body.map(([h, l]) => el('section', {}, el('h3', {}, h), ...l.map(t => el('p', {}, t))))))]
 const fresh = async () => { shop = await get('/api/shop') }
 let videoDraft
 function backLink(h) {
@@ -926,6 +989,7 @@ function backLink(h) {
     : h === 'checkout' && cart?.type === 'trial' ? ['trial-' + cart.id, '블록 더하기']
     : h === 'trial' ? ['house-' + location.hash.slice(7), '설계도 상세']
     : h === 'checkout' && cart?.type === 'video' ? ['video', '영상 입력']
+    : h === 'checkout' && cart?.from === 'sent' ? ['sent', '설계도 확인']
     : h === 'checkout' && cart ? ['design', '설계 편집']
     : h === 'order' ? ['orders', '내 주문']
     : ['services', '서비스 선택']
@@ -939,7 +1003,7 @@ async function route(updatedOrder) {
   const mine = ++page; clearInterval(timer); for (const v of live) v.free(); live = []; const [h, ...r] = (location.hash.slice(1) || 'home').split('-'), id = r.join('-'); menu(); if ($('box').open && h !== 'order') shut(); let k
   const paymentFailure = h === 'order' && firstPaymentFailure?.id === id ? firstPaymentFailure.message : undefined
   firstPaymentFailure = undefined
-  try { k = await ({ home, services: home, build, house: () => house(id), trial: () => trial(id), design, video: () => videoDraft ||= video(), checkout, orders, order: () => orderPage(id, paymentFailure), admin: () => id ? adminOrder(id, updatedOrder) : admin(), refund: () => policy('refund'), terms: () => policy('terms'), privacy: () => policy('privacy') }[h] || home)() } catch (e) { k = [band(el('h2', {}, e.message), el('p', { style: 'margin-top:12px' }, el('a', { href: '#home' }, '처음으로')))] }
+  try { k = await ({ home, services: home, build, house: () => house(id), trial: () => trial(id), design, sent: arrival, video: () => videoDraft ||= video(), checkout, orders, order: () => orderPage(id, paymentFailure), admin: () => id ? adminOrder(id, updatedOrder) : admin(), refund: () => policy('refund'), terms: () => policy('terms'), privacy: () => policy('privacy') }[h] || home)() } catch (e) { k = [band(el('h2', {}, e.message), el('p', { style: 'margin-top:12px' }, el('a', { href: '#home' }, '처음으로')))] }
   if (mine !== page) return; document.body.classList.toggle('front', !!k[0]?.classList?.contains('hero')); document.body.dataset.view = h
   if (me && paymentReturn && (h === 'orders' || h === 'order' && paymentReturn.id === id)) k.unshift(paymentRecheck())
   backLink(h)
