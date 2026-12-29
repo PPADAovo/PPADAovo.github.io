@@ -3,7 +3,8 @@ import { usable, order, merge, size } from './plans.js?v=turn5'
 import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film } from './gallery.js?v=reviews72'
+import { showPlans, showFilms, film } from './gallery.js?v=photo1'
+import { buy, operator, visitor } from './buy.js?v=photo1'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -214,10 +215,12 @@ function wall() {
   if (side === 'films') showFilms($('gallery'), videos, {
     make: fill,
     plan: (id) => plans.find((p) => frameReview(p) && film(p) === id) || plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
-    build: ask,
+    build: want,
+    photo,
+    guest,
     look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
   })
-  else showPlans($('gallery'), shelf(), { photo, look, build: ask })
+  else showPlans($('gallery'), shelf(), { photo, look, build: want })
 }
 let back = 0, seen
 // 목록의 그림은 도면을 열었을 때와 같은 모형, 같은 각도로 찍습니다.
@@ -249,7 +252,7 @@ function show(id) {
   $('range').max = H - 1
   $('cum').checked = false
   $('project').textContent = doc.title
-  $('build').hidden = !can(doc)
+  $('build').hidden = !can(doc) || (guest && side === 'gear')
   $('order').hidden = !shop || side === 'gear'
   $('plans').replaceChildren(
     ...(side !== 'gear' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
@@ -344,7 +347,21 @@ addEventListener('message', async (e) => {
   }
 })
 
-$('build').onclick = () => doc && ask(doc)
+// 손님에게는 봇 조종 대신 주문을 보여 줍니다. 조작실에 로그인했거나 직접 만든 도면이 있는 브라우저는 지금까지와 같습니다.
+let guest = false
+const want = (p) => (guest ? buy(p, sum(count(p.cells)), shop, () => ask(p)) : ask(p))
+async function greet() {
+  const was = guest
+  guest = visitor(await operator(), plans)
+  document.body.classList.toggle('guest', guest)
+  $('build').textContent = guest ? '이 집 주문하기' : '빠다봇에게 짓게 하기'
+  $('welcome').querySelector('h2').textContent = guest ? '아직 담은 도면이 없어요' : '영상으로 설계도 만들기'
+  $('build').hidden = !can(doc) || (guest && side === 'gear')
+  return was !== guest
+}
+// 다른 탭에서 조작실에 로그인하고 돌아오면 바로 알아봅니다.
+addEventListener('focus', () => greet().then((changed) => changed && side === 'films' && !doc && wall()))
+$('build').onclick = () => doc && want(doc)
 // 건축소와 잇기. 건축소에서 넘어온 도면을 목록에 넣고, 보던 도면을 건축소 주문 화면으로 보냅니다. 건축소에서 온 적 있는 브라우저에만 단추가 보입니다.
 $('order').onclick = async () => {
   const to = doc && (await toShop(doc, shop))
@@ -461,6 +478,7 @@ for (const id of ['apply-catalog', 'restore-catalog']) {
 }
 
 const kept = await load()
+await greet()
 if (/^#plan=/.test(location.hash)) await receive()
 // 처음 열면 건축 목록이 보이고, 그다음부터는 마지막에 보던 곳을 엽니다.
 if (!doc) {
