@@ -140,3 +140,9 @@
 .p-devices button[aria-pressed=true]{background:#d6f4fb;color:#132334}
 .p-devices button:hover{border-color:#d6f4fb}
 .p-art.mobile-view img{object-fit:contain;object-position:center}
+
+/* 좁은 화면: 상태 글은 한 줄을 쓰고, 상세 보기와 바로가기 단추를 같은 줄에 나란히 둔다 */
+@media(max-width:540px){
+  .p-cta:has(a) .p-status{flex:1 1 100%}
+  .p-cta:has(a) :is(button,a){flex:1;justify-content:center;padding:0 10px;white-space:nowrap}
+}

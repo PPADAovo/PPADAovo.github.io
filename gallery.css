@@ -146,7 +146,9 @@ footer{padding:24px 0 48px}
 
 dialog{background:var(--bg);border:1px solid rgba(0,0,0,.14);border-radius:16px;padding:40px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-.close{right:24px;top:24px;width:40px;height:40px;background:rgba(0,0,0,.06);color:var(--ink)}
+/* 긴 글을 내려 읽는 동안에도 닫기 단추가 창 오른쪽 위에 남는다. 글과 겹쳐도 보이게 바탕은 불투명하게 둔다 */
+.close{position:sticky;float:right;right:auto;top:16px;z-index:1;width:40px;height:40px;margin:-16px -16px 0 8px;background:#eff0f2;color:var(--ink)}
+#detail{word-break:keep-all;overflow-wrap:anywhere;overscroll-behavior:contain}
 .detail-status{padding:16px;background:var(--surface)}
 .skip:focus{background:var(--bg)}
 
@@ -739,4 +741,12 @@ html:has(.credential-viewer[open]){overflow:hidden}
   .credential h4,.credential-viewer button{transition:color .18s,background .18s,border-color .18s}
   .credential-viewer[open]{animation:credential-in .2s ease-out}
   @keyframes credential-in{from{opacity:0;transform:translateY(8px)}}
+}
+
+/* 손가락으로 누르는 칸: 글자 모양은 그대로 두고 누를 수 있는 범위만 넓힌다 */
+.navlinks a{position:relative}
+.navlinks a::after{content:"";position:absolute;inset:-11px -5px}
+@media(max-width:540px){
+  #detail{padding:24px 20px}
+  #detail .close{top:12px;width:44px;height:44px;margin:-10px -8px 0 8px}
 }

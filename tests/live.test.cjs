@@ -234,3 +234,22 @@ test('the monitor contains the desktop, taskbar and window controls even in full
   assert.equal(d.querySelector('#show.desk-expanded'),null);
  }finally{dom.window.close()}
 });
+test('touch screens open the start menu without raising the keyboard, search still focuses the box',()=>{
+ for(const touch of [true,false]){
+  const dom=setup(),w=dom.window,d=w.document;
+  try{
+   w.matchMedia=q=>({matches:touch&&q==='(hover:none)',addEventListener(){}});
+   const q=s=>d.querySelector(s),input=q('.desk-menu input');
+   q('[data-menu]').click();
+   assert.equal(q('.desk-menu').hidden,false);
+   assert.equal(d.activeElement===input,!touch);
+   q('[data-menu]').click();
+   q('.task-search').click();
+   assert.equal(d.activeElement,input);
+  }finally{dom.window.close()}
+ }
+});
+test('the detail window keeps its close button while scrolling',()=>{
+ const css=fs.readFileSync(path.join(root,'gallery.css'),'utf8');
+ assert.match(css,/\n\.close\{position:sticky;[^}]*top:16px/);
+});

@@ -159,7 +159,7 @@ function render(){
         </div>
         <div class="bin-body" hidden>${icon('bin')}휴지통이 비어 있습니다.</div>
       </div>
-      <div class="desk-menu" id="deskMenu" hidden>
+      <div class="desk-menu" id="deskMenu" tabindex="-1" hidden>
         <label>${search}<input type="search" placeholder="프로젝트 검색" aria-label="프로젝트 검색"></label>
         <strong>모든 프로젝트</strong>
         <div class="desk-results">${projects.map((p,i)=>`<button type="button" data-open="${i}">${icon(p.id)}${p.name}</button>`).join('')}</div>
@@ -218,7 +218,12 @@ function render(){
   function toggleMenu(on,button){
     menu.hidden=!on;
     all('[data-menu]').forEach(b=>b.setAttribute('aria-expanded',on));
-    if(on){origin=button;input.value='';filter();menu.scrollTop=0;input.focus({preventScroll:true})}
+    if(on){
+      origin=button;input.value='';filter();menu.scrollTop=0;
+      // 터치 화면에서는 검색 단추를 눌렀을 때만 입력 칸을 고른다. 시작 단추로 열면 화면 키보드가 목록을 가리지 않는다.
+      const touch=globalThis.matchMedia?.('(hover:none)').matches;
+      (touch&&!button?.matches('.task-search')?menu:input).focus({preventScroll:true});
+    }
   }
   function maximize(on){
     win.classList.toggle('maximized',on);
