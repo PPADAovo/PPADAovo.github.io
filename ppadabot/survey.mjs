@@ -1,5 +1,5 @@
 // 조작실 전용. 좌표와 지표는 현재 탭 메모리에서만 보관합니다.
-import {look} from './blocks.mjs?v=38642878cf'
+import {look} from './blocks.mjs?v=e79dfbb4a4'
 
 const SIDE=32, LIMIT=512, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export const rect=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]
@@ -27,11 +27,13 @@ export class Atlas{
     let t=this.tiles.get(key)
     if(!t&&create){
       if(this.tiles.size>=LIMIT)this.tiles.delete(this.tiles.keys().next().value)
-      t={x:a*SIDE,z:b*SIDE,color:new Uint32Array(SIDE*SIDE),y:new Int16Array(SIDE*SIDE)}
+      t={x:a*SIDE,z:b*SIDE,color:new Uint32Array(SIDE*SIDE),y:new Int16Array(SIDE*SIDE),g:new Int16Array(SIDE*SIDE)}
       this.tiles.set(key,t)
     }
     return t
   }
+  // 나무를 뺀 땅의 높이. 고르는 네모와 점이 나뭇잎 위로 올라가지 않고 땅에 붙습니다(빠다씨 지시, 2026-12-29 14:51).
+  floor(x,z){const t=this.tile(x,z),i=(x&31)+(z&31)*SIDE;return t?.color[i]?t.g[i]:null}
   height(x,z){
     const t=this.tile(x,z),i=(x&31)+(z&31)*SIDE
     return t?.color[i]?t.y[i]:null
@@ -43,15 +45,16 @@ export class Atlas{
       const [r,g,k]=b.top||b.c1||[144,144,144]
       return (0xff000000|(k<<16)|(g<<8)|r)>>>0
     })
-    const used=new Set()
+    const tree=p.map(n=>/leaves|_log|_wood$|mushroom_stem|_block#?.*vine/.test(n)),used=new Set()
     for(let z=0;z<D;z++)for(let x=0;x<W;x++){
       const i=x+z*W
       let y=H-1
       while(y>=0&&!colors[v[i+y*area]])y--
       if(y<0)continue
+      let low=y;while(low>=0&&(!colors[v[i+low*area]]||tree[v[i+low*area]]))low--
       const a=x+o[0],b=z+o[2],t=this.tile(a,b,true),q=(a&31)+(b&31)*SIDE
       used.add(t)
-      const c=colors[v[i+y*area]],h=y+o[1]+1
+      const c=colors[v[i+y*area]],h=y+o[1]+1;t.g[q]=(low<0?y:low)+o[1]+1
       if(t.color[q]!==c||t.y[q]!==h){t.color[q]=c;t.y[q]=h;t.image=null}
     }
     for(const t of used){const key=(t.x>>5)+','+(t.z>>5);this.tiles.delete(key);this.tiles.set(key,t)}
@@ -75,7 +78,7 @@ export class Atlas{
 export function ground(atlas,eye,d,base){
   const [x,y,z]=eye,[dx,dy,dz]=d
   for(let i=0;i<2048;i+=.5){
-    const a=Math.floor(x+dx*i),b=Math.floor(z+dz*i),h=atlas.height(a,b)
+    const a=Math.floor(x+dx*i),b=Math.floor(z+dz*i),h=atlas.floor(a,b)
     if(h!==null&&y+dy*i<=h&&y+dy*i>=h-3)return [a,b]
   }
   const t=(base-y)/dy
@@ -147,9 +150,22 @@ export const reach=(a,b)=>Math.min(MAXR,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1
 export const roundDraft=([x,z],r)=>'X '+x+' Z '+z+' 반경 '+r+'칸 원형으로 평지화해줘'
 // 농사할 땅의 한계. 물을 다 긷고 가는 데 너무 오래 걸리지 않게 합니다.
 export const FARMR=24
+export const OLDR=48 // 있는 밭을 돌보는 것은 물을 새로 안 놓으므로 더 넓게 고를 수 있습니다.
 export const cellsOf=q=>{const l=[],[x0,z0,x1,z1]=q.b;for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)if(!q.o||Math.hypot(x-q.o[0],z-q.o[1])<=q.o[2]+.5)l.push([x,z]);return l}
 export const farmDraft=(shape,a,b)=>shape==='round'?'X '+a[0]+' Z '+a[1]+' 반경 '+reach(a,b)+'칸 농사해줘':(([x,z,u,v])=>x+' '+z+' 부터 '+u+' '+v+' 까지 농사해줘')(rect(a,b))
-export const plotDraft=(shape,a,b,existing)=>farmDraft(shape,a,b).replace(/농사해줘$/,existing?'기존 밭만 계속 돌봐':'새 밭 만들어 계속 농사해줘')
+export const plotDraft=(shape,a,b,existing,crop='')=>farmDraft(shape,a,b).replace(/농사해줘$/,existing?'기존 밭만 계속 돌봐':(crop||'새')+' 밭 만들어 계속 농사해줘')
+// 무엇을 심을지. 봇(plot.js)이 작물마다 가장 많이 나오는 배치로 심습니다.
+export const CROPS=[['','골고루'],['밀','밀'],['감자','감자'],['당근','당근'],['비트','비트'],['호박','호박'],['수박','수박'],['호박과 수박','호박+수박'],['사탕수수','사탕수수'],['대나무','대나무']]
+const HOW={호박:'한 줄 심고 한 줄 비워서 열매 자리를 남겨요',수박:'한 줄 심고 한 줄 비워서 열매 자리를 남겨요','호박과 수박':'번갈아 심어서 가장 빨리 열려요',사탕수수:'파란 줄이 물길이고 양옆에 심어요',대나무:'두 줄 심고 다닐 길 한 줄을 비워요'}
+// 사탕수수 물길: 세 줄에 한 줄. 심을 칸이 가장 많은 방향을 고릅니다(plot.js lanes와 같은 규칙).
+export function canals(cells){
+  const on=new Set(cells.map(p=>p.join()));let best=null
+  for(const i of [0,1])for(let o=0;o<3;o++){
+    const cut=cells.filter(p=>((p[i]+o)%3+3)%3===0),own=new Set(cut.map(p=>p.join())),n=cells.filter(p=>!own.has(p.join())&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>own.has((p[0]+a)+','+(p[1]+b)))).length-cut.length*.01
+    if(!best||n>best.n)best={n,cut}
+  }
+  return best?best.cut:[]
+}
 export function area(shape,a,b){
   if(shape==='round'){const r=reach(a,b);return {k:'plan',y:null,o:[a[0],a[1],r],b:[a[0]-r,a[1]-r,a[0]+r,a[1]+r]}}
   return {k:'plan',y:null,b:rect(a,b)}
@@ -160,12 +176,12 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   const button=(label,fn,style)=>{const b=el('button',label,style);b.type='button';b.onclick=fn;return b}
   const root=el('div',null,'land-pick'),size=el('strong'),head=el('b','평지화하기'),info=el('span');root.hidden=true;root.setAttribute('role','group');root.setAttribute('aria-label','평지화할 땅 고르기')
   const shapes={box:button('네모',()=>setShape('box')),round:button('원형',()=>setShape('round'))},tools={draw:button('땅 고르기',()=>setTool('draw')),look:button('시점 돌리기',()=>setTool('look'))}
+  const seeds=Object.fromEntries(CROPS.map(([k,name])=>[k,button(name,()=>setCrop(k))])),chips=el('div',null,'land-crops');chips.append(el('span','심을 것'),...Object.values(seeds))
   const go=button('',apply,'go'),row=(...l)=>{const d=el('div');d.append(...l);return d}
-  root.append(row(head,size,button('닫기',()=>finish())),info,row(shapes.box,shapes.round,tools.draw,tools.look,go));document.body.append(root)
+  root.append(row(head,size,button('닫기',()=>finish())),info,chips,row(shapes.box,shapes.round,tools.draw,tools.look,go));document.body.append(root)
   const dots=[0,1].map(()=>{const d=el('i',null,'land-dot');d.hidden=true;document.body.append(d);return d})
   const owners=new WeakMap(),pts=new Map()
-  let atlas=new Atlas(),key='',last=[],data=null,on=false,job='level',water=[],shape='box',tool='draw',a=null,b=null,drag=null,undo=null,was='',raf=0,painted='',paintAt=0,hold=null,from=null
-  try{if(localStorage.getItem('pb.land-shape')==='round')shape='round'}catch{}
+  let atlas=new Atlas(),key='',last=[],data=null,on=false,job='level',water=[],shape='box',seed='',tool='draw',a=null,b=null,drag=null,undo=null,was='',raf=0,painted='',paintAt=0,hold=null,from=null
   function reset(){finish();key='';atlas=new Atlas();last=[];data=null}
   function refresh(){
     const s=source();if(!s){if(key)reset();return false}
@@ -182,16 +198,18 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   const mark=(set,k)=>{for(const n in set)set[n].setAttribute('aria-pressed',String(n===k))}
   function setShape(k){
     // 모양을 바꿔도 고른 땅의 가운데는 그대로 둡니다.
-    if(k!==shape&&a){if(k==='round'){const [x,z,u,v]=rect(a,b),r=Math.max(1,Math.round(Math.max(u-x,v-z)/2));a=[Math.round((x+u)/2),Math.round((z+v)/2)];b=[a[0]+Math.min(r,job!=='level'?FARMR:MAXR),a[1]]}else{const r=reach(a,b),m=a;a=[m[0]-r,m[1]-r];b=[m[0]+r,m[1]+r]}}
-    shape=k;try{localStorage.setItem('pb.land-shape',k)}catch{}mark(shapes,k);tell()
+    if(k!==shape&&a){if(k==='round'){const [x,z,u,v]=rect(a,b),r=Math.max(1,Math.round(Math.max(u-x,v-z)/2));a=[Math.round((x+u)/2),Math.round((z+v)/2)];b=[a[0]+Math.min(r,most()),a[1]]}else{const r=reach(a,b),m=a;a=[m[0]-r,m[1]-r];b=[m[0]+r,m[1]+r]}}
+    shape=k;mark(shapes,k);tell()
   }
+  function setCrop(k){seed=k;mark(seeds,k);painted='-';tell()}
+  const most=()=>job==='farm'?FARMR:job==='existing'?OLDR:MAXR
   function setTool(k){tool=k;mark(tools,k);c.classList.toggle('box-aim',on&&k==='draw');tell()}
   function tell(){
     if(!on)return
     if(!a)size.textContent='';else if(shape==='round')size.textContent='반경 '+reach(a,b)+'칸';else{const [x,z,u,v]=rect(a,b);size.textContent=(u-x+1)+' × '+(v-z+1)+'칸'}
-    info.textContent=tool==='look'?'끌어서 돌리고, 휠이나 두 손가락으로 확대해서 둘러보세요. 하얀 점은 끌어서 옮길 수 있어요.':!a?(shape==='round'?'원의 가운데를 누르고 바깥으로 끄세요':'땅을 누르고 끌어서 네모를 그리세요')+(phone.matches?' · 두 손가락으로 이동·확대':' · 오른쪽 단추로 이동, 휠로 확대')
+    info.textContent=tool==='look'?'끌어서 돌리고, 휠이나 두 손가락으로 확대해서 둘러보세요. 하얀 점은 끌어서 옮길 수 있어요.':!a?(shape==='round'?'원의 가운데를 누르고 바깥으로 끄세요':'화면을 캡처할 때처럼 끌면 땅에 네모가 펼쳐져요')+(phone.matches?' · 두 손가락으로 이동·확대':' · 오른쪽 단추로 이동, 휠로 확대')
       :shape==='round'?'가운데 X '+a[0]+', Z '+a[1]+' · 다시 끌면 새로 그려요':(([x,z,u,v])=>'X '+x+'~'+u+', Z '+z+'~'+v+' · 다시 끌면 새로 그려요')(rect(a,b))
-    if(job==='farm'&&a){size.textContent+=' · 물 '+water.length+'칸';if(tool==='draw')info.textContent+=' · 파란 칸은 물 자리 예시예요. 무한물을 먼저 확인해요'}
+    if(job==='farm'&&a){if(seed!=='대나무')size.textContent+=seed==='사탕수수'?' · 물길 '+water.length+'칸':' · 물 '+water.length+'칸';if(tool==='draw')info.textContent+=' · '+(HOW[seed]||'파란 칸에 물을 놓아요')}
     if(job==='existing'&&tool==='draw')info.textContent+=' · 영역 안에서만 수확하고 다시 심어요'
     go.disabled=!a||!!drag
   }
@@ -201,13 +219,13 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   function place(){
     // 두 점은 땅에 붙어 보이게 매 화면 다시 놓습니다.
     const m=scene.view,box=c.getBoundingClientRect()
-    dots.forEach((d,i)=>{const p=ends()[i];if(!on||!p||!m){d.hidden=true;return}const y=atlas.height(...p)??data?.bots[0][1][1]??64,q=scene.project(m,p[0]+.5,y,p[1]+.5);d.hidden=!(q.w>0&&q.x>=0&&q.y>=0&&q.x<=box.width&&q.y<=box.height);d._x=q.x+box.left;d._y=q.y+box.top;d.style.transform='translate('+Math.round(d._x)+'px,'+Math.round(d._y)+'px)'})
+    dots.forEach((d,i)=>{const p=ends()[i];if(!on||!p||!m){d.hidden=true;return}const y=atlas.floor(...p)??data?.bots[0][1][1]??64,q=scene.project(m,p[0]+.5,y,p[1]+.5);d.hidden=!(q.w>0&&q.x>=0&&q.y>=0&&q.x<=box.width&&q.y<=box.height);d._x=q.x+box.left;d._y=q.y+box.top;d.style.transform='translate('+Math.round(d._x)+'px,'+Math.round(d._y)+'px)'})
   }
   function loop(now){
     if(!on)return;raf=requestAnimationFrame(loop);if(!enabled())return finish()
-    const k=a?JSON.stringify([shape,a,b]):'';if(k!==painted&&now-paintAt>(drag?90:0)){
+    const k=a?JSON.stringify([shape,a,b]):'';if(k!==painted&&now-paintAt>(drag?33:0)){
       painted=k;paintAt=now;const q=a?area(shape,a,b):{k:'none'}
-      if(a&&job==='farm'){water=wells(cellsOf(q));q.w=water;tell()}
+      if(a&&job==='farm'){if(seed==='대나무')q.w=water=[];else if(seed==='사탕수수')q.w=water=canals(cellsOf(q));else if(drag&&cellsOf(q).length>400){q.w=water=[];painted='-'}else{water=wells(cellsOf(q));q.w=water}tell()} // 넓은 밭의 물 자리는 손을 떼면 셉니다.
       scene.setPick(q)
     }
     place()
@@ -220,7 +238,7 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
     tell();return true
   }
   function follow(e){
-    const at=spot(e),R=job!=='level'?FARMR:MAXR;if(!at)return
+    const at=spot(e),R=most();if(!at)return
     if(drag.move){a=at;b=[drag.b[0]+at[0]-drag.move[0],drag.b[1]+at[1]-drag.move[1]]}
     else if(shape==='round'){const d=Math.hypot(at[0]-a[0],at[1]-a[1]);b=d>R?[Math.round(a[0]+(at[0]-a[0])/d*R),Math.round(a[1]+(at[1]-a[1])/d*R)]:at}
     else b=[clamp(at[0],a[0]-2*R,a[0]+2*R),clamp(at[1],a[1]-2*R,a[1]+2*R)]
@@ -229,10 +247,10 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   const back=()=>{[a,b]=undo||[null,null];drag=null;tell()}
   function open(what='level'){
     if(on)return;if(!enabled()||!refresh())return toast('먼저 지형을 불러와 주세요')
-    prepare();on=true;job=what;head.textContent=job==='existing'?'기존 밭 관리':job==='farm'?'새 밭 만들기':'평지화하기';root.setAttribute('aria-label',head.textContent+' 영역 선택');go.textContent=job==='existing'?'여기만 돌보기':job==='farm'?'여기에 밭 만들기':'여기 평지화하기';water=[];a=b=drag=null;painted='-';was=scene.group?'group':scene.mode
+    prepare();on=true;job=what;head.textContent=job==='existing'?'기존 밭 관리':job==='farm'?'새 밭 만들기':'평지화하기';root.setAttribute('aria-label',head.textContent+' 영역 선택');chips.hidden=job!=='farm';mark(seeds,seed);go.textContent=job==='existing'?'여기만 돌보기':job==='farm'?'여기에 밭 만들기':'여기 평지화하기';water=[];a=b=drag=null;painted='-';was=scene.group?'group':scene.mode
     if(scene.group||scene.mode!=='top')scene.show('top')
-    const me=data.bots[0][1];scene.mapAt=[me[0],me[1],me[2]];Object.assign(scene.goal,{pitch:.8,dist:Math.max(scene.goal.dist,62)}) // 봇이 움직여도 고르던 땅이 밀리지 않게 화면을 그 자리에 둡니다.
-    root.hidden=false;document.body.classList.add('land-picking');setShape(shape);setTool('draw');scene.wake(900);raf=requestAnimationFrame(loop)
+    const me=data.bots[0][1];scene.mapAt=[me[0],me[1],me[2]];Object.assign(scene.goal,{pitch:1.12,yaw:Math.round((scene.goal.yaw||0)/(Math.PI/2))*(Math.PI/2),dist:Math.max(scene.goal.dist,62)})/* 화면을 동서남북에 맞춰 돌려서, 캡처할 때처럼 끈 그대로 땅에 네모가 펼쳐집니다(빠다씨 지시, 2026-12-29 14:51: “윈도우 캡처처럼”, “지면에 딱 붙어서”). 비스듬한 화면에서는 대각선으로 끌면 가는 띠가 됐습니다. */ // 봇이 움직여도 고르던 땅이 밀리지 않게 화면을 그 자리에 둡니다.
+    root.hidden=false;document.body.classList.add('land-picking');shape='box';setShape('box');setTool('draw');scene.wake(900);raf=requestAnimationFrame(loop)
   }
   function finish(){
     clearTimeout(hold);hold=null;pts.clear();if(!on)return
@@ -242,7 +260,7 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   async function apply(){
     if(!a||!refresh()||!on)return
     if(shape==='round'&&reach(a,b)<1)return toast('원을 조금 더 크게 그려 주세요')
-    const text=job!=='level'?plotDraft(shape,a,b,job==='existing'):shape==='round'?roundDraft(a,reach(a,b)):draft(rect(a,b));go.disabled=true
+    const text=job!=='level'?plotDraft(shape,a,b,job==='existing',seed):shape==='round'?roundDraft(a,reach(a,b)):draft(rect(a,b));go.disabled=true
     try{if(await submit(text)!==false)finish()}finally{tell()}
   }
   // 고르는 동안의 손짓. 한 손가락(왼쪽 단추)은 땅 고르기이고, 두 손가락과 오른쪽 단추, 휠은 화면을 움직입니다.
