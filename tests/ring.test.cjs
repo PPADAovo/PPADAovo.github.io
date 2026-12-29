@@ -23,8 +23,8 @@ test('the ring is one canvas with exactly one card per project, no filler plates
  try{
  assert.equal(d.querySelectorAll('.scene canvas').length,1,'the ring is drawn on a canvas, not built from elements');
  const cards=ring(dom);
- assert.equal(cards.length,9,'only projects take up space on the ring');
- assert.deepEqual(Array.from(cards,c=>c.project),[0,1,2,3,4,5,6,7,8]);
+ assert.equal(cards.length,8,'only projects take up space on the ring');
+ assert.deepEqual(Array.from(cards,c=>c.project),[0,1,2,3,4,5,6,7]);
  assert.equal(d.querySelector('.hero-cta'),null);
  assert.equal(d.querySelector('.stage button'),null,'no buttons until a project is open');
  assert.ok(d.querySelector('.stage .hero h1'),'intro copy moved into the stage');
@@ -128,16 +128,16 @@ test('illustrated placeholders and failed screenshots stay out of the opening st
   const img=d.querySelector('.panel img');
   img.dispatchEvent(new dom.window.Event('error'));
   assert.equal(d.querySelector('.panel .p-art'),null);
-  for(let k=1;k<9;k++){
+  for(let k=1;k<8;k++){
    key(dom,'ArrowRight');
-   const placeholder=k===3||k===7;
+   const placeholder=k===3;
    assert.equal(!!d.querySelector('.panel .p-art img'),!placeholder);
    assert.ok(d.querySelector('.panel .p-title').textContent);
   }
  }finally{dom.window.close()}
 });
 
-test('nine folders occupy one evenly spaced arc with a larger gap between the last and the first',()=>{
+test('eight folders occupy one evenly spaced arc with a larger gap between the last and the first',()=>{
  const dom=setup();
  try{
   // In a tilted circular orbit the depths vary sinusoidally with the turn angle.

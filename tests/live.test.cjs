@@ -103,7 +103,7 @@ test('each dual-device project uses distinct preview files and restores both moc
  const dom=setup(),d=dom.window.document;
  try {
    for(const [i,project] of [[0,'calendar'],[1,'laundry'],[5,'figure-cabinet'],[6,'weeding']]){
-     click(dom,d.querySelector('[data-pick="8"]'));
+     click(dom,d.querySelector('[data-pick="7"]'));
      assert.ok(d.querySelector('.mon-screen.off'));
      click(dom,d.querySelector('[data-pick="'+i+'"]'));
      for(const [selector,suffix] of [['.mon-screen',''],['.ph-glass','-mobile']]){
@@ -190,13 +190,13 @@ test('minimize preserves a running session, close clears it, search and recycle 
   q('.recycle').click();
   assert.equal(q('.bin-body').hidden,false);
   assert.equal(q('.win-body').hidden,true);
-  assert.equal(d.querySelectorAll('[data-pick]').length,9);
+  assert.equal(d.querySelectorAll('[data-pick]').length,8);
  }finally{dom.window.close()}
 });
 test('only supported devices are shown for each project',()=>{
  const dom=setup(),d=dom.window.document;
  try{
-  for(const [i,mode] of ['both','both','pc','pc','mobile','both','both','pc','mobile'].entries()){
+  for(const [i,mode] of ['both','both','pc','pc','mobile','both','both','mobile'].entries()){
    d.querySelector('[data-pick="'+i+'"]').click();
    assert.equal(d.querySelector('.dv-rig').dataset.show,mode);
    assert.equal(d.querySelector('.mon').hidden,mode==='mobile');
@@ -213,7 +213,7 @@ test('the watch opens from the desktop without an extra navigation section or pr
   const shortcut=d.querySelector('.desk-space .watch-launch');
   const viewer=d.getElementById(shortcut.getAttribute('aria-controls'));
   assert.ok(viewer.matches('dialog:not([open])'));
-  assert.equal(d.querySelectorAll('[data-pick]').length,9);
+  assert.equal(d.querySelectorAll('[data-pick]').length,8);
   assert.ok(require('node:fs').existsSync(path.join(root,shortcut.querySelector('img').getAttribute('src'))));
   assert.deepEqual([...viewer.querySelectorAll('[data-mode]')].map(b=>b.dataset.mode),['assembled','exploded','movement']);
   assert.ok(viewer.querySelector('form[method=dialog] .watch-close'));
@@ -225,7 +225,7 @@ test('the monitor contains the desktop, taskbar and window controls even in full
  try{
   const screen=d.querySelector('#show > .studio-monitor > .mon-body > .desktop-screen');
   assert.ok(screen);
-  assert.equal(screen.querySelectorAll('[data-pick]').length,9);
+  assert.equal(screen.querySelectorAll('[data-pick]').length,8);
   for(const sel of ['.desk-window','.watch-launch','.recycle','.taskbar','.desk-full'])assert.ok(screen.querySelector(sel),sel);
   screen.querySelector('.desk-full').click();
   assert.equal(d.querySelector('#show.desk-expanded > .studio-monitor > .mon-body > .desktop-screen'),screen);
