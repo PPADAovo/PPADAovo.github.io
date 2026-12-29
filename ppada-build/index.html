@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0d131a">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://raw.githubusercontent.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
 <title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=p14">
 <style>
 html{background:#0d131a;color:#f0f5fa;color-scheme:dark}
@@ -46,6 +46,10 @@ aside .inventory{height:100%}
 #film-foot{margin:0 20px 18px}#film-foot p{margin:0 0 14px;word-break:keep-all;line-height:1.7}#film-foot .why{color:var(--gold)}#film .go>*{padding:10px 18px;border-radius:10px}#film button:disabled{opacity:.5;cursor:default}
 @media(max-width:900px){.workspace{height:auto}}
 #shop-link{padding:8px 14px;border:1px solid #396060;border-radius:10px;font-weight:600}#shop-link:hover{background:#17352f}
+#items{flex:1;min-height:0}.material .swatch{width:42px;height:42px;background:none;box-shadow:none;border-radius:0}.material{padding:8px 15px}
+.material b{text-align:right;white-space:nowrap}.material b small{color:var(--muted);font-size:12px}.material>span:not(.swatch){min-width:0}
+#total{flex:none;border-top:1px solid var(--line);background:#101821;padding:12px 15px;display:grid;gap:8px}#total div{display:flex;align-items:baseline}#total b{margin-left:auto;text-align:right;font-size:17px;color:var(--mint);font-variant-numeric:tabular-nums}#total small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+#booth{position:fixed;left:-2000px;top:0;width:420px;height:289px;visibility:hidden;pointer-events:none}#booth canvas{position:absolute;inset:0;width:100%;height:100%}
 #gallery{display:none;background:none;border:0;padding:0;overflow:visible}
 .browse #gallery{display:block}.browse .workspace,.browse #plans,body:not(.mine) #manage{display:none!important}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:thin}
@@ -54,7 +58,7 @@ aside .inventory{height:100%}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding-bottom:40px}
 .card{padding:0 0 12px;border-radius:12px;overflow:hidden;text-align:left;background:var(--card);border-color:var(--line);display:block;transition:border-color .15s}
 .card:hover{border-color:#63e3c1;background:var(--card)}
-.card img{display:block;width:100%;height:auto;aspect-ratio:420/289;object-fit:cover;background:#86b45a}
+.card img{display:block;width:100%;height:auto;aspect-ratio:420/289;object-fit:cover;background:#56733a}
 .card b{display:block;margin:11px 14px 2px;font-size:15px}.card small{margin:0 14px;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
 .films{list-style:none;margin:0;padding:0 0 40px}
 .films li{display:flex;gap:16px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
@@ -125,8 +129,8 @@ body:has(dialog[open]){overflow:hidden}
 <header><div class="brand"><img src="icon.svg" alt="" width="32">빠다 건축실</div><div class="spacer"></div><a id="shop-link" href="https://ppadaovo.github.io/ppada-shop/" target="_blank" rel="noopener">건축소 ↗</a><button id="film-open" type="button">영상 넣기</button></header>
 <main><div id="boot-error" role="alert" hidden>화면 일부를 불러오지 못했습니다. 저장한 도면은 그대로 있습니다. <a href="./">다시 열기</a></div>
 <noscript>건축실을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
-<div class="heading"><h1 id="project">바로 지을 수 있는 건축 100</h1><div id="summary" class="summary"></div></div>
-<div class="seg" id="kinds"><button id="tab-hundred" class="on">건축 100</button><button id="houses">내 도면</button><button id="gear">장치</button><button id="films">튜토리얼 영상</button></div>
+<div class="heading"><h1 id="project">건축 도면</h1><div id="summary" class="summary"></div></div>
+<div class="seg" id="kinds"><button id="tab-builds" class="on">건축</button><button id="houses">내 도면</button><button id="gear">장치</button><button id="films">튜토리얼 영상</button></div>
 <button id="manage" type="button">도면 관리</button>
 <dialog id="library" aria-labelledby="lib-title">
 <div class="row"><h2 id="lib-title">도면 관리</h2><form method="dialog"><button>닫기</button></form></div>
@@ -144,5 +148,5 @@ body:has(dialog[open]){overflow:hidden}
 <div id="welcome"><img src="icon.svg" width="70" alt=""><h2>영상으로 설계도 만들기</h2><div id="status" role="status"></div></div>
 <div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
 <footer><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
-<aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div></section></aside></div></main>
-<script type="module" src="boot.js?v=p21"></script></body></html>
+<aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div><div id="total" aria-live="polite"></div></section></aside></div></main>
+<script type="module" src="boot.js?v=p22"></script></body></html>

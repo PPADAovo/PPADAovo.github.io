@@ -1,8 +1,9 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=position1'
-import { setup, hear, fill } from './add.js?v=p21'
-import { groupOf, showHundred, showFilms } from './gallery.js?v=p21'
+import { setup, hear, fill } from './add.js?v=p22'
+import { count, sum, sets } from './amount.js?v=p22'
+import { showBuilds, showFilms } from './gallery.js?v=p22'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -13,7 +14,7 @@ try {
 } catch {}
 let plans = [],
   devices = [],
-  hundred = [],
+  builds = [],
   videos = [],
   side = 'houses',
   doc,
@@ -26,7 +27,7 @@ let plans = [],
   flat = false,
   focus = ''
 // 3D 번들이 도착하지 않거나 그래픽 장치가 멈춰도 좌표 선택과 층별 확인은 유지한다.
-let scene, color = () => '#63bda9', name = id => id, wear = async () => {}, picture = () => null
+let scene, color = () => '#63bda9', name = id => id, wear = async () => {}, icon = () => null, official = async () => false
 let sorted = cells => cells.map(c=>c[3]), bare = id => id
 let fallback = false
 function useFloor() {
@@ -65,8 +66,8 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p21')
-  ;({color,name,wear,picture,kinds:sorted,bare}=view)
+  const view = await import('./view.js?v=p22')
+  ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
     useFloor()
@@ -85,10 +86,10 @@ const btn = (text, run, cls = '') => {
 
 function render() {
   const cells = doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
-    kinds = new Map()
-  for (const id of sorted(cells)) kinds.set(id, (kinds.get(id) || 0) + 1) // 상자는 큰 상자와 작은 상자를 따로 셉니다.
+    kinds = count(cells, sorted(cells)), // 상자는 큰 상자와 작은 상자를 따로 셉니다.
+    whole = sum(kinds)
   $('summary').replaceChildren(
-    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(cells.length)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(doc.note ? [['상태', doc.note]] : [])].map(([k, v]) => {
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(doc.note ? [['상태', doc.note]] : [])].map(([k, v]) => {
       const s = document.createElement('span'),
         t = document.createElement('small')
       t.textContent = k
@@ -118,18 +119,30 @@ function render() {
           swatch = document.createElement('span'),
           words = document.createElement('span'),
           code = document.createElement('small'),
-          total = document.createElement('b')
+          total = document.createElement('b'),
+          all = document.createElement('small')
         swatch.className = 'swatch'
-        swatch.style.background = color(bare(id))
-        const art = picture(bare(id)),
-          big = id.endsWith(':big')
+        const art = icon(bare(id))
         if (art) swatch.append(art)
-        code.textContent = bare(id) + (big ? ' · 상자 ' + num(count) + '칸을 둘씩 붙임' : '')
+        else swatch.style.background = color(bare(id))
+        code.textContent = id.endsWith(':big') ? '두 칸짜리 큰 상자 ' + num(count / 2) + '개' : bare(id)
         words.append(name(id), code)
-        total.textContent = num(big ? count / 2 : count)
+        total.append(sets(count), all)
+        all.textContent = '총 ' + num(count)
         b.append(swatch, words, total)
         return b
       }),
+  )
+  const whole2 = all ? whole : sum(count(doc.cells))
+  $('total').replaceChildren(
+    ...[[all ? '합계' : '이 층 합계', whole], ...(all ? [] : [['도면 전체', whole2]])].map(([k, n]) => {
+      const row = document.createElement('div'), left = document.createElement('span'), right = document.createElement('b'), small = document.createElement('small')
+      left.textContent = k
+      small.textContent = sets(n)
+      right.append('총 ' + num(n) + '블록', small)
+      row.append(left, right)
+      return row
+    }),
   )
   const data = {
     villa: doc.modelRevision === 'villa-3',
@@ -143,6 +156,9 @@ function render() {
     ground: doc.ground,
   }
   try { scene.set(data) } catch { useFloor(); scene.set(data) }
+  // 게임 그림이 도착하면 모형은 스스로 다시 그리고, 재료 그림은 여기서 바꿉니다.
+  const now = doc
+  if (seen !== now) official((seen = now).cells).then((fresh) => fresh && doc === now && render()).catch(() => {})
 }
 function pick(from, to, full = false) {
   low = from
@@ -152,8 +168,8 @@ function pick(from, to, full = false) {
   focus = ''
   render()
 }
-const TABS = { hundred: 'tab-hundred', houses: 'houses', gear: 'gear', films: 'films' }
-const shelf = () => (side === 'gear' ? devices : side === 'hundred' ? hundred : plans)
+const TABS = { builds: 'tab-builds', houses: 'houses', gear: 'gear', films: 'films' }
+const shelf = () => (side === 'gear' ? devices : side === 'builds' ? builds : plans)
 // 건축과 장치를 오갑니다. 보여 줄 도면이 없으면 PC에서 가져오는 첫 화면이 나옵니다.
 async function turn(to, id) {
   side = to
@@ -163,15 +179,15 @@ async function turn(to, id) {
     $(v).setAttribute('aria-pressed', to === k)
   }
   try {
-    if (to === 'hundred' && !hundred.length) hundred = (await import('./hundred.js?v=p21')).hundred
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p21')).videos
+    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p22')).builds
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p22')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
     catch { $('boot-error').hidden = false; return turn('houses', doc?.id) }
   }
   if (side !== to) return
-  if (to === 'films' || (to === 'hundred' && !hundred.some((p) => p.id === id))) return wall()
+  if (to === 'films' || (to === 'builds' && !builds.some((p) => p.id === id))) return wall()
   if (shelf().length) return show(id)
   doc = undefined
   document.body.classList.remove('browse')
@@ -181,17 +197,35 @@ async function turn(to, id) {
   $('project').textContent = '내 도면'
   $('summary').replaceChildren()
 }
-// 건축 100과 튜토리얼 영상의 목록 화면
+// 건축과 튜토리얼 영상의 목록 화면
 function wall() {
   doc = undefined
   document.body.classList.add('browse')
   $('plans').hidden = true
   $('summary').replaceChildren()
-  $('project').textContent = side === 'films' ? '집 튜토리얼 영상 100' : '바로 지을 수 있는 건축 100'
+  $('project').textContent = side === 'films' ? '30분이 넘는 집 튜토리얼' : '건축 도면'
   if (side === 'films') showFilms($('gallery'), videos, fill)
-  else showHundred($('gallery'), hundred, (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() })
+  else showBuilds($('gallery'), builds, photo, (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() })
 }
-let back = 0
+let back = 0, seen
+// 목록의 그림은 도면을 열었을 때와 같은 모형, 같은 각도로 찍습니다.
+let booth
+async function photo(p) {
+  if (fallback) return ''
+  if (!booth) {
+    const view = await import('./view.js?v=p22'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    box.id = 'booth'
+    box.append(canvas)
+    document.body.append(box)
+    booth = view.viewer(canvas, () => {})
+    booth.animate?.(false)
+  }
+  await official(p.cells).catch(() => {})
+  const [w, h, d] = size(p.cells)
+  booth.set({ full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
+  booth.reset()
+  return booth.snap?.() || ''
+}
 function show(id) {
   doc = shelf().find((p) => p.id === id) || shelf()[0]
   document.body.classList.remove('empty', 'browse')
@@ -203,10 +237,9 @@ function show(id) {
   $('project').textContent = doc.title
   $('build').hidden = !can(doc)
   $('order').hidden = !shop || side === 'gear'
-  const near = side === 'hundred' && groupOf('hundred') !== '전체' ? hundred.filter((p) => p.group === doc.group) : shelf()
   $('plans').replaceChildren(
-    ...(side === 'hundred' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
-    ...near.map((p) => {
+    ...(side === 'builds' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
+    ...shelf().map((p) => {
       const b = btn(p.title, () => {
         show(p.id)
         keep()
@@ -289,7 +322,7 @@ addEventListener('hashchange', receive)
 setup(STUDIO, $('film-open'))
 $('houses').onclick = () => turn('houses').then(keep)
 $('gear').onclick = () => turn('gear').then(keep)
-$('tab-hundred').onclick = () => turn('hundred').then(keep)
+$('tab-builds').onclick = () => turn('builds').then(keep)
 $('films').onclick = () => turn('films').then(keep)
 $('iso').onclick = () => {
   flat = false
@@ -309,7 +342,7 @@ $('minus').onclick = () => scene.scale(0.8)
 // 게임 그림은 PC 건축실이 넘겨 준 것을 이 브라우저에만 둡니다.
 const dressUp = (blob) =>
   wear(blob)
-    .then(() => doc && render())
+    .then(() => (doc ? render() : side === 'builds' && document.body.classList.contains('browse') && wall()))
     .catch(() => {})
 table('readonly', (s) => s.get('skin'))
   .then((b) => b && dressUp(b))
@@ -375,9 +408,9 @@ for (const id of ['apply-catalog', 'restore-catalog']) {
 const kept = await table('readonly', (s) => s.get('all')).catch(() => null)
 if (!doc && kept?.plans?.length) plans = order(kept.plans.filter(usable))
 if (/^#plan=/.test(location.hash)) await receive()
-// 처음 열면 건축 100이 보이고, 그다음부터는 마지막에 보던 곳을 엽니다.
+// 처음 열면 건축 목록이 보이고, 그다음부터는 마지막에 보던 곳을 엽니다.
 if (!doc) {
-  const asked = { '#장치': 'gear', '#내도면': 'houses', '#영상': 'films', '#건축100': 'hundred' }[decodeURIComponent(location.hash)]
-  const last = kept?.home && kept.side in TABS && (kept.side !== 'houses' || plans.length) ? kept.side : 'hundred'
+  const asked = { '#장치': 'gear', '#내도면': 'houses', '#영상': 'films', '#건축': 'builds' }[decodeURIComponent(location.hash)]
+  const last = kept?.home && kept.side in TABS && (kept.side !== 'houses' || plans.length) ? kept.side : 'builds'
   await turn(asked || last, asked ? '' : kept?.last)
 }
