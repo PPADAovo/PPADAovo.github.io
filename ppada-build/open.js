@@ -1,9 +1,9 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=p14'
 import { can, open as ask } from './ask.js?v=position1'
-import { setup, hear, fill } from './add.js?v=p22'
-import { count, sum, sets } from './amount.js?v=p22'
-import { showBuilds, showFilms } from './gallery.js?v=p22'
+import { setup, hear, fill } from './add.js?v=p23'
+import { count, sum, sets } from './amount.js?v=p23'
+import { showPlans, showFilms, film } from './gallery.js?v=p23'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
@@ -66,7 +66,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p22')
+  const view = await import('./view.js?v=p23')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -179,15 +179,15 @@ async function turn(to, id) {
     $(v).setAttribute('aria-pressed', to === k)
   }
   try {
-    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p22')).builds
-    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p22')).videos
+    if (to === 'builds' && !builds.length) builds = (await import('./builds.js?v=p23')).builds
+    if (to === 'films' && !videos.length) videos = (await import('./videos.js?v=p23')).videos
   } catch { $('boot-error').hidden = false; return turn('houses') }
   if (to === 'gear' && !devices.length) {
     try { devices = (await import('./devices.js?v=p14')).devices }
     catch { $('boot-error').hidden = false; return turn('houses', doc?.id) }
   }
   if (side !== to) return
-  if (to === 'films' || (to === 'builds' && !builds.some((p) => p.id === id))) return wall()
+  if (to === 'films' || (to !== 'gear' && shelf().length && !shelf().some((p) => p.id === id))) return wall()
   if (shelf().length) return show(id)
   doc = undefined
   document.body.classList.remove('browse')
@@ -200,12 +200,20 @@ async function turn(to, id) {
 // 건축과 튜토리얼 영상의 목록 화면
 function wall() {
   doc = undefined
+  document.body.classList.remove('empty')
   document.body.classList.add('browse')
   $('plans').hidden = true
   $('summary').replaceChildren()
-  $('project').textContent = side === 'films' ? '30분이 넘는 집 튜토리얼' : '건축 도면'
-  if (side === 'films') showFilms($('gallery'), videos, fill)
-  else showBuilds($('gallery'), builds, photo, (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() })
+  $('welcome').hidden = true
+  $('project').textContent = { films: '30분이 넘는 집 튜토리얼', houses: '내 도면' }[side] || '건축 도면'
+  const look = (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() }
+  if (side === 'films') showFilms($('gallery'), videos, {
+    make: fill,
+    plan: (id) => plans.find((p) => film(p) === id),
+    build: ask,
+    look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
+  })
+  else showPlans($('gallery'), shelf(), { photo, look, build: ask })
 }
 let back = 0, seen
 // 목록의 그림은 도면을 열었을 때와 같은 모형, 같은 각도로 찍습니다.
@@ -213,7 +221,7 @@ let booth
 async function photo(p) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=p22'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=p23'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
@@ -238,7 +246,7 @@ function show(id) {
   $('build').hidden = !can(doc)
   $('order').hidden = !shop || side === 'gear'
   $('plans').replaceChildren(
-    ...(side === 'builds' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
+    ...(side !== 'gear' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
     ...shelf().map((p) => {
       const b = btn(p.title, () => {
         show(p.id)
@@ -342,7 +350,7 @@ $('minus').onclick = () => scene.scale(0.8)
 // 게임 그림은 PC 건축실이 넘겨 준 것을 이 브라우저에만 둡니다.
 const dressUp = (blob) =>
   wear(blob)
-    .then(() => (doc ? render() : side === 'builds' && document.body.classList.contains('browse') && wall()))
+    .then(() => (doc ? render() : side !== 'films' && document.body.classList.contains('browse') && wall()))
     .catch(() => {})
 table('readonly', (s) => s.get('skin'))
   .then((b) => b && dressUp(b))

@@ -1,20 +1,35 @@
-// 건축실 첫 화면. 건축은 그림 카드로, 튜토리얼 영상은 목록으로 보여 줍니다.
+// 건축실의 목록 화면. 도면은 모형 사진과 원본 영상 썸네일로, 튜토리얼은 영상 썸네일로 보여 주고 거기서 바로 짓게 합니다.
 import { size } from './plans.js?v=p14'
-import { count, sum } from './amount.js?v=p22'
+import { count, sum } from './amount.js?v=p23'
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props)
   e.append(...kids.filter((k) => k || k === 0))
   return e
 }
 const num = (n) => n.toLocaleString('ko-KR')
+const watch = (id) => 'https://www.youtube.com/watch?v=' + id
+// 영상으로 만든 도면은 번호가 유튜브 영상 번호와 같습니다. 건축소에서 온 것은 앞에 shop:이 붙습니다.
+export const film = (p) => {
+  const id = p.id.replace(/^shop:/, '')
+  return /^[\w-]{11}$/.test(id) && /\d|[A-Z]/.test(id) ? id : ''
+}
+const thumb = (id) => {
+  const img = el('img', { className: 'film', alt: '', loading: 'lazy', width: 320, height: 180, referrerPolicy: 'no-referrer', src: 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' })
+  img.onerror = () => img.closest('.shots')?.classList.add('one') || img.remove()
+  return img
+}
+const button = (text, run, cls = '') => el('button', { type: 'button', textContent: text, onclick: run, className: cls })
 let turn = 0
-export async function showBuilds(box, plans, photo, open) {
+export async function showPlans(box, plans, { photo, look, build }) {
   const mine = ++turn, shots = []
-  box.replaceChildren(el('div', { className: 'cards' }, ...plans.map((p) => {
-    const [w, h, d] = size(p.cells), img = el('img', { alt: '', width: 420, height: 289 })
-    shots.push([p, img])
-    return el('button', { type: 'button', className: 'card', onclick: () => open(p.id) }, img, el('b', { textContent: p.title }),
-      el('small', { textContent: w + ' × ' + d + ' × ' + h + ' · 총 ' + num(sum(count(p.cells))) + '블록' }))
+  box.replaceChildren(el('div', { className: 'cards' + (plans.some(film) ? ' wide' : '') }, ...plans.map((p) => {
+    const [w, h, d] = size(p.cells), model = el('img', { className: 'model', alt: '', width: 420, height: 289 }), id = film(p)
+    shots.push([p, model])
+    return el('article', { className: 'card' },
+      el('button', { type: 'button', className: 'shots' + (id ? '' : ' one'), ariaLabel: p.title + ' 도면 보기', onclick: () => look(p.id) }, id && thumb(id), model),
+      el('b', { textContent: p.title }),
+      el('small', { textContent: w + ' × ' + d + ' × ' + h + ' · 총 ' + num(sum(count(p.cells))) + '블록' }),
+      el('div', { className: 'acts' }, button('짓기', () => build(p), 'main'), button('도면 보기', () => look(p.id))))
   })))
   for (const [p, img] of shots) {
     if (mine !== turn || !img.isConnected) return
@@ -24,21 +39,23 @@ export async function showBuilds(box, plans, photo, open) {
   }
 }
 let chosen = '전체'
-export function showFilms(box, videos, make) {
+export function showFilms(box, videos, { make, plan, build, look }) {
   turn++
   const kinds = new Map([['전체', videos.length]])
   for (const v of videos) kinds.set(v.kind, (kinds.get(v.kind) || 0) + 1)
+  // 도면이 있는 영상이 먼저 옵니다.
+  const list = videos.map((v) => [v, plan(v.id)]).sort((a, b) => !!b[1] - !!a[1])
   const draw = () => box.replaceChildren(
     el('div', { className: 'chips', role: 'group' }, ...[...kinds].map(([k, n]) => {
       const b = el('button', { type: 'button', onclick: () => { chosen = k; draw(); box.querySelector('[aria-pressed=true]').focus() } }, k, el('small', { textContent: n }))
       b.setAttribute('aria-pressed', chosen === k)
       return b
     })),
-    el('ul', { className: 'films' }, ...videos.filter((v) => chosen === '전체' || v.kind === chosen).map((v) => el('li', {},
-      el('div', { className: 'words' },
-        el('a', { href: 'https://www.youtube.com/watch?v=' + v.id, target: '_blank', rel: 'noopener noreferrer', textContent: v.title }),
-        el('small', { textContent: v.time + ' · ' + v.by })),
-      el('button', { type: 'button', textContent: '도면 만들기', onclick: () => make('https://www.youtube.com/watch?v=' + v.id) })))),
+    el('div', { className: 'cards films' }, ...list.filter(([v]) => chosen === '전체' || v.kind === chosen).map(([v, p]) => el('article', { className: 'card' },
+      el('a', { className: 'shots one', href: watch(v.id), target: '_blank', rel: 'noopener noreferrer', ariaLabel: v.title + ' 영상 보기' }, thumb(v.id), el('span', { className: 'time', textContent: v.time }), p && el('span', { className: 'ready', textContent: '도면 있음' })),
+      el('b', { textContent: v.title, title: v.title }),
+      el('small', { textContent: v.by }),
+      el('div', { className: 'acts' }, ...(p ? [button('짓기', () => build(p), 'main'), button('도면 보기', () => look(p))] : [button('도면 만들기', () => make(watch(v.id)))])))) ),
   )
   draw()
 }
