@@ -1,4 +1,4 @@
-import { catalog, combine } from './catalog.js?v=catalog2'
+import { catalog, combine } from './catalog.js?v=winter-review-1'
 import { usable, order, merge, size } from './plans.js?v=film27'
 import { can, open as ask } from './ask.js?v=team1'
 import { setup, hear, fill, finish } from './add.js?v=film27'
@@ -7,6 +7,7 @@ import { showPlans, showFilms, film } from './gallery.js?v=film27'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
 const num = (n) => n.toLocaleString('ko-KR')
+const winter = (plan) => plan?.modelRevision === 'winter-castle-review'
 const STUDIO = 'http://127.0.0.1:18427'
 let shop = 'https://ppadaovo.github.io/ppada-shop/'
 try {
@@ -66,7 +67,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=p26')
+  const view = await import('./view.js?v=winter-review-1')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -89,8 +90,8 @@ function render() {
     kinds = count(cells, sorted(cells)), // 상자는 큰 상자와 작은 상자를 따로 셉니다.
     whole = sum(kinds)
   $('summary').replaceChildren(
-    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(doc.note ? [['상태', doc.note]] : []),
-      ...(doc.note?.startsWith('GPT') ? [['추정', num(cells.filter(c => c[6] === 'guess').length) + '칸']] : [])].map(([k, v]) => {
+    ...[['크기', W + ' × ' + D + ' × ' + H], ['블록', num(whole)], ['종류', new Set([...kinds.keys()].map(bare)).size + '종'], ...(winter(doc) ? [['상태', '수정 중'], ['리소스팩', fallback || flat ? '평면도' : '빠다봇 팩']] : doc.note ? [['상태', doc.note]] : []),
+      ...((winter(doc) || doc.note?.startsWith('GPT')) ? [['추정', num(cells.filter(c => c[6] === 'guess').length) + '칸']] : [])].map(([k, v]) => {
       const s = document.createElement('span'),
         t = document.createElement('small')
       t.textContent = k
@@ -123,7 +124,7 @@ function render() {
           total = document.createElement('b'),
           all = document.createElement('small')
         swatch.className = 'swatch'
-        const art = icon(id)
+        const art = icon(id, winter(doc))
         if (art) swatch.append(art)
         else swatch.style.background = color(bare(id))
         code.textContent = id.endsWith(':big') ? '두 칸짜리 큰 상자 ' + num(count / 2) + '개' : bare(id)
@@ -146,6 +147,7 @@ function render() {
     }),
   )
   const data = {
+    winter: winter(doc),
     villa: doc.modelRevision === 'villa-3',
     full: all,
     W,
@@ -159,7 +161,7 @@ function render() {
   try { scene.set(data) } catch { useFloor(); scene.set(data) }
   // 게임 그림이 도착하면 모형은 스스로 다시 그리고, 재료 그림은 여기서 바꿉니다.
   const now = doc
-  if (seen !== now) official((seen = now).cells).then((fresh) => fresh && doc === now && render()).catch(() => {})
+  if (seen !== now) official((seen = now).cells, winter(now)).then((fresh) => fresh && doc === now && render()).catch(() => {})
 }
 function pick(from, to, full = false) {
   low = from
@@ -210,7 +212,7 @@ function wall() {
   const look = (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() }
   if (side === 'films') showFilms($('gallery'), videos, {
     make: fill,
-    plan: (id) => plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
+    plan: (id) => plans.find((p) => winter(p) && film(p) === id) || plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
     build: ask,
     look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
   })
@@ -222,7 +224,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=p26'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=winter-review-1'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
@@ -231,9 +233,9 @@ async function photo(p, wide) {
     booth.width = (px) => (box.style.width = px + 'px')
   }
   booth.width(wide ? 750 : 420)
-  await official(p.cells).catch(() => {})
+  await official(p.cells, winter(p)).catch(() => {})
   const [w, h, d] = size(p.cells)
-  booth.set({ full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
+  booth.set({ winter: winter(p), full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
   booth.reset()
   return booth.snap?.() || ''
 }

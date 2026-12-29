@@ -11,13 +11,18 @@ export function catalog(file) {
       typeof p.title !== 'string' || !p.title.trim() || !Array.isArray(p.cells) || (total += p.cells.length) > 500000) fail()
     ids.add(p.id)
     const seen = new Set()
+    const review = p.modelRevision === 'winter-castle-review'
     const cells = p.cells.map(c => {
-      if (!Array.isArray(c) || c.length !== 5 || typeof c[3] !== 'string' || !/^[a-z][a-z0-9_]{0,59}$/.test(c[3]) ||
+      if (review && Array.isArray(c) && c.length === 8) {
+        if (!Number.isFinite(c[5]) || c[5] < 0 || !['seen','guess'].includes(c[6]) ||
+            typeof c[7] !== 'string' || c[7].length > 240) fail()
+      } else if (review) fail()
+      if (!Array.isArray(c) || c.length !== (review ? 8 : 5) || typeof c[3] !== 'string' || !/^[a-z][a-z0-9_]{0,59}$/.test(c[3]) ||
           typeof c[4] !== 'string' || !/^[A-Za-z0-9_+.-]{0,60}$/.test(c[4])) fail()
       const key = c.slice(0,3).join(',')
       if (seen.has(key)) fail()
       seen.add(key)
-      return [...c, 0, 'seen', '']
+      return review ? c : [...c, 0, 'seen', '']
     })
     const row = { ...p, cells, note: '건축소', modelRevision: typeof p.modelRevision === 'string' ? p.modelRevision.slice(0,60) : '' }
     if (!usable(row)) fail()
