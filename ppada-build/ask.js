@@ -15,6 +15,13 @@ let doc, link, online, state, note = '', from = 0, busy = false, looked = false,
 let place = '', going = '', asked = false
 const SHUT = { invite: '초대 전용이라 못 들어감', version: '게임 버전이 다름', full: '자리가 꽉 참', closed: '닫힘', expired: '기간이 끝남' }
 let bot = chosen()
+// 같이 지을 봇들. bot은 그 가운데 연결해서 말을 전하는 봇이고, 나머지는 그 봇이 게임 안에서 부릅니다. 도면도 봇끼리 나눠 줍니다(빠다봇 team.js).
+const team = new Set([bot.id])
+const mates = () => bots.filter((b) => b.id !== bot.id && team.has(b.id))
+const here1 = (b) => !state?.connected || !state.house?.team || (state.house.mates || []).includes(b.id) // 같은 월드에 있는지. 모르면 있다고 봅니다.
+const crew = () => (GEAR[doc?.id] ? [] : mates())
+const names = (l) => l.map((b) => b.id).sort().join(', ') + '호'
+const withCrew = () => (crew().length ? ' 같이 ' + [bot, ...crew()].map((b) => b.id).sort().join(',') : '')
 // 봇이 지금 짓는 중인지, 미리 보기를 띄워 뒀는지. 실시간 소식에서 필요한 것만 둡니다.
 let live = {}, liveKey = ''
 // 봇이 서 있는 칸. 떠 있으면 집도 공중에 지어지므로, 바닥에 맞출 줄 아는 판에는 Y를 빼고 보냅니다.
@@ -78,6 +85,7 @@ export function open(d) {
     tell()
   }).catch(() => { if(ticket === session){ note = '도면 번호를 확인할 수 없습니다. 다시 열어 주세요.'; tell() } })
   bot = chosen()
+  if (!team.has(bot.id)) (team.clear(), team.add(bot.id))
   spot.near = !GEAR[d.id]
   spot.rest = touched = false
   shown = 0
@@ -113,6 +121,27 @@ function turn(b) {
   from = 0
   draw()
   look()
+}
+// 봇을 누를 때마다 넣고 뺍니다. 한 대는 꼭 남습니다.
+function toggle(b) {
+  if (busy) return draw()
+  if (!team.has(b.id)) {
+    team.add(b.id)
+    if (looked && !link) return turn(b) // 연결해 둔 봇이 로그인 전이면 새로 누른 봇으로 이어 봅니다.
+  } else if (team.size > 1) {
+    team.delete(b.id)
+    if (b.id === bot.id) return turn(bots.find((v) => team.has(v.id)))
+  }
+  note = ''
+  from = 0
+  draw()
+  focusBot(b.id)
+}
+const focusBot = (id) => $('ask-who')?.querySelector('input[value="' + id + '"]')?.focus({ preventScroll: true })
+function who() {
+  if (bots.length < 2) return []
+  const one = !!GEAR[doc.id]
+  return [el('div', { id: 'ask-who', className: 'where', role: 'group', ariaLabel: '짓게 할 봇' }, el('p', { textContent: one ? '이 장치는 한 대만 지을 수 있습니다.' : '여러 대를 누르면 알아서 나눠 짓습니다.' }), ...bots.map((b) => el('label', {}, el('input', { type: one ? 'radio' : 'checkbox', name: 'ask-bot', value: b.id, checked: one ? b.id === bot.id : team.has(b.id), disabled: busy, onchange: () => (one ? (team.clear(), team.add(b.id), turn(b)) : toggle(b)) }), el('span', {}, b.name, el('small', { textContent: b.phone + (b.id !== bot.id && !here1(b) ? ' · 이 월드에 없음' : '') })))))]
 }
 // 봇이 들어갈 수 있는 곳. 지금 있는 곳이 맨 앞입니다. 옛 판의 봇은 목록을 안 보내므로 지금 있는 곳만 보여 줍니다.
 function spots() {
@@ -203,8 +232,8 @@ function ways() {
   return el('div', { id: 'ask-way', className: 'where', role: 'radiogroup', ariaLabel: '짓는 방법' }, pick(false, '크리에이티브', '날아다니며 재료 없이 짓습니다'), pick(true, '서바이벌', '재료를 상자에 넣어 주면 걸어 다니며 짓습니다'))
 }
 const guide = () => {
-  const n = doc.cells.length, min = (v) => (v >= 90 ? '약 ' + Math.round(v / 60) + '시간' : '약 ' + Math.max(1, Math.round(v)) + '분')
-  const land = '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. '
+  const k = 1 + crew().filter(here1).length, n = doc.cells.length / (k > 1 ? k * 0.85 : 1), away = crew().filter((b) => !here1(b)), min = (v) => (v >= 90 ? '약 ' + Math.round(v / 60) + '시간' : '약 ' + Math.max(1, Math.round(v)) + '분')
+  const land = (k > 1 ? names([bot, ...crew().filter(here1)]) + '가 나눠 짓습니다. ' : '') + (away.length ? names(away) + '는 이 월드에 없어 빼고 짓습니다. ' : '') + '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. '
   if (hand()) return land + '시작하면 봇이 게임에서 재료를 상자에 넣어 달라고 합니다. 다 모이면 짓기 시작하고, ' + min(n / 60) + '쯤 걸립니다.'
   return land + (state?.house?.creative ? '' : '봇이 지금 서바이벌입니다. 곁에 크리에이티브 버튼이 있으면 스스로 누르고, 없으면 바꿔 줄 때까지 기다립니다. ') + min(n / (state?.house?.quick ? 400 : 150)) + ' 걸립니다.'
 }
@@ -285,7 +314,7 @@ async function start(look = false) {
     return tell()
   }
   if (look) return send('도면 ' + id + ' 보기 ' + where, '미리 보기를 띄우는 중입니다.', '조작실에 미리 보기를 요청했습니다.')
-  return send('도면 ' + id + ' 지어 ' + where, '짓기를 시키는 중입니다.')
+  return send('도면 ' + id + ' 지어 ' + where + withCrew(), '짓기를 시키는 중입니다.')
 }
 const act = (text, run, cls = '', off = false) => el('button', { type: 'button', textContent: text, onclick: run, className: cls, disabled: off || busy })
 function revealPosition() {
@@ -352,7 +381,7 @@ function draw() {
     el('div',{id:'ask-fields'},
     el('p', { className: 'what' }, el('b', { textContent: doc.title }), ' ' + max(0) + ' × ' + max(2) + '칸, 블록 ' + doc.cells.length.toLocaleString('ko-KR') + '개'),
     board(),
-    ...(bots.length < 2 ? [] : [el('div', { id: 'ask-who', className: 'where', role: 'radiogroup', ariaLabel: '짓게 할 봇' }, ...bots.map((b) => el('label', {}, el('input', { type: 'radio', name: 'ask-bot', value: b.id, checked: b.id === bot.id, disabled: busy, onchange: () => turn(b) }), b.name + ' · ' + b.phone)))]),
+    ...who(),
     worlds(),
     ...(gear ? [] : [ways()]),
     el('div', { className: 'where', id:'ask-location' }, again, !gear && pick(true, '게임에서 내가 보는 쪽, 3칸 앞'), pick(false, '좌표로 정하기'), botHere(), !spot.rest && !spot.near && position())),
@@ -364,8 +393,6 @@ function draw() {
     $('ask-at').setSelectionRange(focused.selectionStart,focused.selectionEnd)
   }
   if (keepPosition) revealPosition()
-  const who = $('ask-who')
-  if (who) for (const r of who.querySelectorAll('input')) r.checked = Number(r.value) === bot.id
 }
 // 상태가 올 때마다 단추를 새로 만들면 누르는 중에 사라지므로, 내용이 바뀐 때만 아래쪽을 바꿉니다.
 function tell() {
@@ -379,6 +406,12 @@ function tell() {
   const area = $('ask-world'), next = worlds(), how = $('ask-way'), fresh1 = ways()
   if (how && !how.contains(document.activeElement) && (fresh1.outerHTML !== how.outerHTML || fresh1.querySelector(':checked')?.value !== how.querySelector(':checked')?.value)) how.replaceWith(fresh1)
   if (area && document.activeElement?.id !== 'ask-place' && next.outerHTML !== area.outerHTML) area.replaceWith(next)
+  const crew0 = $('ask-who'), crew1 = who()[0]
+  if (crew0 && crew1 && crew1.outerHTML !== crew0.outerHTML) {
+    const at = crew0.contains(document.activeElement) && document.activeElement.value
+    crew0.replaceWith(crew1)
+    if (at) focusBot(at)
+  }
   const top = $('ask-job'), now = board()
   if (top && top.outerHTML !== now.outerHTML) top.replaceWith(now)
   const stand = $('ask-here'), nowHere = botHere()
@@ -399,6 +432,7 @@ function foot() {
   else if (!state.connected) why = bot.name + '가 렐름 밖에 있습니다. 조작실에서 먼저 들어가게 하세요.'
   else if (!planId) why = '도면 번호를 확인하는 중입니다.'
   else if (!state.house?.can && !GEAR[doc.id]) why = '휴대폰의 빠다봇이 예전 판이라 도면을 못 받습니다. 새 판을 설치하세요.'
+  else if (crew().length && !state.house?.team) why = bot.name + '가 예전 판이라 여러 대로 나눠 짓지 못합니다. 새 판을 설치하거나 한 대만 고르세요.'
   else if (doc.id === 'dev-cobble' && !state.house?.cobble) why = '휴대폰의 빠다봇이 예전 판이라 이 장치를 아직 못 짓습니다. 새 판을 설치하세요.'
   else if (now?.stage === 'stock') return stock(now)
   else if (now) {

@@ -24,7 +24,7 @@ aside .inventory{height:100%}
 #ask header{height:auto;padding:16px 18px 12px 20px;background:none;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
 #ask h2{margin:0;font-size:18px;letter-spacing:-.7px}#ask .x{border:0;background:none;font-size:22px;line-height:1;padding:4px 8px}
 #ask .what,#ask .where,#ask-foot{padding:0 20px;margin:16px 0}#ask .what b{display:block;font-size:16px}
-#ask .where{display:grid;gap:10px}#ask .where label{display:flex;gap:8px;align-items:center;cursor:pointer}#ask input[type=radio]{accent-color:var(--mint);width:17px;height:17px;margin:0;padding:0;flex:none}
+#ask .where{display:grid;gap:10px}#ask .where label{display:flex;gap:8px;align-items:center;cursor:pointer}#ask input[type=radio],#ask input[type=checkbox]{accent-color:var(--mint);width:17px;height:17px;margin:0;padding:0;flex:none}
 #ask-world>label{color:var(--muted)}#ask-world .pick{display:flex;gap:8px}#ask-place{flex:1;min-width:0;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}#ask-world .pick button{padding:0 14px;border-radius:10px;white-space:nowrap}#ask-world small{color:var(--muted)}
 #ask-at{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 #ask-foot p{margin:0 0 14px;color:var(--muted);word-break:keep-all}#ask-foot .why{color:var(--gold)}#ask-foot .note{margin:14px 0 0;color:var(--ink)}
@@ -89,6 +89,7 @@ body:has(dialog[open]){overflow:hidden}
 #ask .where label{min-height:30px}
 #ask-who{grid-template-columns:repeat(2,minmax(0,1fr))}
 #ask-who label{background:#101821;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:13px}
+#ask-who p{grid-column:1/-1;margin:0;color:var(--muted);font-size:13px}#ask-who small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
 #ask-who label:has(:checked){border-color:var(--mint);background:#16332f}
 #ask #ask-way,#ask #ask-location{border-top:1px solid var(--line);padding-top:10px}
 #ask-position>div{display:flex;align-items:stretch;gap:8px}

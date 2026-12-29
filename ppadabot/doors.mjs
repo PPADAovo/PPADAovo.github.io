@@ -8,17 +8,21 @@ const made=[
   {id:4,name:'4호',phone:'갤럭시 S10+',door:'BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4'} // S10에 4호 설치.cmd가 logs/door-SM-G97….txt에 적어 주는 글자를 넣으면 사이트에 나옵니다.
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026122921
+export const BUILD=2026122922
 export const bots=made.filter(b=>b.door)
 // 자리는 있지만 아직 휴대폰에 안 깐 봇. 단추만 흐리게 보이고, 누르면 무엇이 남았는지 말합니다(빠다씨, 2026-12-27 19:00: “사이트에 사호 모드가 없으니까 그것도 추가하고”).
 export const soon=made.filter(b=>!b.door)
 export const doors=bots.map(b=>b.door)
 // 조작실에 친 말이 누구에게 하는 말인지 가립니다. 점(.)은 1호, >는 2호, !는 3호이고 “.2호 돌 캐와”, “.둘 다 멈춰”처럼 이름을 불러도 됩니다. “모두”는 앞 글자가 무엇이든 다 같이 듣습니다. 게임 채팅의 규칙(crew.js)과 같습니다. named는 이름을 부른 말입니다.
 const HEART=/^\s*[<＜]\s*(?:3(?:\s*[^\d\s가-힣]*$|\s+[^\d\s-])|[-=~_](?!\d))/
+// “둘이서”, “세 대로”, “5명이서”의 수. 그런 말이 없으면 0
+const many=s=>{const m=s.match(/^(?:너희|니네|너네)?\s*([2-9]|둘|두|셋|세|넷|네|다섯|여섯)\s*(?:다|이서|이|대|명)/);return m?+m[1]||{둘:2,두:2,셋:3,세:3,넷:4,네:4,다섯:5,여섯:6}[m[1]]:0}
+// 집 짓기는 한 봇이 나머지를 불러 나눠 짓습니다(team.js). 저마다 따로 시키면 봇마다 다른 자리에 짓습니다.
+export const housing=s=>/(?:집|저택|하우스|기지|도면|건물|건축)/.test(s)&&/(?:지어|짓|건축|건설|이어)/.test(s)
 export function called(text){
   const m=String(text).match(/^\s*([.>＞!！<＜])\s*([^.>＞!！<＜?？\s][\s\S]*)$/);if(!m||/[!！]/.test(m[1])&&!bots.some(b=>b.id===3)||/[<＜]/.test(m[1])&&(!bots.some(b=>b.id===4)||HEART.test(text)))return null
-  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*[둘셋넷]\s*(?:다|이서|이)|너희(?:들)?|얘들아?|모두(?:들)?(?!\s*(?:한테|에게|께|버려|버리|없애|부숴|부셔|부수|지워|태워|불태|팔아))|다들|전원)(?:야|는|가)?(?:[\s,:!~.]+|(?=[가-힣]))/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
-  const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(rest&&(both||bots.some(b=>b.id===+one[1])))return {ids:both?bots.map(b=>b.id).filter(n=>n<3||(n<4||!/셋/.test(both[0]))&&!/둘/.test(both[0])):[+one[1]],text:'.'+rest,named:true}
+  const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*(?:(?:둘|셋|넷|다섯|여섯)\s*(?:다|이서|이)|(?:[2-9]|두|세|네|다섯|여섯)\s*(?:대|명)\s*(?:다|이서|서|이|가|로)(?:\s*같이)?)|너희(?:들)?|얘들아?|모두(?:들)?(?!\s*(?:한테|에게|께|버려|버리|없애|부숴|부셔|부수|지워|태워|불태|팔아))|다들|전원)(?:야|는|가)?(?:[\s,:!~.]+|(?=[가-힣]))/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
+  const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(rest&&(both||bots.some(b=>b.id===+one[1])))return {ids:both?bots.map(b=>b.id).slice(0,many(both[0])||9):[+one[1]],text:'.'+rest,named:true}
   const id=m[1]==='.'?1:/[!！]/.test(m[1])?3:/[<＜]/.test(m[1])?4:2;return bots.some(b=>b.id===id)?{ids:[id],text:'.'+m[2]}:null
 }
 // 그 봇에게 시킬 때 앞에 붙이는 글자

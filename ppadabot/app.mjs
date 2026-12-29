@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f64f18b179'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=f64f18b179'
-import {portrait} from './portrait.mjs?v=f64f18b179'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f64f18b179'
-import {icon} from './icons.mjs?v=f64f18b179'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f64f18b179'
-import {Demo} from './demo.mjs?v=f64f18b179'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f64f18b179'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,markOf,marked as prefixed} from './doors.mjs?v=f64f18b179'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=f64f18b179'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=f64f18b179'
-import {gateForms} from './gate.mjs?v=f64f18b179'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=f64f18b179'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f64f18b179'
-import {recorder} from './replay.mjs?v=f64f18b179'
-import {installBoxes} from './box-area.mjs?v=f64f18b179'
-import {installSurvey} from './survey.mjs?v=f64f18b179'
-import {installMinimap} from './minimap.mjs?v=f64f18b179'
-import {Here} from './here.mjs?v=f64f18b179'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=e63f0f5a08'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=e63f0f5a08'
+import {portrait} from './portrait.mjs?v=e63f0f5a08'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=e63f0f5a08'
+import {icon} from './icons.mjs?v=e63f0f5a08'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e63f0f5a08'
+import {Demo} from './demo.mjs?v=e63f0f5a08'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=e63f0f5a08'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=e63f0f5a08'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=e63f0f5a08'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=e63f0f5a08'
+import {gateForms} from './gate.mjs?v=e63f0f5a08'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=e63f0f5a08'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=e63f0f5a08'
+import {recorder} from './replay.mjs?v=e63f0f5a08'
+import {installBoxes} from './box-area.mjs?v=e63f0f5a08'
+import {installSurvey} from './survey.mjs?v=e63f0f5a08'
+import {installMinimap} from './minimap.mjs?v=e63f0f5a08'
+import {Here} from './here.mjs?v=e63f0f5a08'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1383,6 +1383,7 @@ async function side(id){
 }
 async function route(v,t,typed){
   let c=typed?called(t):null;if(both&&!c?.named&&!/^[.>＞]?도면이동 /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
+  if(c?.ids.length>1&&housing(c.text))c={ids:[c.ids.includes(bot.id)?bot.id:c.ids[0]],text:'.'+c.ids.length+'대로 '+c.text.replace(/^\s*[.>＞!！<＜]\s*/,''),named:true}
   if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)
   if(bad.length===done.length)throw Error(bad[0][1])
