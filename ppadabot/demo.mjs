@@ -1,4 +1,4 @@
-import {practice,insert,ingredients} from './inventory.mjs?v=9825445d70'
+import {practice,insert,ingredients} from './inventory.mjs?v=7a00c41454'
 const drops={나무:'oak_log',돌:'cobblestone',석탄:'coal',철:'raw_iron',다이아:'diamond'}
 // 실제 봇 없이 조작실을 눌러 볼 수 있는 연습용 세계. 렐름과 아무 관계가 없는 가짜 지형입니다.
 const W=41,D=41,H=22,R=20
@@ -152,7 +152,7 @@ export class Demo{
     else if(m=s.match(/^이동\s+(-?\d+)\s+(-?\d+)$/)){halt();this.paused=false;say('X '+m[1]+' Z '+m[2]+' 이동 중');this.walk(+m[1],+m[2],()=>say('이동을 마쳤어.'))}
     else if(m=s.match(/^이동\s*(-?\d+)[ ,]+(-?\d+)[ ,]+(-?\d+)/)){halt();this.paused=false;say(`(${m[1]}, ${m[2]}, ${m[3]}) 이동 중`);this.walk(+m[1],+m[3],()=>say('도착했어.'))}
     else if(s.endsWith('기존 밭만 계속 돌봐')){halt();this.paused=false;this.practiceFarm(s)}
-    else if(s.endsWith('새 밭 만들어 계속 농사해줘'))say('연습용 물자리 미리보기예요. 실제 봇은 주변 무한물을 찾고 없으면 물 두 양동이로 2×2 무한물을 만들어요.')
+    else if(m=s.match(/(\S+) 밭 만들어 계속 농사해줘$/))say('연습용 미리보기 · '+(m[1]==='새'?'새 밭':m[1])+' 배치를 확인했어요. 실제로 심지는 않아요.')
     else if(/이리/.test(s)){halt();this.paused=false;say('이동 중');this.walk(Math.floor(this.friend.at[0])-1,Math.floor(this.friend.at[2]),()=>say('도착했어.'))}
     else if(/따라/.test(s)){halt();this.paused=false;this.follow=true;say('따라가는 중')}
     else if(/복귀/.test(s)){if(!this.base)say('기지를 먼저 지정해 줘.');else{halt();say('기지로 복귀 중');this.walk(this.base[0],this.base[2],()=>say('도착했어.'))}}

@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=9825445d70'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=9825445d70'
-import {portrait} from './portrait.mjs?v=9825445d70'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=9825445d70'
-import {icon} from './icons.mjs?v=9825445d70'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=9825445d70'
-import {Demo} from './demo.mjs?v=9825445d70'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=9825445d70'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=9825445d70'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=9825445d70'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=9825445d70'
-import {gateForms} from './gate.mjs?v=9825445d70'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=9825445d70'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=9825445d70'
-import {recorder} from './replay.mjs?v=9825445d70'
-import {installBoxes} from './box-area.mjs?v=9825445d70'
-import {installSurvey} from './survey.mjs?v=9825445d70'
-import {installMinimap} from './minimap.mjs?v=9825445d70'
-import {Here} from './here.mjs?v=9825445d70'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=7a00c41454'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=7a00c41454'
+import {portrait} from './portrait.mjs?v=7a00c41454'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=7a00c41454'
+import {icon} from './icons.mjs?v=7a00c41454'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=7a00c41454'
+import {Demo} from './demo.mjs?v=7a00c41454'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=7a00c41454'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=7a00c41454'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=7a00c41454'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=7a00c41454'
+import {gateForms} from './gate.mjs?v=7a00c41454'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=7a00c41454'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=7a00c41454'
+import {recorder} from './replay.mjs?v=7a00c41454'
+import {installBoxes} from './box-area.mjs?v=7a00c41454'
+import {installSurvey} from './survey.mjs?v=7a00c41454'
+import {installMinimap} from './minimap.mjs?v=7a00c41454'
+import {Here} from './here.mjs?v=7a00c41454'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -627,7 +627,10 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   source:surveySource,toast,
   enabled:()=>!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!document.body.classList.contains('big')&&!$('stop').why,
   prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
-  async submit(text){return send(text)}
+  async submit(text,multiple){
+    if(multiple&&mode==='remote'&&(state.build||0)<2026122928){toast('이 봇은 작물 여러 개 선택을 지원하는 업데이트가 필요해요.');return false}
+    return send(text)
+  }
 }):null
 // 지도. 설정에서 켤 때만 나옵니다.
 const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden,
