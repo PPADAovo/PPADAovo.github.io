@@ -1,6 +1,6 @@
 // 마인크래프트 지도. 설정에서 켤 때만 나오고, 접었다 폈다 할 수 있습니다. 기본은 꺼짐입니다(빠다씨 지시, 2026-12-29 01:33).
 // 봇과 플레이어, 몹의 자리를 위에서 본 땅 위에 보여 줍니다. 한 번 본 땅은 이 탭을 닫을 때까지 남습니다. 켜지 않으면 아무 계산도 하지 않습니다.
-import {look} from './blocks.mjs?v=8c6a51c7fa'
+import {look} from './blocks.mjs?v=930978be98'
 const SIDE=32,LIMIT=768,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export class Atlas{
   constructor(){this.tiles=new Map()}
@@ -55,7 +55,7 @@ export function installMinimap(scene,{host,anchor,floor,source,rank=()=>'',on=()
     for(const L of s.lands)if(L&&!owner.has(L)){owner.set(L,s.key);A.add(L)}
     const x0=me[0],z0=me[2],X=x=>(x-x0)*zoom+side/2,Z=z=>(z-z0)*zoom+side/2;c.imageSmoothingEnabled=false
     for(const t of A.tiles.values()){const a=X(t.x),b=Z(t.z),w=SIDE*zoom;if(a>side||b>side||a+w<0||b+w<0)continue;c.drawImage(A.image(t),Math.floor(a),Math.floor(b),Math.ceil(w)+1,Math.ceil(w)+1)}
-    const list=[...scene.people.entries()].filter(([,p])=>!p.gone&&p.at).map(([k,p])=>({k,p,kind:kindOf(p)})).filter(v=>v.kind),order=['mob','foe','player','bot'];list.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(a.k==='me')-(b.k==='me'))
+    const list=[...scene.people.entries()].filter(([,p])=>!p.gone&&p.at).map(([k,p])=>({k,p,kind:kindOf(p)==='player'&&/호$/.test(rank(k,p))?'bot':kindOf(p)})).filter(v=>v.kind),order=['mob','foe','player','bot'];list.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)||(a.k==='me')-(b.k==='me'))
     c.font='11px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#000'
     for(const {k,p,kind} of list){
       let x=X(p.at[0]),z=Z(p.at[2]);const far=x<5||z<5||x>side-5||z>side-5;if(far&&(kind==='foe'||kind==='mob'))continue;x=clamp(x,6,side-6);z=clamp(z,6,side-6);c.fillStyle=COLOR[kind]
