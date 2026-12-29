@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPADA STUDIO 시안 비교</title>
+<meta name="claude:search" content="PPADA STUDIO 포트폴리오 리디자인 시안 세 가지와 현재 사이트를 나란히 비교하는 페이지. 첫 화면과 프로젝트 영역을 PC와 모바일로 바꿔 보고, 각 시안을 직접 열거나 그 자리에서 움직여 볼 수 있다. 현재 사이트의 문제점 분석도 담았다.">
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"PPADA Sans";src:url(design/fonts/pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#0c1216;font:16px/1.6 "PPADA Sans",Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all;color-scheme:light}
+h1,h2,h3,p,ol{margin:0;padding:0}
+main,.top{padding-inline:clamp(16px,4vw,64px);max-width:1840px;margin:auto}
+.top{padding-block:36px 20px}
+h1{font-size:clamp(28px,3.4vw,48px);line-height:1.12;letter-spacing:-.045em}
+.top p{margin-top:10px;color:#59656d;max-width:44em}
+.bar{position:sticky;top:0;z-index:2;background:#fff;border-block:1px solid #dce1e3}
+.bar>div{padding:0 clamp(16px,4vw,64px);max-width:1840px;margin:auto;display:flex;flex-wrap:wrap;gap:0 36px}
+.set{display:flex;gap:22px}
+button,a.open{font:inherit;color:inherit;cursor:pointer}
+.set button{border:0;background:none;padding:0;min-height:52px;color:#59656d}
+.set [aria-pressed=true]{color:#0c1216;font-weight:650;box-shadow:inset 0 -3px 0 #17687a}
+:focus-visible{outline:2px solid #17687a;outline-offset:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:44px 28px;padding-block:32px 72px}
+.grid.mobile{grid-template-columns:repeat(4,minmax(0,1fr))}
+.view{position:relative;overflow:hidden;background:#0a0d12;aspect-ratio:1440/900;outline:1px solid #dce1e3}
+.mobile .view{aspect-ratio:390/844}
+.view img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.view iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#0a0d12}
+h2{font-size:22px;letter-spacing:-.035em;line-height:1.3;margin-top:16px}
+article p{color:#59656d;margin:4px 0 14px}
+.do{display:flex;flex-wrap:wrap;gap:8px}
+.do>*{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #0c1216;border-radius:8px;background:none;text-decoration:none;font-weight:600;font-size:15px}
+.do .open{background:#0c1216;color:#fff}.do button[aria-pressed=true]{background:#8ddfe6}
+.now .do .open{background:none;color:inherit}
+.notes{border-top:1px solid #dce1e3;padding-block:56px 96px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:28px 48px}
+.notes h2{margin:0;font-size:clamp(24px,2.4vw,36px)}
+.notes ol{list-style:none}
+.notes li{display:grid;grid-template-columns:1fr 1fr;gap:6px 32px;padding:18px 0;border-top:1px solid #dce1e3}
+.notes li:first-child{border:0;padding-top:0}
+.notes b{font-weight:650}.notes span{color:#59656d}
+@media(max-width:1000px){.grid.mobile{grid-template-columns:1fr 1fr}.notes{grid-template-columns:1fr}}
+@media(max-width:700px){.grid.pc{grid-template-columns:1fr}.grid{gap:36px 14px}.notes li{grid-template-columns:1fr}.do>*{padding:0 12px;font-size:14px}h2{font-size:18px}}
+</style></head><body>
+<div class="top"><h1>PPADA STUDIO 시안 비교</h1><p>세 시안 모두 첫 화면의 고리형 파일 배치와 도는 방식은 지금 그대로입니다. 문구와 프로젝트 정보도 기존 사이트의 데이터를 그대로 씁니다.</p></div>
+<div class="bar"><div>
+  <div class="set" role="group" aria-label="비교할 영역"><button type="button" data-part="hero" aria-pressed="true">첫 화면</button><button type="button" data-part="works" aria-pressed="false">프로젝트</button></div>
+  <div class="set" role="group" aria-label="기기"><button type="button" data-device="pc" aria-pressed="true">PC</button><button type="button" data-device="mobile" aria-pressed="false">모바일</button></div>
+</div></div>
+<main><div class="grid pc" id="grid"></div>
+<section class="notes"><h2>현재 사이트의 문제점과 시안에서 바꾼 점</h2><ol>
+<li><b>프로젝트 화면이 바로 보이지 않습니다. 모니터 그림 속 폴더를 눌러야 실제 화면이 나옵니다.</b><span>실제 화면을 목록에서 바로 보여 줍니다. 디자인 캘린더와 로컬 Gemma는 체험판을 조작한 영상이 재생됩니다.</span></li>
+<li><b>3D 시계가 바탕화면 아이콘 하나로 숨어 있습니다.</b><span>독립된 구역으로 꺼냈습니다. 누르면 기존 3D 화면이 그대로 열립니다.</span></li>
+<li><b>이수증 11건 중 10건이 배지 뒤에 접혀 있습니다.</b><span>PC에서는 모두 펼쳤고, 모바일에는 펼치는 방법을 적었습니다.</span></li>
+<li><b>토큰 그래프가 기준일의 연도만 그립니다. 기준일이 2027년으로 바뀌면 2026년 기록이 사라집니다.</b><span>활동을 시작한 때부터 최대 53주를 이어서 그립니다. 합계는 전체 기록으로 셉니다.</span></li>
+<li><b>첫 화면 제목의 ‘부.’가 3초마다 계속 흔들립니다.</b><span>처음 두 번만 움직이고 멈춥니다. 올리면 ‘기획 설계 디자인 배포’가 펼쳐지는 동작은 남겼습니다.</span></li>
+<li><b>상세 창이 좁고, 큰 원본 이미지를 받습니다. 캘린더 모바일 화면 한 장이 약 610KB입니다.</b><span>상세를 전체 화면으로 넓히고 같은 이미지를 약 57KB로 줄였습니다. 주소로 특정 프로젝트를 바로 열 수도 있습니다.</span></li>
+<li><b>본문 글꼴 전체를 외부 서버에서 받아 첫 화면에 약 4.3MB를 내려받습니다.</b><span>쓰는 글자만 담은 글꼴(약 126KB)을 사이트 안에 두어 A 0.8MB, B 0.7MB, C 1.3MB로 줄었습니다.</span></li>
+</ol></section></main>
+<script>
+{
+const items=[['now','현재 사이트','index.html','비교용으로 함께 두었습니다.'],['a','A 제품 전시','design-a.html','대표작을 한 번에 하나씩 크게 보여 줍니다. 가장 차분합니다.'],['b','B 타이포그래피 스튜디오','design-b.html','PPADA STUDIO와 프로젝트 이름이 화면을 채웁니다. 가장 강렬합니다.'],['c','C 인터랙티브 갤러리','design-c.html','실제 화면을 옆으로 넘겨 봅니다. 고리의 어두운 분위기가 끝까지 이어집니다.']];
+const grid=document.querySelector('#grid'),size={pc:[1440,900],mobile:[390,844]};
+let part='hero',device='pc';
+function fit(){grid.querySelectorAll('iframe').forEach(f=>f.style.transform=`scale(${f.parentNode.clientWidth/size[device][0]})`)}
+function draw(){
+  grid.className='grid '+device;
+  const [w,h]=size[device],zone=part==='hero'?'첫 화면':'프로젝트 영역';
+  grid.innerHTML=items.map(([k,name,url,text])=>`<article class="${k}"><div class="view"><img src="design/compare/${k}-${part}-${device}.webp" width="${w}" height="${h}" alt="${name} ${zone}"></div><h2>${name}</h2><p>${text}</p><div class="do"><a class="open" href="${url}">열기</a><button type="button" data-live="${k}" aria-pressed="false" aria-label="${name} 여기서 움직여 보기">움직여 보기</button></div></article>`).join('');
+}
+grid.addEventListener('click',e=>{
+  const b=e.target.closest('[data-live]');if(!b)return;
+  const view=b.closest('article').querySelector('.view'),old=view.querySelector('iframe'),item=items.find(i=>i[0]===b.dataset.live);
+  b.setAttribute('aria-pressed',!old);b.textContent=old?'움직여 보기':'멈추기';
+  if(old)return old.remove();
+  const f=document.createElement('iframe');[f.width,f.height]=size[device];f.title=item[1];f.src=item[2]+(part==='works'?'#projects':'');
+  view.append(f);fit();
+});
+document.querySelector('.bar').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.part)part=b.dataset.part;else device=b.dataset.device;
+  for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);
+  draw();
+});
+addEventListener('resize',fit);draw();
+}
+</script></body></html>
