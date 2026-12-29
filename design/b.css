@@ -1,0 +1,47 @@
+/* 시안 B · 타이포그래피 스튜디오: 폴더의 청록을 바탕으로 쓰고, 이름이 화면을 채운다 */
+@font-face{font-family:"Black Han Sans";src:url(fonts/black-han-sans.woff2) format("woff2");font-display:swap}
+:root{--flood:#8ddfe6;--big:"Black Han Sans","PPADA Sans",sans-serif}
+.stage{background:#07090d}
+.stage-copy{top:clamp(28px,7vh,84px);transform:none}
+.stage .hero h1{font-size:clamp(34px,3.7vw,64px)}
+.wordmark{position:absolute;left:0;right:0;bottom:-.02em;z-index:0;margin:0;padding-inline:calc(var(--pad) - .04em);font:400 11.7vw/.86 var(--big);letter-spacing:-.035em;color:#eef4f5;white-space:nowrap;pointer-events:none;user-select:none}
+.works{background:var(--flood);color:#05161a;padding-block:clamp(56px,7vw,112px) clamp(72px,9vw,150px);--muted:#0d464f;--ink:#05161a;--bg:#8ddfe6}
+.works .count{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px 24px;font-size:17px;padding-bottom:22px}
+.works .count h2{font-size:inherit;font-weight:650}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,33%);gap:clamp(24px,4vw,72px)}
+.name{display:block;width:100%;border:0;border-top:2px solid #05161a;background:none;text-align:left;padding:clamp(12px,1.4vw,22px) 0 clamp(14px,1.6vw,26px)}
+.name:last-child{border-bottom:2px solid}
+.name strong{display:block;font:400 clamp(44px,7.3vw,140px)/1.02 var(--big);letter-spacing:-.025em;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.name span.d{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:8px;font-size:16px}
+.name .shot{display:none}
+.peek{position:sticky;top:96px;height:calc(100svh - 128px);display:grid;align-content:center}
+.peek-in{display:grid;gap:18px;justify-items:start}
+.peek .pc{width:100%}.peek .mobile{width:auto;height:min(64vh,620px)}
+.peek .two{position:relative;width:100%;padding-bottom:22%}
+.peek .two .mobile{position:absolute;right:-2%;bottom:0;height:auto;width:30%;border-radius:14px;box-shadow:0 0 0 4px #05161a}
+.peek .pc{border-radius:4px;box-shadow:0 0 0 4px #05161a}.peek>div>.mobile{box-shadow:0 0 0 4px #05161a}
+.works .act:hover{color:#8ddfe6}
+@media(hover:hover) and (min-width:901px){.board:has(.name:hover) .name:not(:hover) strong,.board:not(:has(.name:hover)) .name:not([data-on]) strong{color:#05161a5e}.name[data-on] strong{transform:translateX(.12em)}}
+.records h2,.about h2,.clock h2,.work-head h2{font-family:var(--big);font-weight:400;letter-spacing:-.025em}
+.records h2,.clock h2{font-size:clamp(44px,8vw,150px);line-height:1}
+.about h2{font-size:clamp(72px,11vw,200px);line-height:.9}
+.profile-intro .eyebrow{display:none}
+.clock{background:#07090d;color:#eef4f5;padding-block:clamp(56px,8vw,120px) 0;position:relative}
+.clock p{color:#a3b0bd;margin:18px 0 26px}
+.clock .act:hover{background:var(--flood);border-color:var(--flood);color:#05161a}
+.clock .see{margin:clamp(-60px,-3vw,-20px) auto -9vw;width:min(82vw,1200px)}
+.clock .see img{width:100%}
+.foot{background:var(--flood);color:#05161a}
+.soc-wrap{border-top:2px solid #05161a}.soc:hover{color:#fff}.soc-pop,.foot-bottom{color:#0d464f}
+.soc-copy:hover{color:#05161a;background:#05161a1f}.soc-copy[data-state=done]{color:#05161a}
+.foot a:focus-visible,.foot button:focus-visible,.works button:focus-visible{outline:3px solid #05161a}
+@media(max-width:900px){
+  .board{grid-template-columns:1fr}.peek{display:none}
+  .name .shot{display:block;margin-top:16px}.name .shot.pc{border-radius:4px}.name .shot.mobile{aspect-ratio:4/3;border-radius:4px}
+  .name .shot.mobile img{object-position:50% 14%}
+}
+@media(max-width:760px){
+  .stage-copy{top:0;padding-top:28px}
+  .stage .hero h1{font-size:clamp(34px,10vw,52px)}
+  .wordmark{white-space:normal;overflow-wrap:normal;font-size:25.2vw;line-height:.82;padding-inline:calc(var(--pad) - 2px)}
+}
