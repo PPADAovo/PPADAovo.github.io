@@ -46,3 +46,6 @@
   .plinth{padding-inline:20px}.plinth .screens.two{grid-template-columns:1fr;gap:18px}
   .plinth .screens.two .pc{border-radius:6px}.plinth .screens.two .mobile{width:62%;margin:auto;padding-bottom:88%;border-radius:20px 20px 0 0}
 }
+
+/* 토큰 사용량은 지금 사이트와 똑같이 둔다(빠다씨 요청). profile.css 의 모양을 바꾸지 않고 글자·선 색만 원래 값으로 맞춘다 */
+.usage{--ink:#0a0a0a;--muted:#5c636d;--line:rgba(0,0,0,.1);color:var(--ink);line-height:1.65}
