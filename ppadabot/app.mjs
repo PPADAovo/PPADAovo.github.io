@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=115558a07f'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=115558a07f'
-import {portrait} from './portrait.mjs?v=115558a07f'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=115558a07f'
-import {icon} from './icons.mjs?v=115558a07f'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=115558a07f'
-import {Demo} from './demo.mjs?v=115558a07f'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=115558a07f'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=115558a07f'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=115558a07f'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=115558a07f'
-import {gateForms} from './gate.mjs?v=115558a07f'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=115558a07f'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=115558a07f'
-import {recorder} from './replay.mjs?v=115558a07f'
-import {installBoxes} from './box-area.mjs?v=115558a07f'
-import {installSurvey} from './survey.mjs?v=115558a07f'
-import {installMinimap} from './minimap.mjs?v=115558a07f'
-import {Here} from './here.mjs?v=115558a07f'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4e5f7f2e8d'
+import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=4e5f7f2e8d'
+import {portrait} from './portrait.mjs?v=4e5f7f2e8d'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4e5f7f2e8d'
+import {icon} from './icons.mjs?v=4e5f7f2e8d'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4e5f7f2e8d'
+import {Demo} from './demo.mjs?v=4e5f7f2e8d'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4e5f7f2e8d'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=4e5f7f2e8d'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4e5f7f2e8d'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=4e5f7f2e8d'
+import {gateForms} from './gate.mjs?v=4e5f7f2e8d'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=4e5f7f2e8d'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4e5f7f2e8d'
+import {recorder} from './replay.mjs?v=4e5f7f2e8d'
+import {installBoxes} from './box-area.mjs?v=4e5f7f2e8d'
+import {installSurvey} from './survey.mjs?v=4e5f7f2e8d'
+import {installMinimap} from './minimap.mjs?v=4e5f7f2e8d'
+import {Here} from './here.mjs?v=4e5f7f2e8d'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -961,7 +961,15 @@ function paint(motion=false){
   asks.paint(ok&&state.plan?.state!=='ask'&&!home?.ask&&!((state.house?.numbered||home?.mode==='see')&&/지을까/.test(state.ask?.text))?state.ask:null,{may:mode!=='watch'})
   away(ok)
 }
-function swapAccount(){if(confirm('빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?'))send('로그아웃')}
+function swapAccount(){
+  if(state.connected&&state.build>=2026123004){
+    if(state.accountMove)return confirm(state.accountMove+' 계정으로 교체 예약을 취소할까요?')&&send('계정 교체 취소')
+    const tag=prompt('바꿀 Xbox 게이머태그를 입력하세요. 지금 하는 일이 끝나면 장비와 짐을 지정 상자에 넣고 로그아웃합니다. 새 Microsoft 로그인이 필요합니다.')
+    if(tag===null)return
+    if(!/^[\p{L}\p{N} #]{1,32}$/u.test(tag.trim())||tag.trim().toLowerCase()===state.account?.toLowerCase())return toast('다른 계정의 Xbox 게이머태그를 확인해 주세요.')
+    return send('계정 교체 '+tag.trim())
+  }
+  if(confirm('빠다봇이 렐름에서 나가고, 봇의 Microsoft 계정으로 다시 로그인해야 합니다. 봇 전용 계정으로 로그인하세요. 바꿀까요?'))send('로그아웃')}
 function why(b,text){if(b.why===text)return;b.why=text;if(text)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled')}
 let card=null
 function away(ok){ // 렐름 밖일 때 가운데에 보여 줄 안내
@@ -1129,7 +1137,7 @@ const pages={
         h('div',{className:'row'},btn('친구 맵 찾기',()=>send('친구 맵')),w.visit&&w.home&&btn('렐름으로 돌아가기',()=>send('렐름으로 돌아가'),'go')))
       out.push(h('h3',{},'렐름과 계정'),state.realm&&h('p',{},'지금 '+(state.worlds?.visit?'들어간 맵은':'고른 렐름은')+' “'+state.realm+'”입니다. '),state.account&&h('p',{},'봇 계정 · '+state.account),h('div',{className:'row'},
         btn('자동 접속 탭 열기',()=>sheet('gate'),'go'),state.power&&btn('다른 렐름 고르기',()=>{if(confirm('하던 일을 멈추고 렐름을 다시 고를까요?'))send('렐름 바꾸기')}),
-        state.power&&btn('봇 계정 바꾸기',swapAccount),
+        state.power&&btn(state.accountMove?'교체 예약 취소 · '+state.accountMove:'봇 계정 바꾸기',swapAccount),
         btn('프로그램 완전히 끄기',()=>{if(confirm('조작실까지 끌까요? 다시 켜려면 빠다봇이 도는 기기에서 직접 켜야 합니다. 렐름에서만 나오게 하려면 전원 버튼을 누르세요.'))send('종료')})))
     }
     return out.filter(Boolean)
@@ -1381,7 +1389,7 @@ function remoteFeed(b,keys){
 // 봇이 서로 다른 월드에 있어도 보고 있는 봇 말고 다른 봇에게도 시킬 수 있습니다. 다른 봇과의 연결은 시킬 때만 잠깐 엽니다.
 const sides=new Map(),nameOf=id=>bots.find(b=>b.id===id)?.name
 let both=false // 켜면 시키는 말이 두 봇에게 함께 갑니다.
-const OWN=/^[.>＞]*\s*(?:가방칸|이동\s|여기|집|채굴장|로그아웃|종료|켜기|끄기|켜|꺼|들어가|나가|렐름|친구\s*맵|친추|학습)|권한|연결\s*끊|누구나|아무나/ // 그 봇에게만 맞는 말
+const OWN=/^[.>＞]*\s*(?:가방칸|이동\s|여기|집|채굴장|계정 교체|로그아웃|종료|켜기|끄기|켜|꺼|들어가|나가|렐름|친구\s*맵|친추|학습)|권한|연결\s*끊|누구나|아무나/ // 그 봇에게만 맞는 말
 async function side(id){
   const f=feeds.get(id);if(f?.v?.live)return f.v // 화면을 받아 두던 연결을 그대로 씁니다.
   let s=sides.get(id)
@@ -1395,7 +1403,7 @@ async function side(id){
   return s.v
 }
 async function route(v,t,typed){
-  let c=typed?called(t):null;if(both&&!c?.named&&!/^[.>＞]?도면(?:이동|확정) /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
+  let c=typed?called(t,state.ironQuestion):null;if(both&&!c?.named&&!/^[.>＞]?도면(?:이동|확정) /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
   if(c?.ids.length>1&&housing(c.text))c={ids:[c.ids.includes(bot.id)?bot.id:c.ids[0]],text:'.'+c.ids.length+'대로 '+c.text.replace(/^\s*[.>＞!！<＜]\s*/,''),named:true}
   if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)

@@ -1,5 +1,5 @@
 // 미리보기와 봇이 같은 순서로 나눈다. 원은 원래 경계 안의 칸만 쓴다.
-import {painted} from './brush.mjs?v=115558a07f'
+import {painted} from './brush.mjs?v=4e5f7f2e8d'
 const families=[['밀','감자','당근','비트'],['호박','수박'],['사탕수수'],['대나무']]
 export const cropNames=families.flat()
 export const groupsOf=names=>families.map(group=>group.filter(k=>names.includes(k))).filter(group=>group.length)
