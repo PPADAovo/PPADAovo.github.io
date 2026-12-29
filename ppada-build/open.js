@@ -1,6 +1,6 @@
 import { catalog, combine } from './catalog.js?v=catalog2'
 import { usable, order, merge, size } from './plans.js?v=film27'
-import { can, open as ask } from './ask.js?v=bot1'
+import { can, open as ask } from './ask.js?v=quick1'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
 import { showPlans, showFilms, film } from './gallery.js?v=film27'

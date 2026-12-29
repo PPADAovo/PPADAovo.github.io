@@ -206,7 +206,7 @@ const guide = () => {
   const n = doc.cells.length, min = (v) => (v >= 90 ? '약 ' + Math.round(v / 60) + '시간' : '약 ' + Math.max(1, Math.round(v)) + '분')
   const land = '자리는 평평한 빈 땅이어야 합니다. 다른 블록이 있으면 부수지 않고 멈춥니다. '
   if (hand()) return land + '시작하면 봇이 게임에서 재료를 상자에 넣어 달라고 합니다. 다 모이면 짓기 시작하고, ' + min(n / 60) + '쯤 걸립니다.'
-  return land + (state?.house?.creative ? '' : '봇이 지금 서바이벌입니다. 곁에 크리에이티브 버튼이 있으면 스스로 누르고, 없으면 바꿔 줄 때까지 기다립니다. ') + min(n / 150) + ' 걸립니다.'
+  return land + (state?.house?.creative ? '' : '봇이 지금 서바이벌입니다. 곁에 크리에이티브 버튼이 있으면 스스로 누르고, 없으면 바꿔 줄 때까지 기다립니다. ') + min(n / (state?.house?.quick ? 400 : 150)) + ' 걸립니다.'
 }
 // 서바이벌에서 봇이 기다리는 재료
 function stock(now) {
