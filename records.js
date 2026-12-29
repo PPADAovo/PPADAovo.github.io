@@ -19,16 +19,16 @@ function courseCertificate(slug, title, org, date, hours) {
 }
 const courses = [
   {img:'images/badges/ibm-ai-certificate.png',title:'IBM SkillsBuild Artificial Intelligence Certificate',headline:'Artificial Intelligence Certificate',org:'IBM SkillsBuild',date:'2026-11-30'},
-  courseCertificate('startup', '스타트업 비즈니스 기획론', '포항공과대학교', '2026-12-23', '16시간'),
-  courseCertificate('ai-security', '창과 방패의 대결: AI 보안 위협과 방어 전략', '한성대학교', '2026-12-23', '40시간'),
-  courseCertificate('linguistics', '인공지능 시대의 언어학 입문', '고려대학교', '2026-12-08', '20시간 32분'),
-  courseCertificate('chemistry', '일반화학', '대구한의대학교', '2026-12-08', '39시간'),
-  courseCertificate('generative-ai', '생성형 AI 기초부터 활용까지', '한서대학교', '2026-12-01', '29시간'),
   {img:'images/badges/ai-fundamentals.png',title:'AI Fundamentals: Foundations for Understanding AI',org:'IBM SkillsBuild',date:'2026-11-29'},
   {img:'images/badges/responsible-ai.png',title:'Responsible AI and Risk Management',org:'IBM SkillsBuild',date:'2026-11-29'},
   {img:'images/badges/ai-efficiencies.png',title:'AI Efficiencies and Governance',org:'IBM SkillsBuild',date:'2026-11-30'},
   {img:'images/badges/enterprise-ai.png',title:'Enterprise AI Business Solutions',org:'IBM SkillsBuild',date:'2026-11-30'},
-  {img:'images/badges/human-ai.png',title:'Human-AI Collaborative Planning',org:'IBM SkillsBuild',date:'2026-11-30'}
+  {img:'images/badges/human-ai.png',title:'Human-AI Collaborative Planning',org:'IBM SkillsBuild',date:'2026-11-30'},
+  courseCertificate('startup', '스타트업 비즈니스 기획론', '포항공과대학교', '2026-12-23', '16시간'),
+  courseCertificate('ai-security', '창과 방패의 대결: AI 보안 위협과 방어 전략', '한성대학교', '2026-12-23', '40시간'),
+  courseCertificate('linguistics', '인공지능 시대의 언어학 입문', '고려대학교', '2026-12-08', '20시간 32분'),
+  courseCertificate('chemistry', '일반화학', '대구한의대학교', '2026-12-08', '39시간'),
+  courseCertificate('generative-ai', '생성형 AI 기초부터 활용까지', '한서대학교', '2026-12-01', '29시간')
 ];
 
 (function () {
@@ -52,7 +52,7 @@ const courses = [
     const paths = {
       expand:'M14 5h5v5M19 5l-6 6M10 19H5v-5m0 5 6-6',
       prev:'m14 6-6 6 6 6', next:'m10 6 6 6-6 6',
-      close:'M6 6l12 12M6 18 18 6', up:'m6 15 6-6 6 6', down:'m6 9 6 6 6-6'
+      close:'M6 6l12 12M6 18 18 6', down:'m6 9 6 6 6-6'
     };
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns,'svg');
@@ -152,9 +152,10 @@ const courses = [
   });
   document.body.append(viewer);
 
-  function entry(item) {
+  function entry(item, stack) {
     const row = el('article', '', 'credential');
-    if (item.img) row.append(badge(item));
+    if (stack) row.append(stack);
+    else if (item.img) row.append(badge(item));
     const copy = el('div', '', 'credential-copy');
     const heading = el('h4', item.headline || item.title);
     if (item.headline) heading.title = item.title;
@@ -170,29 +171,59 @@ const courses = [
       show(index);
       viewer.showModal();
     });
+    open.className = 'credential-open';
     open.setAttribute('aria-haspopup','dialog');
     row.append(open);
     return row;
   }
 
-  function group({name,items}) {
+  function badgeStack(name, items, list) {
+    const toggle = el('button', '', 'badge-stack');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-label', name + ' 목록 ' + items.length + '건');
+    toggle.setAttribute('aria-controls', list.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    // 대표 배지 뒤로 다음 다섯 장을 포갠다. 실제 목록은 아래에 한 번만 표시한다.
+    const layers = items.slice(1, 6).filter(item => item.img);
+    toggle.style.setProperty('--layers', layers.length);
+    layers.forEach((item, i) => {
+      const sheet = badge(item);
+      sheet.className = 'badge-sheet';
+      sheet.style.setProperty('--depth', i + 1);
+      toggle.prepend(sheet);
+    });
+    if (items[0].img) toggle.append(badge(items[0]));
+    const hint = el('span', '', 'badge-hint');
+    hint.append(icon('down'));
+    toggle.append(hint);
+    toggle.addEventListener('click', () => {
+      const expand = list.hasAttribute('inert');
+      list.toggleAttribute('inert', !expand);
+      toggle.setAttribute('aria-expanded', String(expand));
+    });
+    return toggle;
+  }
+
+  function group({name,items}, index) {
     const section = el('div', '', 'credential-group');
     const body = el('div');
-    body.append(items.length ? entry(items[0]) : el('p','등록 예정'));
     if (items.length > 1) {
-      const more = el('details');
-      const toggle = el('summary');
-      toggle.append(el('span', name + ' ' + (items.length - 1) + '건 더 보기'), el('span', name + ' 접기'), icon('down'));
-      const fold = el('button',name + ' 접기','credential-fold');
-      fold.append(icon('up'));
-      fold.type = 'button';
-      fold.addEventListener('click', () => {
-        more.open = false;
-        toggle.focus({preventScroll:true});
-        toggle.scrollIntoView({block:'center',behavior:'instant'});
+      const list = el('div', '', 'credential-list');
+      list.id = 'credential-list-' + index;
+      list.setAttribute('inert', '');
+      const rows = el('div');
+      items.slice(1).forEach((item, i) => {
+        const row = entry(item);
+        row.style.setProperty('--delay', Math.min(i, 9) * 26 + 'ms');
+        if (item.description === 'K-MOOC' && items[i].description !== 'K-MOOC') {
+          row.classList.add('course-break');
+        }
+        rows.append(row);
       });
-      more.append(toggle, ...items.slice(1).map(entry), fold);
-      body.append(more);
+      list.append(rows);
+      body.append(entry(items[0], badgeStack(name, items, list)), list);
+    } else {
+      body.append(items.length ? entry(items[0]) : el('p','등록 예정'));
     }
     section.append(el('h3',name),body);
     root.append(section);
