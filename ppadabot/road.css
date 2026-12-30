@@ -1,0 +1,23 @@
+:host{all:initial;color-scheme:dark}
+*{box-sizing:border-box}
+dialog{margin:auto;padding:0;color:#ecf7f3;background:#11201f;border:1px solid #385450;border-radius:20px;width:min(960px,96vw);max-width:none;max-height:95dvh;font:15px/1.45 "Malgun Gothic",sans-serif;box-shadow:0 18px 80px #0007;overscroll-behavior:contain}
+dialog::backdrop{background:#051211bb}
+header,main,.tools,.actions{display:flex;align-items:center;gap:9px}
+header{padding:13px 20px;background:#182c2a;border-bottom:1px solid #314640}
+header strong{font-size:19px;letter-spacing:-.7px}
+header span{color:#9eb9af;font-size:13px}#close{margin-left:auto;font-size:20px;padding:2px 11px}
+main{align-items:flex-start;gap:22px;padding:18px}
+section{flex:1;min-width:0}aside{width:310px;display:grid;gap:12px}
+canvas{background:#1c332f;display:block;touch-action:none;cursor:crosshair;width:min(100%,61dvh);aspect-ratio:1;margin:12px auto;border-radius:9px;outline:1px solid #436960}
+button,select,input,textarea{padding:9px 11px;border:1px solid #43615c;border-radius:9px;background:#233936;color:inherit;font:inherit;min-width:0}
+button,select,summary{cursor:pointer}button:hover:enabled{border-color:#72d8b0}
+.mint{background:#7aefbd;color:#0e3829;border-color:transparent;font-weight:700;flex:1}
+button:disabled{opacity:.47;cursor:default}b{float:right;color:#79f5bf}
+input[type=range],textarea{width:100%;accent-color:#71edb4;padding:6px 0;display:block}
+textarea{resize:vertical;padding:10px;margin-top:6px}
+#length{width:71px}#zoom{margin-left:auto}#zoom,#model{padding:9px 6px}
+small,#info,#stat,details{color:#acc6bb;font-size:13px;line-height:1.55;word-break:keep-all}
+#stat{text-align:center}#info{color:#a9e6c6;padding:10px;background:#1a322d;border-radius:8px}
+#notice{color:#ffdc97;font-size:14px}#notice:empty{display:none}details>*+*{display:block;margin-top:8px}
+.tools,.actions{flex-wrap:wrap;font-size:14px}.actions{padding-top:10px;border-top:1px solid #334d47}
+@media(max-width:735px){main{display:grid;grid-template-columns:100%;padding:12px;gap:14px}aside{width:auto}canvas{width:min(100%,48dvh)}header{padding:10px 12px}header span{font-size:11px}button{padding:9px}.tools{gap:5px;font-size:13px}dialog{max-height:96dvh}#zoom{max-width:65px}}

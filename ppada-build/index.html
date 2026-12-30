@@ -144,13 +144,15 @@ body:has(dialog[open]){overflow:hidden}
 #gallery .chips{align-items:center}
 #gallery .chips span{white-space:nowrap;color:var(--muted);font-size:13px}
 @media(max-width:640px){#sequence small{font-size:11px}#sequence{gap:5px}.viewer:has(#sequence:not([hidden])){min-height:540px}}
+#draw-road{vertical-align:top;margin:0 0 12px 4px;border:1px solid #549c87;background:#153b32;color:#92f4cf;padding:9px 14px;border-radius:10px}
 </style></head><body class="browse">
 <header><div class="brand"><img src="icon.svg" alt="" width="32">빠다 건축실</div><div class="spacer"></div><a id="shop-link" href="https://ppadaovo.github.io/ppada-shop/" target="_blank" rel="noopener">건축소 ↗</a><button id="film-open" type="button">영상 넣기</button></header>
 <main><div id="boot-error" role="alert" hidden>화면 일부를 불러오지 못했습니다. 저장한 도면은 그대로 있습니다. <a href="./">다시 열기</a></div>
 <noscript>건축실을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
 <div class="heading"><h1 id="project">건축 도면</h1><div id="summary" class="summary"></div></div>
 <div class="seg" id="kinds"><button id="tab-builds" class="on">건축</button><button id="houses">내 도면</button><button id="gear">장치</button><button id="films">튜토리얼 영상</button></div>
-<button id="manage" type="button">도면 관리</button>
+<button type="button" id="draw-road">길 그리기</button>
+<button id="manage"  type="button">도면 관리</button>
 <dialog id="library" aria-labelledby="lib-title">
 <div class="row"><h2 id="lib-title">도면 관리</h2><form method="dialog"><button>닫기</button></form></div>
 <p>이 브라우저에만 저장합니다. 직접 판독한 도면은 유지하고 같은 도면은 한 번만 넣습니다.</p>
@@ -176,4 +178,4 @@ body:has(dialog[open]){overflow:hidden}
 <p>같은 프레임의 변경을 함께 표시합니다. 영상에서 가려진 부분과 설치 순서는 추정입니다.</p>
 <div class="row"><button id="changePrev">이전 프레임</button><button id="changeNext">다음 프레임</button></div>
 <div id="changeScroll"><table><thead><tr><th>X / Y / Z</th><th>재료</th><th>방향·위치</th><th>근거</th></tr></thead><tbody id="changeRows"></tbody></table><p id="changesEmpty">이 프레임에 배정된 변경이 없습니다.</p></div></dialog>
-<script type="module" src="boot.js?v=atlas151"></script></body></html>
+<script type="module" src="boot.js?v=atlas151-road1"></script></body></html>

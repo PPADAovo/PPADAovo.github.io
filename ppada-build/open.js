@@ -608,3 +608,18 @@ if (!doc) {
     target.prepend(btn('이 브라우저에 도면 묶음 가져오기', () => $('manage').click()))
   }
 }
+
+async function drawRoad(){
+  try{
+    const {openRoad,keepRoad}=await import('../ppadabot/road-editor.mjs?v=road1')
+    openRoad({save:async p=>{
+      if(!usable(p))throw Error('잘못된 도면입니다.')
+      await keepRoad(p)
+      await load()
+      await greet()
+      await turn('houses',p.id)
+    }})
+  }catch{say('길 그리기를 열지 못했습니다. 새로고침해 주세요.')}
+}
+$('draw-road').onclick=drawRoad
+if(location.hash==='#road')await drawRoad()
