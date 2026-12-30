@@ -120,9 +120,7 @@ header{flex-wrap:wrap}
 header section:last-child{flex-wrap:wrap}
 @media(max-width:810px){header section{max-width:100%}header section:last-child{gap:4px}header .small{font-size:12px;padding:4px 5px}#entry{padding:22px}#status{font-size:12px}}
 
-.walked-path{position:fixed;inset:0;width:100%;height:100%;background:#000;touch-action:none}
-#view.trail-only{visibility:hidden;pointer-events:none}
-#view.trail-only~#tags,#view.trail-only~#cross,#view[hidden]~.walked-path,#control [hidden],#control[hidden]{display:none!important}
+#control [hidden],#control[hidden]{display:none!important}
 #control{display:grid;gap:8px;border-bottom:1px solid #4a535c;padding-bottom:8px}
 #task{gap:8px;flex-wrap:wrap}#task :is(button,select,input){font:inherit;min-height:36px;padding:5px 10px;width:auto;max-width:100%}
 #task input{width:82px;background:#10191f;color:white;border:1px solid #72818c}

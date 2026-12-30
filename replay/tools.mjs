@@ -52,8 +52,8 @@ export function installTools({ask,controls,read}){
  function map(job){
    const {scene,live}=read()
    open(job?'영역 선택':'지도')
-   if(!scene?.land||!live||scene.pathMode||$('view').hidden){
-     body.append(el('p',scene?.pathMode?'지하에서는 지나온 길만 표시합니다. 지상에서 지도를 열어 주세요.':'실시간 화면이 연결되면 다시 열어 주세요.'))
+   if(!scene?.land||!live||$('view').hidden){
+     body.append(el('p','실시간 화면이 연결되면 다시 열어 주세요.'))
      return
    }
    const size=480,atlas=new Atlas(),dim=live.dim||'overworld',me=live.me
@@ -69,7 +69,7 @@ export function installTools({ask,controls,read}){
    const area=()=>[Math.min(a.x,b.x),Math.min(a.z,b.z),Math.abs(a.x-b.x)+1,Math.abs(a.z-b.z)+1]
    function render(){
      const {live:now}=read()
-     if(!dialog.open||scene.pathMode||!now||(now.dim||'overworld')!==dim||$('view').hidden){close();return}
+     if(!dialog.open||!now||(now.dim||'overworld')!==dim||$('view').hidden){close();return}
      c.fillStyle='#080e13';c.fillRect(0,0,size,size);c.imageSmoothingEnabled=false
      for(const tile of atlas.tiles.values())c.drawImage(atlas.image(tile),X(tile.x),Z(tile.z),zoom*32,zoom*32)
      if(a){

@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=pen1'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=93adfc0439'
 import {portrait} from './portrait.mjs?v=cff462e041'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
 import {icon} from './icons.mjs?v=cff462e041'
@@ -650,7 +650,7 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   }
 }):null
 // 지도. 설정에서 켤 때만 나옵니다.
-const minimap=scene?installMinimap(scene,{road:roadEnabled?()=>mode!=='watch'&&sketchRoad():null,canRoad:()=>roadEnabled&&['remote','demo','local'].includes(mode)&&!previewState&&!tape.active,host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden&&!scene.pathMode,
+const minimap=scene?installMinimap(scene,{road:roadEnabled?()=>mode!=='watch'&&sketchRoad():null,canRoad:()=>roadEnabled&&['remote','demo','local'].includes(mode)&&!previewState&&!tape.active,host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden,
   source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
   pick:watchPage?null:(at,x,y,key)=>{
     if(tape.active||survey?.on||scene.mapTool||scene.draft||bag.open||page||!surveySource())return
@@ -713,13 +713,12 @@ async function sketchRoad(){
     throw Error('미리 보기 요청은 보냈지만 좌표를 확인하지 못했어요. 다시 보내기 전에 조작실에서 위치를 확인하세요.')
   }:null
   startPen({scene,land,x,z,save:mode==='local'?null:saveRoad,preview,onlineAI:mode!=='local',
-    active:()=>!watchPage&&!previewState&&!tape.active&&!scene.pathMode&&mode!=='watch'&&start.key===JSON.stringify([mode,bot.id,state.boxScope||state.worlds?.here||state.realm,live.dim||'overworld']),
+    active:()=>!watchPage&&!previewState&&!tape.active&&mode!=='watch'&&start.key===JSON.stringify([mode,bot.id,state.boxScope||state.worlds?.here||state.realm,live.dim||'overworld']),
     caption:mode==='demo'?'체험 지형':bot.name+' 지형'})
 }
 
 
 function surveySource(){
-  if(scene?.pathMode)return null
   if(watchPage||!['demo','local','remote'].includes(mode)||!online||!state.connected||!live.me||
      !liveAt||Date.now()-liveAt>=6500||$('room').hidden||!scene.land)return null
   const world=state.boxScope||state.worlds?.here||state.realm,dim=live.dim||'overworld'
@@ -1299,7 +1298,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(keepWorld=false){scene?.penSession?.close();tape.reset();if(!scene)return;scene.resetTrail();if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(keepWorld=false){scene?.penSession?.close();tape.reset();if(!scene)return;scene.spot=scene.sourceLand=null;if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
