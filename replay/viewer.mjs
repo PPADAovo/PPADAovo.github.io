@@ -1,18 +1,62 @@
-import {Scene,unpack,statusText} from './world.mjs'
-import {ask,relay} from './transport.mjs'
+import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=trail4'
+import {controller} from './control.mjs?v=rooms7'
+import {installTools} from './tools.mjs?v=rooms7'
+import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=scoped4'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 const clock=t=>new Date(t).toTimeString().slice(0,8)
 const midnight=t=>new Date(day(t)+'T00:00:00').getTime()
 const stamp=t=>day(t)+'  '+clock(t)
-const ids=[1,2,3,4],DAY=86400000
-let bot=Number(location.hash.slice(1)),scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
+const ids=[1,2,3,4,5,6],DAY=86400000
+let bot=1,scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
+const controlLink=allowed&&location.hash.startsWith('#control=')
+const controls=controlLink?controller(ask):{show(){}}
+$('roster').hidden=true
+$('info').setAttribute('aria-pressed','false')
+$('armor').setAttribute('aria-pressed','false')
+$('armor').textContent='갑옷 끔'
+if(!controlLink){
+ $('control').remove()
+ $('extraSettings').remove()
+ $('events').hidden=true
+ $('talk').setAttribute('aria-pressed','false')
+ $('talk').textContent='채팅·행동'
+ $('filters').querySelector('[data-kind="all"]').remove()
+ $('info').hidden=true
+}
+const tools=controlLink?installTools({ask,controls,read:()=>({scene,live:lastLive,bot,session:info?.session})}):null
+function access(ctx){
+  controls.show(ctx)
+  tools?.show(ctx)
+}
+let following=liveMode,refreshing=false,epoch=0
+function mode(on){
+ following=on
+ document.body.classList.toggle('following',on)
+ $('follow').setAttribute('aria-pressed',String(on))
+ $('past').setAttribute('aria-pressed',String(!on))
+ $('speed').value='1'
+}
+$('follow').onclick=()=>{mode(true);select(bot)}
+$('past').onclick=()=>{mode(false);select(bot)}
+mode(following)
+addEventListener('hashchange',()=>location.reload())
+if(!allowed){
+ document.body.classList.add('locked')
+ $('entry').hidden=false
+ $('unlock').onsubmit=e=>{
+   e.preventDefault()
+   const text=$('invite').value.trim(),hash=text.slice(text.indexOf('#'))
+   if(matchRoom(hash))location.replace(location.pathname+hash)
+   else $('invalid').textContent='전용 링크 전체를 복사해 주세요.'
+ }
+}
 let page,index,terrain,request,preload,noticeTimer,run=0
 const speed=()=>Number($('speed').value)
 let frozen=0,startWall=0,startGame=0,until=0,tab='all',notes=[],actionWindows=[],lastLive=null
 const position=now=>!playing||!startWall?(frozen||current):Math.max(current,Math.min(until,startGame+Math.max(0,now-startWall)*speed()))
 const stateText=flags=>['웅크림','달리기','수영','비행','탑승','취침','불붙음','','공중'].filter((v,i)=>v&&flags&(1<<i)).join(' · ')||'서 있음'
-const hp=v=>Number.isFinite(v)?'♥ '+Math.round(v*10)/10:'체력 미확인'
+const hp=v=>Number.isFinite(v)?'♥ '+Math.round(v*10)/10:''
 const words={iron:'철',stone:'돌',diamond:'다이아',wooden:'나무',golden:'금',netherite:'네더라이트',leather:'가죽',chainmail:'사슬',copper:'구리',helmet:'투구',chestplate:'흉갑',leggings:'각반',boots:'장화',sword:'검',shovel:'삽',axe:'도끼',pickaxe:'곡괭이',hoe:'괭이',shield:'방패',elytra:'겉날개',trident:'삼지창',grass_block:'잔디 블록',grass:'잔디',dirt:'흙',cobblestone:'조약돌',sand:'모래',torch:'횃불',tnt:'TNT',bow:'활',crossbow:'쇠뇌',water:'물',lava:'용암',bucket:'양동이',apple:'사과',bread:'빵',carrot:'당근',baked_potato:'구운 감자',zombie:'좀비',skeleton:'스켈레톤',creeper:'크리퍼',enderman:'엔더맨',spider:'거미',oak:'참나무',planks:'판자',log:'원목',block:'블록'}
 Object.assign(words,{white:'흰색',black:'검은색',gray:'회색',light:'연한',blue:'파란색',red:'빨간색',green:'초록색',concrete:'콘크리트',wool:'양털',gravel:'자갈',granite:'화강암',diorite:'섬록암',andesite:'안산암',spruce:'가문비나무',acacia:'아카시아',birch:'자작나무',stone_bricks:'석재 벽돌',smooth:'매끈한',slab:'반 블록',gunpowder:'화약',bow:'활',arrow:'화살',shield:'방패',sandstone:'사암',clay:'점토',deepslate:'심층암',wheat:'밀',fire:'불',glass:'유리',snow:'눈'})
 const item=n=>n?(words[n]||n.split('_').map(w=>words[w]||w).join(' ')):''
@@ -23,20 +67,21 @@ function drawInfo(l){
    const el=node('article','')
    el.append(node('strong',title))
    if(act)el.append(node('div',act,'job'))
-   el.append(node('div',[hp(h),Number.isFinite(food)?'허기 '+food:null,stateText(flags)].filter(Boolean).join(' · '),'stats'))
+   const stats=[hp(h),Number.isFinite(food)?'허기 '+food:null,Number.isFinite(flags)?stateText(flags):''].filter(Boolean)
+   if(stats.length)el.append(node('div',stats.join(' · '),'stats'))
    const buffs=statusText(effects)
    if(buffs)el.append(node('small','효과  '+buffs,'buffs'))
-   if(gear){
+   if(gear?.length){
      el.append(node('small','손  '+(item(gear[0])||'맨손')+(gear[5]?'  /  '+item(gear[5]):'')))
      const armor=gear.slice(1,5).filter(Boolean).map(item)
-     el.append(node('small','방어구  '+(armor.join(' · ')||'없음')))
+     if(armor.length)el.append(node('small','방어구  '+armor.join(' · ')))
    }
    rows.push(el)
  }
  person((r?.name||'빠다봇')+' · '+bot+'호',r?.hp,l.me[5],r?.equipped,r?.act|| (l.dig?'채굴 중':l.path?.length?'이동 중':r?'대기 중':'이전 녹화 · 상세 상태 없음'),r?.food,l.me[6])
  for(const [id,k,n,x,y,z,,flags,,,,g,effects] of l.e||[]){
    if(k!=='player')continue
-   const a=g?g.split(','):[],rank=r?.ranks?.[id]
+   const a=g?g.split(','):[],rank=scene?.numbers?.get(n)||r?.ranks?.[id]
    person(n+(rank?' · '+rank+'호':'')+' · '+Math.round(Math.hypot(l.me[0]-x,l.me[1]-y,l.me[2]-z))+'칸',r?.health?.[id],flags,g?[a[0],...a.slice(2,6),a[1]]:r?[]:null,null,null,effects)
  }
  const y=box.scrollTop;box.replaceChildren(...rows);box.scrollTop=y
@@ -97,11 +142,11 @@ function messages(at){
  if(!$('latestChat').hidden)$('latestChat').textContent=chat.name+'  '+chat.msg
 }
 function decorate(scene){
- scene.dress(true)
+ scene.dress($('armor').getAttribute('aria-pressed')==='true')
  scene.replayTime=position;scene.replaySpeed=()=>playing?speed():0
  scene.replayTag=(id,p)=>{
    if(p.kind!=='bot'&&p.kind!=='player')return ''
-   const r=lastLive?.rec,rank=id==='me'?bot:r?.ranks?.[id]
+   const r=lastLive?.rec,rank=id==='me'?bot:scene.numbers?.get(p.name)||r?.ranks?.[id]
    return [rank?'빠다봇 '+rank+'호':'',r?hp(id==='me'?r.hp:r.health?.[id]):'',p.flags&1?'웅크림':''].filter(Boolean).join(' · ')
  }
  scene.drawReplay=t=>{
@@ -134,16 +179,17 @@ for(const b of $('filters').children)b.onclick=()=>{
  messages(current);$('lines').scrollTop=$('lines').scrollHeight
 }
 
+$('filters').querySelector('[data-kind="chat"]').click()
 if(!ids.includes(bot))bot=1
 function hint(s){
   clearTimeout(noticeTimer);$('notice').textContent=s
   if(s)noticeTimer=setTimeout(()=>$('notice').textContent='',7000)
 }
 function empty(s){
-  $('empty').hidden=!s;$('empty').textContent=s;if(!s)$('clips').hidden=true
+  $('empty').hidden=!s;$('empty').textContent=s
   $('view').hidden=$('tags').hidden=!!s
 }
-try{
+if(allowed)try{
   scene=new Scene($('view'),{tags:$('tags')})
   decorate(scene)
   scene.cam.dist=scene.goal.dist=scene.near=27
@@ -153,8 +199,8 @@ try{
 const get=(path,signal)=>{const u=new URL(path,'http://x/');return ask(u.pathname.slice(1),{bot:Number(u.searchParams.get('bot')),t:Number(u.searchParams.get('t'))||0},{signal})}
 relay.listeners.add(r=>{if(!r.connected&&!current)empty('중계 서버에 다시 연결하는 중이에요')})
 for(const id of ids){
-  const b=document.createElement('button');b.className='small';b.textContent=id+'호'
-  b.onclick=()=>{if(id!==bot){location.hash=String(id);select(id)}}
+  const b=document.createElement('button');b.hidden=true;b.disabled=true;b.className='small';b.textContent=id+'호'
+  b.onclick=()=>{if(!b.disabled&&id!==bot){select(id)}}
   $('bots').append(b)
 }
 function buttons(){
@@ -197,21 +243,37 @@ function resetScene(){
   scene.botName='빠다봇 '+bot+'호';frozen=0;actionWindows=[];if(!page)notes=[];$('latestChat').hidden=true
 }
 async function refresh(){
-  const id=bot
+  if(!allowed||refreshing)return
+  const id=bot,token=++epoch
+  refreshing=true
   try{
     const data=await get('status?bot='+id)
-    if(bot!==id)return
+    if(bot!==id||epoch!==token)return
     info=data
-    const {ranges,now,cut,status}=info
+    const {ranges,now,cut,status,live,title}=info
+    const can=info.canControl===true&&controlLink
+    access(can&&following&&live[bot]?{bot,session:info.session}:null)
+    $('roomName').textContent=title+(can&&following?' 조작실':'')
+    document.querySelector('footer .note').textContent=can&&following?'현재 서버에서만 조작 가능':'이 서버의 기록만 표시됩니다 · 관람 전용'
+    document.title=title+(can&&following?' · 빠다봇 조작실':' · 빠다봇 관람실')
+    const list=ids.filter(i=>following?live[i]:status[i])
     for(const i of ids){
       const b=$('bots').children[i-1],s=status[i]||'휴대폰 대기'
-      b.title=i+'호 · '+s;b.classList.toggle('on',s.startsWith('녹화 중'))
-      b.setAttribute('aria-pressed',String(i===bot))
+      b.hidden=!following&&!list.includes(i)
+      b.disabled=!list.includes(i)
+      b.setAttribute('aria-label',i+'호 · '+(b.disabled?'이 서버의 실시간 연결 대기':s))
+      b.title=b.getAttribute('aria-label');b.classList.toggle('on',s.startsWith('녹화 중'))
+      b.setAttribute('aria-pressed',String(!b.disabled&&i===bot))
     }
-    $('status').textContent=bot+'호 · '+(status.disk||status[bot]||'휴대폰 대기')
-    const gb=n=>(n/1e9).toFixed(1)+' GB'
-    $('diskUsage').textContent=(status.viewers?'보는 사람 '+status.viewers+' · ':'')+'PC 저장 '+(status.bytes>=1e9?gb(status.bytes):((status.bytes||0)/1e6).toFixed(1)+' MB')+(status.day?' · 7일 예상 '+gb(status.day*7):'')
-    $('diskUsage').title=status.day?'네 봇의 녹화 시간 기준 하루 약 '+gb(status.day)+' · PC 여유 '+gb(status.free):'계산 중'
+    if(list.length&&!list.includes(bot))return select(list[0])
+    $('status').textContent=title+(list.length?' · '+bot+'호':'')+(following?' · 실시간':' · 7일 다시보기')
+    $('diskUsage').textContent=following&&live[bot]?'약 '+Math.max(0,Math.round((now-live[bot])/1000))+'초 전 수신':''
+    if(!list.length){
+      if(current||loading){session++;request?.abort();page=null;current=0;loading=false;pause();resetScene()}
+      $('stamp').textContent='--:--:--'
+      empty(following?'지금 이 서버에서 관람할 수 있는 봇이 없어요. 접속하면 자동으로 시작합니다.':'지난 7일 동안 이 서버에 저장된 기록이 없어요.')
+      return
+    }
     if($('date').options[0]?.value!==day(now)){
       const keep=$('date').value
       $('date').replaceChildren()
@@ -220,6 +282,13 @@ async function refresh(){
     }
     rail()
     if(!scene)return
+    if(following){
+      const last=ranges.at(-1)
+      if(last&&!loading&&(!current||current<last.a||last.b-current>18000)){
+        await seek(Math.max(last.a,last.b-6500),true)
+      }else if(!loading&&!playing&&current&&last?.b>current)play()
+      return
+    }
     if(!current&&!loading){
       if(ranges.length)await seek(goBackTo||ranges.at(-1).b)
       else empty('아직 '+bot+'호 기록이 없어요. 연결되면 자동으로 시작합니다.')
@@ -228,10 +297,12 @@ async function refresh(){
       else select(bot)
     }
   }catch{
-    if(bot!==id)return
+    if(bot!==id||epoch!==token)return
+    access(null)
+    for(const b of $('bots').children)b.disabled=true
     $('status').textContent='녹화 PC와 연결되지 않음'
-    if(!current){empty('지금은 녹화 PC가 꺼져 있거나 연결 중이에요. 켜지면 자동으로 이어집니다.');$('clips').hidden=false;$('clips').href='/ppada-replay/#'+bot}
-  }
+    if(!current)empty('전용 링크와 녹화 PC 연결을 확인해 주세요. 자동으로 다시 시도합니다.')
+  }finally{if(epoch===token)refreshing=false}
 }
 let goBackTo=0
 const settings=$('settings'),group=$('group')
@@ -254,6 +325,7 @@ window.addEventListener('resize',fitCamera)
 function displayGroup(){
   fitCamera()
   const active=!!scene?.group
+  $('groupTool')?.setAttribute('aria-pressed',String(active))
   group.textContent=active?'켜짐':'꺼짐'
   group.setAttribute('aria-pressed',String(active))
 }
@@ -272,7 +344,8 @@ group.onclick=()=>{
   saveGroup(scene.group)
 }
 function select(id){
-  goBackTo=current||0
+  epoch++;refreshing=false;goBackTo=current||0
+  access(null)
   bot=id;info=page=null;current=0;session++;request?.abort();loading=editing=false;pause()
   resetScene();hint('');$('stamp').textContent='--:--:--'
   if(scene)empty('기록을 찾고 있어요')
@@ -284,7 +357,7 @@ async function fetchPage(t){
   const data=await load(selected,t)
   if(!data.frames.length)return data
   const start=data.frames[0].t
-  data.peers=await Promise.all(ids.filter(n=>n!==selected).map(async id=>{
+  data.peers=await Promise.all(ids.filter(n=>n!==selected&&info?.status[n]&&(!following||info.live[n])).map(async id=>{
     try{return {id,data:await load(id,start-850)}}catch{return null}
   }))
   return data
@@ -409,7 +482,7 @@ function play(){
       if(index+1===page.frames.length){
         data=await preload||await fetchPage(current+1)
         if(!playing||seq!==session||cycle!==run)return
-        if(!data.frames.length){pause();hint('마지막 기록입니다');return}
+        if(!data?.frames?.length){preload=null;pause();if(!following)hint('마지막 기록입니다');return}
       }
       const t=data?data.frames[0].t:page.frames[index+1].t
       due+=(t-current>5000?500:t-current)/rate
@@ -424,6 +497,7 @@ function play(){
 }
 $('play').onclick=()=>{
   if(playing)return pause()
+  if(!info?.ranges.length)return
   const end=info.ranges.at(-1).b
   if(current>=end&&end>info.ranges[0].a)return seek(Math.max(info.ranges.at(-1).a,end-30000),true)
   play()
@@ -455,7 +529,7 @@ for(const key of ['day','fine']){
 }
 // 숨은 탭에서는 재생·그리기·상태 조회를 멈춥니다. 녹화기는 독립적으로 계속 돕니다.
 let resumeSession=null
-select(bot)
+if(allowed){select(bot);buttons()}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     resumeSession=playing?session:null
@@ -467,4 +541,4 @@ document.addEventListener('visibilitychange',()=>{
     scene?.wake(500)
   }
 })
-setInterval(()=>{if(!document.hidden)refresh()},10000) // 공개 사이트는 녹화 PC가 덜 바쁘게 10초마다 묻습니다
+setInterval(()=>{if(!document.hidden)refresh()},3500)

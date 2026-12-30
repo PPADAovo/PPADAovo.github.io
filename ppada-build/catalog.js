@@ -1,4 +1,4 @@
-import { usable, order, merge } from './plans.js?v=p14'
+import { usable, order, merge } from './plans.js?v=atlas151'
 
 // 건축소에서 내보낸 파일은 브라우저에서만 읽는다. 잘못된 항목 하나라도 있으면 저장 전에 멈춘다.
 export function catalog(file) {

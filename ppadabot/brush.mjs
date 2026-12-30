@@ -1,23 +1,5 @@
-// 화면과 봇이 같은 칸을 읽도록 가로로 6칸씩 한 글자에 담는다. 좌표는 월드 기준.
-const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-export const limits={level:401,farm:49,existing:97}
-export function painted(m,x,z){
-  if(!m)return true
-  x-=m.x;z-=m.z
-  if(x<0||z<0||x>=m.w||z>=m.h)return false
-  const i=x+z*m.w
-  return !!(alphabet.indexOf(m.bits[Math.floor(i/6)]) & (1<<(i%6)))
-}
-export const bounds=m=>[m.x,m.z,m.x+m.w-1,m.z+m.h-1]
-export function validMask(m,max=401){
-  if(!m||typeof m!=='object'||Object.keys(m).length!==6||![m.x,m.z,m.w,m.h,m.count].every(Number.isSafeInteger)||m.w<1||m.h<1||m.w>max||m.h>max||
-    bounds(m).some(n=>Math.abs(n)>=30000000)||typeof m.bits!=='string'||m.bits.length!==Math.ceil(m.w*m.h/6)||!/^[\w-]+$/.test(m.bits))return false
-  let count=0,edges=0
-  for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(painted(m,m.x+i,m.z+j)){
-    count++;edges|=(i===0?1:0)|(j===0?2:0)|(i===m.w-1?4:0)|(j===m.h-1?8:0)
-  }
-  return count===m.count&&edges===15
-}
+import {alphabet,limits,painted,bounds,validMask} from './area.mjs?v=cff462e041'
+export {limits,painted,bounds,validMask}
 function pack(rows){
   let x=Infinity,z=Infinity,u=-Infinity,v=-Infinity,count=0
   for(const [b,row] of rows){

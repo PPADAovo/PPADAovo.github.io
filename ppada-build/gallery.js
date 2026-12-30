@@ -27,13 +27,40 @@ const shot = (file) => {
 const model = () => el('img', { className: 'model', alt: '', width: 420, height: 289 })
 const button = (text, run, cls = '') => el('button', { type: 'button', textContent: text, onclick: run, className: cls })
 let turn = 0
-export async function showPlans(box, plans, { photo, look, build }) {
+const section = p => p.modelRevision === 'video-frame-review' &&
+  /^(자연|관문|왕국 주택|성곽과 탑|도시 건축|항구와 야영지|선박) [0-9]{2,3}번 · /.exec(p.title)?.[1] || ''
+export const category = section
+export const inGroup = (plans, group) => plans.filter(p => section(p) === group)
+  .sort((a, b) => a.title.localeCompare(b.title,'ko',{numeric:true}))
+export function showPlans(box, plans, { photo, look, build, group = '', choose }) {
+  const folders = [...new Set(plans.map(section).filter(Boolean))]
+    .sort((a,b) => ['관문','자연','왕국 주택','성곽과 탑','도시 건축','항구와 야영지','선박'].indexOf(a) -
+      ['관문','자연','왕국 주택','성곽과 탑','도시 건축','항구와 야영지','선박'].indexOf(b))
+  if (group && !folders.includes(group)) group = ''
+  const rows = group ? inGroup(plans,group) : [
+    ...folders.map(folder => {
+      const items = inGroup(plans,folder)
+      return {...items[0],folder,amount:items.length}
+    }), ...plans.filter(p => !section(p))]
+  const head = group ? [el('div',{className:'chips'},button('← 내 도면',()=>choose('')),
+    el('b',{textContent:group}),el('span',{textContent:rows.length+'개 · 영상 기반 추정 도면'}))] : []
+  return cards(box,rows,{photo,look,build,choose,head})
+}
+async function cards(box, plans, { photo, look, build, choose, head }) {
   const mine = ++turn, shots = []
-  box.replaceChildren(el('div', { className: 'cards' + (plans.some(own) ? ' wide' : '') }, ...plans.map((p) => {
+  box.replaceChildren(...head, el('div', { className: 'cards' + (plans.some(own) ? ' wide' : '') }, ...plans.map((p) => {
     const [w, h, d] = size(p.cells), img = model(), file = own(p)
     shots.push([p, img])
+    if (p.folder) {
+      const enter = () => choose(p.folder)
+      return el('article',{className:'card'},
+        el('button',{type:'button',className:'shots one',ariaLabel:p.folder+' 열기',onclick:enter},img,
+          el('span',{className:'group-count',textContent:p.amount+'개'})),
+        el('b',{textContent:p.folder}),el('small',{textContent:p.folder==='자연'?'나무 · 관목 · 바위':'번호별 도면'}),
+        el('div',{className:'acts'},button('도면 선택',enter,'main')))
+    }
     return el('article', { className: 'card' },
-      el('button', { type: 'button', className: 'shots' + (file ? '' : ' one'), ariaLabel: p.title + ' 미리 보기', onclick: () => look(p.id) }, file && shot(file), img),
+      el('button', { type: 'button', className: 'shots' + (file ? '' : ' one'), ariaLabel: p.title + ' 미리 보기', onclick: () => look(p.id) }, file && shot(file), img, section(p) && el('span',{className:'group-count',textContent:'추정 도면'})),
       el('b', { textContent: p.title }),
       el('small', { textContent: w + ' × ' + d + ' × ' + h + ' · 총 ' + num(sum(count(p.cells))) + '블록' }),
       el('div', { className: 'acts' }, button('짓기', () => build(p), 'main'), button('미리 보기', () => look(p.id))))

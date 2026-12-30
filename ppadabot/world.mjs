@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=e9215e8f78'
-import {Figures,known,CALL} from './figures.mjs?v=e9215e8f78'
-import {Clock,Track,untrail} from './motion.mjs?v=e9215e8f78'
-import {planMesh} from './area.mjs?v=e9215e8f78'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=cff462e041'
+import {Figures,known,CALL} from './figures.mjs?v=cff462e041'
+import {Clock,Track,untrail} from './motion.mjs?v=cff462e041'
+import {planMesh} from './area.mjs?v=cff462e041'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -215,7 +215,7 @@ const BOX={low:[0,0,0,1,.94,1],half:[0,0,0,1,.5,1],thin:[0,0,0,1,.1,1],post:[.36
 const passive=new Set('happy_ghast skeleton_horse zombie_horse strider sniffer iron_golem copper_golem allay wandering_trader'.split(' '))
 const monster=p=>p.kind==='foe'||(!['bot','player','item'].includes(p.kind)&&!!CALL[p.name]&&!passive.has(p.name))
 export function asksMonsters(text){
-  const s=text.replace(/\s/g,'').replace(/^[.>＞!！<＜]/,'').replace(/[?!？！~.]+$/,'')
+  const s=text.replace(/\s/g,'').replace(/^[.>＞!！<＜%％&＆]/,'').replace(/[?!？！~.]+$/,'')
   return /^(?:(?:빠다봇아?|봇아|혹시|지금|현재|여기|우리|내|네|너|봇|주변|주위|근처|가까이|이근방)(?:에|에는|에있는|엔|의)?)*(?:적대적인?|적대)?(?:몬스터|몹|괴물|적)(?:들)?(?:가|이|은|는|을|를|도)?(?:(?:어디에?|몇마리|뭐가?|좀|위치|표시)?(?:있어|있니|있냐|있나|있음|있을까|없어|없니|없나|보여줘|보여|보이니|보이나|알려줘|찾아줘|확인해줘)|어디야|몇마리야|표시해줘)(?:요)?$/.test(s)
 }
 // 상자 본체와 같은 치수입니다. 큰 상자의 두 칸 사이에는 선을 그리지 않습니다.
@@ -488,9 +488,87 @@ export function draftMatrix(vp,zone,draft){
   const a=zone.g.o,b=draft.zone.g.o,x=a[0]+.5,z=a[2]+.5
   return mul(vp,[c,0,s,0,0,1,0,0,-s,0,c,0,b[0]+.5-c*x+s*z,b[1]-a[1],b[2]+.5-s*x-c*z,1])
 }
+// 지하에서는 지형 대신 현재 봇이 실제로 밟은 좌표만 그립니다.
+// 아직 위치나 지형을 받지 못한 경우에도 먼저 지형을 노출하지 않습니다.
+const rockRoof=/^(?:stone|granite|andesite|diorite|tuff|deepslate|calcite|dripstone_block|dirt|grass_block|mud|clay|gravel|sand|sandstone|red_sandstone|.*terracotta|.*_ore|bedrock|netherrack|basalt|blackstone|end_stone)$/
+export function trailOnly(L,me,dim='overworld'){
+  if(!me||!L)return true
+  const [w,h,d]=L.s,x=Math.floor(me[0])-L.o[0],z=Math.floor(me[2])-L.o[2],y=Math.floor(me[1])-L.o[1]
+  if(x<0||x>=w||z<0||z>=d||y<0||y+2>=h)return true
+  if((dim==='overworld'||dim==='minecraft:overworld')&&me[1]<50)return true
+  // 한 칸짜리 지붕이나 나뭇잎은 그대로 둡니다. 갱도 위가 흙이나 바위로 덮이면 숨깁니다.
+  let cap=0
+  for(let j=y+2;j<h;j++){
+    const name=L.p[L.v[x+z*w+j*w*d]]?.split('#')[0]||''
+    if(rockRoof.test(name)&&++cap>=2)return true
+  }
+  return false
+}
+export class Footsteps{
+  constructor(){this.points=[];this.last=-Infinity}
+  add(t,p){
+    if(!Number.isFinite(t)||!p?.slice(0,3).every(Number.isFinite)||t<=this.last)return
+    const a=this.points,b=a.at(-1),[x,y,z]=p
+    if(b){
+      const dist=Math.hypot(b.x-x,b.y-y,b.z-z)
+      if(t-this.last>5000||dist>3)a.length=0
+      else if(dist<.12){this.last=t;return}
+    }
+    this.last=t;a.push({x,y,z})
+    if(a.length>2400)a.splice(0,200)
+  }
+  record(live,t){
+    if(t<this.last){this.points.length=0;this.last=-Infinity}
+    for(const [id,seq] of untrail(live.tr))if(id==='me')for(const [time,v] of seq)if(time<=t)this.add(time,v)
+    this.add(t,live.me)
+  }
+  draw(cv,me,insets={}){
+    const w=cv.clientWidth,h=cv.clientHeight,k=Math.min(2,window.devicePixelRatio||1)
+    if(!w||!h)return
+    if(cv.width!==Math.round(w*k)||cv.height!==Math.round(h*k)){cv.width=Math.round(w*k);cv.height=Math.round(h*k)}
+    const c=cv.getContext('2d',{alpha:false})
+    c.setTransform(k,0,0,k,0,0);c.fillStyle='#000';c.fillRect(0,0,w,h)
+    if(!me)return
+    const {l=0,r=0,t=0,b=0}=insets,W=Math.max(80,w-l-r),H=Math.max(80,h-t-b)
+    let left=me[0],right=left,top=me[2],bottom=top
+    for(const p of this.points){left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,p.z);bottom=Math.max(bottom,p.z)}
+    const s=Math.max(1,Math.min(21,W*.65/(right-left||1),H*.61/(bottom-top||1)))
+    const ox=l+W/2-s*(left+right)/2,oz=t+H/2-s*(top+bottom)/2
+    c.lineCap='round';c.lineJoin='round';c.beginPath()
+    for(const p of this.points)c.lineTo(ox+s*p.x,oz+s*p.z)
+    c.lineWidth=Math.max(3,Math.min(8,s*.48));c.strokeStyle='#a4e6e3';c.stroke()
+    c.save();c.translate(ox+s*me[0],oz+s*me[2]);c.rotate(-(me[3]||0))
+    c.beginPath();c.moveTo(0,-13);c.lineTo(9,9);c.lineTo(0,6);c.lineTo(-9,9);c.closePath()
+    c.strokeStyle='#000';c.lineWidth=4;c.stroke();c.fillStyle='#ffdf54';c.fill();c.restore()
+  }
+}
+
 export class Scene{
+  resetTrail(){
+    this.steps=new Footsteps();this.trailMe=null;this.trailKey=null
+    this.changeTrail(true)
+  }
+  changeTrail(on){
+    if(!this.trailCanvas||this.pathMode===on)return
+    this.pathMode=on
+    this.canvas.classList.toggle('trail-only',on)
+    this.trailCanvas.hidden=!on
+    if(on){
+      this.cancelGesture?.();this.view=null
+      this.steps.draw(this.trailCanvas,this.trailMe,this.insets)
+    }
+    this.wake(350)
+  }
+  traceLive(live,T){
+    const key=JSON.stringify([this.worldKey,this.botName,this.botRank,live.dim,!!this.rewinding])
+    if(key!==this.trailKey){this.steps=new Footsteps();this.trailKey=key}
+    this.steps.record(live,T)
+    this.trailMe=live.me.slice(0,4)
+    this.changeTrail(trailOnly(this.land,this.trailMe,this.dim))
+  }
   // 다른 월드의 지형에는 현재 월드 좌표를 사용하지 않습니다.
   separate(list){
+    list=list.filter(q=>!trailOnly(q.land,q.me,q.dim))
     if(!this.mini&&!list.length)return
     if(!this.mini){
       this.mini=document.createElement('div')
@@ -637,6 +715,10 @@ export class Scene{
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'low-power'})
     if(!gl)throw Error('이 브라우저는 입체 지도를 그리지 못합니다')
     this.build();this.input()
+    this.trailCanvas=document.createElement('canvas')
+    this.trailCanvas.className='walked-path'
+    this.trailCanvas.setAttribute('aria-label','지하 이동 기록. 노란 화살표는 현재 위치, 하늘색 선은 지나온 길')
+    this.canvas.after(this.trailCanvas);this.resetTrail()
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true})
     canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.worldKey=null;this.memory=null;this.build();if(this.land)this.setLand(this.land);this.paintWide()})
     keptPack().then(p=>{if(p)this.wearPack(p)})
@@ -652,7 +734,7 @@ export class Scene{
     }
     this.raf=requestAnimationFrame(loop)
   }
-  stop(){this.siteLabel?.remove();this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
+  stop(){this.trailCanvas?.remove();this.canvas.classList.remove('trail-only');this.siteLabel?.remove();this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
   build(){
     const gl=this.gl,sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
@@ -724,7 +806,8 @@ export class Scene{
     m.set(name,out);return out
   }
   setLand(land){if(this.slots.size>this.room-LAYERS.length-90){this.slots.clear();this.known=null;this.redo();if(this.wideLand)queueMicrotask(()=>this.paintWide())} // 오래 걸으면 안 쓰는 그림을 비웁니다.
-    this.observeLand(land)
+    this.changeTrail(trailOnly(land,this.trailMe,this.dim))
+    if(!this.pathMode)this.observeLand(land)
     this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.cover();this.mesh();this.wake(300)}
   // 봇 머리 위가 막혔다고 땅을 걷어 내지 않습니다. 나무 밑이나 구덩이를 지날 때마다 먼 땅이 통째로 사라지고 둘레가 잘려서 땅이 꺼진 것처럼 보였습니다(빠다씨 지시, 2026-12-29 03:35:
   // “봇 주변은 그냥 냅두면 되잖아”, “볼 때 예쁘도록 땅은 안 꺼지게 하자고”). 되돌리지 마세요. 하늘까지 막힌 네더에서만 천장을 걷습니다.
@@ -754,6 +837,7 @@ export class Scene{
   // 같은 월드에 있는 다른 봇들이 보는 땅(빠다씨 지시, 2026-12-27 19:30: “다른 봇들 시야도 확보돼 있을 거 아니야. 그럼 그것까지 같이 보여줘야지, 같은 월드에 있으면”). 되돌리지 마세요.
   // list는 [{id, land, wide, me}]입니다. 받은 것이 바뀐 땅만 tend가 하나씩 다시 그립니다.
   others(list){
+    list=list.filter(q=>!trailOnly(q.land,q.me,q.dim))
     const has=new Set(list.map(q=>q.id));for(const [k,e] of this.extra)if(!has.has(k)){for(const p of [e.near,e.wide])this.drop(p);this.extra.delete(k);this.wake(300)}
     for(const q of list){
       let e=this.extra.get(q.id);if(!e){if(this.free.length<2)continue;this.extra.set(q.id,e={near:this.part(),wide:{...this.part(),far:true}})}
@@ -1087,6 +1171,7 @@ export class Scene{
     {const k=JSON.stringify(live.lid||[]);if(k!==this.lidKey){this.lidKey=k;this.lids=live.lid||[];this.wake(400)}}
     this.setZone(live.zone);this.path=live.path||[];if(Number.isFinite(live.day))this.day=live.day;if(live.dim&&live.dim!==this.dim){this.scanUntil=0;this.dim=live.dim}
     this.spot=[m[0],m[1],m[2]]
+    this.traceLive(live,T)
     if(this.land&&this.roof()!==this.cut)this.mesh()
     if(!SIMPLE||active||this.people.size!==seen.size)this.wake(Math.min(4500,gap||400)+this.clock.delay+400)
   }
@@ -1357,6 +1442,11 @@ export class Scene{
       this.walk(p,T,this.replayTime?T:now,this.replayTime?Math.min(.15,dt*this.replaySpeed()):dt)
     }
     if(this.clock.waiting&&!SIMPLE)this.wake(120)
+    if(this.pathMode){
+      gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      this.steps.draw(this.trailCanvas,this.trailMe,this.insets)
+      return
+    }
     this.frameGroup(dt)
     if(this.mini){const hidden=!this.group||!this.cards.size;if(this.mini.hidden!==hidden)this.mini.hidden=hidden}
     const me=this.people.get('me'),aim=this.mode==='top'?(this.mapAt||this.whole?.at||me?.at):me?.at
@@ -1428,6 +1518,14 @@ export class Scene{
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,0)
       gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);clip(true)
     }
+    if(this.penLayer?.n&&!this.pathMode){
+      clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5)
+      gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1)
+      gl.bindVertexArray(this.penLayer.vao)
+      gl.drawElements(gl.TRIANGLES,this.penLayer.n,gl.UNSIGNED_INT,0)
+      clip(true)
+    }
+
     if(this.ghost.n){ // 지을 집. 먼저 깊이만 적어 안쪽 벽이 겹쳐 보이지 않게 하고, 그 위에 비쳐 보이게 칠합니다.
       // 마우스를 움직일 때마다 큰 도면을 다시 만들지 않고 그릴 위치만 바꿉니다.
       if(this.draft){
@@ -1564,6 +1662,14 @@ export class Scene{
     const foot=this.project(m,...p.at),y=foot.y+height+3
     return foot.w>0&&y<m.h-this.insets.b&&!covers(foot.x,y)?{x:foot.x,y}:q
   }
+  // 실시간으로 연결된 기기 번호를 우선한다. 녹화에는 당시 기록된 번호만 쓴다.
+  playerRank(key,p){
+    if(this.replayTag)return this.replayTag(key,p)||''
+    if(key==='me')return this.botRank||''
+    if(p.kind!=='player'&&p.kind!=='bot')return ''
+    const id=this.numbers?.get(p.name)
+    return this.rank?.(p.name,id)||(id?id+'호':'')
+  }
   names(m,now,lay){
     if(!this.tags)return
     const self=this.people.get('me'),state=self&&self.flags&64?'불붙음':'' // 효과 이름은 적지 않습니다(빠다씨, 2026-12-29 01:06: “이 신속 성급함 침투 재생 이거 없애”). 되돌리지 마세요.
@@ -1581,9 +1687,11 @@ export class Scene{
       let l=this.labels.get(key)
       if(!l){l=document.createElement('div');l.className='tag '+(foe?'foe':p.kind);l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children
-      const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
+      const rank=this.playerRank(key,p),id=rank.match(/([1-6])호/)?.[1],note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
-      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-4])호/)?.[1])
+      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2],lay):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
+      // 다른 봇이 보낸 위치는 그 주변 지형이 아직 안 왔어도 표시한다.
+      const num=id&&!say&&(compact||far||q.w>48)?id:''
       const target=this.onTagPick&&!this.replayTag&&p.kind==='player'?this.numbers?.get(p.name):null
       if(l._target!==target){
         l._target=target
@@ -1597,11 +1705,10 @@ export class Scene{
       const title=num?num+'호':name,detail=num?'':note
       if(tag.textContent!==title)tag.textContent=title
       if(sub.textContent!==detail)sub.textContent=detail
-      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2],lay):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
-      l.style.display=q.w<=0||far?'none':''
+      l.style.display=q.w<=0||far&&!id?'none':''
       if(l.style.display==='none')continue
       const at=this.labelPoint(m,p,q,l)
-      if(compact&&!say){
+      if((compact||num)&&!say){
         const width=num?44:Math.max(45,Math.min(220,name.length*9+8))
         const here=y=>used.some(a=>Math.abs(a.x-at.x)<(a.width+width)/2&&Math.abs(a.y-y)<22)
         let y=at.y
@@ -1839,7 +1946,47 @@ export class Scene{
     const d=[0,1,2].map(i=>m.Rt[i]*ax+m.Up[i]*ay-m.dir[i]),n=Math.hypot(...d);d.forEach((v,i)=>d[i]=v/n)
     return {d,eye:m.eye}
   }
+  // 편집 레이어는 서버에서 받은 집 미리 보기 및 원본 지형과 독립적이다.
+  setPenLand(land){
+    if(!this.penLayer){
+      if(!land)return
+      this.penLayer=this.vao();this.penBuffer=new Mesh()
+    }
+    this.penLayer.n=0
+    if(land){
+      this.mesh({land,looks:land.p.map(look),coats:land.p.map(n=>this.skinOf(n)),out:this.penBuffer})
+      this.upload(this.penLayer,this.penBuffer,this.gl.DYNAMIC_DRAW)
+    }
+    this.gl.bindVertexArray(null);this.wake(250)
+  }
+  // 화면상의 광선을 눈에 보이는 지표와 교차시킨다. 방금 그린 도로는 다시 선택하지 않는다.
+  penPoint(cx,cy){
+    if(this.pathMode||!this.view||!this.land)return null
+    const {eye,d}=this.screenRay(cx,cy),layers=this.layers
+    let best=Infinity,hit=null
+    layers.forEach(({land:L,mine},i)=>{
+      const [w,,depth]=L.s
+      traceLand(eye,d,L.o,L.s,best,([x,y,z],side,way,t)=>{
+        const a=x-L.o[0],b=y-L.o[1],c=z-L.o[2]
+        if(mine&&this.cut!==null&&b>this.cut)return
+        const idx=L.v[a+c*w+b*w*depth]
+        if(!idx)return
+        const n=L.p[idx]||'',shape=mine?this.looks[idx]:look(n)
+        if(!shape||!shape.water&&(mine?this.uses[idx]:usage(n))===OPEN)return
+        if(mine&&this.mode==='top'&&this.focus&&y>this.focus[1]+1.2&&this.covers(this.view,x+.5,y+.5,z+.5))return
+        for(let j=0;j<i;j++){
+          const q=layers[j].land,u=x-q.o[0],v=z-q.o[2],k=u+v*q.s[0]
+          if(u>=0&&v>=0&&u<q.s[0]&&v<q.s[2]&&(q.masked?q.masked[k]>95:q.v[k]))return
+        }
+        best=t;hit=[x,y,z];return true
+      })
+    })
+    return hit
+  }
+
   pick(cx,cy){
+    if(this.penSession)return
+    if(this.pathMode)return
     const m=this.view,L=this.land,me=this.spot;if(!m||!L||!me)return this.onpick(null,cx,cy)
     const {d}=this.screenRay(cx,cy)
     let who=null,best=Infinity,spot,wall=false

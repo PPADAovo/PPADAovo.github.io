@@ -1,6 +1,6 @@
 // 마인크래프트 지도. 설정에서 켤 때만 나오고, 접었다 폈다 할 수 있습니다. 기본은 꺼짐입니다(빠다씨 지시, 2026-12-29 01:33).
 // 봇과 플레이어, 몹의 자리를 위에서 본 땅 위에 보여 줍니다. 한 번 본 땅은 이 탭을 닫을 때까지 남습니다. 켜지 않으면 아무 계산도 하지 않습니다.
-import {look} from './blocks.mjs?v=e9215e8f78'
+import {look} from './blocks.mjs?v=cff462e041'
 const SIDE=32,LIMIT=768,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export class Atlas{
   constructor(){this.tiles=new Map()}
@@ -40,13 +40,14 @@ export function mapTarget(frame,x,z){
   const t=A.tile(a,b),i=(a&31)+(b&31)*SIDE
   return t?.color[i]?[a,t.y[i],b]:null
 }
-export function installMinimap(scene,{host,anchor,floor,source,pick,rank=()=>'',on=()=>true}){
+export function installMinimap(scene,{host,anchor,floor,source,pick,road,canRoad,rank=()=>'',on=()=>true}){
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n},get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
   let shown=get('pb.map')==='on',folded=get('pb.map.fold')==='on',zoom=clamp(Number(get('pb.map.zoom'))||2,1,6),room=null,timer=null,box=null,map,bar,fold,note,frame;const atlases=new Map(),owner=new WeakMap()
   const button=(text,label,fn)=>{const b=el('button','small',text);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b}
   function build(){
     if(box)return;box=el('section','minimap');box.setAttribute('aria-label','지도');bar=el('header');fold=button('','지도 접기',()=>{folded=!folded;set('pb.map.fold',folded?'on':'off');paint()})
     const step=d=>()=>{zoom=clamp(zoom+d,1,6);set('pb.map.zoom',zoom);paint()},out=button('−','지도 멀리 보기',step(-1)),near=button('+','지도 가까이 보기',step(1));bar.append(fold,out,near)
+    if(road){const draw=button('길','길 그리기 · 지형 설계',road);draw.className='small road';bar.append(draw)}
     map=el('canvas');map.setAttribute('role','img');map.setAttribute('aria-label','북쪽이 위인 주변 지도');note=el('p');for(const [k,t] of [['bot','봇'],['player','사람'],['foe','몬스터'],['mob','동물']]){const s=el('span','',t);s.style.setProperty('--c',COLOR[k]);note.append(s)}
     if(pick){
       map.title='땅이나 사람 표시를 두 번 누르면 그곳으로 이동합니다'
@@ -68,7 +69,7 @@ export function installMinimap(scene,{host,anchor,floor,source,pick,rank=()=>'',
     const low=floor.getBoundingClientRect(),limit=(low.width&&low.top>head+80&&low.right>innerWidth-260?low.top:innerHeight*.6)-head;box.style.top=Math.round(head-host.getBoundingClientRect().top+8)+'px';room={at:now,folded,w:innerWidth,limit};return limit
   }
   function paint(){
-    if(!shown)return;build();fold.textContent=folded?'지도 펴기':'지도 접기';fold.setAttribute('aria-expanded',String(!folded));fold.setAttribute('aria-label',fold.textContent);box.classList.toggle('folded',folded)
+    if(!shown)return;build();if(road)bar.querySelector('.road').hidden=!canRoad();fold.textContent=folded?'지도 펴기':'지도 접기';fold.setAttribute('aria-expanded',String(!folded));fold.setAttribute('aria-label',fold.textContent);box.classList.toggle('folded',folded)
     frame=null;if(document.hidden||!on())return;const limit=place();if(folded)return
     const side=Math.round(clamp(Math.min(innerWidth*.34,limit-104),72,216)),dpr=Math.min(2,devicePixelRatio||1);if(map.width!==Math.round(side*dpr)){map.width=map.height=Math.round(side*dpr);map.style.width=map.style.height=side+'px'}
     const s=source(),c=map.getContext('2d'),me=scene.spot||scene.focus;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1c2430';c.fillRect(0,0,side,side);if(!me)return
