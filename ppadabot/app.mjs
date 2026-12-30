@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f0a27cf232'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=f0a27cf232'
-import {portrait} from './portrait.mjs?v=f0a27cf232'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f0a27cf232'
-import {icon} from './icons.mjs?v=f0a27cf232'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f0a27cf232'
-import {Demo} from './demo.mjs?v=f0a27cf232'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f0a27cf232'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=f0a27cf232'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=f0a27cf232'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=f0a27cf232'
-import {gateForms} from './gate.mjs?v=f0a27cf232'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=f0a27cf232'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f0a27cf232'
-import {recorder} from './replay.mjs?v=f0a27cf232'
-import {installBoxes} from './box-area.mjs?v=f0a27cf232'
-import {installSurvey} from './survey.mjs?v=f0a27cf232'
-import {installMinimap} from './minimap.mjs?v=f0a27cf232'
-import {Here} from './here.mjs?v=f0a27cf232'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=6051c71e7a'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=6051c71e7a'
+import {portrait} from './portrait.mjs?v=6051c71e7a'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6051c71e7a'
+import {icon} from './icons.mjs?v=6051c71e7a'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6051c71e7a'
+import {Demo} from './demo.mjs?v=6051c71e7a'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=6051c71e7a'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=6051c71e7a'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=6051c71e7a'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=6051c71e7a'
+import {gateForms} from './gate.mjs?v=6051c71e7a'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=6051c71e7a'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=6051c71e7a'
+import {recorder} from './replay.mjs?v=6051c71e7a'
+import {installBoxes} from './box-area.mjs?v=6051c71e7a'
+import {installSurvey} from './survey.mjs?v=6051c71e7a'
+import {installMinimap} from './minimap.mjs?v=6051c71e7a'
+import {Here} from './here.mjs?v=6051c71e7a'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -31,7 +31,7 @@ const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1'
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const slotId=Number(document.querySelector('meta[name=panel-local]')?.dataset.slot)||0 // 기기 안의 조작실이 몇 호 것인지. 번호를 지정하지 않은 기존 기기는 비어 있습니다.
 const localSession='ppadabot.panel'
-let bot=chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
+let bot=(localPanel&&bots.find(b=>b.id===slotId))||chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
 const localHash=/^#[0-9a-f]{48}$/
 if(top!==self)document.body.replaceChildren('이 화면은 다른 사이트 안에서 열 수 없습니다.') // 몰래 겹쳐 놓고 누르게 하는 것을 막습니다.
 
@@ -1445,7 +1445,7 @@ function peek(){
   clearView();peekBar.hidden=false;peekButton.hidden=true;document.body.classList.add('peek');watch()
 }
 function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder=example();connect(keys)}
-const example=()=>many?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
+const example=()=>many||localPanel&&slotId?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
 $('msg').placeholder=example()
 if(!watchPage){$('b-more').before(peekButton);$('room').append(peekBar)}
 function leave(){held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}

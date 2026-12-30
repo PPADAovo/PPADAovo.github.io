@@ -1,16 +1,16 @@
 // 사이트에서 고를 수 있는 빠다봇. door는 구글 로그인을 받아 줄 그 휴대폰의 공개 열쇠입니다. 비밀이 아니며, 다른 봇이 빠다봇인 척하지 못하게 화면이 이것과 맞춰 봅니다.
 // 휴대폰을 더하면 설치 버튼이 적어 둔 logs/door-모델.txt의 글자를 여기에 넣습니다. id는 관람실 방송 번호이고 gpt-live.js의 phones와 맞춥니다.
-// 3호는 S20에 2호와 함께 있습니다. door가 비어 있는 봇은 흐린 단추로만 보입니다(soon).
+// 기기 순서. 번호별 공개 열쇠는 실제 조작실과 대조한다.
 const made=[
   {id:1,name:'1호',phone:'갤럭시 S7',door:'BMXq1Xd5M5iRY1neFn5MMctBZUv4qw82i8F5bEl6nEeSUK86SEKVTmGBJrkiYid7sOWXCRrvOFQxBtxy-lPDokE'},
-  {id:2,name:'2호',phone:'갤럭시 S20 울트라',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'},
-  {id:3,name:'3호',phone:'갤럭시 S20 울트라',door:'BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA'},
-  {id:4,name:'4호',phone:'갤럭시 S10+',door:'BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4'},
-  {id:5,name:'5호',phone:'갤럭시 S20 울트라',door:'BPU-hITF-IyMwJzN5krHTl5cQZTPBDkrkpewPju3XOxw29YP4-7A7Z0O2-WnqYcVDFRyfnrXa0rVdiCameUxkGo'},
-  {id:6,name:'6호',phone:'갤럭시 S10+',door:'BACHCe_Xu_xxaOtSgZF6nQkM-ohGim8cWCOSKIUGmT4ru61iECh2yokzyZ9vOQXeTbVD23-4VA4eG4MCfXktMHU'}
+  {id:2,name:'2호',phone:'갤럭시 S10 플러스',door:'BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4'},
+  {id:3,name:'3호',phone:'갤럭시 S10 플러스',door:'BACHCe_Xu_xxaOtSgZF6nQkM-ohGim8cWCOSKIUGmT4ru61iECh2yokzyZ9vOQXeTbVD23-4VA4eG4MCfXktMHU'},
+  {id:4,name:'4호',phone:'갤럭시 S20 울트라',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'},
+  {id:5,name:'5호',phone:'갤럭시 S20 울트라',door:'BCVz6by8euq_q9N5Upcz9QrrjVI2hAi3U9tgOBe8QzjdAtTktoZsXB2ydpp5x7TqctGyIfL8n-k9kFbtAymEjkA'},
+  {id:6,name:'6호',phone:'갤럭시 S20 울트라',door:'BPU-hITF-IyMwJzN5krHTl5cQZTPBDkrkpewPju3XOxw29YP4-7A7Z0O2-WnqYcVDFRyfnrXa0rVdiCameUxkGo'}
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026123012
+export const BUILD=2026123014
 export const bots=made.filter(b=>b.door)
 // 자리는 있지만 아직 휴대폰에 안 깐 봇. 단추만 흐리게 보이고, 누르면 무엇이 남았는지 말합니다(빠다씨, 2026-12-27 19:00: “사이트에 사호 모드가 없으니까 그것도 추가하고”).
 export const soon=made.filter(b=>!b.door)
@@ -30,7 +30,7 @@ export function called(text,ironQuestion=false){
 }
 // 그 봇에게 시킬 때 앞에 붙이는 글자
 // 게이머태그 앞에 붙일 표. 봇이 알려 준 것(marks)을 먼저 쓰고, 옛 판이라 안 알려 주면 이름으로 압니다. 사람이면 빈 글자입니다.
-const markFor=(name,marks)=>marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*ovo$/i.test(name)?'>':/^ppada\s*ovo\s*#?8802$/i.test(name)?'%':/^ppada\s*owo$/i.test(name)?'!':/^ppada\s*0o0$/i.test(name)?'<':'')
+const markFor=(name,marks)=>marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*0o0$/i.test(name)?'>':/^ppada\s*o0o(?:\s*#?\d+)?$/i.test(name)?'!':/^ppada\s*ovo$/i.test(name)?'<':/^ppada\s*owo$/i.test(name)?'%':/^ppada\s*ovo\s*#?8802$/i.test(name)?'&':'')
 export const badge=(name,marks)=>{const m=markFor(name,marks),i=MARK.indexOf(m);return m?(i>0?i+'호 ':'')+'('+m+') ':''}
 const MARK=['','.','>','!','<','%','&']
 export const markOf=id=>MARK[id]||'.'
