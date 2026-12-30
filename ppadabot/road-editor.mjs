@@ -1,4 +1,5 @@
-import {drawRoad,blueprint,blocks,example,valid,prompt} from './road.mjs?v=road1'
+import {fitRoad,profileView,drawScene} from './road-terrain.mjs?v=terrain1'
+import {drawRoad,blueprint,blocks,example,valid,prompt} from './road.mjs?v=terrain1'
 const peer='http://127.0.0.1:18797'
 function ai(model,data,signal){
  return new Promise((ok,no)=>{
@@ -22,14 +23,14 @@ function ai(model,data,signal){
  })
 }
 
-export function openRoad({map=null,save=null,preview=null}={}){
+export function openRoad({map=null,land=null,save=null,preview=null,caption=''}={}){
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
  root.innerHTML=`<link rel="stylesheet"><dialog aria-label="길 그리기">
  <header><strong>길 그리기</strong><span id="source"></span><button id="close" aria-label="닫기">×</button></header>
  <main><section><div class="tools"><button id="undo">한 획 취소</button><button id="clear">비우기</button><button id="sample">예시</button>
  <select id="zoom" aria-label="도면 크기"><option>32</option><option selected>64</option><option>96</option><option>128</option></select></div>
  <canvas width="1024" height="1024" aria-label="왼쪽 위가 북서쪽입니다. 드래그하거나 점을 차례로 찍어 길을 이으세요."></canvas>
- <div id="stat"></div></section>
+ <div id="views" hidden><button id="switch">지형과 입체로 보기</button><button id="spin" hidden>90° 회전</button></div><div id="stat"></div><div id="slope" hidden><canvas id="profile" width="760" height="80" aria-label="시작 지점부터 끝까지 지표와 길 높이"></canvas><div id="heights"></div></div></section>
  <aside>
  <label>길 폭 <b id="widthText"></b><input id="width" type="range" min="1" max="15" value="5"></label>
  <div class="tools"><label>직선 길이 <input id="length" type="number" min="2" max="112" value="32"> 칸</label><button id="straight">직선 그리기</button></div>
@@ -47,11 +48,18 @@ export function openRoad({map=null,save=null,preview=null}={}){
  root.querySelector('link').href=new URL('./road.css'+new URL(import.meta.url).search,import.meta.url).href
  document.body.append(host)
  if(!location.hostname.endsWith('github.io')){$('ai').hidden=true;$('model').hidden=true;root.querySelector('small').textContent='전체 조작실 PC에서는 AI에 바로 연결할 수 있어요. 여기서는 아래 요청 복사를 사용하세요.'}
+ if(land){
+  box.classList.add('terrain')
+  $('source').textContent=caption
+  $('sample').hidden=true
+  $('ai').textContent='지형 보고 설계'
+  root.querySelector('small').textContent='선, 폭, 양옆의 상대 높이와 지표 종류, 요청만 보냅니다. 주황색은 다리, 노란색은 계단입니다.'
+ }
  $('save').hidden=!save;$('preview').hidden=!preview
  const note=text=>$('notice').textContent=text
- let points=[],history=[],style=example,source='기본 예시',road,drag=null,busy=null,frame=0
+ let iso=false,turn=2,points=[],history=[],style=example,source='기본 예시',road,drag=null,busy=null,frame=0
  const span=()=>+$('zoom').value,origin=()=>64-span()/2,width=()=>+$('width').value
- const payload=()=>({line:points.map(([x,z])=>[x-points[0][0],z-points[0][1]]),width:width(),style:$('style').value.trim()})
+ const payload=()=>({line:points.map(([x,z])=>[x-points[0][0],z-points[0][1]]),width:width(),style:$('style').value.trim(),...(road.samples&&{terrain:road.samples})})
  const pending=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}
  function paint(){
   const n=span(),o=origin(),px=1024/n
@@ -65,28 +73,45 @@ export function openRoad({map=null,save=null,preview=null}={}){
    ctx.strokeStyle=i%8?'#b2dfcd1c':'#b2dfcd44'
    ctx.beginPath();ctx.moveTo(i,o);ctx.lineTo(i,o+n);ctx.moveTo(o,i);ctx.lineTo(o+n,i);ctx.stroke()
   }
-  try{road=drawRoad(points,width(),style)}catch(e){road=null;note(e.message)}
-  const cells=road?.cells||[]
-  for(const [x,y,z,b] of cells){
-   ctx.fillStyle=blocks[b][1]
+  try{road=drawRoad(points,width(),style);if(land)road=fitRoad(road,land,style)}catch(e){road=null;note(e.message)}
+  const cells=road?.paint||road?.cells||[]
+  for(const [x,y,z,b,dir,wet] of cells){
+   ctx.fillStyle=dir==='rail'?'#693a27':dir&&wet!==undefined?'#ffe077':wet?'#f29951':blocks[b][1]
    if(!y)ctx.fillRect(x+.025,z+.025,.95,.95)
    else if(y>2||y===1){
     if(y>2){ctx.fillStyle='#18221f';ctx.fillRect(x-.18,z-.18,1.36,1.36);ctx.fillStyle=blocks[b][1]}
     ctx.fillRect(x+.12,z+.12,.76,.76)
    }
   }
+  if(land){
+   for(const [x,z] of road?.misses||[]){ctx.fillStyle='#ff4949';ctx.fillRect(x,z,1,1)}
+   $('slope').hidden=!road?.ok
+   if(road?.ok){
+    profileView($('profile'),road)
+    const ys=road.profile.map(p=>p.y)
+    $('heights').textContent='높이차 '+(Math.max(...ys)-Math.min(...ys))+'칸 · 계단 '+road.stairs+'개 · 다리 '+road.spans.length+'곳'
+   }
+  }
   const dot=([x,z],color)=>{ctx.beginPath();ctx.arc(x+.5,z+.5,n*.012,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=n*.003;ctx.strokeStyle='#10211e';ctx.stroke()}
   if(map)dot([64,64],'#69b5ff')
   if(points.length){dot(points[0],'#76ffbf');dot(points.at(-1),'#fff')}
-  $('source').textContent=map?'북쪽 ↑  ·  파란 점은 봇':'한 칸씩 이어 그리기'
+  $('source').textContent=map?caption+' · 북쪽 ↑':'한 칸씩 이어 그리기'
   $('widthText').textContent=width()+'칸'
-  $('stat').textContent=points.length?(road?.line.length||0)+'칸 길이 · '+cells.length+'블록 · 가로등 '+(road?.lamps||0)+'개':'드래그하거나 점을 순서대로 찍으세요.'
-  $('info').textContent=source+' · '+[style.floor,style.accent,style.rim,style.light,style.verge].filter(b=>b!=='none').map(b=>blocks[b][0]).join(' · ')
+  $('stat').textContent=points.length?(road?.line.length||0)+'칸 길이 · '+(road?.cells.length||0)+'블록 · 가로등 '+(road?.lamps||0)+'개':'드래그하거나 점을 순서대로 찍으세요.'
+  $('info').textContent=source+' · '+[style.floor,style.accent,style.rim,style.light,style.verge,...(road?.spans?.length&&style.deck?[style.deck,style.rail]:[])].filter(b=>b!=='none').map(b=>blocks[b][0]).join(' · ')
+  if(land){
+   if(!road?.ok)iso=false
+   $('views').hidden=!road?.ok
+   $('switch').textContent=iso?'지도에서 다시 그리기':'지형과 입체로 보기'
+   $('spin').hidden=!iso
+   canvas.classList.toggle('iso',iso)
+   if(iso)drawScene(canvas,road,land,blocks,turn)
+  }
   $('undo').disabled=!history.length||!!busy
-  for(const k of ['ai','copy','paste'])$(k).disabled=points.length<2||!!busy
+  for(const k of ['ai','copy','paste'])$(k).disabled=points.length<2||!!busy||!!land&&!road?.ok
   for(const k of ['download','save','preview'])$(k).disabled=!road?.ok||!!busy
   for(const k of ['clear','sample','straight','width','style','model','zoom'])$(k).disabled=!!busy
-  if(points.length>1&&road&&!road.ok)note(road.line.length<2?'두 지점을 떨어뜨려 그려 주세요.':'장식을 포함해 가로·세로 128칸 안에 그려 주세요.')
+  if(road?.why)note(road.why);else if(points.length>1&&road&&!road.ok)note(road.line.length<2?'두 지점을 떨어뜨려 그려 주세요.':'장식을 포함해 가로·세로 128칸 안에 그려 주세요.')
  }
  function remember(){history.push([points.slice(),style,source,span(),width()]);if(history.length>64)history.shift();note('')}
  function add(e){
@@ -94,13 +119,15 @@ export function openRoad({map=null,save=null,preview=null}={}){
   const x=value((e.clientX-r.left)/r.width),z=value((e.clientY-r.top)/r.height),p=points.at(-1)
   if(p&&x===p[0]&&z===p[1])return
   if(points.length===512)return note('점은 512개까지 찍을 수 있어요. 구간을 나눠 주세요.')
-  points.push([x,z]);pending()
+  points.push([x,z]);note('');pending()
  }
- canvas.onpointerdown=e=>{if(busy||drag!==null||e.button!==0)return;remember();drag=e.pointerId;canvas.setPointerCapture(drag);add(e)}
+ $('switch').onclick=()=>{iso=!iso;paint()}
+ $('spin').onclick=()=>{turn=(turn+1)%4;paint()}
+ canvas.onpointerdown=e=>{if(iso||busy||drag!==null||e.button!==0)return;remember();drag=e.pointerId;canvas.setPointerCapture(drag);add(e)}
  canvas.onpointermove=e=>{if(e.pointerId===drag)add(e)}
  canvas.onlostpointercapture=()=>{drag=null;paint()}
  $('undo').onclick=()=>{if(!history.length)return;[points,style,source,$('zoom').value,$('width').value]=history.pop();note('');paint()}
- $('clear').onclick=()=>{remember();points=[];paint()}
+ $('clear').onclick=()=>{remember();iso=false;points=[];paint()}
  $('sample').onclick=()=>{remember();$('zoom').value=64;points=[[40,82],[52,79],[60,65],[52,48],[70,41],[87,50]];paint()}
  $('straight').onclick=()=>{
   const len=+$('length').value
@@ -111,8 +138,12 @@ export function openRoad({map=null,save=null,preview=null}={}){
  $('width').oninput=()=>{note('');paint()}
  $('zoom').onchange=()=>{if(points.some(p=>p.some(v=>v<origin()||v>=origin()+span()))){$('zoom').value=128;note('선 전체가 보이도록 128칸으로 맞췄어요.')}paint()}
  function use(s,name){
-  if(!valid(s))throw Error('지원하지 않는 재료나 무늬가 있습니다. 이전 도면을 유지했어요.')
-  remember();style=s;source=name;paint()
+  if(!valid(s,!!land))throw Error('지원하지 않는 재료나 무늬가 있습니다. 이전 도면을 유지했어요.')
+  if(land){
+   const next=fitRoad(drawRoad(points,width(),s),land,s)
+   if(!next.ok)throw Error(next.why||'선이 지도를 벗어납니다. 이전 설계를 유지했어요.')
+  }
+  remember();style=s;source=name;if(land)iso=true;paint()
   if(road?.ok)note('새 디자인을 적용했어요. 한 획 취소로 되돌릴 수 있어요.')
  }
  async function task(message,fn){

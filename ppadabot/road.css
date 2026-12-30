@@ -21,3 +21,15 @@ small,#info,#stat,details{color:#acc6bb;font-size:13px;line-height:1.55;word-bre
 #notice{color:#ffdc97;font-size:14px}#notice:empty{display:none}details>*+*{display:block;margin-top:8px}
 .tools,.actions{flex-wrap:wrap;font-size:14px}.actions{padding-top:10px;border-top:1px solid #334d47}
 @media(max-width:735px){main{display:grid;grid-template-columns:100%;padding:12px;gap:14px}aside{width:auto}canvas{width:min(100%,48dvh)}header{padding:10px 12px}header span{font-size:11px}button{padding:9px}.tools{gap:5px;font-size:13px}dialog{max-height:96dvh}#zoom{max-width:65px}}
+
+#slope{padding:8px 10px 6px;border-radius:9px;background:#102c28;margin-top:8px;text-align:center;color:#d7f7e9;font-size:13px}
+#profile{display:block;margin:0 auto 6px;width:100%;height:46px;aspect-ratio:auto;cursor:default;touch-action:auto}
+dialog.terrain section canvas:not(#profile){width:min(100%,50dvh)}
+[hidden]{display:none!important}
+
+#views{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+#views button{font-size:13px;padding:6px 10px;color:#aff0d5}
+canvas.iso{cursor:default;touch-action:pan-y}
+@media(max-width:735px){header span{max-width:48%}dialog.terrain section canvas:not(#profile){width:min(100%,43dvh)}}
+
+dialog.terrain{height:min(850px,95dvh)}

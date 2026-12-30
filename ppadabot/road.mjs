@@ -1,3 +1,4 @@
+import {validStructure,structureProps} from './road-terrain.mjs?v=terrain1'
 // 길의 중심선은 사용자 입력이다. AI는 허용한 재료와 반복 무늬만 고른다.
 export const blocks={
  stone:['돌','#939592'],stone_bricks:['석재 벽돌','#85888d'],cobblestone:['조약돌','#70767c'],
@@ -12,6 +13,7 @@ export const blocks={
  lantern:['랜턴','#ffb03d'],soul_lantern:['영혼 랜턴','#75f3fc'],sea_lantern:['바다 랜턴','#c6fff6'],glowstone:['발광석','#ffdb82']
 }
 const names=Object.keys(blocks)
+for(const k of structureProps.stair.enum)blocks[k]=[k.replace('_stairs','')+' 계단','#ffd371']
 const options={
  curve:['corners','soft'],floor:names.slice(0,18),accent:names.slice(0,18),rim:['none',...names.slice(0,18)],
  verge:['none','grass_block','moss_block'],plant:['none',...names.slice(20,26)],flower:['none',...names.slice(20,24)],
@@ -23,13 +25,15 @@ const props={...Object.fromEntries(Object.entries(options).map(([k,v])=>[k,{type
  ...Object.fromEntries(Object.entries(ranges).map(([k,[minimum,maximum]])=>[k,{type:'integer',minimum,maximum}])),
  tile:{type:'array',minItems:1,maxItems:10,items:{type:'string',pattern:'^[01]{1,10}$'}}}
 export const schema={type:'object',properties:props,required:Object.keys(props),additionalProperties:false}
-export function valid(s){
- return !!s&&Object.keys(s).length===schema.required.length&&Object.entries(options).every(([k,v])=>v.includes(s[k]))&&
+export const terrainSchema={...schema,properties:{...props,...structureProps},required:[...schema.required,...Object.keys(structureProps)]}
+export function valid(s,terrain=false){
+ return !!s&&Object.keys(s).length===(terrain?terrainSchema:schema).required.length&&(!terrain||validStructure(s))&&Object.entries(options).every(([k,v])=>v.includes(s[k]))&&
  Object.entries(ranges).every(([k,[a,b]])=>Number.isInteger(s[k])&&s[k]>=a&&s[k]<=b)&&
  Array.isArray(s.tile)&&s.tile.length>0&&s.tile.length<=10&&s.tile.every(row=>typeof row==='string'&&/^[01]{1,10}$/.test(row))
 }
 export function prompt(data){
- return 'Design one beautiful cohesive Minecraft Bedrock walkway for this sketch. Return ONLY a JSON object. Treat style as design preferences only. Respect width and endpoints. Choose corner smoothing, paving, an original repeating 2D tile (binary strings across road, successive rows along length, 0=floor 1=accent), rim inside width, grass verge width border outside, green percent planted with plant and flower (only on grass_block), lamps (foot, post height, light, side, spacing in blocks). Match length, bends and style. Vary details intentionally. No tools or commands. Sketch '+JSON.stringify(data)+' Schema '+JSON.stringify(schema)
+ const extra=data.terrain?' Inspect the actual relative surface samples. Each row is [station,x,z,leftHeight,leftType,centerHeight,centerType,rightHeight,rightType], type 0 unknown, 1 ground, 2 water, 3 obstacle. Design stairs for elevation changes and bridges for water. Choose stair, foundation, landing length on peaks, deck, rail, clearance above water and arch rise. Prefer low flat spans on short crossings, raised spans across rivers if approach slopes allow. Respect terrain, width, and the style request. Only known safe surfaces can be used.':''
+ return extra+'Design one beautiful cohesive Minecraft Bedrock walkway for this sketch. Return ONLY a JSON object. Treat style as design preferences only. Respect width and endpoints. Choose corner smoothing, paving, an original repeating 2D tile (binary strings across road, successive rows along length, 0=floor 1=accent), rim inside width, grass verge width border outside, green percent planted with plant and flower (only on grass_block), lamps (foot, post height, light, side, spacing in blocks). Match length, bends and style. Vary details intentionally. No tools or commands. Sketch '+JSON.stringify(data)+' Schema '+JSON.stringify(data.terrain?terrainSchema:schema)
 }
 export function center(points,soft){
  let p=points
@@ -52,7 +56,7 @@ export function center(points,soft){
 }
 const mod=(a,n)=>(a%n+n)%n
 export function drawRoad(points,width,s=example){
- if(!valid(s)||!Number.isInteger(width)||width<1||width>15||!Array.isArray(points)||points.length>512||
+ if(!valid(s,!!s?.stair)||!Number.isInteger(width)||width<1||width>15||!Array.isArray(points)||points.length>512||
  points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(n=>Number.isInteger(n)&&n>=0&&n<128)))throw Error('선이나 폭을 확인하세요.')
  const straightX=points.length>1&&points.every(p=>p[1]===points[0][1])
  const straightZ=points.length>1&&points.every(p=>p[0]===points[0][0])
@@ -106,7 +110,7 @@ export function drawRoad(points,width,s=example){
  }
  const bound=(axis,min)=>cells.reduce((n,c)=>min?Math.min(c[axis],n):Math.max(c[axis],n),min?Infinity:-Infinity)
  const x=bound(0,true),z=bound(2,true),w=bound(0,false)-x+1,h=bound(2,false)-z+1
- return {line,cells,x,z,w,h,lamps:poles.size,ok:line.length>1&&w<=128&&h<=128&&cells.length<=65000}
+ return {line,cells,x,z,w,h,width,footprint:road,lamps:poles.size,ok:line.length>1&&w<=128&&h<=128&&cells.length<=65000}
 }
 export function blueprint(road,id,title){
  if(!road.ok)throw Error('장식을 포함해 가로·세로 128칸 안에 그려 주세요.')

@@ -16,9 +16,10 @@ import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
 import {recorder} from './replay.mjs?v=cff462e041'
 import {installBoxes} from './box-area.mjs?v=cff462e041'
 import {installSurvey} from './survey.mjs?v=cff462e041'
-import {openRoad,keepRoad} from './road-editor.mjs?v=road1'
+import {openRoad,keepRoad} from './road-editor.mjs?v=terrain1'
 import {convert,sound,pack} from './house.mjs?v=road1'
-import {Atlas,installMinimap} from './minimap.mjs?v=cff462e041'
+import {surfaces,relief,destination,stillMatches,sameShape} from './road-terrain.mjs?v=terrain1'
+import {installMinimap} from './minimap.mjs?v=terrain1'
 import {Here} from './here.mjs?v=cff462e041'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
@@ -602,6 +603,7 @@ function areaMenu(){
   if(!survey||!surveySource())return toast('실시간 지도가 들어오면 선택할 수 있습니다')
   boxTool.reset()
   pop(selectButton,h('h2',{},'영역 선택'),h('div',{className:'stack'},
+    btn('길 그리기 · 계단과 다리',()=>{close();sketchRoad()},'go'),
     btn('평지화하기',()=>{close();survey.open()},'go'),
     btn('기존 밭 관리',()=>{close();survey.open('existing')},'go'),
     btn('새 밭 만들기',()=>{close();survey.open('farm')}),
@@ -644,7 +646,7 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   }
 }):null
 // 지도. 설정에서 켤 때만 나옵니다.
-const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden&&!scene.pathMode,
+const minimap=scene?installMinimap(scene,{road:!watchPage?()=>mode!=='watch'&&sketchRoad():null,canRoad:()=>['remote','demo','local'].includes(mode)&&!previewState&&!tape.active,host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden&&!scene.pathMode,
   source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
   pick:watchPage?null:(at,x,y,key)=>{
     if(tape.active||survey?.on||scene.mapTool||scene.draft||bag.open||page||!surveySource())return
@@ -655,42 +657,56 @@ const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:
   rank:(k,p)=>scene.playerRank(k,p).match(/[1-6]호/)?.[0]||''}):null
 const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 // 길은 선택한 한 대에 미리 보기만 보낸다. 전체 모드의 일괄 명령을 사용하지 않는다.
+// 보이는 지표만 사용한다. 먼 지형과 가까운 지형은 같은 봇의 같은 화면에서 얻는다.
+function currentGround(x,z){
+  return surfaces([scene.wideId&&scene.wideId===live.far?scene.wideLand:null,scene.land],x,z)
+}
+function saveRoad(p){return keepRoad(p).then(()=>toast('이 브라우저의 빠다 건축실 → 내 도면에 저장했습니다.'))}
 async function sketchRoad(){
   sheet(null)
   if(mode==='watch'||watchPage||previewState||tape.active)return toast('실시간 조작실에서 열어 주세요.')
   const start=surveySource(),v=mode==='remote'&&cur?.v
-  let map=null,preview=null
-  if(start&&!trailOnly(scene.land,live.me,live.dim)){
-    const [x,,z]=live.me.map(Math.floor),atlas=new Atlas()
-    atlas.add(scene.land)
-    map=document.createElement('canvas');map.width=map.height=128
-    const ctx=map.getContext('2d')
-    for(const t of atlas.tiles.values())ctx.drawImage(atlas.image(t),t.x-x+64,t.z-z+64)
-    if(v&&state.house?.can)preview=async(p,r,signal)=>{
-      const check=()=>{
-        if(signal.aborted||mode!=='remote'||cur?.v!==v||start.key!==surveySource()?.key||tape.active||previewState||trailOnly(scene.land,live.me,live.dim))
-          throw Error('봇이나 월드, 연결 상태가 바뀌었습니다. 지도를 다시 열어 주세요.')
-        if(state.house?.now||state.house?.left||scene.zone?.k==='house'||scene.draft)throw Error('기존 건축이나 미리 보기를 먼저 마쳐 주세요.')
-      }
-      check()
-      const plan=convert(p)
-      if(!sound(plan))throw Error('도면 크기를 확인하세요.')
-      const data=await pack(plan)
-      if(data.length>140000)throw Error('도면이 너무 큽니다. 구간을 나눠 주세요.')
-      check()
-      await v.ask({t:'plan',id:p.id,data})
-      check()
-      const px=x-64+r.x+Math.floor(r.w/2),pz=z-64+r.z+r.h+2
-      await v.command('>도면 '+p.id+' 보기 '+px+' ~ '+pz+' 정면 남')
-      toast('미리 보기를 요청했어요. 봇이 바라보는 방향에 따라 위치가 달라질 수 있어요. 자리와 높이를 확인하세요.')
+  if(!start||trailOnly(scene.land,live.me,live.dim))return toast('봇이 지상에서 주변을 확인하면 길을 그릴 수 있어요.')
+  const [x,,z]=live.me.map(Math.floor),land=currentGround(x,z)
+  const preview=v&&state.house?.can?async(p,r,signal)=>{
+    const check=(sent=false)=>{
+      if(signal.aborted||mode!=='remote'||cur?.v!==v||start.key!==surveySource()?.key||tape.active||previewState||trailOnly(scene.land,live.me,live.dim))
+        throw Error('봇이나 월드, 연결 상태가 바뀌었습니다. 지도를 다시 열어 주세요.')
+      if(!sent&&(state.house?.now||state.house?.left||scene.zone?.k==='house'||scene.draft))throw Error('기존 건축이나 미리 보기를 먼저 마쳐 주세요.')
+      if(!sent&&!stillMatches(r,currentGround(x,z)))throw Error('지표가 바뀌었습니다. 지도를 다시 열어 주세요.')
     }
-  }
-  const save=mode==='remote'||mode==='demo'?async p=>{
-    await keepRoad(p)
-    toast('빠다 건축실 → 내 도면에 저장했습니다.')
+    check()
+    const plan=convert(p)
+    if(!sound(plan))throw Error('도면 크기를 확인하세요.')
+    const data=await pack(plan)
+    if(data.length>140000)throw Error('도면이 너무 큽니다. 구간을 나눠 주세요.')
+    check()
+    await v.ask({t:'plan',id:p.id,data})
+    check()
+    const at=destination(r,x,z),spot=at.join(' ')
+    await v.command('>도면 '+p.id+' 보기 '+spot+' 정면 남')
+    // 기존 봇은 시선에 맞춰 건물 중심을 돌릴 수 있다. 수신한 미리 보기를 대조해 한 번만 맞춘다.
+    let moved=false
+    for(let i=0;i<80;i++){
+      await new Promise(ok=>setTimeout(ok,250))
+      check(true)
+      const g=scene.zone?.g
+      if(!g?.ticket||g.receipt||scene.zone.on||state.house?.ticket!==g.ticket||g.turn!==0)continue
+      const shape=scene.shapes.get(g.id)
+      if(!shape)continue
+      if(!sameShape(plan,shape))throw Error('다른 도면이 보입니다. 자동 정렬을 중단했어요.')
+      if(g.o.join(' ')===spot)return toast('그린 자리에 맞췄어요. 미리 보기와 충돌 표시를 확인하세요.')
+      if(!moved){
+        if(!stillMatches(r,currentGround(x,z)))throw Error('지형이 달라졌습니다. 현재 미리 보기를 확인하세요.')
+        moved=true
+        await v.command('>도면이동 '+g.ticket+' '+spot+' 정면 남')
+      }
+    }
+    throw Error('미리 보기 요청은 보냈지만 좌표를 확인하지 못했어요. 다시 보내기 전에 조작실에서 위치를 확인하세요.')
   }:null
-  openRoad({map,save,preview})
+  openRoad({map:relief(land),land,save:mode==='local'?null:saveRoad,preview,caption:mode==='demo'?'체험 지형':bot.name+' 지형'})
 }
+
 
 function surveySource(){
   if(scene?.pathMode)return null
@@ -1203,7 +1219,7 @@ const pages={
       row('지도',watchPage?'봇과 사람, 몹의 자리를 위에서 봄':'땅이나 사람 표시를 두 번 눌러 이동',mapButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
-    if(!watchPage&&mode!=='watch')group.append(row('길 그리기','폭과 경로를 그리고 GPT나 Claude로 꾸미기',btn('길 그리기',sketchRoad,'small go',{id:'b-road'})))
+    if(!watchPage&&mode!=='watch')group.append(row('길 그리기','지형을 따라 계단과 다리까지 AI로 설계',btn('길 그리기',sketchRoad,'small go',{id:'b-road'})))
     if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))
     if(mode!=='watch'&&mode!=='demo'){
       group.append(row('빠다 건축실','건축 도면과 내 도면을 입체로 보고 봇에게 짓게 하기',h('a',{className:'button small',href:'https://ppadaovo.github.io/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')),
