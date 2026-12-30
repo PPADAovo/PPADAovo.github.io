@@ -1,12 +1,34 @@
 import {Scene,unpack,statusText} from './world.mjs'
-import {ask,relay} from './transport.mjs'
+import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=world3'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 const clock=t=>new Date(t).toTimeString().slice(0,8)
 const midnight=t=>new Date(day(t)+'T00:00:00').getTime()
 const stamp=t=>day(t)+'  '+clock(t)
 const ids=[1,2,3,4,5,6],DAY=86400000
-let bot=Number(location.hash.slice(1)),scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
+let bot=1,scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
+let following=liveMode,refreshing=false,epoch=0
+function mode(on){
+ following=on
+ document.body.classList.toggle('following',on)
+ $('follow').setAttribute('aria-pressed',String(on))
+ $('past').setAttribute('aria-pressed',String(!on))
+ $('speed').value='1'
+}
+$('follow').onclick=()=>{mode(true);select(bot)}
+$('past').onclick=()=>{mode(false);select(bot)}
+mode(following)
+addEventListener('hashchange',()=>location.reload())
+if(!allowed){
+ document.body.classList.add('locked')
+ $('entry').hidden=false
+ $('unlock').onsubmit=e=>{
+   e.preventDefault()
+   const text=$('invite').value.trim(),hash=text.slice(text.indexOf('#'))
+   if(matchRoom(hash))location.replace(location.pathname+hash)
+   else $('invalid').textContent='전용 링크 전체를 복사해 주세요.'
+ }
+}
 let page,index,terrain,request,preload,noticeTimer,run=0
 const speed=()=>Number($('speed').value)
 let frozen=0,startWall=0,startGame=0,until=0,tab='all',notes=[],actionWindows=[],lastLive=null
@@ -140,10 +162,10 @@ function hint(s){
   if(s)noticeTimer=setTimeout(()=>$('notice').textContent='',7000)
 }
 function empty(s){
-  $('empty').hidden=!s;$('empty').textContent=s;if(!s)$('clips').hidden=true
+  $('empty').hidden=!s;$('empty').textContent=s
   $('view').hidden=$('tags').hidden=!!s
 }
-try{
+if(allowed)try{
   scene=new Scene($('view'),{tags:$('tags')})
   decorate(scene)
   scene.cam.dist=scene.goal.dist=scene.near=27
@@ -153,8 +175,8 @@ try{
 const get=(path,signal)=>{const u=new URL(path,'http://x/');return ask(u.pathname.slice(1),{bot:Number(u.searchParams.get('bot')),t:Number(u.searchParams.get('t'))||0},{signal})}
 relay.listeners.add(r=>{if(!r.connected&&!current)empty('중계 서버에 다시 연결하는 중이에요')})
 for(const id of ids){
-  const b=document.createElement('button');b.className='small';b.textContent=id+'호'
-  b.onclick=()=>{if(id!==bot){location.hash=String(id);select(id)}}
+  const b=document.createElement('button');b.hidden=true;b.className='small';b.textContent=id+'호'
+  b.onclick=()=>{if(id!==bot){select(id)}}
   $('bots').append(b)
 }
 function buttons(){
@@ -197,21 +219,32 @@ function resetScene(){
   scene.botName='빠다봇 '+bot+'호';frozen=0;actionWindows=[];if(!page)notes=[];$('latestChat').hidden=true
 }
 async function refresh(){
-  const id=bot
+  if(!allowed||refreshing)return
+  const id=bot,token=++epoch
+  refreshing=true
   try{
     const data=await get('status?bot='+id)
-    if(bot!==id)return
+    if(bot!==id||epoch!==token)return
     info=data
-    const {ranges,now,cut,status}=info
+    const {ranges,now,cut,status,live,title}=info
+    $('roomName').textContent=title
+    document.title=title+' · 빠다봇 관람실'
+    const list=ids.filter(i=>following?live[i]:status[i])
     for(const i of ids){
       const b=$('bots').children[i-1],s=status[i]||'휴대폰 대기'
+      b.hidden=!list.includes(i)
       b.title=i+'호 · '+s;b.classList.toggle('on',s.startsWith('녹화 중'))
       b.setAttribute('aria-pressed',String(i===bot))
     }
-    $('status').textContent=bot+'호 · '+(status.disk||status[bot]||'휴대폰 대기')
-    const gb=n=>(n/1e9).toFixed(1)+' GB'
-    $('diskUsage').textContent=(status.viewers?'보는 사람 '+status.viewers+' · ':'')+'PC 저장 '+(status.bytes>=1e9?gb(status.bytes):((status.bytes||0)/1e6).toFixed(1)+' MB')+(status.day?' · 7일 예상 '+gb(status.day*7):'')
-    $('diskUsage').title=status.day?'네 봇의 녹화 시간 기준 하루 약 '+gb(status.day)+' · PC 여유 '+gb(status.free):'계산 중'
+    if(list.length&&!list.includes(bot))return select(list[0])
+    $('status').textContent=title+(list.length?' · '+bot+'호':'')+(following?' · 실시간':' · 7일 다시보기')
+    $('diskUsage').textContent=following&&live[bot]?'약 '+Math.max(0,Math.round((now-live[bot])/1000))+'초 전 수신':''
+    if(!list.length){
+      if(current||loading){session++;request?.abort();page=null;current=0;loading=false;pause();resetScene()}
+      $('stamp').textContent='--:--:--'
+      empty(following?'지금 이 서버에서 관람할 수 있는 봇이 없어요. 접속하면 자동으로 시작합니다.':'지난 7일 동안 이 서버에 저장된 기록이 없어요.')
+      return
+    }
     if($('date').options[0]?.value!==day(now)){
       const keep=$('date').value
       $('date').replaceChildren()
@@ -220,6 +253,13 @@ async function refresh(){
     }
     rail()
     if(!scene)return
+    if(following){
+      const last=ranges.at(-1)
+      if(last&&!loading&&(!current||current<last.a||last.b-current>18000)){
+        await seek(Math.max(last.a,last.b-6500),true)
+      }else if(!loading&&!playing&&current&&last?.b>current)play()
+      return
+    }
     if(!current&&!loading){
       if(ranges.length)await seek(goBackTo||ranges.at(-1).b)
       else empty('아직 '+bot+'호 기록이 없어요. 연결되면 자동으로 시작합니다.')
@@ -228,10 +268,10 @@ async function refresh(){
       else select(bot)
     }
   }catch{
-    if(bot!==id)return
+    if(bot!==id||epoch!==token)return
     $('status').textContent='녹화 PC와 연결되지 않음'
-    if(!current){empty('지금은 녹화 PC가 꺼져 있거나 연결 중이에요. 켜지면 자동으로 이어집니다.');$('clips').hidden=false;$('clips').href='/ppada-replay/#'+bot}
-  }
+    if(!current)empty('전용 링크와 녹화 PC 연결을 확인해 주세요. 자동으로 다시 시도합니다.')
+  }finally{if(epoch===token)refreshing=false}
 }
 let goBackTo=0
 const settings=$('settings'),group=$('group')
@@ -272,7 +312,7 @@ group.onclick=()=>{
   saveGroup(scene.group)
 }
 function select(id){
-  goBackTo=current||0
+  epoch++;refreshing=false;goBackTo=current||0
   bot=id;info=page=null;current=0;session++;request?.abort();loading=editing=false;pause()
   resetScene();hint('');$('stamp').textContent='--:--:--'
   if(scene)empty('기록을 찾고 있어요')
@@ -284,7 +324,7 @@ async function fetchPage(t){
   const data=await load(selected,t)
   if(!data.frames.length)return data
   const start=data.frames[0].t
-  data.peers=await Promise.all(ids.filter(n=>n!==selected).map(async id=>{
+  data.peers=await Promise.all(ids.filter(n=>n!==selected&&info?.status[n]&&(!following||info.live[n])).map(async id=>{
     try{return {id,data:await load(id,start-850)}}catch{return null}
   }))
   return data
@@ -409,7 +449,7 @@ function play(){
       if(index+1===page.frames.length){
         data=await preload||await fetchPage(current+1)
         if(!playing||seq!==session||cycle!==run)return
-        if(!data.frames.length){pause();hint('마지막 기록입니다');return}
+        if(!data?.frames?.length){preload=null;pause();if(!following)hint('마지막 기록입니다');return}
       }
       const t=data?data.frames[0].t:page.frames[index+1].t
       due+=(t-current>5000?500:t-current)/rate
@@ -424,6 +464,7 @@ function play(){
 }
 $('play').onclick=()=>{
   if(playing)return pause()
+  if(!info?.ranges.length)return
   const end=info.ranges.at(-1).b
   if(current>=end&&end>info.ranges[0].a)return seek(Math.max(info.ranges.at(-1).a,end-30000),true)
   play()
@@ -455,7 +496,7 @@ for(const key of ['day','fine']){
 }
 // 숨은 탭에서는 재생·그리기·상태 조회를 멈춥니다. 녹화기는 독립적으로 계속 돕니다.
 let resumeSession=null
-select(bot)
+if(allowed){select(bot);buttons()}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     resumeSession=playing?session:null
@@ -467,4 +508,4 @@ document.addEventListener('visibilitychange',()=>{
     scene?.wake(500)
   }
 })
-setInterval(()=>{if(!document.hidden)refresh()},10000) // 공개 사이트는 녹화 PC가 덜 바쁘게 10초마다 묻습니다
+setInterval(()=>{if(!document.hidden)refresh()},3500)

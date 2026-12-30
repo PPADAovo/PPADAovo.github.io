@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4ec2f98207'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=4ec2f98207'
-import {portrait} from './portrait.mjs?v=4ec2f98207'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4ec2f98207'
-import {icon} from './icons.mjs?v=4ec2f98207'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4ec2f98207'
-import {Demo} from './demo.mjs?v=4ec2f98207'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4ec2f98207'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=4ec2f98207'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4ec2f98207'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=4ec2f98207'
-import {gateForms} from './gate.mjs?v=4ec2f98207'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=4ec2f98207'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4ec2f98207'
-import {recorder} from './replay.mjs?v=4ec2f98207'
-import {installBoxes} from './box-area.mjs?v=4ec2f98207'
-import {installSurvey} from './survey.mjs?v=4ec2f98207'
-import {installMinimap} from './minimap.mjs?v=4ec2f98207'
-import {Here} from './here.mjs?v=4ec2f98207'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=e92f9e6070'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=e92f9e6070'
+import {portrait} from './portrait.mjs?v=e92f9e6070'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=e92f9e6070'
+import {icon} from './icons.mjs?v=e92f9e6070'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e92f9e6070'
+import {Demo} from './demo.mjs?v=e92f9e6070'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=e92f9e6070'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=e92f9e6070'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=e92f9e6070'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=e92f9e6070'
+import {gateForms} from './gate.mjs?v=e92f9e6070'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=e92f9e6070'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=e92f9e6070'
+import {recorder} from './replay.mjs?v=e92f9e6070'
+import {installBoxes} from './box-area.mjs?v=e92f9e6070'
+import {installSurvey} from './survey.mjs?v=e92f9e6070'
+import {installMinimap} from './minimap.mjs?v=e92f9e6070'
+import {Here} from './here.mjs?v=e92f9e6070'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -28,7 +28,7 @@ function putText(el,value){const t=String(value??'');if(el.textContent!==t)el.te
 function putAttr(el,name,value){const t=String(value);if(el.getAttribute(name)!==t)el.setAttribute(name,t)}
 const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
 const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localMark=({1:/^\.\s*/,2:/^[>＞]\s*/,3:/^[!！]\s*(?=[^!！?？\s])/,4:/^[<＜]\s*(?=[^<＜\s])/,5:/^[%％]\s*(?=[^%％&＆\s])/,6:/^[&＆]\s*(?=[^%％&＆\s])/})[document.querySelector('meta[name=panel-local]')?.dataset.slot],beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
-const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
+const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 서버별 관람실. 같은 화면에서 명령만 막습니다.
 const slotId=Number(document.querySelector('meta[name=panel-local]')?.dataset.slot)||0 // 기기 안의 조작실이 몇 호 것인지. 번호를 지정하지 않은 기존 기기는 비어 있습니다.
 const localSession='ppadabot.panel'
 let bot=(localPanel&&bots.find(b=>b.id===slotId))||chosen();const many=bots.length>1&&!localPanel // 지금 보는 봇. 기기 안의 조작실은 그 기기의 봇만 다룹니다.
@@ -1093,8 +1093,8 @@ const pages={
     if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
     // 리플레이는 조작실·건축실과 따로 둔 공개 페이지에서 봅니다(빠다씨 지시, 2026-12-29 03:56). 누구나 볼 수 있고 명령은 못 합니다.
     // /replay/는 녹화 PC의 지난 7일 전체를 중계로 보여 주고, /ppada-replay/는 PC가 꺼져 있어도 열리는 고른 장면 모음입니다.
-    group.append(row('리플레이','지난 7일 다시보기 · 녹화 PC가 켜져 있을 때 · 누구나 볼 수 있음',publicReplay('button small go')))
-    group.append(row('고른 장면 모음','PC가 꺼져 있어도 열리는 짧은 공개 녹화',h('a',{className:'button small',href:clipURL(),target:'_blank',rel:'noopener noreferrer'},'장면 모음 ↗')))
+    group.append(row('리플레이','지난 7일 다시보기 · 녹화 PC가 켜져 있을 때 · 서버 전용 링크 필요',publicReplay('button small go')))
+    if(mode!=='watch')group.append(row('고른 장면 모음','PC가 꺼져 있어도 열리는 짧은 공개 녹화',h('a',{className:'button small',href:clipURL(),target:'_blank',rel:'noopener noreferrer'},'장면 모음 ↗')))
     group.append(h('div',{className:'setting-line replay-entry'},pcReplay()
       ?h('a',{className:'button small',href:'http://127.0.0.1:18786/#'+bot.id,target:'_blank',rel:'noopener noreferrer'},'이 PC의 7일 녹화 ↗')
       :btn('이 탭에서 90초 되감기',rewind,'small')))
@@ -1164,7 +1164,7 @@ function publicReplay(className='button'){
   return h('a',{className,href:replayURL(),target:'_blank',rel:'noopener noreferrer'},'리플레이 ↗')
 }
 function rewind(){sheet(null);close();tape.start()}
-if(!watchPage)$('b-more').before(btn('리플레이',()=>window.open(replayURL(),'_blank','noopener,noreferrer'),'',{id:'b-replay',title:'공개 리플레이를 새 창에서 열기'}))
+if(!watchPage)$('b-more').before(btn('리플레이',()=>window.open(replayURL(),'_blank','noopener,noreferrer'),'',{id:'b-replay',title:'서버별 리플레이를 새 창에서 열기'}))
 $('b-more').onclick=()=>sheet(page?'': 'more')
 $('menu').prepend(btn('창고',()=>sheet(page==='depot'?'':'depot'),'',{id:'b-depot',title:'들고 다니는 짐과 봇 상자'}))
 if(!watchPage)$('menu').prepend(btn('자동 접속',()=>sheet(page==='gate'?'':'gate'),'',{id:'b-gate',title:'렐름 초대 링크, 친구 추가, 친구 맵'}))
@@ -1464,16 +1464,12 @@ function guestOpen(v){
 }
 async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
-// 관전자 화면 보기. 관리자가 아닌 사람이 공개 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
+// 관전자 화면 보기. 관리자가 아닌 사람이 서버별 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
 function clearView(){scene?.memoryScope(null);src?.stop?.();src=null;blank()}
 function blank(keepWorld=false){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe(keepWorld)}
 const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
 const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
-function peek(){
-  if(mode==='local')return void open('https://ppadaovo.github.io/ppadabot/watch.html#watch','_blank','noopener,noreferrer')
-  if(mode!=='remote'||!held)return toast('내 빠다봇에 연결한 다음 볼 수 있습니다')
-  clearView();peekBar.hidden=false;peekButton.hidden=true;document.body.classList.add('peek');watch()
-}
+function peek(){open('https://ppadaovo.github.io/replay/','_blank','noopener,noreferrer')}
 function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder=example();connect(keys)}
 const example=()=>many||localPanel&&slotId?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
 $('msg').placeholder=example()
@@ -1543,7 +1539,7 @@ function googleGate(why='',back=[]){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true) // 로그인한 적 없는 봇을 골랐을 때도 이 창이 보여야 합니다. 빠지면 빈 화면만 남아 돌아갈 단추도 없습니다.
   const hint=h('p',{className:'warn',role:'alert'},why),mail=hinted(),go=async m=>{hint.textContent='';try{await leaveForGoogle(m)}catch{hint.textContent='이 브라우저에서는 구글 로그인을 쓸 수 없습니다. 다른 브라우저로 열어 보세요'}}
   $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),pickBot('wide'),back.length?howTo(bot):hint,
-    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실'),publicReplay(),h('a',{className:'button',href:clipURL()},'고른 장면 모음 ↗')))
+    ...back.map(b=>btn(b.name+' 조작실 열기',()=>{choose(b.id);location.reload()},'go')),btn('Google로 로그인',()=>go(mail),back.length?'':'go'),back.length>0&&hint,mail&&h('div',{className:'more'},btn('다른 계정',()=>go(''),'small')),h('a',{className:'button',href:'watch.html#watch'},'서버별 관람실'),publicReplay(),h('a',{className:'button',href:clipURL()},'고른 장면 모음 ↗')))
 }
 async function googleBack(hash){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
@@ -1557,7 +1553,7 @@ async function googleBack(hash){
     if(await openAny(bot.name+'가 답하지 않아요. '+bot.phone+'에서 빠다봇을 켜고, 그 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 내 계정을 넣어 주세요'))return
     const other=bots.find(b=>got.has(b.door)),go=id=>{choose(id);location.replace('control.html')}
     $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'로그인은 됐어요'),h('p',{className:'warn',role:'alert'},bot.name+'('+bot.phone+')만 답이 없어요. 그 휴대폰에서 빠다봇을 켜고, 휴대폰 조작실의 설정 → 렐름 및 연결 설정 → 구글 로그인에 같은 구글 계정을 넣은 다음 다시 로그인해 주세요.'),
-      btn(other.name+' 조작실 열기',()=>go(other.id),'go'),btn(bot.name+' 다시 로그인',()=>leaveForGoogle(hinted()).catch(()=>toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다'))),h('a',{className:'button',href:'watch.html#watch'},'공개 관람실')))}
+      btn(other.name+' 조작실 열기',()=>go(other.id),'go'),btn(bot.name+' 다시 로그인',()=>leaveForGoogle(hinted()).catch(()=>toast('이 브라우저에서는 구글 로그인을 쓸 수 없습니다'))),h('a',{className:'button',href:'watch.html#watch'},'서버별 관람실')))}
   catch(e){if(e.guest)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'관람실 로그인'),h('p',{className:'warn',role:'alert'},e.message),btn('다시 로그인',()=>leaveForGoogle('',true),'go'),h('a',{className:'button',href:'watch.html#watch'},'관람실로 돌아가기')))
     if(/이 구글 계정은/.test(e.message))remember('')
     if(await openAny(e.quiet&&/받아 주지/.test(e.message)?bot.name+'는 구글 로그인을 한 번 더 해야 열려요':e.message))return
@@ -1565,7 +1561,7 @@ async function googleBack(hash){
 }
 function lock(){
   $('room').hidden=true;$('gate').hidden=false;backdrop(true)
-  const watch=h('a',{className:'button go',href:'watch.html#watch'},'공개 관람실 · 빠다봇과 대화하기')
+  const watch=h('a',{className:'button go',href:'watch.html#watch'},'서버별 관람실')
   const hint=h('p',{className:'warn',role:'alert'}),box=stored()
   if(!crypto.subtle)return $('gate').replaceChildren(h('div',{className:'card'},h('h1',{},'빠다봇 조작실'),h('p',{},'이 브라우저에서는 안전한 연결을 만들 수 없습니다.')))
   if(doors.length)return googleGate() // 아래 연결 키 화면은 구글 로그인을 받을 기기가 없을 때만 나옵니다.
@@ -1589,7 +1585,8 @@ if(top===self){
   // 조작실에 들어와 있는 브라우저는 주소만 열어도 조작실로 갑니다. 관람실 버튼으로 왔을 때는 그대로 둡니다.
   if(watchPage){
     if(location.hash==='#demo'||location.hash==='#admin')location.replace('control.html'+location.hash)
-    else (location.hash?Promise.resolve(false):anyStayed()).then(k=>k?location.replace('control.html'):watch())
+    else if(location.hash==='#login')watch()
+    else (location.hash?Promise.resolve(false):anyStayed()).then(k=>k?location.replace('control.html'):location.replace('/replay/'+(location.hash.startsWith('#room=')?location.hash:'')))
   }else if(localPanel){
     addEventListener('hashchange',()=>{if(localHash.test(location.hash))location.reload()})
     unlockLocal()
