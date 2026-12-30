@@ -1,22 +1,25 @@
 // Fixed elevation with a single world unit per block, including recessed faces.
 export function blockLens(Camera) {
   const front = new Camera(-1,1,1,-1,.1,4096)
-  let enabled = false
+  let enabled = false,side=false
   return {
     get active(){return enabled},
-    set(active){enabled=active},
+    get side(){return enabled&&side},
+    set(active,profile=false){enabled=active;side=profile},
     fit(canvas,data,zoom,dx,dy){
       const {W,H,D} = data
       const w=canvas.clientWidth, h=canvas.clientHeight
       let fullH=H
       if(data.bounds) for (const c of data.bounds) fullH=Math.max(fullH,c[1]+1)
-      const unit=Math.min(w/(W+1.6),h/(fullH+1.6))*zoom
+      const unit=Math.min(w/((side?D:W)+1.6),h/(fullH+1.6))*zoom
       front.right = w/(2*unit)
       front.left = -front.right
       front.top = h/(2*unit)
       front.bottom = -front.top
-      front.position.set(dx,fullH/2+dy,D/2+64)
-      front.far=D+128
+      if(side) front.position.set(W/2+64,fullH/2+dy,-dx)
+      else front.position.set(dx,fullH/2+dy,D/2+64)
+      front.rotation.y=side?Math.PI/2:0
+      front.far=(side?W:D)+128
       front.updateProjectionMatrix()
       front.updateMatrixWorld()
       return front

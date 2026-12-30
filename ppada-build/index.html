@@ -169,7 +169,7 @@ body:has(dialog[open]){overflow:hidden}
 <nav id="plans" aria-label="도면 목록" hidden></nav>
 <section id="gallery" aria-label="모아 보기"><p class="wait" role="status">도면을 불러오는 중이에요…</p></section>
 <div class="workspace"><section class="viewer">
-<div class="bar"><div class="seg"><button id="squareFront" hidden>정면</button><button id="iso" class="on">입체 모형</button><button id="flat">평면도</button><button id="seams" hidden aria-pressed="true">칸 경계</button></div><div class="spacer"></div><button id="order" hidden>건축소에서 주문 ↗</button><button id="build" class="main" hidden>빠다봇에게 짓게 하기</button></div>
+<div class="bar"><div class="seg"><button id="squareFront" hidden>정면</button><button id="sideFront" hidden>측면</button><button id="iso" class="on">입체 모형</button><button id="flat">평면도</button><button id="seams" hidden aria-pressed="true">칸 경계</button></div><div class="spacer"></div><button id="order" hidden>건축소에서 주문 ↗</button><button id="build" class="main" hidden>빠다봇에게 짓게 하기</button></div>
 <div id="space"><canvas id="scene"></canvas>
 <div id="welcome"><img src="icon.svg" width="70" alt=""><h2>영상으로 설계도 만들기</h2><div id="status" role="status"></div></div>
 <div id="unitInfo" hidden><output id="pickedCell" aria-live="polite"></output><button id="showLayer">이 층</button><button id="clearUnit" aria-label="블록 선택 해제">×</button></div><div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></div></div>
@@ -183,4 +183,4 @@ body:has(dialog[open]){overflow:hidden}
 <p>같은 프레임의 변경을 함께 표시합니다. 영상에서 가려진 부분과 설치 순서는 추정입니다.</p>
 <div class="row"><button id="changePrev">이전 프레임</button><button id="changeNext">다음 프레임</button></div>
 <div id="changeScroll"><table><thead><tr><th>X / Y / Z</th><th>재료</th><th>방향·위치</th><th>근거</th></tr></thead><tbody id="changeRows"></tbody></table><p id="changesEmpty">이 프레임에 배정된 변경이 없습니다.</p></div></dialog>
-<script type="module" src="boot.js?v=units1"></script></body></html>
+<script type="module" src="boot.js?v=units2"></script></body></html>

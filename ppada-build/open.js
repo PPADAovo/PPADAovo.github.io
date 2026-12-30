@@ -70,7 +70,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=units1')
+  const view = await import('./view.js?v=units2')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), selectUnit)
   $('space').addEventListener('webglcontextlost', () => {
@@ -95,7 +95,7 @@ function selectUnit(cell) {
   render()
 }
 function unitInfo(cells,timed) {
-  $('squareFront').hidden=$('seams').hidden=!timed || fallback
+  $('squareFront').hidden=$('sideFront').hidden=$('seams').hidden=!timed || fallback
   if(unit)unit=timed && !flat ? (cells.find(c=>c[0]===unit[0]&&c[1]===unit[1]&&c[2]===unit[2])||null) : null
   $('unitInfo').hidden=!unit
   if(!unit)return
@@ -104,8 +104,9 @@ function unitInfo(cells,timed) {
   const frame=doc.sourceFrames[0]+Math.round(time*doc.sourceFrames[2])
   $('pickedCell').textContent='X '+x+'   Y '+y+'   Z '+z+'   ·   '+name(id)+' ('+id+')\n'+face+'   ·   '+num(frame)+'F '+(grade==='guess'?'추정':'기록')
 }
-$('space').addEventListener('orbit',()=>{$('squareFront').classList.remove('on');$('iso').classList.add('on')})
+$('space').addEventListener('orbit',()=>{$('sideFront').classList.remove('on');$('squareFront').classList.remove('on');$('iso').classList.add('on')})
 $('squareFront').onclick=()=>{flat=false;scene.front?.();render()}
+$('sideFront').onclick=()=>{flat=false;scene.front?.(true);render()}
 $('seams').onclick=()=>{edges=!edges;$('seams').setAttribute('aria-pressed',String(edges));render()}
 $('clearUnit').onclick=()=>selectUnit(null)
 $('showLayer').onclick=()=>{if(unit){const y=unit[1];flat=true;$('cum').checked=false;pick(y,y)}}
@@ -208,7 +209,8 @@ function render() {
     }),
   )
   $('iso').classList.toggle('on', !flat && !scene.straight)
-  $('squareFront').classList.toggle('on', !flat && !!scene.straight)
+  $('squareFront').classList.toggle('on', !flat && !!scene.straight && !scene.profile)
+  $('sideFront').classList.toggle('on', !flat && !!scene.profile)
   $('flat').classList.toggle('on', flat)
   $('range').value = high
   $('level').textContent = 'Y ' + high
@@ -361,7 +363,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=units1'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=units2'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
@@ -374,7 +376,7 @@ async function photo(p, wide) {
   const [w, h, d] = size(p.cells)
   booth.set({ edges:measured(p), winter: winter(p), full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
   booth.reset()
-  if(measured(p))booth.front?.()
+  if(measured(p))booth.front?.(category(p)==='선박')
   return booth.snap?.() || ''
 }
 function show(id) {
@@ -404,7 +406,7 @@ function show(id) {
     }),
   )
   scene.reset()
-  if(measured(doc))scene.front?.()
+  if(measured(doc))scene.front?.(category(doc)==='선박')
   pick(0, H - 1, true)
   const now = $('plans').querySelector('[aria-current=true]')
   if (now) $('plans').scrollLeft = now.offsetLeft - $('plans').offsetLeft - 120
