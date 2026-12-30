@@ -1,16 +1,16 @@
 // 주소의 # 뒤에 있는 방 열쇠는 브라우저에서만 사용한다. 중계에는 암호화된 요청과 응답만 보낸다.
 import {RELAYS,Pipe,hex} from './link.mjs'
 export const BASE='ppadabot-replay/v2'
-export const matchRoom=s=>/^#room=([a-f0-9]{24})\.([a-f0-9]{64})(?:&(live|replay))?$/.exec(s)
+export const matchRoom=s=>/^#(?:room|control)=([a-f0-9]{24})\.([a-f0-9]{64})(?:&(live|replay))?$/.exec(s)
 const match=matchRoom(location.hash)
 export const allowed=!!match
 export const liveMode=match?.[3]!=='replay'
 const id=match?.[1],key=match&&crypto.subtle.importKey('raw',Uint8Array.from(match[2].match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['encrypt','decrypt'])
 const urls=RELAYS
 const params=(q,d,iv)=>({name:'AES-GCM',iv,additionalData:enc.encode(['pb2',id,me,q,d].join('/'))})
-async function request(q,name,bot,t){
+async function request(q,name,bot,t,task){
  const iv=crypto.getRandomValues(new Uint8Array(12))
- const data=await crypto.subtle.encrypt(params(q,'ask',iv),await key,enc.encode(JSON.stringify({name,bot,t,at:Date.now()})))
+ const data=await crypto.subtle.encrypt(params(q,'ask',iv),await key,enc.encode(JSON.stringify({name,bot,t,at:Date.now(),...task})))
  const box=btoa(String.fromCharCode(...iv,...new Uint8Array(data)))
  return enc.encode(JSON.stringify({v:2,id,c:me,q,box}))
 }
@@ -59,11 +59,11 @@ export function connect(){
   })
 }
 // name은 'status' 또는 'page', 나머지는 봇 번호와 시각. 녹화 PC가 꺼져 있으면 시간이 지나 실패합니다.
-export async function ask(name,{bot,t=0},{signal,timeout=name==='page'?25000:9000}={}){
+export async function ask(name,{bot,t=0,task},{signal,timeout=name==='page'?25000:9000}={}){
   if(!allowed)throw Error('서버 전용 링크가 필요해요')
   const p=await connect()
   const q=(++seq)%0x100000000
-  const packet=await request(q,name,bot,t)
+  const packet=await request(q,name,bot,t,task)
   signal?.throwIfAborted()
   return new Promise((resolve,reject)=>{
     const job={parts:new Map(),total:0,resolve,reject,timer:setTimeout(()=>{pending.delete(q);if(pipe===p){pick++;p.close()}reject(Error('전용 링크 또는 녹화 PC 연결을 확인해 주세요'))},timeout)}

@@ -7,7 +7,7 @@
 <meta name="description" content="빠다봇이 마인크래프트 렐름에서 지난 7일 동안 한 일을 3D로 다시 봅니다. 녹화 PC가 켜져 있을 때 볼 수 있어요.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css?v=r1">
-<link rel="stylesheet" href="viewer.css?v=world3">
+<link rel="stylesheet" href="viewer.css?v=scoped4">
 <canvas id="view" aria-label="녹화한 3D 장면. 드래그로 회전하고 휠로 확대할 수 있습니다"></canvas>
 <i id="cross"></i><div id="tags" aria-hidden="true"></div>
 <header>
@@ -29,12 +29,24 @@
 </aside>
 <div id="empty" role="status">기록을 찾고 있어요</div>
 <main id="entry" hidden>
- <p>PPADABOT</p><h2>서버별 관람실</h2>
- <p>받은 전용 링크를 열거나 아래에 붙여 넣으세요.<br>해당 서버의 실시간 화면과 지난 7일 기록만 볼 수 있어요.</p>
+ <p>PPADABOT</p><h2>서버 전용 입장</h2>
+ <p>받은 전용 링크를 열거나 아래에 붙여 넣으세요.<br>조작 링크는 실시간 화면에서 작업을 시킬 수 있어요.</p>
  <form id="unlock"><input type="password" id="invite" autocomplete="off" placeholder="서버 전용 링크" aria-label="서버 전용 링크" required><button class="go">입장</button></form>
  <p role="status" id="invalid"></p><a href="/ppadabot/control.html">빠다봇 조작실 ↗</a>
 </main>
 <footer>
+  <div id="control" hidden>
+    <form id="task">
+      <strong id="target"></strong>
+      <select id="kind" aria-label="작업 종류"></select>
+      <select id="taskItem" aria-label="재료"></select>
+      <label id="amount"><input id="qty" type="number" value="8" min="1" max="64" aria-label="수량"><span id="unit"></span></label>
+      <div id="coords" hidden><input type="number" aria-label="X" placeholder="X" min="-9999999" max="9999999"><input type="number" aria-label="Y" placeholder="Y" min="-64" max="320"><input type="number" aria-label="Z" placeholder="Z" min="-9999999" max="9999999"></div>
+      <button class="go" id="sendTask">실행</button>
+      <button type="button" id="stopTask">멈춰</button>
+    </form>
+    <div id="result" role="status"></div>
+  </div>
   <div class="row top">
     <span id="stamp">--:--:--</span><span id="status"></span><span id="notice" role="status"></span>
     <span id="diskUsage"></span><span class="note">이 서버의 기록만 표시됩니다 · 관람 전용</span>
@@ -60,5 +72,5 @@
     <button id="first" class="small">처음</button><button id="last" class="small">최신</button>
   </div>
 </footer>
-<script type="module" src="viewer.mjs?v=world3"></script>
+<script type="module" src="viewer.mjs?v=scoped4"></script>
 </html>

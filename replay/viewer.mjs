@@ -1,5 +1,6 @@
-import {Scene,unpack,statusText} from './world.mjs'
-import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=world3'
+import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=trail4'
+import {controller} from './control.mjs?v=scoped4'
+import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=scoped4'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 const clock=t=>new Date(t).toTimeString().slice(0,8)
@@ -7,6 +8,7 @@ const midnight=t=>new Date(day(t)+'T00:00:00').getTime()
 const stamp=t=>day(t)+'  '+clock(t)
 const ids=[1,2,3,4,5,6],DAY=86400000
 let bot=1,scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
+const controls=controller(ask)
 let following=liveMode,refreshing=false,epoch=0
 function mode(on){
  following=on
@@ -227,8 +229,11 @@ async function refresh(){
     if(bot!==id||epoch!==token)return
     info=data
     const {ranges,now,cut,status,live,title}=info
-    $('roomName').textContent=title
-    document.title=title+' · 빠다봇 관람실'
+    const can=info.canControl===true&&location.hash.startsWith('#control=')
+    controls.show(can&&following&&live[bot]?{bot,session:info.session}:null)
+    $('roomName').textContent=title+(can&&following?' 조작실':'')
+    document.querySelector('footer .note').textContent=can&&following?'현재 서버에서만 조작 가능':'이 서버의 기록만 표시됩니다 · 관람 전용'
+    document.title=title+(can&&following?' · 빠다봇 조작실':' · 빠다봇 관람실')
     const list=ids.filter(i=>following?live[i]:status[i])
     for(const i of ids){
       const b=$('bots').children[i-1],s=status[i]||'휴대폰 대기'
@@ -269,6 +274,7 @@ async function refresh(){
     }
   }catch{
     if(bot!==id||epoch!==token)return
+    controls.show(null)
     $('status').textContent='녹화 PC와 연결되지 않음'
     if(!current)empty('전용 링크와 녹화 PC 연결을 확인해 주세요. 자동으로 다시 시도합니다.')
   }finally{if(epoch===token)refreshing=false}
@@ -313,6 +319,7 @@ group.onclick=()=>{
 }
 function select(id){
   epoch++;refreshing=false;goBackTo=current||0
+  controls.show(null)
   bot=id;info=page=null;current=0;session++;request?.abort();loading=editing=false;pause()
   resetScene();hint('');$('stamp').textContent='--:--:--'
   if(scene)empty('기록을 찾고 있어요')
