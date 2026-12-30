@@ -127,7 +127,7 @@ test('the detail links reach both calendar stores, the current laundry site, Gem
      [1,['https://cju-laundry.vercel.app/']],
      [2,['https://github.com/PPADAovo/local-gemma-releases/releases/latest','https://github.com/PPADAovo/local-gemma-agent']],
      [6,['https://ppadaovo.github.io/weeding-exam/']],
-     [8,['https://ppadaovo.github.io/ppadabot/']],
+     [8,['https://ppadaovo.github.io/ppada-replay/']],
      [9,['https://ppadaovo.github.io/ppada-build/']]
    ]){
      click(dom,d.querySelector('[data-pick="'+i+'"]'));
@@ -259,11 +259,11 @@ test('the detail window keeps its close button while scrolling',()=>{
 test('the bot links to its public viewer without framing it, and the build studio opens inside the mockups',()=>{
  const dom=setup(),d=dom.window.document,q=s=>d.querySelector(s);
  try{
-  // 관람실은 다른 화면 안에서 열리지 않게 막아 두었으므로 새 탭으로만 연다. 관리자용 조작실은 연결하지 않는다.
+  // 관람실은 초대 전용이므로 공개 장면 모음만 새 탭으로 연다. 관리자용 조작실은 연결하지 않는다.
   q('[data-pick="8"]').click();
   assert.equal(q('.dv-act [data-live]'),null);
-  assert.equal(q('.dv-act a').textContent,'관람실 열기');
-  assert.equal(q('.dv-act a').href,'https://ppadaovo.github.io/ppadabot/');
+  assert.equal(q('.dv-act a').textContent,'장면 보기');
+  assert.equal(q('.dv-act a').href,'https://ppadaovo.github.io/ppada-replay/');
   assert.match(q('.dv-kind em').textContent,/연습용 세계/);
   assert.doesNotMatch(fs.readFileSync(path.join(root,'app.js'),'utf8'),/control\.html/);
   q('[data-pick="9"]').click();
