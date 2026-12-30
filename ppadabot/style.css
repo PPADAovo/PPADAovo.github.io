@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=2154e84da7) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=53c4b0a38f) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -9,6 +9,9 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0}
 b{font-weight:400}ol,ul{list-style:none}
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
 #view:active{cursor:grabbing}
+.walked-path{position:fixed;inset:0;width:100%;height:100%;background:#000;touch-action:none}
+#view.trail-only{visibility:hidden;pointer-events:none}
+#view.trail-only~#tags,#view.trail-only~#cross,#view.trail-only~.other-worlds,#view.trail-only~#room .minimap{display:none!important}
 /* 1인칭 가운데 십자. 뒤 색을 뒤집어 어디서나 보입니다. */
 #cross{display:none;position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px;pointer-events:none;mix-blend-mode:difference;background:linear-gradient(#ddd,#ddd) center/2px 100% no-repeat,linear-gradient(#ddd,#ddd) center/100% 2px no-repeat}
 #view[data-view=first]~#cross{display:block}.off #cross{display:none}

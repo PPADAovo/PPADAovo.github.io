@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=2154e84da7'
-import {Scene,twice,unpack,asksMonsters} from './world.mjs?v=2154e84da7'
-import {portrait} from './portrait.mjs?v=2154e84da7'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=2154e84da7'
-import {icon} from './icons.mjs?v=2154e84da7'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=2154e84da7'
-import {Demo} from './demo.mjs?v=2154e84da7'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=2154e84da7'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=2154e84da7'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=2154e84da7'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=2154e84da7'
-import {gateForms} from './gate.mjs?v=2154e84da7'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=2154e84da7'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=2154e84da7'
-import {recorder} from './replay.mjs?v=2154e84da7'
-import {installBoxes} from './box-area.mjs?v=2154e84da7'
-import {installSurvey} from './survey.mjs?v=2154e84da7'
-import {installMinimap} from './minimap.mjs?v=2154e84da7'
-import {Here} from './here.mjs?v=2154e84da7'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=53c4b0a38f'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=53c4b0a38f'
+import {portrait} from './portrait.mjs?v=53c4b0a38f'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=53c4b0a38f'
+import {icon} from './icons.mjs?v=53c4b0a38f'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=53c4b0a38f'
+import {Demo} from './demo.mjs?v=53c4b0a38f'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=53c4b0a38f'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=53c4b0a38f'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=53c4b0a38f'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=53c4b0a38f'
+import {gateForms} from './gate.mjs?v=53c4b0a38f'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=53c4b0a38f'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=53c4b0a38f'
+import {recorder} from './replay.mjs?v=53c4b0a38f'
+import {installBoxes} from './box-area.mjs?v=53c4b0a38f'
+import {installSurvey} from './survey.mjs?v=53c4b0a38f'
+import {installMinimap} from './minimap.mjs?v=53c4b0a38f'
+import {Here} from './here.mjs?v=53c4b0a38f'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -641,7 +641,7 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   }
 }):null
 // 지도. 설정에서 켤 때만 나옵니다.
-const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden,
+const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden&&!scene.pathMode,
   source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
   pick:watchPage?null:(at,x,y,key)=>{
     if(tape.active||survey?.on||scene.mapTool||scene.draft||bag.open||page||!surveySource())return
@@ -652,6 +652,7 @@ const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:
   rank:(k,p)=>{const v=k==='me'?scene.botRank:p.kind==='bot'||p.kind==='player'?scene.rank?.(p.name):'';return String(v||'').match(/[1-4]호/)?.[0]||''}}):null
 const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 function surveySource(){
+  if(scene?.pathMode)return null
   if(watchPage||!['demo','local','remote'].includes(mode)||!online||!state.connected||!live.me||
      !liveAt||Date.now()-liveAt>=6500||$('room').hidden||!scene.land)return null
   const world=state.boxScope||state.worlds?.here||state.realm,dim=live.dim||'overworld'
@@ -1170,7 +1171,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(keepWorld=false){tape.reset();if(!scene)return;if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(keepWorld=false){tape.reset();if(!scene)return;scene.resetTrail();if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
@@ -1308,9 +1309,9 @@ function mapScope(l){
 }
 function together(l,draw=true){
   if(!scene)return l
-  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)):[];const peers=list.map(f=>({id:f.b.id,land:f.land,wide:f.wide||null,me:f.live.me}))
+  const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)&&!trailOnly(f.land,f.live.me,f.live.dim)):[];const peers=list.map(f=>({id:f.b.id,dim:f.live.dim,land:f.land,wide:f.wide||null,me:f.live.me}))
   const apart=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&f.on&&f.live?.me&&f.land&&f.state?.connected&&Date.now()-f.got<12000&&!list.includes(f)).map(f=>({
-    id:f.b.id,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[f.state.worlds?.here||f.state.realm,f.live.dim].join('/'),
+    id:f.b.id,dim:f.live.dim,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[f.state.worlds?.here||f.state.realm,f.live.dim].join('/'),
     why:f.live.dim!==l.dim?'다른 차원':f.state.worlds?.here!==state.worlds?.here?'다른 월드':'별도 시야'
   })):[]
   const wide=cur?.wide||null // 새 땅을 받는 동안에도 받아 둔 땅을 그대로 보여 줍니다. 전에는 번호가 바뀔 때마다 지워서 땅이 사라졌다 나타났습니다(빠다씨, 2026-12-29 01:43). 월드나 차원이 바뀌면 f.wide가 비워집니다. 되돌리지 마세요.

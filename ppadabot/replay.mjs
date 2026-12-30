@@ -50,7 +50,7 @@ export function recorder({h,btn,scene,onReturn,toast}){
     if(f.team)scene.others(f.team.peers||[]);scene.pickBot=null;scene.separate(f.team?.apart||[])
     const wide=f.team?.wide
     if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
-    scene.setLive(f.value,0,Date.now())
+    scene.setLive(f.value,0,f.time)
   }
   function pause(){clearTimeout(timer);timer=null;play.textContent='재생'}
   function resume(){

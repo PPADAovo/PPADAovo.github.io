@@ -1,6 +1,6 @@
 // 마인크래프트 지도. 설정에서 켤 때만 나오고, 접었다 폈다 할 수 있습니다. 기본은 꺼짐입니다(빠다씨 지시, 2026-12-29 01:33).
 // 봇과 플레이어, 몹의 자리를 위에서 본 땅 위에 보여 줍니다. 한 번 본 땅은 이 탭을 닫을 때까지 남습니다. 켜지 않으면 아무 계산도 하지 않습니다.
-import {look} from './blocks.mjs?v=2154e84da7'
+import {look} from './blocks.mjs?v=53c4b0a38f'
 const SIDE=32,LIMIT=768,clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 export class Atlas{
   constructor(){this.tiles=new Map()}
