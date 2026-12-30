@@ -46,8 +46,9 @@ function markFor(name,marks){
 }
 export function assignmentNote(id,state,w){
   if(id!==5||state.connected||state.account||state.tag||state.accountMove)return ''
-  if(!['5호 빠다봇','5호 봇 계정으로 로그인','로그인하지 못했습니다'].includes(w?.title))return ''
-  return '5호 계정 미배정. PPADA0w0는 별도 계정입니다. 0w0 양쪽은 숫자 0이고, owo 양쪽은 영문 o입니다.'
+  const off=w?.power==='off'&&w.text==='켜면 로그인부터 시작합니다.'
+  if(!off&&!['5호 빠다봇','5호 봇 계정으로 로그인','로그인하지 못했습니다'].includes(w?.title))return ''
+  return '5호에 배정된 계정이 없습니다. PPADA0w0는 별도 계정입니다. 0w0의 양쪽은 숫자 0, owo의 양쪽은 영문 o입니다.'
 }
 export const badge=(name,marks)=>{const m=markFor(name,marks),i=MARK.indexOf(m);return m?(i>0?i+'호 ':'')+'('+m+') ':''}
 const MARK=['','.','>','!','<','%','&']
