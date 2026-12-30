@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f527684dba'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=f527684dba'
-import {portrait} from './portrait.mjs?v=f527684dba'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f527684dba'
-import {icon} from './icons.mjs?v=f527684dba'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f527684dba'
-import {Demo} from './demo.mjs?v=f527684dba'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f527684dba'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed} from './doors.mjs?v=f527684dba'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=f527684dba'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=f527684dba'
-import {gateForms} from './gate.mjs?v=f527684dba'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=f527684dba'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f527684dba'
-import {recorder} from './replay.mjs?v=f527684dba'
-import {installBoxes} from './box-area.mjs?v=f527684dba'
-import {installSurvey} from './survey.mjs?v=f527684dba'
-import {installMinimap} from './minimap.mjs?v=f527684dba'
-import {Here} from './here.mjs?v=f527684dba'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=87a2e7c1e8'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=87a2e7c1e8'
+import {portrait} from './portrait.mjs?v=87a2e7c1e8'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=87a2e7c1e8'
+import {icon} from './icons.mjs?v=87a2e7c1e8'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=87a2e7c1e8'
+import {Demo} from './demo.mjs?v=87a2e7c1e8'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=87a2e7c1e8'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=87a2e7c1e8'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=87a2e7c1e8'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=87a2e7c1e8'
+import {gateForms} from './gate.mjs?v=87a2e7c1e8'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=87a2e7c1e8'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=87a2e7c1e8'
+import {recorder} from './replay.mjs?v=87a2e7c1e8'
+import {installBoxes} from './box-area.mjs?v=87a2e7c1e8'
+import {installSurvey} from './survey.mjs?v=87a2e7c1e8'
+import {installMinimap} from './minimap.mjs?v=87a2e7c1e8'
+import {Here} from './here.mjs?v=87a2e7c1e8'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1185,12 +1185,14 @@ let wizKey=''
 function wizard(w){
   if(bag.open)bag.close()
   $('room').hidden=true;$('gate').hidden=false;backdrop(true);sheet(null);document.body.classList.toggle('off',w?.power==='off')
-  const key=JSON.stringify([w,state.gate,state.worlds]);if(key===wizKey||wizKey&&typing($('gate').querySelector('.gate-fold')))return
+  const note=!watchPage&&mode!=='watch'&&assignmentNote(localPanel?slotId:bot.id,state,w)
+  const key=JSON.stringify([w,state.gate,state.worlds,note]);if(key===wizKey||wizKey&&typing($('gate').querySelector('.gate-fold')))return
   const unfolded=!!$('gate').querySelector('.gate-fold')?.open,same=wizKey&&JSON.parse(wizKey)[0]?.n===w?.n;wizKey=key
   if(!w)return $('gate').replaceChildren(h('div',{className:'card'},h('p',{},'준비하는 중입니다')))
   if(w.power==='off')return $('gate').replaceChildren(h('div',{className:'card',id:'away'},...switchCard(w.title,w.text),!!w.more?.length&&h('div',{className:'more'},w.more.map(o=>btn(o.label,()=>send(o.value),'small'))),gateFold(unfolded)||''))
   const hint=h('p',{className:'warn'}),answer=async v=>{for(const b of $('gate').querySelectorAll('button'))b.disabled=true;try{await src.answer(w.n,v)}catch(e){hint.textContent=e.message;for(const b of $('gate').querySelectorAll('button'))b.disabled=false}}
   const kids=[w.step&&h('ol',{className:'steps','aria-label':w.step[1]+'단계 중 '+w.step[0]+'단계'},Array.from({length:w.step[1]},(_,i)=>h('li',{className:i<w.step[0]?'done':''}))),h('h1',{},w.title||'잠시만요'),w.text&&h('p',{},w.text)]
+  if(note)kids.splice(2,0,h('p',{className:'note'},note))
   if(w.login){
     const copy=btn('코드 복사',async()=>{try{await navigator.clipboard.writeText(w.login.code);copy.textContent='복사했습니다'}catch{copy.textContent='길게 눌러 복사하세요'}})
     kids.push(h('div',{className:'code'},w.login.code),h('p',{},'페이지가 코드를 물으면 위 코드를 넣으세요. 끝나면 저절로 다음으로 넘어갑니다. '+new Date(w.login.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'까지 쓸 수 있습니다.'),
