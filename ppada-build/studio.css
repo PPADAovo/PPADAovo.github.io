@@ -782,3 +782,14 @@ th:first-child {
   background: #0a1016;
   flex-shrink: 0;
 }
+
+#changePanel {width:min(690px,96vw);padding:18px}
+#changePanel p {font-size:13px;line-height:1.5}
+#changePanel .row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#changePanel table {border-collapse:collapse;width:100%;font-size:13px;line-height:1.45}
+#changePanel td,#changePanel th {border-bottom:1px solid #304355;text-align:left;padding:9px 5px}
+#changePanel th {position:sticky;top:0;background:#152536;color:#eef5ff}
+#changePanel small {display:block;color:#96afc7;overflow-wrap:anywhere}
+#changeScroll {height:min(51vh,485px);overflow:auto;margin-top:10px}
+#changePanel td:first-child,#changePanel td:last-child {white-space:nowrap}
+@media(max-width:520px){#changePanel {padding:10px}#changePanel table {font-size:11px}}

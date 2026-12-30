@@ -2,7 +2,7 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0d131a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://raw.githubusercontent.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
-<title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=p14">
+<title>빠다 건축실</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="studio.css?v=atlas151-p14">
 <style>
 html{background:#0d131a;color:#f0f5fa;color-scheme:dark}
 [hidden]{display:none!important}
@@ -169,6 +169,11 @@ body:has(dialog[open]){overflow:hidden}
 <footer><div id="sequence" hidden>
 <button id="first">첫 칸</button><button id="before" aria-label="한 칸 전">−</button><output id="pos"></output><button id="after" aria-label="한 칸 다음">＋</button>
 <input id="block" type="range" min="1" aria-label="한 칸씩 쌓기"><button id="whole">완성 보기</button>
-<small id="detail"></small></div><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
+<button id="reviewTick" hidden>변경 목록</button><small id="detail"></small></div><div id="floors"></div><div class="slice"><button id="prev" aria-label="한 단 아래">−</button><b id="level"></b><button id="next" aria-label="한 단 위">＋</button><input type="range" id="range" min="0" max="0" value="0" aria-label="높이 한 단씩"><label><input type="checkbox" id="cum"> 아래 단 포함</label></div></footer></section>
 <aside><section class="inventory"><div class="row"><strong>블록 명세</strong></div><div id="items"></div><div id="total" aria-live="polite"></div></section></aside></div></main>
-<script type="module" src="boot.js?v=frame240"></script></body></html>
+<dialog id="changePanel" aria-labelledby="changeTitle">
+<div class="row"><strong id="changeTitle"></strong><button id="closeChanges">닫기</button></div>
+<p>같은 프레임의 변경을 함께 표시합니다. 영상에서 가려진 부분과 설치 순서는 추정입니다.</p>
+<div class="row"><button id="changePrev">이전 프레임</button><button id="changeNext">다음 프레임</button></div>
+<div id="changeScroll"><table><thead><tr><th>X / Y / Z</th><th>재료</th><th>방향·위치</th><th>근거</th></tr></thead><tbody id="changeRows"></tbody></table><p id="changesEmpty">이 프레임에 배정된 변경이 없습니다.</p></div></dialog>
+<script type="module" src="boot.js?v=atlas151"></script></body></html>

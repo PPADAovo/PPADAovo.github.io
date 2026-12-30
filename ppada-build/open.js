@@ -1,9 +1,9 @@
-import { catalog, combine } from './catalog.js?v=frame240'
-import { usable, order, merge, size } from './plans.js?v=frame240'
+import { catalog, combine } from './catalog.js?v=atlas151'
+import { usable, order, merge, size } from './plans.js?v=atlas151'
 import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film, category, inGroup } from './gallery.js?v=frame240'
+import { showPlans, showFilms, film, category, inGroup } from './gallery.js?v=atlas151'
 import { buy, operator, visitor } from './buy.js?v=photo1'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
@@ -70,7 +70,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=frame240')
+  const view = await import('./view.js?v=atlas151')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -89,6 +89,42 @@ const btn = (text, run, cls = '') => {
 }
 
 function measured(p) { return !!(p?.frameEdits && p.sourceFrames && category(p)) }
+// Keep simultaneous placements together, including frames without an event.
+const directions = {front:'앞 −Z',back:'뒤 +Z',left:'왼쪽 −X',right:'오른쪽 +X',bottom:'아래',top:'위',axis_x:'X축',axis_y:'Y축',axis_z:'Z축'}
+function describeChanges() {
+  const panel = $('changePanel')
+  if (!panel.open || !measured(doc)) return
+  const [first, end, fps] = doc.sourceFrames
+  const tick = (limit || end-first)-1
+  const rows = doc.cells.filter(c=>Math.round(c[5]*fps)===tick)
+  for (const [t,j,id,state] of doc.frameEdits) {
+    if(t===tick) rows.push([...doc.cells[j].slice(0,3),id,state,t/fps,'guess','교체 전'])
+  }
+  $('changeTitle').textContent = '원본 '+num(first+tick)+'F · 도면 변경 '+num(rows.length)+'칸'
+  $('changePrev').disabled = tick===0
+  $('changeNext').disabled = tick+1>=end-first
+  const body=$('changeRows')
+  const frag=document.createDocumentFragment()
+  for (const [x,y,z,id,state,,confidence,note] of rows) {
+    const tr=document.createElement('tr')
+    const values=[x+' / '+y+' / '+z, name(id), state?state.split('+').map(x=>directions[x]||x).join(' · '):'—', note==='교체 전'?'교체 전':confidence==='guess'?'추정':'판독']
+    values.forEach((value,index)=>{
+      const td=document.createElement('td')
+      td.textContent=value
+      if(index===1){const sub=document.createElement('small');sub.textContent=id;td.append(sub)}
+      tr.append(td)
+    })
+    frag.append(tr)
+  }
+  body.replaceChildren(frag)
+  $('changesEmpty').hidden=!!rows.length
+  $('changeScroll').scrollTop=0
+}
+$('reviewTick').onclick=()=>{ $('changePanel').showModal();describeChanges() }
+$('changePrev').onclick=()=>step((limit || +$('block').max)-1)
+$('changeNext').onclick=()=>step((limit || +$('block').max)+1)
+$('closeChanges').onclick=()=>$('changePanel').close()
+
 function atFrame(p, tick) {
   const live = new Map()
   let changed = 0
@@ -112,6 +148,8 @@ function render() {
   const n = limit || max
   const batch = timed && limit ? atFrame(doc,n-1) : null
   $('sequence').hidden = !sequence
+  $('reviewTick').hidden = !timed
+  describeChanges()
   if (sequence) {
     $('first').textContent = timed ? '시작' : '첫 칸'
     $('before').setAttribute('aria-label',timed?'이전 시공 프레임':'한 칸 전')
@@ -123,7 +161,7 @@ function render() {
     $('before').disabled = n === 1
     $('after').disabled = n === max
     const [x,y,z,id] = doc.cells[timed?0:n-1]
-    $('detail').textContent = timed ? (batch ? '원본 '+num(doc.sourceFrames[0]+n-1)+'F · 이번 변경 '+num(batch.changed)+'칸 · ' : '')+'4K 정면 판독 · 내부와 시점 일부 추정' :
+    $('detail').textContent = timed ? (batch ? '원본 '+num(doc.sourceFrames[0]+n-1)+'F · 이번 변경 '+num(batch.changed)+'칸 · ' : '')+ (doc.title.startsWith('관문 04번') ? '4K 정면 판독 · 내부와 시점 일부 추정' : '검수 중 · 치수·재료·방향·시점 추정') :
       (limit ? 'X '+x+' · Y '+y+' · Z '+z+'  '+name(id)+'  |  ' : '') + '외형·순서 추정'
     if (doc.sourceFrames && doc.sourceProject) {
       const [a,b,fps] = doc.sourceFrames, link = document.createElement('a')
@@ -299,7 +337,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=frame240'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=atlas151'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
