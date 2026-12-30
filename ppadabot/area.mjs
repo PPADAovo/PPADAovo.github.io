@@ -3,7 +3,28 @@
 // 뼈대는 제미나이가 짰고(빠다씨 지시), 줄이 언덕에 묻히는 것, 큰 원의 울타리, 구역이 없는 일을 고쳐 넣었습니다.
 // z = {k:'plan', y:목표 높이|null, o:[cx,cz,r]|없음, b:[x0,z0,x1,z1], t:[[b에서 잰 x, z, 너비, 길이, 상태]…]}. 상태는 0 대기, 1 작업 중, 2 완료, 3 못 함, 4 다른 봇이 하는 중.
 // 원은 g=[[바깥 반지름, 조각 수]…]와 s(구역마다의 상태 글자)로 받습니다. 마인크래프트 원 도안처럼 블록 한 칸 한 칸을 가운데에서 잰 거리로 넣으므로 봇이 실제로 파는 칸과 똑같습니다(빠다씨 지시, 2026-12-27 16:49: “청크 기준 원형말고 진짜 원을 그리라고 블럭마다”).
-import {painted,validMask} from './brush.mjs?v=e92f9e6070'
+// 관람실에서도 필요한 구역 읽기는 그리기 도구 없이 동작합니다.
+// 화면과 봇이 같은 칸을 읽도록 가로로 6칸씩 한 글자에 담는다. 좌표는 월드 기준.
+export const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+export const limits={level:401,farm:49,existing:97}
+export function painted(m,x,z){
+  if(!m)return true
+  x-=m.x;z-=m.z
+  if(x<0||z<0||x>=m.w||z>=m.h)return false
+  const i=x+z*m.w
+  return !!(alphabet.indexOf(m.bits[Math.floor(i/6)]) & (1<<(i%6)))
+}
+export const bounds=m=>[m.x,m.z,m.x+m.w-1,m.z+m.h-1]
+export function validMask(m,max=401){
+  if(!m||typeof m!=='object'||Object.keys(m).length!==6||![m.x,m.z,m.w,m.h,m.count].every(Number.isSafeInteger)||m.w<1||m.h<1||m.w>max||m.h>max||
+    bounds(m).some(n=>Math.abs(n)>=30000000)||typeof m.bits!=='string'||m.bits.length!==Math.ceil(m.w*m.h/6)||!/^[\w-]+$/.test(m.bits))return false
+  let count=0,edges=0
+  for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(painted(m,m.x+i,m.z+j)){
+    count++;edges|=(i===0?1:0)|(j===0?2:0)|(i===m.w-1?4:0)|(j===m.h-1?8:0)
+  }
+  return count===m.count&&edges===15
+}
+
 export const TINT=[[255,226,110],[255,150,20],[90,205,120],[235,80,70],[90,150,240]],EDGE=[255,196,0]
 const MOST=45000,CUT=24,FENCE=.8
 const flat=(x0,z0,x1,z1,y,c)=>({p:[[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],c})

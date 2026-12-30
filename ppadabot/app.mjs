@@ -1,22 +1,23 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=e92f9e6070'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=e92f9e6070'
-import {portrait} from './portrait.mjs?v=e92f9e6070'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=e92f9e6070'
-import {icon} from './icons.mjs?v=e92f9e6070'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=e92f9e6070'
-import {Demo} from './demo.mjs?v=e92f9e6070'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=e92f9e6070'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=e92f9e6070'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=e92f9e6070'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=e92f9e6070'
-import {gateForms} from './gate.mjs?v=e92f9e6070'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=e92f9e6070'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=e92f9e6070'
-import {recorder} from './replay.mjs?v=e92f9e6070'
-import {installBoxes} from './box-area.mjs?v=e92f9e6070'
-import {installSurvey} from './survey.mjs?v=e92f9e6070'
-import {installMinimap} from './minimap.mjs?v=e92f9e6070'
-import {Here} from './here.mjs?v=e92f9e6070'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=cff462e041'
+import {portrait} from './portrait.mjs?v=cff462e041'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
+import {icon} from './icons.mjs?v=cff462e041'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=cff462e041'
+import {Demo} from './demo.mjs?v=cff462e041'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=cff462e041'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=cff462e041'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=cff462e041'
+import {chooseItems,chooseAccess} from './selection.mjs?v=cff462e041'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=cff462e041'
+import {gateForms} from './gate.mjs?v=cff462e041'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=cff462e041'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
+import {recorder} from './replay.mjs?v=cff462e041'
+import {installBoxes} from './box-area.mjs?v=cff462e041'
+import {installSurvey} from './survey.mjs?v=cff462e041'
+import {installMinimap} from './minimap.mjs?v=cff462e041'
+import {Here} from './here.mjs?v=cff462e041'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -714,7 +715,21 @@ let boxed=null
 function boxPop(at,hit){
   const key=hit.box.join(' ');boxed=null;drawBox(at,hit);boxed={at:opened,x:at,hit,tag:''};src.command('>상자 보기 '+key,false).catch(()=>toast('상자를 확인하지 못했습니다'))
 }
-function drawBox(at,hit){const go=hit.at&&!$('stop').why?()=>walk(hit.at):null;const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot);pop({...at,crate:hit.box},...boxCard(state.depot,hit.box,{seen:crateAt(all,hit.box),h,btn,send,close,itemImage,itemName,go}))}
+function panelTarget(){
+  return JSON.stringify([mode,bot.id,state.accessId,state.boxScope,live.dim||'overworld'])
+}
+function editBox(v){
+  const target=panelTarget(),world=state.boxScope,dim=live.dim||'overworld',id=state.accessId
+  if(!world||!state.boxPolicy||!v.editable||tape.active||!online||!state.connected)return toast('실시간 조작실에서 이 상자를 확인해 주세요.')
+  close()
+  chooseItems(v,{h,btn,toast,itemImage,submit:async rule=>{
+    if(!online||!state.connected||panelTarget()!==target||tape.active)throw Error('접속한 봇이나 월드가 바뀌었어요. 다시 선택하세요.')
+    const msg='>상자규칙 '+JSON.stringify({world,id,dim,at:v.at,rule,previous:v.rule?.time||0,keep:!v.ai})
+    if(msg.length>2048)throw Error('선택한 품목이 너무 많아요. 분류 전체를 선택해 보세요.')
+    try{if(await src.command(msg,false)===false)throw Error()}catch{throw Error('상자 위치나 설정이 바뀌었을 수 있어요. 다시 열어 확인하세요.')}
+  }})
+}
+function drawBox(at,hit){const go=hit.at&&!$('stop').why?()=>walk(hit.at):null;const all=[state.depot];if(many)for(const f of feeds.values())if(f.state?.depot&&f.state!==state&&sameWorld(state,live,f))all.push(f.state.depot);pop({...at,crate:hit.box},...boxCard(state.depot,hit.box,{seen:crateAt(all,hit.box),h,btn,send,close,itemImage,itemName,go,edit:state.boxPolicy?editBox:null}))}
 function redrawBox(){if(!boxed||$('pop').hidden||opened!==boxed.at){boxed=null;return}const tag=JSON.stringify(state.depot?.look||null);if(tag===boxed.tag)return;const b=boxed;drawBox(b.x,b.hit);boxed={...b,at:opened,tag}}
 // 지도에서 AI 전용 상자나 종류별 정리 상자를 한 번 누르면 속에 든 것을 보여 줍니다.
 function crateLook(hit,at,why){
@@ -906,7 +921,7 @@ function bars(id,name,label,v,low=6){
   b.parentElement.classList.toggle('low',n>=0&&n<=low)
   b.n=n;b.setAttribute('aria-label',label+(n<0?' 확인 안 됨':' 20 중 '+n));b.replaceChildren(...Array.from({length:10},(_,i)=>icon(name,{part:n>=i*2+2?1:n===i*2+1?.5:0})))
 }
-const asks=askBoard({h,btn,send,place:$('top')}),homes=houseBoard({h,btn,scene,toast,place:$('top'),
+const asks=askBoard({h,btn,send,select:manageRights,reject:rejectRequest,place:$('top')}),homes=houseBoard({h,btn,scene,toast,place:$('top'),
   prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
   ownerAt(){
     const name=state.players?.find(p=>p.owner)?.name||state.owner
@@ -1053,6 +1068,27 @@ const bossRow=()=>{
   const tag=h('input',{maxLength:32,required:true,autocomplete:'off',autocapitalize:'none',spellcheck:false,'aria-label':'내 게이머태그',placeholder:'내 게이머태그'})
   return h('form',{on:{submit:e=>{e.preventDefault();const v=tag.value.trim();if(!v)return;naming=false;tag.blur();send('관리자 이름 '+v);refresh(true)}}},h('p',{},'누구 말만 들을지 게이머태그를 넣으세요. 저장해 두고 다시 묻지 않습니다.'),tag,h('div',{className:'row'},h('button',{className:'go'},'저장하기'),btn('취소',()=>{naming=false;refresh(true)})))
 }
+function accessRows(){
+  const rows=[{id:bot.id,state,on:online}]
+  if(mode==='remote'&&many)for(const [id,f] of feeds)if(id!==bot.id)rows.push({id,state:f.state,on:f.on&&Date.now()-f.got<12000})
+  return rows
+}
+async function accessCommand(world,id,op,name){
+  const target=accessRows().find(r=>r.id===id)
+  if(!target?.on||target.state?.boxScope!==world||!target.state?.connected||tape.active||!['remote','local'].includes(mode))throw Error()
+  const t='>권한선택 '+JSON.stringify({world,id,op,name})
+  const ok=id===bot.id?await src.command(t,false):await (await side(id)).command(t)
+  if(ok===false)throw Error()
+}
+function rejectRequest(name){
+  const id=bot.id,scope=state.boxScope
+  return accessCommand(scope,id,'drop',name).then(()=>toast('요청을 거절했어요.')).catch(()=>toast('접속 상태를 확인하세요.'))
+}
+function manageRights(name){
+  const world=state.boxScope,start=bot.id
+  if(!state.accessId||!world||!online||!state.connected||tape.active||!['remote','local'].includes(mode))return toast('최신판 봇의 실시간 조작실에서 설정하세요.')
+  chooseAccess(name,{h,btn,toast,world,realm:state.realm||'현재 서버',local:mode==='local',rows:()=>start===bot.id&&state.boxScope===world?accessRows():[],submit:(id,op,tag)=>accessCommand(world,id,op,tag)})
+}
 const flipOpen=()=>{if(state.rights.open&&state.rights.named===false){naming=true;refresh(true)}else{naming=false;send('누구나 명령 '+(state.rights.open?'끄기':'켜기'))}}
 const everyone=()=>state.rights?.open===undefined||mode==='watch'?null:h('div',{className:'setting-line'},h('div',{},h('b',{},'누구나 명령'),h('small',{},state.rights.open?'권한 없어도 시킬 수 있음':'관리자와 권한 받은 사람만')),btn(state.rights.open?'켜짐':'꺼짐',flipOpen,state.rights.open?'go small':'small',{role:'switch','aria-checked':String(state.rights.open),'aria-label':'누구나 명령'}))
 // 접속 칸. 옆 판, 꺼져 있을 때의 안내, 로그인하고 렐름을 고르는 화면이 함께 씁니다.
@@ -1065,8 +1101,9 @@ const pages={
   people(){
     const f=state.friends,list=state.players||[],name=h('input',{maxLength:32,autocomplete:'off','aria-label':'게이머태그',placeholder:'게이머태그'})
     if(mode==='watch')return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner&&h('small',{},'관리자'))))):h('p',{},'빠다봇 말고는 아무도 없습니다'),h('p',{},'다른 사람의 이름은 관람실에 보이지 않습니다. 말을 걸면 질문이 GPT로 전송되니 개인 정보는 적지 마세요.')]
-    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&state.rights&&btn(p.may?'권한 빼기':'명령 권한 주기',()=>send(p.name+(p.may?' 권한 빼':' 권한 줘')),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
-      state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('승인',()=>send(n+' 권한 줘'),'small go'),btn('거절',()=>send(n+' 권한 거절'),'small')))):null,
+    return ['사람',h('h3',{},'지금 렐름에 있는 사람'),list.length?h('ul',{},list.map(p=>h('li',{},h('span',{},p.name,p.owner?h('small',{},'관리자'):p.may&&h('small',{},'명령 가능')),!p.owner&&!p.ally&&state.rights&&btn(p.may?'권한 관리':'명령 권한 주기',()=>manageRights(p.name),'small'+(p.may?'':' go')),f?.can&&btn('친구 추가',()=>send('친추 '+p.name),'small')))):h('p',{},'빠다봇 말고는 아무도 없습니다'),
+      state.rights?.asks?.length?h('h3',{},'명령 권한 요청'):null,state.rights?.asks?.length?h('ul',{},state.rights.asks.map(n=>h('li',{},h('span',{},n),btn('봇 선택',()=>manageRights(n),'small go'),btn('거절',()=>rejectRequest(n),'small')))):null,
+      ...(state.rights?.list||[]).filter(n=>!list.some(p=>p.name===n)).map(n=>h('div',{className:'setting-line'},h('span',{},n+' · 오프라인'),btn('권한 관리',()=>manageRights(n),'small'))),
       state.connected&&h('p',{},'관리자'+(state.rights?.list?.length?'와 권한을 받은 '+state.rights.list.join(', ')+'님':'')+'의 명령을 먼저 듣습니다. 다른 사람이 게임에서 “'+markOf(bot.id)+'권한 요청”이라고 하면 여기와 채팅으로 물어봅니다.'),
       everyone()&&h('h3',{},'누구 말을 들을까'),everyone(),bossRow(),
       state.rights?.guests!==undefined&&h('h3',{},'내가 게임에 없을 때'),state.rights?.guests!==undefined&&h('div',{className:'setting-line'},h('div',{},h('b',{},'다른 사람 명령 듣기'),h('small',{},'시켜 둔 일을 끝낸 뒤, 게임 안 사람과 로그인한 관전자')),btn(state.rights.guests?'켜짐':'꺼짐',()=>send('나 없을 때 다른 사람 말 '+(state.rights.guests?'듣지 마':'들어')),state.rights.guests?'go small':'small')),
@@ -1434,7 +1471,13 @@ async function side(id){
   return s.v
 }
 async function route(v,t,typed){
+  if(/^>(?:권한선택|상자규칙) /.test(t))return v.command(t)
+  if(state.ask?.petition&&/^[.>＞!！<＜%％&＆]?\s*(?:응|예|네|승인|좋아|그래|아니|거절)\s*$/.test(t))return v.command(t)
   let c=typed?called(t,state.ironQuestion):null;if(both&&!c?.named&&!/^[.>＞]?도면(?:이동|확정) /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
+  if(c&&/권한|누구나\s*명령|아무나\s*명령/.test(c.text)){
+    if(c.ids.length!==1||c.ids[0]!==bot.id)throw Error('접속자 메뉴에서 같은 서버의 봇을 선택하세요.')
+    return v.command(c.text)
+  }
   if(c?.ids.length>1&&housing(c.text))c={ids:[c.ids.includes(bot.id)?bot.id:c.ids[0]],text:'.'+c.ids.length+'대로 '+c.text.replace(/^\s*[.>＞!！<＜%％&＆]\s*/,''),named:true}
   if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)

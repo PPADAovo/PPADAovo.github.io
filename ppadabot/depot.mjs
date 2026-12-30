@@ -1,4 +1,5 @@
 // 창고. 빠다봇이 늘 들고 다닐 짐, 봇 상자마다 든 것, 일할 때 어느 상자로 가는지를 보여 줍니다.
+import {manual,description,title as itemTitle} from './box-policy.mjs?v=cff462e041'
 const num=n=>Number(n||0).toLocaleString('ko-KR')
 const ago=t=>{if(!t)return '아직 안 열어 봄';const m=Math.floor((Date.now()-t)/60000);return m<1?'방금 확인':m<60?m+'분 전 확인':m<1440?Math.floor(m/60)+'시간 전 확인':Math.floor(m/1440)+'일 전 확인'}
 // 3D 지도에 테두리와 이름표로 표시할 상자. AI 전용 상자와 액자를 건 종류별 정리 상자입니다.
@@ -11,7 +12,7 @@ export function crates(d){
 }
 // 지도에서 누른 상자의 카드. d는 창고 소식, at은 누른 칸입니다. 큰 상자는 두 칸 가운데 어느 쪽을 눌러도 같은 상자입니다.
 const same=(b,at)=>!!b&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||!!b.two&&b.two[0]===at[0]&&b.two[1]===at[2])
-export function boxCard(d,at,{seen,h,btn,send,close,itemImage,itemName,go}){
+export function boxCard(d,at,{seen,h,btn,send,close,itemImage,itemName,go,edit}){
   // 봇이 답하기 전에는 목록에 있던 것을 먼저 보여 주고, 다른 봇이 나중에 열어 봤으면 그 봇이 본 것을 씁니다.
   let v=d?.look&&same(d.look,at)?d.look:null;const spot=at.join(' ')
   if(seen?.items&&(!v||!v.gone&&(seen.seen||0)>(v.seen||0)))v={size:27,may:true,...v,...(!v&&{at,ai:!!seen.ai,only:seen.only,word:seen.word,two:seen.two,size:seen.size||27,tidy:!!(seen.only||seen.ai&&seen.items.length),kind:seen.only?seen.word||itemName(seen.only):seen.items.length===1?itemName(seen.items[0][0]):''}),items:seen.items,seen:seen.seen,used:seen.used??null}
@@ -19,19 +20,25 @@ export function boxCard(d,at,{seen,h,btn,send,close,itemImage,itemName,go}){
   if(!v)return [h('h2',{},'상자'),h('p',{role:'status'},'무슨 상자인지 확인하는 중입니다')]
   const kind=v.kind&&v.kind!=='빈 상자'?v.kind+' 상자':v.items&&!v.items.length?'빈 상자':'상자',marks=[v.two?'큰 상자':'작은 상자',v.ai&&'AI 전용',v.crop&&'농작물용',v.framed&&'액자 걸림',v.no&&'쓰지 말라고 한 상자'].filter(Boolean)
   const out=[h('h2',{},kind),h('p',{className:'box-marks'},marks.join(' · '))]
-  if(v.tidy)out.push(h('p',{className:'box-tidy'},'AI가 정리해 놓은 상자입니다'+(v.only?'. '+(v.word||itemName(v.only))+'만 넣습니다.':'.')))
+  if(manual(v.rule)){
+    out[0]=h('h2',{},v.rule.mode==='all'?'보관 상자':'품목 지정 상자')
+    out.push(h('p',{className:'box-tidy'},description(v.rule)),h('p',{},'직접 고른 설정이 액자보다 우선합니다.'))
+  }else if(v.tidy||v.only)out.push(h('p',{className:'box-tidy'},v.only?(v.framed?'액자 또는 전용 설정 · ':'전용 설정 · ')+(v.word||itemName(v.only))+'만 넣습니다.':'봇이 정리하는 상자입니다.'))
+  const last=(seen?.lastPut?.at||0)>(v.lastPut?.at||0)?seen.lastPut:v.lastPut
+  if(last)out.push(h('p',{className:'box-marks'},'최근 봇 입고 · '+(last.by?last.by+'호':last.tag)+' · '+ago(last.at).replace(' 확인',''),h('br',{}),last.items.map(([n,k])=>itemTitle(n)+' × '+num(k)).join(', ')))
   if(v.owner)out.push(h('p',{className:'box-owner'},'주인: '+v.owner))
   if(v.sign)out.push(h('p',{},'표지판: '+v.sign))
+  if(edit&&v.editable===false)out.push(h('p',{},'보호된 상자이거나 현재 위치에서 확인할 수 없습니다.'))
   if(v.items)out.push(v.items.length?h('ul',{className:'box-items'},v.items.map(([n,c,said])=>{const pic=h('i',{});try{const e=itemImage(n);if(e)pic.append(e)}catch{}return h('li',{title:said||itemName(n)},pic,h('span',{},said||itemName(n)),h('b',{},num(c)))})):h('p',{},'비어 있습니다.'),h('p',{},(v.used===null?'':v.used+' / '+v.size+'칸 · ')+ago(v.seen)))
   else out.push(h('p',{},v.may?'아직 안 열어 봐서 무엇이 들었는지 모릅니다.':'주인이 있는 상자라 봇이 마음대로 열지 않습니다.'))
-  out.push(h('div',{className:'stack'},v.ai?btn('AI 전용 풀기',()=>send('상자 해제 '+spot)):btn('AI 전용으로 지정',()=>send('상자 지정 '+spot),'go'),v.may&&btn(v.items?'다시 열어 보고 확인':'열어 보고 확인',()=>send('상자 열기 '+spot)),go&&btn('이쪽으로 가기',()=>{close();go()})))
+  out.push(h('div',{className:'stack'},edit&&v.editable&&btn('보관 품목 선택',()=>edit(v),'go'),v.ai?btn('AI 전용 풀기',()=>send('상자 해제 '+spot)):btn('AI 전용으로 지정',()=>send('상자 지정 '+spot),'go'),v.may&&btn(v.items?'다시 열어 보고 확인':'열어 보고 확인',()=>send('상자 열기 '+spot)),go&&btn('이쪽으로 가기',()=>{close();go()})))
   return out.filter(Boolean)
 }
 // 지도에서 누른 상자의 속. 봇마다 열어 본 때가 다르므로 여러 봇의 목록(list) 가운데 가장 나중에 본 것을 씁니다(빠다씨 지시, 2026-12-28 11:52: “상자를 클릭해서 무슨 재료가 있는지 확인할 수 있게 해줘”).
 export function crateAt(list,at){
   const on=b=>b?.at&&b.at[1]===at[1]&&(b.at[0]===at[0]&&b.at[2]===at[2]||b.two&&b.two[0]===at[0]&&b.two[1]===at[2]);let out=null
   for(const d of list)for(const [l,ai] of [[d?.ai,true],[d?.boxes,null],[d?.hung,false],[d?.owned,null]])for(const b of l||[])if(on(b)){
-    out??={at:b.at,seen:0,items:null,used:null};if(ai??b.keep)out.ai=true;out.two??=b.two;out.who??=b.who;out.only??=b.only;out.word??=b.word;out.size??=b.size
+    out??={at:b.at,seen:0,items:null,used:null};if((b.lastPut?.at||0)>(out.lastPut?.at||0))out.lastPut=b.lastPut;if(ai??b.keep)out.ai=true;out.two??=b.two;out.who??=b.who;out.only??=b.only;out.word??=b.word;out.size??=b.size
     if(b.items&&(b.seen||0)>=out.seen)Object.assign(out,{items:b.items,seen:b.seen||0,used:b.used??out.used,size:b.size||out.size})
   }
   return out
@@ -64,7 +71,7 @@ export function depotPage(d,{h,btn,send,itemImage,itemName,may,redraw=()=>{}}){
   if(!d.boxes.length)out.push(h('p',{},'아직 상자가 없습니다. 게임에서 상자를 보면서 “.이 상자를 보관 상자로 지정해”라고 하면 거기에만 넣습니다.'))
   const big=d.boxes.filter(isBig).length;if(d.boxes.length)out.push(h('div',{className:'sizes',role:'group','aria-label':'상자 크기 고르기'},[['','전체 '+d.boxes.length],['big','큰 상자 '+big],['small','작은 상자 '+(d.boxes.length-big)]].map(([k,t])=>btn(t,()=>{only=k;redraw()},only===k?'on go':'',{'aria-pressed':String(only===k)}))))
   if(only&&d.boxes.length&&!d.boxes.some(b=>isBig(b)===(only==='big')))out.push(h('p',{},only==='big'?'큰 상자가 없습니다.':'작은 상자가 없습니다.'))
-  d.boxes.forEach((b,i)=>(!only||isBig(b)===(only==='big'))&&out.push(h('section',{className:'crate'+(isBig(b)?' big':'')},h('header',{},h('b',{},mark(b),i+1+'번'+(b.keep?' AI 전용':'')+(b.only?' · '+(b.word||itemName(b.only))+'만':b.role?' · '+b.role:'')),h('span',{},b.used===null?'':b.used+' / '+b.size+'칸')),
+  d.boxes.forEach((b,i)=>(!only||isBig(b)===(only==='big'))&&out.push(h('section',{className:'crate'+(isBig(b)?' big':'')},h('header',{},h('b',{},mark(b),i+1+'번'+(b.keep?' AI 전용':'')+(manual(b.rule)?' · '+description(b.rule):b.only?' · '+(b.word||itemName(b.only))+'만':b.role?' · '+b.role:'')),h('span',{},b.used===null?'':b.used+' / '+b.size+'칸')),
     h('small',{},[b.at&&'X '+b.at[0]+', Y '+b.at[1]+', Z '+b.at[2],ago(b.seen)].filter(Boolean).join(' · ')),
     b.items&&(b.items.length?h('ul',{},b.items.map(([n,c,said])=>{const pic=h('i',{});try{const v=itemImage(n);if(v)pic.append(v)}catch{}return h('li',{title:said||itemName(n)},pic,h('span',{},said||itemName(n)),h('b',{},num(c)))})):h('p',{},'비어 있음')))))
   if(d.dump&&may)out.push(h('p',{},'쓰레기 버리는 자리 · '+d.dump.join(', ')))

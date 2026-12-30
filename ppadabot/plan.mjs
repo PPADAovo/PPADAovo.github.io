@@ -1,12 +1,12 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=e92f9e6070'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=cff462e041'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
-export function askBoard({h,btn,send,place}){
+export function askBoard({h,btn,send,place,select,reject}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
   function paint(q,{may=false}={}){
     const id=q?q.at+q.text:'';if(!may||!q||sent===id){if(!box.hidden)box.hidden=true;key='';return}
     if(key===id){if(box.hidden)box.hidden=false;return}key=id;box.hidden=false
     const say=text=>async()=>{sent=id;box.hidden=true;await send(text)}
-    box.replaceChildren(h('p',{},q.text,q.alt&&h('span',{className:'alt'},' '+q.alt)),h('div',{className:'plan-acts'},btn(q.yes,say('응'),'small go'),btn(q.no,say('아니'),'small')))
+    box.replaceChildren(h('p',{},q.text,q.alt&&h('span',{className:'alt'},' '+q.alt)),h('div',{className:'plan-acts'},q.petition&&select?btn('봇 선택',()=>select(q.petition),'small go'):btn(q.yes,say('응'),'small go'),q.petition&&reject?btn('거절',()=>reject(q.petition),'small'):btn(q.no,say('아니'),'small')))
   }
   return {paint}
 }
