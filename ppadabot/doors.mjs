@@ -38,17 +38,20 @@ export function called(text,ironQuestion=false){
 }
 // 그 봇에게 시킬 때 앞에 붙이는 글자
 // 게이머태그 앞에 붙일 표. 봇이 알려 준 것(marks)을 먼저 쓰고, 옛 판이라 안 알려 주면 이름으로 압니다. 사람이면 빈 글자입니다.
-// 계정 미배정 상태에서는 이전 기기가 보낸 번호도 두 게이머태그에 붙이지 않는다.
-const unassigned=/^ppada\s*(?:0w0|owo)$/i
+// 새로 배정한 계정과 제외한 계정은 예전 기기에서 온 표시보다 우선한다.
+const assigned={5:'PPADA0w0',6:'PPADA OvO8802'}
 function markFor(name,marks){
-  if(unassigned.test(String(name??'').trim()))return ''
-  return marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*0o0$/i.test(name)?'>':/^ppada\s*o0o(?:\s*#?\d+)?$/i.test(name)?'!':/^ppada\s*ovo$/i.test(name)?'<':/^ppada\s*ovo\s*#?8802$/i.test(name)?'&':'')
+  const tag=String(name??'').trim()
+  if(/^ppada\s*owo$/i.test(tag))return ''
+  if(/^ppada0w0$/i.test(tag))return '%'
+  if(/^ppada\s*ovo\s*#?8802$/i.test(tag))return '&'
+  return marks?.[name]||(/^ppada\s*bot\d*$/i.test(name)?'.':/^ppada\s*0o0$/i.test(name)?'>':/^ppada\s*o0o(?:\s*#?\d+)?$/i.test(name)?'!':/^ppada\s*ovo$/i.test(name)?'<':'')
 }
 export function assignmentNote(id,state,w){
-  if(id!==5||state.connected||state.account||state.tag||state.accountMove)return ''
+  if(!assigned[id]||state.connected||state.account||state.tag||state.accountMove)return ''
   const off=w?.power==='off'&&w.text==='켜면 로그인부터 시작합니다.'
-  if(!off&&!['5호 빠다봇','5호 봇 계정으로 로그인','로그인하지 못했습니다'].includes(w?.title))return ''
-  return '5호에 배정된 계정이 없습니다. PPADA0w0는 별도 계정입니다. 0w0의 양쪽은 숫자 0, owo의 양쪽은 영문 o입니다.'
+  if(!off&&![id+'호 빠다봇',id+'호 봇 계정으로 로그인','로그인하지 못했습니다'].includes(w?.title))return ''
+  return id+'호 계정은 '+assigned[id]+'입니다.'+(id===5?' w 양쪽은 숫자 0입니다.':'')
 }
 export const badge=(name,marks)=>{const m=markFor(name,marks),i=MARK.indexOf(m);return m?(i>0?i+'호 ':'')+'('+m+') ':''}
 const MARK=['','.','>','!','<','%','&']
