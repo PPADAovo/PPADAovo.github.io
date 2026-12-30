@@ -70,9 +70,9 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=atlas151')
+  const view = await import('./view.js?v=units1')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
-  scene = view.viewer($('scene'), () => {})
+  scene = view.viewer($('scene'), selectUnit)
   $('space').addEventListener('webglcontextlost', () => {
     useFloor()
     if(doc)render()
@@ -88,6 +88,27 @@ const btn = (text, run, cls = '') => {
   return b
 }
 
+let unit=null,edges=true
+function selectUnit(cell) {
+  if(!measured(doc)||flat) return
+  unit=cell
+  render()
+}
+function unitInfo(cells,timed) {
+  $('squareFront').hidden=$('seams').hidden=!timed || fallback
+  if(unit)unit=timed && !flat ? (cells.find(c=>c[0]===unit[0]&&c[1]===unit[1]&&c[2]===unit[2])||null) : null
+  $('unitInfo').hidden=!unit
+  if(!unit)return
+  const [x,y,z,id,st,time,grade]=unit
+  const face=st?st.split('+').map(s=>directions[s]||s).join(' · '):'방향 값 없음'
+  const frame=doc.sourceFrames[0]+Math.round(time*doc.sourceFrames[2])
+  $('pickedCell').textContent='X '+x+'   Y '+y+'   Z '+z+'   ·   '+name(id)+' ('+id+')\n'+face+'   ·   '+num(frame)+'F '+(grade==='guess'?'추정':'기록')
+}
+$('space').addEventListener('orbit',()=>{$('squareFront').classList.remove('on');$('iso').classList.add('on')})
+$('squareFront').onclick=()=>{flat=false;scene.front?.();render()}
+$('seams').onclick=()=>{edges=!edges;$('seams').setAttribute('aria-pressed',String(edges));render()}
+$('clearUnit').onclick=()=>selectUnit(null)
+$('showLayer').onclick=()=>{if(unit){const y=unit[1];flat=true;$('cum').checked=false;pick(y,y)}}
 function measured(p) { return !!(p?.frameEdits && p.sourceFrames && category(p)) }
 // Keep simultaneous placements together, including frames without an event.
 const directions = {front:'앞 −Z',back:'뒤 +Z',left:'왼쪽 −X',right:'오른쪽 +X',bottom:'아래',top:'위',axis_x:'X축',axis_y:'Y축',axis_z:'Z축'}
@@ -186,7 +207,8 @@ function render() {
       return s
     }),
   )
-  $('iso').classList.toggle('on', !flat)
+  $('iso').classList.toggle('on', !flat && !scene.straight)
+  $('squareFront').classList.toggle('on', !flat && !!scene.straight)
   $('flat').classList.toggle('on', flat)
   $('range').value = high
   $('level').textContent = 'Y ' + high
@@ -233,8 +255,9 @@ function render() {
       return row
     }),
   )
+  unitInfo(cells,timed)
   const data = {
-    ...(timed && {bounds:doc.cells}),
+    ...(timed && {bounds:doc.cells,edges,chosen:unit}),
     winter: winter(doc),
     villa: doc.modelRevision === 'villa-3',
     full: all,
@@ -309,6 +332,7 @@ async function turn(to, id) {
 // 건축과 튜토리얼 영상의 목록 화면
 function wall() {
   doc = undefined
+  $('unitInfo').hidden=true
   document.body.classList.remove('empty')
   document.body.classList.add('browse')
   $('plans').hidden = true
@@ -337,7 +361,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=atlas151'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=units1'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
@@ -348,11 +372,13 @@ async function photo(p, wide) {
   booth.width(wide ? 750 : 420)
   await official(p.cells, winter(p)).catch(() => {})
   const [w, h, d] = size(p.cells)
-  booth.set({ winter: winter(p), full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
+  booth.set({ edges:measured(p), winter: winter(p), full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
   booth.reset()
+  if(measured(p))booth.front?.()
   return booth.snap?.() || ''
 }
 function show(id) {
+  unit=null
   doc = shelf().find((p) => p.id === id) || shelf()[0]
   group = side === 'houses' ? category(doc) : ''
   const siblings = group ? inGroup(plans,group) : shelf().filter(p=>!category(p))
@@ -504,6 +530,7 @@ $('gear').onclick = () => turn('gear').then(keep)
 $('tab-builds').onclick = () => turn('builds').then(keep)
 $('films').onclick = () => turn('films').then(keep)
 $('iso').onclick = () => {
+  if(measured(doc))scene.reset()
   flat = false
   render()
 }
