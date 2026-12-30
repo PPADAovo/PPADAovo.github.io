@@ -126,6 +126,17 @@ header section:last-child{flex-wrap:wrap}
 #control{display:grid;gap:8px;border-bottom:1px solid #4a535c;padding-bottom:8px}
 #task{gap:8px;flex-wrap:wrap}#task :is(button,select,input){font:inherit;min-height:36px;padding:5px 10px;width:auto;max-width:100%}
 #task input{width:82px;background:#10191f;color:white;border:1px solid #72818c}
+#task #commandText{flex:1 1 210px;width:0;min-width:160px;font-size:16px;padding-inline:11px}
+#commandText::placeholder{color:#b7c5ca}
+#commandText:focus{outline:2px solid var(--lime);outline-offset:1px}
+#task button{white-space:nowrap}
+@media(max-width:650px){
+ #task #commandText{flex-basis:calc(100% - 124px);min-width:120px;order:2}
+ #task #sendTask,#task #stopTask{order:3}
+ #task #kind{flex:1;min-width:152px}
+ #task #coords,#task #amount,#task #taskItem{order:1}
+ #task #commandText::placeholder{font-size:13px}
+}
 #target{color:var(--lime);margin-right:4px}#amount,#coords{display:flex;gap:6px;align-items:center}
 #amount input{width:68px}#sendTask{margin-left:auto}#stopTask{background:#9f3838}#result{font-size:14px;color:#ffdf94;line-height:1.45}
 @media(max-width:650px){#task{gap:5px;font-size:14px}#task :is(button,select,input){padding:4px 6px}#result{font-size:12px}#task #coords input{width:65px}body.following footer .top{font-size:12px;gap:6px}body.following #stamp{font-size:15px}}

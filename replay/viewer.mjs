@@ -1,5 +1,5 @@
 import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=trail4'
-import {controller} from './control.mjs?v=scoped4'
+import {controller} from './control.mjs?v=scoped6'
 import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=scoped4'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
@@ -9,6 +9,13 @@ const stamp=t=>day(t)+'  '+clock(t)
 const ids=[1,2,3,4,5,6],DAY=86400000
 let bot=1,scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
 const controls=controller(ask)
+const controlLink=allowed&&location.hash.startsWith('#control=')
+if(controlLink){
+ $('roster').hidden=true
+ $('info').setAttribute('aria-pressed','false')
+ $('armor').setAttribute('aria-pressed','false')
+ $('armor').textContent='갑옷 끔'
+}
 let following=liveMode,refreshing=false,epoch=0
 function mode(on){
  following=on
@@ -121,7 +128,7 @@ function messages(at){
  if(!$('latestChat').hidden)$('latestChat').textContent=chat.name+'  '+chat.msg
 }
 function decorate(scene){
- scene.dress(true)
+ scene.dress($('armor').getAttribute('aria-pressed')==='true')
  scene.replayTime=position;scene.replaySpeed=()=>playing?speed():0
  scene.replayTag=(id,p)=>{
    if(p.kind!=='bot'&&p.kind!=='player')return ''
@@ -158,6 +165,7 @@ for(const b of $('filters').children)b.onclick=()=>{
  messages(current);$('lines').scrollTop=$('lines').scrollHeight
 }
 
+if(controlLink)$('filters').querySelector('[data-kind="chat"]').click()
 if(!ids.includes(bot))bot=1
 function hint(s){
   clearTimeout(noticeTimer);$('notice').textContent=s
@@ -229,7 +237,7 @@ async function refresh(){
     if(bot!==id||epoch!==token)return
     info=data
     const {ranges,now,cut,status,live,title}=info
-    const can=info.canControl===true&&location.hash.startsWith('#control=')
+    const can=info.canControl===true&&controlLink
     controls.show(can&&following&&live[bot]?{bot,session:info.session}:null)
     $('roomName').textContent=title+(can&&following?' 조작실':'')
     document.querySelector('footer .note').textContent=can&&following?'현재 서버에서만 조작 가능':'이 서버의 기록만 표시됩니다 · 관람 전용'
