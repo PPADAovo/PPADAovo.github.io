@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=faae255755'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=faae255755'
-import {portrait} from './portrait.mjs?v=faae255755'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=faae255755'
-import {icon} from './icons.mjs?v=faae255755'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=faae255755'
-import {Demo} from './demo.mjs?v=faae255755'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=faae255755'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=faae255755'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=faae255755'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=faae255755'
-import {gateForms} from './gate.mjs?v=faae255755'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=faae255755'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=faae255755'
-import {recorder} from './replay.mjs?v=faae255755'
-import {installBoxes} from './box-area.mjs?v=faae255755'
-import {installSurvey} from './survey.mjs?v=faae255755'
-import {installMinimap} from './minimap.mjs?v=faae255755'
-import {Here} from './here.mjs?v=faae255755'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=8899029525'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=8899029525'
+import {portrait} from './portrait.mjs?v=8899029525'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=8899029525'
+import {icon} from './icons.mjs?v=8899029525'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=8899029525'
+import {Demo} from './demo.mjs?v=8899029525'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=8899029525'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed} from './doors.mjs?v=8899029525'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=8899029525'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=8899029525'
+import {gateForms} from './gate.mjs?v=8899029525'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=8899029525'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=8899029525'
+import {recorder} from './replay.mjs?v=8899029525'
+import {installBoxes} from './box-area.mjs?v=8899029525'
+import {installSurvey} from './survey.mjs?v=8899029525'
+import {installMinimap} from './minimap.mjs?v=8899029525'
+import {Here} from './here.mjs?v=8899029525'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -749,6 +749,7 @@ $('say').onsubmit=async e=>{
   e.preventDefault()
   let t=$('msg').value.trim();if(localMark)t=t.replace(localMark,'.') // 3호 휴대폰의 조작실에서는 !로, 4호는 <로 쳐도 됩니다.
   if(!t)return
+  if(poseCommand(t))t='.'+t
   // 현재 보고 있는 지도에서만 답합니다. 다른 사람의 채팅이나 지난 기록은 표시에 영향을 주지 않습니다.
   const target=many?called(t):null
   if(asksMonsters(target?.text||t)){

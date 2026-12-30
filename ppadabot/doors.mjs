@@ -10,7 +10,7 @@ const made=[
   {id:6,name:'6호',phone:'갤럭시 S20 울트라',door:'BPU-hITF-IyMwJzN5krHTl5cQZTPBDkrkpewPju3XOxw29YP4-7A7Z0O2-WnqYcVDFRyfnrXa0rVdiCameUxkGo'}
 ]
 // 봇의 판 번호. 봇의 코드를 고쳐 내보낼 때마다 올립니다. 사이트가 이 번호와 봇이 말한 번호를 견줘 옛날 판인 봇을 알려 줍니다(빠다씨, 2026-12-27: 1호만 옛날 판이라 같은 말을 못 알아들음).
-export const BUILD=2026123016
+export const BUILD=2026123017
 export const bots=made.filter(b=>b.door)
 // 자리는 있지만 아직 휴대폰에 안 깐 봇. 단추만 흐리게 보이고, 누르면 무엇이 남았는지 말합니다(빠다씨, 2026-12-27 19:00: “사이트에 사호 모드가 없으니까 그것도 추가하고”).
 export const soon=made.filter(b=>!b.door)
@@ -21,8 +21,16 @@ const HEART=/^\s*[<＜]\s*(?:3(?:\s*[^\d\s가-힣]*$|\s+[^\d\s-])|[-=~_](?!\d))/
 const many=s=>{const m=s.match(/^(?:너희|니네|너네)?\s*([2-9]|둘|두|셋|세|넷|네|다섯|여섯)\s*(?:다|이서|이|대|명)/);return m?+m[1]||{둘:2,두:2,셋:3,세:3,넷:4,네:4,다섯:5,여섯:6}[m[1]]:0}
 // 집 짓기는 한 봇이 나머지를 불러 나눠 짓습니다(team.js). 저마다 따로 시키면 봇마다 다른 자리에 짓습니다.
 export const housing=s=>/(?:집|저택|하우스|기지|도면|건물|건축)/.test(s)&&/(?:지어|짓|건축|건설|이어)/.test(s)
+// 게임과 조작실에서 똑같이 인식하는 단체 사진 명령
+export function poseCommand(body){
+  const s=String(body??'').replace(/\s+/g,'').replace(/[!~.。！]+$/,'')
+  if(/^(?:모두|다들|전원)?각자(?:조약돌위에(?:올라가서|서)?|한명씩)?포즈(?:를)?(?:잡아(?:줘|라|봐|주세요)?|취해(?:줘|라|봐|주세요)?)$/.test(s))return 'pose'
+  if(/^(?:모두|다들|전원)?(?:각자)?포즈(?:를)?(?:풀어(?:줘|라|주세요)?|해제(?:해|해줘)?|그만|끝)$/.test(s))return 'unpose'
+  return ''
+}
 export function called(text,ironQuestion=false){
   const m=String(text).match(/^\s*([.>＞!！<＜%％&＆])\s*([^.>＞!！<＜%％&＆?？\s][\s\S]*)$/);if(!m||/[%％&＆]/.test(m[1])&&!bots.some(b=>b.id===(/[%％]/.test(m[1])?5:6))||/[!！]/.test(m[1])&&!bots.some(b=>b.id===3)||/[<＜]/.test(m[1])&&(!bots.some(b=>b.id===4)||HEART.test(text)))return null
+  if(poseCommand(m[2]))return {ids:bots.map(b=>b.id),text:'.'+m[2],named:true}
   if(/^(?:(?:모두|다들|둘이|둘다)?분업(?:해|해줘|하자)?|한(?:명|마리|나).{0,6}광질.{0,12}평지화(?:해|해줘|하자)?|분업취소)$/.test(m[2].replace(/\s/g,''))||ironQuestion&&/^(?:(?:철(?:광질|보급)?|광질)?(?:은|는)?[1-6]호?|취소|아니)$/.test(m[2].replace(/\s/g,'')))return {ids:bots.map(b=>b.id),text:'.'+m[2],named:true}
   const both=m[2].match(/^(?:(?:너희|니네|너네)?\s*(?:(?:둘|셋|넷|다섯|여섯)\s*(?:다|이서|이)|(?:[2-9]|두|세|네|다섯|여섯)\s*(?:대|명)\s*(?:다|이서|서|이|가|로)(?:\s*같이)?)|너희(?:들)?|얘들아?|모두(?:들)?(?!\s*(?:한테|에게|께|버려|버리|없애|부숴|부셔|부수|지워|태워|불태|팔아))|다들|전원)(?:야|는|가)?(?:[\s,:!~.]+|(?=[가-힣]))/),one=both?null:m[2].match(/^(?:빠다\s*봇\s*)?([1-9])호(?:(?:야|는|도|가|이|님)?[\s,:!~.]+|(?=[가-힣])(?!한테|에게|께|를|을|랑|하고|의|님))/)
   const hit=both||one,rest=hit&&m[2].slice(hit[0].length).trim();if(rest&&(both||bots.some(b=>b.id===+one[1])))return {ids:both?bots.map(b=>b.id).slice(0,many(both[0])||9):[+one[1]],text:'.'+rest,named:true}
