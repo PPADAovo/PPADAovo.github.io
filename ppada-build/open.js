@@ -1,9 +1,9 @@
-import { catalog, combine } from './catalog.js?v=shelf151'
-import { usable, order, merge, size } from './plans.js?v=shelf151'
+import { catalog, combine } from './catalog.js?v=frame240'
+import { usable, order, merge, size } from './plans.js?v=frame240'
 import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film, category, inGroup } from './gallery.js?v=shelf151'
+import { showPlans, showFilms, film, category, inGroup } from './gallery.js?v=frame240'
 import { buy, operator, visitor } from './buy.js?v=photo1'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
@@ -70,7 +70,7 @@ function useFloor() {
   scene={set(v){data=v;paint()},reset(){zoom=1},scale(v){zoom=Math.max(.4,Math.min(5,zoom*v));paint()}}
 }
 try {
-  const view = await import('./view.js?v=crimson1')
+  const view = await import('./view.js?v=frame240')
   ;({color,name,wear,icon,official,kinds:sorted,bare}=view)
   scene = view.viewer($('scene'), () => {})
   $('space').addEventListener('webglcontextlost', () => {
@@ -88,18 +88,43 @@ const btn = (text, run, cls = '') => {
   return b
 }
 
+function measured(p) { return !!(p?.frameEdits && p.sourceFrames && category(p)) }
+function atFrame(p, tick) {
+  const live = new Map()
+  let changed = 0
+  for (const [t,j,id,st] of p.frameEdits) {
+    if (t > tick) continue
+    const c = p.cells[j]
+    live.set(j,[c[0],c[1],c[2],id,st,t/p.sourceFrames[2],'guess','교체 전'])
+    if (t === tick) changed++
+  }
+  p.cells.forEach((c,j) => {
+    const t=Math.round(c[5]*p.sourceFrames[2])
+    if (t <= tick) live.set(j,c)
+    if (tick===t) changed++
+  })
+  return {cells:Array.from(live.values()),changed}
+}
 function render() {
   const sequence = !!category(doc)
+  const timed = measured(doc)
+  const max = timed ? doc.sourceFrames[1]-doc.sourceFrames[0] : doc.cells.length
+  const n = limit || max
+  const batch = timed && limit ? atFrame(doc,n-1) : null
   $('sequence').hidden = !sequence
   if (sequence) {
-    const n = limit || doc.cells.length
-    $('block').max = doc.cells.length
+    $('first').textContent = timed ? '시작' : '첫 칸'
+    $('before').setAttribute('aria-label',timed?'이전 시공 프레임':'한 칸 전')
+    $('after').setAttribute('aria-label',timed?'다음 시공 프레임':'한 칸 다음')
+    $('block').setAttribute('aria-label',timed?'원본 프레임별 변경':'추정 순서 한 칸씩 쌓기')
+    $('block').max = max
     $('block').value = n
-    $('pos').textContent = num(n) + ' / ' + num(doc.cells.length) + '칸'
+    $('pos').textContent = num(n)+' / '+num(max)+(timed?' F':'칸')
     $('before').disabled = n === 1
-    $('after').disabled = n === doc.cells.length
-    const [x,y,z,id] = doc.cells[n-1]
-    $('detail').textContent = (limit ? 'X '+x+' · Y '+y+' · Z '+z+'  '+name(id)+'  |  ' : '') + '외형·순서 추정'
+    $('after').disabled = n === max
+    const [x,y,z,id] = doc.cells[timed?0:n-1]
+    $('detail').textContent = timed ? (batch ? '원본 '+num(doc.sourceFrames[0]+n-1)+'F · 이번 변경 '+num(batch.changed)+'칸 · ' : '')+'4K 정면 판독 · 내부와 시점 일부 추정' :
+      (limit ? 'X '+x+' · Y '+y+' · Z '+z+'  '+name(id)+'  |  ' : '') + '외형·순서 추정'
     if (doc.sourceFrames && doc.sourceProject) {
       const [a,b,fps] = doc.sourceFrames, link = document.createElement('a')
       const t = Math.floor(a/fps)
@@ -110,7 +135,7 @@ function render() {
       $('detail').append(' · ',link,' · 프레임 '+num(a)+'–'+num(b-1))
     }
   }
-  const cells = limit ? doc.cells.slice(0,limit) : doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
+  const cells = batch ? batch.cells : limit ? doc.cells.slice(0,limit) : doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
     kinds = count(cells, sorted(cells)), // 상자는 큰 상자와 작은 상자를 따로 셉니다.
     whole = sum(kinds)
   $('summary').replaceChildren(
@@ -171,6 +196,7 @@ function render() {
     }),
   )
   const data = {
+    ...(timed && {bounds:doc.cells}),
     winter: winter(doc),
     villa: doc.modelRevision === 'villa-3',
     full: all,
@@ -189,17 +215,19 @@ function render() {
 }
 function step(n) {
   if (!category(doc)) return
-  limit = Math.max(1,Math.min(n,doc.cells.length))
+  const timed = measured(doc)
+  limit = Math.max(1,Math.min(n,timed ? doc.sourceFrames[1]-doc.sourceFrames[0] : doc.cells.length))
   low = 0
-  high = doc.cells[limit-1][1]
+  high = timed ? H-1 : doc.cells[limit-1][1]
   flat = all = false
   focus = ''
   render()
+  if(timed) document.dispatchEvent(new CustomEvent('source-step',{detail:limit-1}))
 }
 $('first').onclick = () => step(1)
 $('block').oninput = e => step(+e.target.value)
-$('before').onclick = () => step((limit || doc.cells.length)-1)
-$('after').onclick = () => step((limit || doc.cells.length)+1)
+$('before').onclick = () => step((limit || +$('block').max)-1)
+$('after').onclick = () => step((limit || +$('block').max)+1)
 $('whole').onclick = () => pick(0,H-1,true)
 function pick(from, to, full = false) {
   limit = 0
@@ -271,7 +299,7 @@ let booth
 async function photo(p, wide) {
   if (fallback) return ''
   if (!booth) {
-    const view = await import('./view.js?v=crimson1'), box = document.createElement('div'), canvas = document.createElement('canvas')
+    const view = await import('./view.js?v=frame240'), box = document.createElement('div'), canvas = document.createElement('canvas')
     box.id = 'booth'
     box.append(canvas)
     document.body.append(box)
@@ -312,6 +340,7 @@ function show(id) {
     }),
   )
   scene.reset()
+  if(measured(doc))scene.front?.()
   pick(0, H - 1, true)
   const now = $('plans').querySelector('[aria-current=true]')
   if (now) $('plans').scrollLeft = now.offsetLeft - $('plans').offsetLeft - 120
