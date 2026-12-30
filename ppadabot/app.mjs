@@ -16,8 +16,8 @@ import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
 import {recorder} from './replay.mjs?v=cff462e041'
 import {installBoxes} from './box-area.mjs?v=cff462e041'
 import {installSurvey} from './survey.mjs?v=cff462e041'
-import {startPen} from './road-pen.mjs?v=pen1'
-import {keepRoad} from './road-editor.mjs?v=pen1'
+import {startPen} from './road-pen.mjs?v=pen2'
+import {keepRoad,canDrawRoad} from './road-editor.mjs?v=pen2'
 import {convert,sound,pack} from './house.mjs?v=road1'
 import {surfaces,destination,stillMatches,sameShape} from './road-terrain.mjs?v=pen1'
 import {installMinimap} from './minimap.mjs?v=terrain1'
@@ -562,9 +562,10 @@ mineButton.id='mine'
 const farmButton=act('farm','농사',b=>opened===b?close():pop(b,h('h2',{},'농사'),h('div',{className:'stack'},btn('영역 선택 · 기존 밭 관리',()=>{close();survey.open('existing')},'go'),btn('영역 선택 · 새 밭 만들기',()=>{close();survey.open('farm')}),btn('거두고 다시 심기',()=>{close();send('농사해')},'go'),btn('계속 돌보기',()=>{close();send('알아서 농사해')}),btn('물 옆에 밭 만들기',()=>{close();send('밭 만들어')}))))
 const selectButton=act('area','영역 선택',areaMenu)
 selectButton.id='select-area';selectButton.title='영역 선택 · Ctrl 또는 Ctrl + 드래그'
+const roadEnabled=!watchPage&&canDrawRoad()
 const roadButton=btn('',sketchRoad,'',{id:'road-tool',title:'이 화면에서 길 그리기','aria-label':'길 펜'})
 roadButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 16 4l4 4L7 21H3zm14-14 2-2 4 4-2 2z"/></svg><span>길 펜</span>'
-const acts=[...(!watchPage?[roadButton,selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
+const acts=[...(!watchPage?[...(roadEnabled?[roadButton]:[]),selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
 // 전원. 컴퓨터, 휴대폰, 다른 기기의 조작실이 모두 이 버튼 하나로 켜고 끕니다. -----------------
 // 예전 빠다봇은 power를 보내지 않으므로 짐작하고, 그때 쓰던 말로 전합니다.
 const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'
@@ -606,7 +607,7 @@ function areaMenu(){
   if(!survey||!surveySource())return toast('실시간 지도가 들어오면 선택할 수 있습니다')
   boxTool.reset()
   pop(selectButton,h('h2',{},'영역 선택'),h('div',{className:'stack'},
-    btn('길 그리기 · 계단과 다리',()=>{close();sketchRoad()},'go'),
+    ...(roadEnabled?[btn('길 그리기 · 계단과 다리',()=>{close();sketchRoad()},'go')]:[]),
     btn('평지화하기',()=>{close();survey.open()},'go'),
     btn('기존 밭 관리',()=>{close();survey.open('existing')},'go'),
     btn('새 밭 만들기',()=>{close();survey.open('farm')}),
@@ -649,7 +650,7 @@ const survey=scene&&!watchPage?installSurvey(scene,{
   }
 }):null
 // 지도. 설정에서 켤 때만 나옵니다.
-const minimap=scene?installMinimap(scene,{road:!watchPage?()=>mode!=='watch'&&sketchRoad():null,canRoad:()=>['remote','demo','local'].includes(mode)&&!previewState&&!tape.active,host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden&&!scene.pathMode,
+const minimap=scene?installMinimap(scene,{road:roadEnabled?()=>mode!=='watch'&&sketchRoad():null,canRoad:()=>roadEnabled&&['remote','demo','local'].includes(mode)&&!previewState&&!tape.active,host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden&&!scene.pathMode,
   source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
   pick:watchPage?null:(at,x,y,key)=>{
     if(tape.active||survey?.on||scene.mapTool||scene.draft||bag.open||page||!surveySource())return
@@ -666,7 +667,7 @@ function currentGround(x,z){
 }
 function saveRoad(p){return keepRoad(p).then(()=>toast('이 브라우저의 빠다 건축실 → 내 도면에 저장했습니다.'))}
 async function sketchRoad(){
-  if(scene?.penSession)return
+  if(!roadEnabled||scene?.penSession)return
   if(page)sheet(null)
   close()
   if(!scene||survey?.on||scene.draft||scene.mapTool||scene.zone?.k==='house')return toast('진행 중인 영역 선택이나 미리 보기를 먼저 마쳐 주세요.')
@@ -1229,7 +1230,7 @@ const pages={
       row('지도',watchPage?'봇과 사람, 몹의 자리를 위에서 봄':'땅이나 사람 표시를 두 번 눌러 이동',mapButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
-    if(!watchPage&&mode!=='watch')group.append(row('길 그리기','지형을 따라 계단과 다리까지 AI로 설계',btn('길 그리기',sketchRoad,'small go',{id:'b-road'})))
+    if(roadEnabled&&mode!=='watch')group.append(row('길 그리기','지형을 따라 계단과 다리까지 AI로 설계',btn('길 그리기',sketchRoad,'small go',{id:'b-road'})))
     if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))
     if(mode!=='watch'&&mode!=='demo'){
       group.append(row('빠다 건축실','건축 도면과 내 도면을 입체로 보고 봇에게 짓게 하기',h('a',{className:'button small',href:'https://ppadaovo.github.io/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')),

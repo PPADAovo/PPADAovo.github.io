@@ -1,6 +1,15 @@
 import {fitRoad,profileView,drawScene} from './road-terrain.mjs?v=pen1'
 import {drawRoad,blueprint,blocks,example,valid,prompt} from './road.mjs?v=terrain1'
 const peer='http://127.0.0.1:18797'
+// 가로 모드와 데스크톱 사이트를 요청한 휴대폰도 차단한다. PC의 창 크기는 기준으로 삼지 않는다.
+export function canDrawRoad(device=navigator,display=screen,media=matchMedia){
+ if(device.userAgentData?.mobile||/Mobi|Android|iPhone|iPod|iPad|Windows Phone|IEMobile|webOS|Opera Mini/i.test(device.userAgent))return false
+ if(device.maxTouchPoints>0){
+  if(device.platform==='MacIntel'||/Linux (arm|aarch)/i.test(device.platform))return false
+  if(Math.min(display.width,display.height)<=600||!/^Win/.test(device.platform)&&media('(pointer:coarse) and (hover:none)').matches&&Math.min(display.width,display.height)<=860)return false
+ }
+ return true
+}
 export function ai(model,data,signal){
  return new Promise((ok,no)=>{
   const win=window.open(peer+'/connect','_blank','popup,width=450,height=320')
@@ -24,6 +33,7 @@ export function ai(model,data,signal){
 }
 
 export function openRoad({map=null,land=null,save=null,preview=null,caption=''}={}){
+ if(!canDrawRoad())return
  const host=document.createElement('div'),root=host.attachShadow({mode:'open'})
  root.innerHTML=`<link rel="stylesheet"><dialog aria-label="길 그리기">
  <header><strong>길 그리기</strong><span id="source"></span><button id="close" aria-label="닫기">×</button></header>

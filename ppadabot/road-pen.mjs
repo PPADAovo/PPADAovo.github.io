@@ -1,6 +1,6 @@
 import {blocks,drawRoad,example,blueprint,valid} from './road.mjs?v=terrain1'
 import {fitRoad,validStructure,structures} from './road-terrain.mjs?v=pen1'
-import {ai} from './road-editor.mjs?v=pen1'
+import {ai,canDrawRoad} from './road-editor.mjs?v=pen2'
 const materialNames=Object.keys(blocks).slice(0,18)
 const stairs={spruce_planks:'spruce_stairs',oak_planks:'oak_stairs',cherry_planks:'cherry_stairs',quartz_block:'quartz_stairs',sandstone:'sandstone_stairs',smooth_sandstone:'sandstone_stairs',deepslate_tiles:'deepslate_tile_stairs'}
 const palette={...example,curve:'corners',stair:'stone_brick_stairs',deck:'spruce_planks',rail:'spruce_fence',foundation:'cobblestone',clearance:1,arch:0,landing:1}
@@ -89,7 +89,7 @@ export function penMesh(plan,land,ox,oz){
  return {o:[ox+o[0],o[1],oz+o[2]],s,p,v}
 }
 export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onlineAI=true}){
- if(scene.penSession)return
+ if(!canDrawRoad()||scene.penSession)return
  const canvas=scene.canvas,ox=x-64,oz=z-64,ui=document.createElement('section'),dot=document.createElement('i')
  ui.id='road-pen';ui.setAttribute('aria-label','길 펜');dot.id='pen-dot';dot.hidden=true
  ui.innerHTML=`<div class="title">✎ 길 펜 <button id="done">닫기 ×</button></div>
