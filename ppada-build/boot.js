@@ -2,7 +2,7 @@
 const error = document.getElementById('boot-error')
 error.querySelector('a').href = location.href
 error.querySelector('a').onclick = event => { event.preventDefault(); location.reload() }
-import('./open.js?v=photo1').catch(e => {
+import('./open.js?v=shelf151').catch(e => {
   error.hidden = false
   console.error('건축실을 열지 못했습니다.', e)
 })

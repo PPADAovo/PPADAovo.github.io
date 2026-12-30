@@ -1,9 +1,9 @@
-import { catalog, combine } from './catalog.js?v=reviews72'
-import { usable, order, merge, size } from './plans.js?v=turn5'
+import { catalog, combine } from './catalog.js?v=shelf151'
+import { usable, order, merge, size } from './plans.js?v=shelf151'
 import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film } from './gallery.js?v=photo1'
+import { showPlans, showFilms, film, category, inGroup } from './gallery.js?v=shelf151'
 import { buy, operator, visitor } from './buy.js?v=photo1'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
@@ -15,6 +15,7 @@ let shop = 'https://ppadaovo.github.io/ppada-shop/'
 try {
   shop = localStorage.getItem('ppada-shop-at') || shop
 } catch {}
+let group = '', limit = 0
 let plans = [],
   devices = [],
   builds = [],
@@ -88,7 +89,28 @@ const btn = (text, run, cls = '') => {
 }
 
 function render() {
-  const cells = doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
+  const sequence = !!category(doc)
+  $('sequence').hidden = !sequence
+  if (sequence) {
+    const n = limit || doc.cells.length
+    $('block').max = doc.cells.length
+    $('block').value = n
+    $('pos').textContent = num(n) + ' / ' + num(doc.cells.length) + '칸'
+    $('before').disabled = n === 1
+    $('after').disabled = n === doc.cells.length
+    const [x,y,z,id] = doc.cells[n-1]
+    $('detail').textContent = (limit ? 'X '+x+' · Y '+y+' · Z '+z+'  '+name(id)+'  |  ' : '') + '외형·순서 추정'
+    if (doc.sourceFrames && doc.sourceProject) {
+      const [a,b,fps] = doc.sourceFrames, link = document.createElement('a')
+      const t = Math.floor(a/fps)
+      link.href = 'https://www.youtube.com/watch?v='+doc.sourceProject+'&t='+t+'s'
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = '원본 '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' ↗'
+      $('detail').append(' · ',link,' · 프레임 '+num(a)+'–'+num(b-1))
+    }
+  }
+  const cells = limit ? doc.cells.slice(0,limit) : doc.cells.filter((c) => c[1] <= high && (c[1] >= low || $('cum').checked)),
     kinds = count(cells, sorted(cells)), // 상자는 큰 상자와 작은 상자를 따로 셉니다.
     whole = sum(kinds)
   $('summary').replaceChildren(
@@ -139,7 +161,7 @@ function render() {
   )
   const whole2 = all ? whole : sum(count(doc.cells))
   $('total').replaceChildren(
-    ...[[all ? '합계' : '이 층 합계', whole], ...(all ? [] : [['도면 전체', whole2]])].map(([k, n]) => {
+    ...[[all ? '합계' : limit ? '여기까지' : '이 층 합계', whole], ...(all ? [] : [['도면 전체', whole2]])].map(([k, n]) => {
       const row = document.createElement('div'), left = document.createElement('span'), right = document.createElement('b'), small = document.createElement('small')
       left.textContent = k
       small.textContent = sets(n)
@@ -165,7 +187,22 @@ function render() {
   const now = doc
   if (seen !== now) official((seen = now).cells, winter(now)).then((fresh) => fresh && doc === now && render()).catch(() => {})
 }
+function step(n) {
+  if (!category(doc)) return
+  limit = Math.max(1,Math.min(n,doc.cells.length))
+  low = 0
+  high = doc.cells[limit-1][1]
+  flat = all = false
+  focus = ''
+  render()
+}
+$('first').onclick = () => step(1)
+$('block').oninput = e => step(+e.target.value)
+$('before').onclick = () => step((limit || doc.cells.length)-1)
+$('after').onclick = () => step((limit || doc.cells.length)+1)
+$('whole').onclick = () => pick(0,H-1,true)
 function pick(from, to, full = false) {
+  limit = 0
   low = from
   high = to
   all = full
@@ -177,6 +214,7 @@ const TABS = { builds: 'tab-builds', houses: 'houses', gear: 'gear', films: 'fil
 const shelf = () => (side === 'gear' ? devices : side === 'builds' ? builds : plans)
 // 건축과 장치를 오갑니다. 보여 줄 도면이 없으면 PC에서 가져오는 첫 화면이 나옵니다.
 async function turn(to, id) {
+  group = ''
   side = to
   document.body.classList.toggle('mine', to === 'houses')
   for (const [k, v] of Object.entries(TABS)) {
@@ -220,7 +258,12 @@ function wall() {
     guest,
     look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
   })
-  else showPlans($('gallery'), shelf(), { photo, look, build: want })
+  else showPlans($('gallery'), shelf(), { photo, look, build: want, group, choose: value => {
+    group = value
+    wall()
+    scrollTo(0,0)
+    keep()
+  } })
 }
 let back = 0, seen
 // 목록의 그림은 도면을 열었을 때와 같은 모형, 같은 각도로 찍습니다.
@@ -245,6 +288,8 @@ async function photo(p, wide) {
 }
 function show(id) {
   doc = shelf().find((p) => p.id === id) || shelf()[0]
+  group = side === 'houses' ? category(doc) : ''
+  const siblings = group ? inGroup(plans,group) : shelf().filter(p=>!category(p))
   document.body.classList.remove('empty', 'browse')
   $('welcome').hidden = true
   $('plans').hidden = false
@@ -256,7 +301,7 @@ function show(id) {
   $('order').hidden = !shop || side === 'gear'
   $('plans').replaceChildren(
     ...(side !== 'gear' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
-    ...shelf().map((p) => {
+    ...siblings.map((p) => {
       const b = btn(p.title, () => {
         show(p.id)
         keep()
@@ -402,7 +447,7 @@ $('flat').onclick = () => {
 $('range').oninput = () => pick(+$('range').value, +$('range').value)
 $('prev').onclick = () => pick(Math.max(0, high - 1), Math.max(0, high - 1))
 $('next').onclick = () => pick(Math.min(H - 1, high + 1), Math.min(H - 1, high + 1))
-$('cum').onchange = render
+$('cum').onchange = () => limit ? pick(high,high) : render()
 $('plus').onclick = () => scene.scale(1.25)
 $('minus').onclick = () => scene.scale(0.8)
 
@@ -446,7 +491,7 @@ $('catalog-file').onchange = async e => {
     incoming = rows
     describe()
   } catch {
-    report('건축소 도면 묶음 JSON 파일을 확인하세요. 목록을 바꾸지 않았습니다.')
+    report('도면 묶음 JSON 파일을 확인하세요. 목록을 바꾸지 않았습니다.')
   }
 }
 async function updateLibrary(restore) {
@@ -466,7 +511,9 @@ async function updateLibrary(restore) {
   plans = order(next.plans)
   incoming = []
   library.close()
-  await turn(next.side === 'gear' ? 'gear' : 'houses', next.last)
+  await greet()
+  await turn(next.side === 'gear' ? 'gear' : 'houses', restore ? next.last : '')
+  await keep()
 }
 for (const id of ['apply-catalog', 'restore-catalog']) {
   $(id).onclick = async () => {
@@ -482,7 +529,15 @@ await greet()
 if (/^#plan=/.test(location.hash)) await receive()
 // 처음 열면 건축 목록이 보이고, 그다음부터는 마지막에 보던 곳을 엽니다.
 if (!doc) {
-  const asked = { '#장치': 'gear', '#내도면': 'houses', '#영상': 'films', '#건축': 'builds' }[decodeURIComponent(location.hash)]
+  const importing = decodeURIComponent(location.hash) === '#도면가져오기'
+  const asked = { '#도면가져오기':'houses', '#장치': 'gear', '#내도면': 'houses', '#영상': 'films', '#건축': 'builds' }[decodeURIComponent(location.hash)]
   const last = kept?.home && kept.side in TABS && (kept.side !== 'houses' || plans.length) ? kept.side : 'builds'
-  await turn(asked || last, asked ? '' : kept?.last)
+  const folder = { '#자연':'자연', '#관문':'관문' }[decodeURIComponent(location.hash)]
+  await turn(folder ? 'houses' : asked || last, folder || asked ? '' : kept?.last)
+  if (importing) { history.replaceState(null, '', location.pathname + location.search); await $('manage').onclick() }
+  if (folder && inGroup(plans,folder).length) { group=folder; wall() }
+  if (folder && !inGroup(plans,folder).length) {
+    const target = plans.length ? $('gallery') : $('welcome')
+    target.prepend(btn('이 브라우저에 도면 묶음 가져오기', () => $('manage').click()))
+  }
 }

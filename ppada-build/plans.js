@@ -43,6 +43,10 @@ export const order = (plans) =>
     .map((p) => ({
       id: p.id,
       ...(typeof p.sourceProject === 'string' && /^[\w-]{11}$/.test(p.sourceProject) && { sourceProject: p.sourceProject }),
+      ...(Array.isArray(p.sourceFrames) && p.sourceFrames.length === 3 &&
+        p.sourceFrames.every(n => Number.isSafeInteger(n) && n >= 0) &&
+        p.sourceFrames[1] > p.sourceFrames[0] && p.sourceFrames[2] > 0 &&
+        { sourceFrames: p.sourceFrames.slice() }),
       title: p.title.slice(0, 120),
       cells: p.cells,
       modelRevision: p.modelRevision || '',
