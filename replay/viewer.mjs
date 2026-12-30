@@ -1,5 +1,6 @@
 import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=trail4'
-import {controller} from './control.mjs?v=scoped6'
+import {controller} from './control.mjs?v=rooms7'
+import {installTools} from './tools.mjs?v=rooms7'
 import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=scoped4'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
@@ -8,13 +9,25 @@ const midnight=t=>new Date(day(t)+'T00:00:00').getTime()
 const stamp=t=>day(t)+'  '+clock(t)
 const ids=[1,2,3,4,5,6],DAY=86400000
 let bot=1,scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
-const controls=controller(ask)
 const controlLink=allowed&&location.hash.startsWith('#control=')
-if(controlLink){
- $('roster').hidden=true
- $('info').setAttribute('aria-pressed','false')
- $('armor').setAttribute('aria-pressed','false')
- $('armor').textContent='갑옷 끔'
+const controls=controlLink?controller(ask):{show(){}}
+$('roster').hidden=true
+$('info').setAttribute('aria-pressed','false')
+$('armor').setAttribute('aria-pressed','false')
+$('armor').textContent='갑옷 끔'
+if(!controlLink){
+ $('control').remove()
+ $('extraSettings').remove()
+ $('events').hidden=true
+ $('talk').setAttribute('aria-pressed','false')
+ $('talk').textContent='채팅·행동'
+ $('filters').querySelector('[data-kind="all"]').remove()
+ $('info').hidden=true
+}
+const tools=controlLink?installTools({ask,controls,read:()=>({scene,live:lastLive,bot,session:info?.session})}):null
+function access(ctx){
+  controls.show(ctx)
+  tools?.show(ctx)
 }
 let following=liveMode,refreshing=false,epoch=0
 function mode(on){
@@ -43,7 +56,7 @@ const speed=()=>Number($('speed').value)
 let frozen=0,startWall=0,startGame=0,until=0,tab='all',notes=[],actionWindows=[],lastLive=null
 const position=now=>!playing||!startWall?(frozen||current):Math.max(current,Math.min(until,startGame+Math.max(0,now-startWall)*speed()))
 const stateText=flags=>['웅크림','달리기','수영','비행','탑승','취침','불붙음','','공중'].filter((v,i)=>v&&flags&(1<<i)).join(' · ')||'서 있음'
-const hp=v=>Number.isFinite(v)?'♥ '+Math.round(v*10)/10:'체력 미확인'
+const hp=v=>Number.isFinite(v)?'♥ '+Math.round(v*10)/10:''
 const words={iron:'철',stone:'돌',diamond:'다이아',wooden:'나무',golden:'금',netherite:'네더라이트',leather:'가죽',chainmail:'사슬',copper:'구리',helmet:'투구',chestplate:'흉갑',leggings:'각반',boots:'장화',sword:'검',shovel:'삽',axe:'도끼',pickaxe:'곡괭이',hoe:'괭이',shield:'방패',elytra:'겉날개',trident:'삼지창',grass_block:'잔디 블록',grass:'잔디',dirt:'흙',cobblestone:'조약돌',sand:'모래',torch:'횃불',tnt:'TNT',bow:'활',crossbow:'쇠뇌',water:'물',lava:'용암',bucket:'양동이',apple:'사과',bread:'빵',carrot:'당근',baked_potato:'구운 감자',zombie:'좀비',skeleton:'스켈레톤',creeper:'크리퍼',enderman:'엔더맨',spider:'거미',oak:'참나무',planks:'판자',log:'원목',block:'블록'}
 Object.assign(words,{white:'흰색',black:'검은색',gray:'회색',light:'연한',blue:'파란색',red:'빨간색',green:'초록색',concrete:'콘크리트',wool:'양털',gravel:'자갈',granite:'화강암',diorite:'섬록암',andesite:'안산암',spruce:'가문비나무',acacia:'아카시아',birch:'자작나무',stone_bricks:'석재 벽돌',smooth:'매끈한',slab:'반 블록',gunpowder:'화약',bow:'활',arrow:'화살',shield:'방패',sandstone:'사암',clay:'점토',deepslate:'심층암',wheat:'밀',fire:'불',glass:'유리',snow:'눈'})
 const item=n=>n?(words[n]||n.split('_').map(w=>words[w]||w).join(' ')):''
@@ -54,20 +67,21 @@ function drawInfo(l){
    const el=node('article','')
    el.append(node('strong',title))
    if(act)el.append(node('div',act,'job'))
-   el.append(node('div',[hp(h),Number.isFinite(food)?'허기 '+food:null,stateText(flags)].filter(Boolean).join(' · '),'stats'))
+   const stats=[hp(h),Number.isFinite(food)?'허기 '+food:null,Number.isFinite(flags)?stateText(flags):''].filter(Boolean)
+   if(stats.length)el.append(node('div',stats.join(' · '),'stats'))
    const buffs=statusText(effects)
    if(buffs)el.append(node('small','효과  '+buffs,'buffs'))
-   if(gear){
+   if(gear?.length){
      el.append(node('small','손  '+(item(gear[0])||'맨손')+(gear[5]?'  /  '+item(gear[5]):'')))
      const armor=gear.slice(1,5).filter(Boolean).map(item)
-     el.append(node('small','방어구  '+(armor.join(' · ')||'없음')))
+     if(armor.length)el.append(node('small','방어구  '+armor.join(' · ')))
    }
    rows.push(el)
  }
  person((r?.name||'빠다봇')+' · '+bot+'호',r?.hp,l.me[5],r?.equipped,r?.act|| (l.dig?'채굴 중':l.path?.length?'이동 중':r?'대기 중':'이전 녹화 · 상세 상태 없음'),r?.food,l.me[6])
  for(const [id,k,n,x,y,z,,flags,,,,g,effects] of l.e||[]){
    if(k!=='player')continue
-   const a=g?g.split(','):[],rank=r?.ranks?.[id]
+   const a=g?g.split(','):[],rank=scene?.numbers?.get(n)||r?.ranks?.[id]
    person(n+(rank?' · '+rank+'호':'')+' · '+Math.round(Math.hypot(l.me[0]-x,l.me[1]-y,l.me[2]-z))+'칸',r?.health?.[id],flags,g?[a[0],...a.slice(2,6),a[1]]:r?[]:null,null,null,effects)
  }
  const y=box.scrollTop;box.replaceChildren(...rows);box.scrollTop=y
@@ -132,7 +146,7 @@ function decorate(scene){
  scene.replayTime=position;scene.replaySpeed=()=>playing?speed():0
  scene.replayTag=(id,p)=>{
    if(p.kind!=='bot'&&p.kind!=='player')return ''
-   const r=lastLive?.rec,rank=id==='me'?bot:r?.ranks?.[id]
+   const r=lastLive?.rec,rank=id==='me'?bot:scene.numbers?.get(p.name)||r?.ranks?.[id]
    return [rank?'빠다봇 '+rank+'호':'',r?hp(id==='me'?r.hp:r.health?.[id]):'',p.flags&1?'웅크림':''].filter(Boolean).join(' · ')
  }
  scene.drawReplay=t=>{
@@ -165,7 +179,7 @@ for(const b of $('filters').children)b.onclick=()=>{
  messages(current);$('lines').scrollTop=$('lines').scrollHeight
 }
 
-if(controlLink)$('filters').querySelector('[data-kind="chat"]').click()
+$('filters').querySelector('[data-kind="chat"]').click()
 if(!ids.includes(bot))bot=1
 function hint(s){
   clearTimeout(noticeTimer);$('notice').textContent=s
@@ -185,8 +199,8 @@ if(allowed)try{
 const get=(path,signal)=>{const u=new URL(path,'http://x/');return ask(u.pathname.slice(1),{bot:Number(u.searchParams.get('bot')),t:Number(u.searchParams.get('t'))||0},{signal})}
 relay.listeners.add(r=>{if(!r.connected&&!current)empty('중계 서버에 다시 연결하는 중이에요')})
 for(const id of ids){
-  const b=document.createElement('button');b.hidden=true;b.className='small';b.textContent=id+'호'
-  b.onclick=()=>{if(id!==bot){select(id)}}
+  const b=document.createElement('button');b.hidden=true;b.disabled=true;b.className='small';b.textContent=id+'호'
+  b.onclick=()=>{if(!b.disabled&&id!==bot){select(id)}}
   $('bots').append(b)
 }
 function buttons(){
@@ -238,16 +252,18 @@ async function refresh(){
     info=data
     const {ranges,now,cut,status,live,title}=info
     const can=info.canControl===true&&controlLink
-    controls.show(can&&following&&live[bot]?{bot,session:info.session}:null)
+    access(can&&following&&live[bot]?{bot,session:info.session}:null)
     $('roomName').textContent=title+(can&&following?' 조작실':'')
     document.querySelector('footer .note').textContent=can&&following?'현재 서버에서만 조작 가능':'이 서버의 기록만 표시됩니다 · 관람 전용'
     document.title=title+(can&&following?' · 빠다봇 조작실':' · 빠다봇 관람실')
     const list=ids.filter(i=>following?live[i]:status[i])
     for(const i of ids){
       const b=$('bots').children[i-1],s=status[i]||'휴대폰 대기'
-      b.hidden=!list.includes(i)
-      b.title=i+'호 · '+s;b.classList.toggle('on',s.startsWith('녹화 중'))
-      b.setAttribute('aria-pressed',String(i===bot))
+      b.hidden=!following&&!list.includes(i)
+      b.disabled=!list.includes(i)
+      b.setAttribute('aria-label',i+'호 · '+(b.disabled?'이 서버의 실시간 연결 대기':s))
+      b.title=b.getAttribute('aria-label');b.classList.toggle('on',s.startsWith('녹화 중'))
+      b.setAttribute('aria-pressed',String(!b.disabled&&i===bot))
     }
     if(list.length&&!list.includes(bot))return select(list[0])
     $('status').textContent=title+(list.length?' · '+bot+'호':'')+(following?' · 실시간':' · 7일 다시보기')
@@ -282,7 +298,8 @@ async function refresh(){
     }
   }catch{
     if(bot!==id||epoch!==token)return
-    controls.show(null)
+    access(null)
+    for(const b of $('bots').children)b.disabled=true
     $('status').textContent='녹화 PC와 연결되지 않음'
     if(!current)empty('전용 링크와 녹화 PC 연결을 확인해 주세요. 자동으로 다시 시도합니다.')
   }finally{if(epoch===token)refreshing=false}
@@ -308,6 +325,7 @@ window.addEventListener('resize',fitCamera)
 function displayGroup(){
   fitCamera()
   const active=!!scene?.group
+  $('groupTool')?.setAttribute('aria-pressed',String(active))
   group.textContent=active?'켜짐':'꺼짐'
   group.setAttribute('aria-pressed',String(active))
 }
@@ -327,7 +345,7 @@ group.onclick=()=>{
 }
 function select(id){
   epoch++;refreshing=false;goBackTo=current||0
-  controls.show(null)
+  access(null)
   bot=id;info=page=null;current=0;session++;request?.abort();loading=editing=false;pause()
   resetScene();hint('');$('stamp').textContent='--:--:--'
   if(scene)empty('기록을 찾고 있어요')

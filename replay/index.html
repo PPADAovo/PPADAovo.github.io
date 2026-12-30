@@ -7,7 +7,7 @@
 <meta name="description" content="빠다봇이 마인크래프트 렐름에서 지난 7일 동안 한 일을 3D로 다시 봅니다. 녹화 PC가 켜져 있을 때 볼 수 있어요.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css?v=r1">
-<link rel="stylesheet" href="viewer.css?v=scoped6">
+<link rel="stylesheet" href="viewer.css?v=rooms7">
 <canvas id="view" aria-label="녹화한 3D 장면. 드래그로 회전하고 휠로 확대할 수 있습니다"></canvas>
 <i id="cross"></i><div id="tags" aria-hidden="true"></div>
 <header>
@@ -16,9 +16,13 @@
 </header>
 <dialog id="settings" aria-labelledby="optionsTitle">
   <div class="optionBody">
-    <div class="row"><h2 id="optionsTitle">리플레이 설정</h2><button class="small" id="closeSettings">닫기</button></div>
+    <div class="row"><h2 id="optionsTitle">화면 설정</h2><button class="small" id="closeSettings">닫기</button></div>
     <div class="row"><div><strong>통합 시야</strong><p>같은 월드와 차원의 봇을 선으로 잇고 가운데를 따라갑니다.</p></div>
       <button id="group" class="small" aria-label="통합 시야" aria-pressed="false">꺼짐</button>
+    </div>
+    <div id="extraSettings" hidden>
+      <div class="row"><div><strong>지도</strong><p>지형과 봇 위치를 보고 이동할 곳을 고릅니다.</p></div><button class="small" id="mapOption">열기</button></div>
+      <div class="row"><div><strong>영역 선택</strong><p>지도에서 두 모서리를 찍어 평지화나 농사를 시킵니다.</p></div><button class="small" id="zoneOption">선택</button></div>
     </div>
   </div>
 </dialog>
@@ -32,10 +36,15 @@
  <p>PPADABOT</p><h2>서버 전용 입장</h2>
  <p>받은 전용 링크를 열거나 아래에 붙여 넣으세요.<br>조작 링크는 실시간 화면에서 작업을 시킬 수 있어요.</p>
  <form id="unlock"><input type="password" id="invite" autocomplete="off" placeholder="서버 전용 링크" aria-label="서버 전용 링크" required><button class="go">입장</button></form>
- <p role="status" id="invalid"></p><a href="/ppadabot/control.html">빠다봇 조작실 ↗</a>
+ <p role="status" id="invalid"></p><a href="../ppada-links/">빠다봇 링크 모음 ↗</a>
 </main>
 <footer>
   <div id="control" hidden>
+    <div id="shortcuts">
+      <button class="small" id="mineTool">채굴</button><button class="small" id="farmTool">농사</button>
+      <button class="small" id="depotTool">창고</button><button class="small" id="areaTool">영역 선택</button>
+      <button class="small" id="mapTool">지도</button><button class="small" id="groupTool" aria-pressed="false">통합 시야</button>
+    </div>
     <form id="task">
       <strong id="target"></strong>
       <select id="kind" aria-label="작업 종류"></select>
@@ -73,5 +82,5 @@
     <button id="first" class="small">처음</button><button id="last" class="small">최신</button>
   </div>
 </footer>
-<script type="module" src="viewer.mjs?v=scoped6"></script>
+<script type="module" src="viewer.mjs?v=rooms8"></script>
 </html>

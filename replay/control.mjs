@@ -81,7 +81,13 @@ export function controller(ask){
      kind.value='0';chat.value='';coords.forEach(e=>e.value='');update()
    }
  }
- async function run(task,typed=false){
+ function choose(label){
+   const i=tasks.findIndex(t=>t[0]===label)
+   if(i<0||!active||busy)return
+   kind.value=String(i);chat.value='';update()
+   if(!item.hidden)item.focus()
+ }
+ async function run(task,typed=false,promptText=task){
    if(!active||busy)return
    if(!task){
      result.textContent='지원하지 않는 명령이에요. 메뉴에서 작업과 수량을 고르면 명령 예시가 보여요.'
@@ -89,7 +95,7 @@ export function controller(ask){
      return
    }
    const ctx=active
-   if(task!=='상태'&&task!=='멈춰'&&!confirm(ctx.bot+'호에게 “'+task+'” 작업을 시킬까요?'))return
+   if(task!=='상태'&&task!=='멈춰'&&!confirm(ctx.bot+'호에게 “'+promptText+'” 작업을 시킬까요?'))return
    busy=true
    const fields=[...$('task').querySelectorAll('button,select,input')].filter(e=>!e.disabled)
    fields.forEach(e=>e.disabled=true)
@@ -117,5 +123,5 @@ export function controller(ask){
  $('task').onsubmit=e=>{e.preventDefault();if(!composing)run(text(),byChat())}
  $('stopTask').onclick=()=>run('멈춰')
  update()
- return {show}
+ return {show,choose,run}
 }

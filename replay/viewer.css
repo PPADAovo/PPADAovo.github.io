@@ -142,3 +142,26 @@ header section:last-child{flex-wrap:wrap}
 @media(max-width:650px){#task{gap:5px;font-size:14px}#task :is(button,select,input){padding:4px 6px}#result{font-size:12px}#task #coords input{width:65px}body.following footer .top{font-size:12px;gap:6px}body.following #stamp{font-size:15px}}
 
 @media(max-width:810px){body:has(#control:not([hidden])) header h1{display:block;font-size:14px}body:has(#control:not([hidden])) header section:first-child{flex-wrap:wrap}body:has(#control:not([hidden])) #roster{max-height:32vh}body:has(#control:not([hidden])) #events{max-height:23vh}}
+
+#bots{gap:5px}#bots .small{min-width:0;padding-inline:9px}#bots button:disabled{color:#a4acb3;background:#282d34;opacity:.8;cursor:default}
+#extraSettings[hidden],#info[hidden]{display:none!important}
+#extraSettings{border-top:1px solid #ffffff29}
+#shortcuts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#shortcuts button{min-height:31px;padding:4px 14px;font-size:14px}
+#shortcuts button[aria-pressed=true]{color:var(--lime);background:#31553a}
+#shortcuts #areaTool{background:#325959}
+#toolbox{margin:auto;border:2px solid #101215;background:#1e262e;color:#edf3f6;padding:0;width:min(540px,94vw);max-height:92dvh;box-shadow:0 10px 32px #0008}
+#toolbox::backdrop{background:#0c17218a}
+#toolHead,.toolRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#toolHead{padding:10px 16px;justify-content:space-between;background:#151c22;position:sticky;top:0;z-index:1}
+#toolHead h2{font:inherit;font-size:19px;color:var(--lime)}
+#toolBody{display:grid;gap:10px;padding:15px;line-height:1.5}
+#toolBody p{font-size:14px;word-break:keep-all}#toolBody small{color:#ffdf94}#toolBody small:empty{display:none}
+#toolBody :is(button,select){font-size:14px;min-height:36px;padding:4px 10px}
+#toolBody .go{margin-left:auto}#toolBody .mapPoint{font-size:14px;margin-right:auto}
+.shelves{max-height:52dvh;overflow:auto}.shelves details{border-top:1px solid #ffffff26;padding:9px 3px}.shelves summary{cursor:pointer;color:#cef0d0}
+#roomMap{background:#090d12;display:block;cursor:crosshair;touch-action:manipulation;width:min(100%,50dvh);aspect-ratio:1;margin:auto;outline:2px solid #101215}
+@media(max-width:1380px){header{gap:6px}header section{gap:7px;padding:8px}header .small{padding-inline:7px;font-size:14px}header h1{font-size:16px}}
+@media(max-width:1150px){header{flex-wrap:wrap}header section{max-width:100%}header section:last-child{flex-wrap:wrap}#bots button.small{padding-inline:6px}}
+@media(max-width:810px){#shortcuts{gap:4px}#shortcuts button{min-height:29px;font-size:12px;padding:4px 6px;flex:auto}#bots{gap:4px}#bots button.small{font-size:12px;padding-inline:5px}header section:first-child{flex-wrap:wrap}body.following #control{gap:6px}body:has(#control:not([hidden])) #events{max-height:min(19vh,152px)}#toolBody{padding:10px}.toolRow{gap:6px}#toolBody button.small{padding-inline:7px}}
+@media(max-height:520px){body.following footer{max-height:42vh;overflow:auto}#toolHead{position:static}#toolBody{gap:4px}}

@@ -759,7 +759,7 @@ function sent(text){if(mode==='demo')return;const at=Date.now();asked={at,text};
 function toast(text,ms=3800){
   const w=$('gate').hidden?null:$('gate').querySelector('.warn');if(w)return w.textContent=text // 준비 화면에서는 카드 안에 적습니다.
   $('toast').textContent=text;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),ms)}
-async function send(text,typed=false){if(tape.active){toast('실시간 화면으로 돌아간 뒤 명령해 주세요');return false}try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);sent(text.startsWith('초대 코드 ')?'초대 링크 넣기':text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
+async function send(text,typed=false){if(previewState)return false;if(tape.active){toast('실시간 화면으로 돌아간 뒤 명령해 주세요');return false}try{if(mode==='watch'){const c=many&&typed?called(text):null;if(c&&!c.ids.includes(bot.id)){toast(nameOf(c.ids[0])+'에게 시키려면 위에서 '+nameOf(c.ids[0])+'를 눌러 주세요');return false}await src.command(c?c.text:text,typed);return true}await src.command(mode==='demo'?text.replace(/^[.>]\s*/,''):typed?text:'>'+text,typed);sent(text.startsWith('초대 코드 ')?'초대 링크 넣기':text);return true}catch(e){toast(e.message||'보내지 못했습니다. 연결 상태를 확인하세요');if(e.login&&mode==='watch')sheet('guest');return false}}
 $('say').onsubmit=async e=>{
   e.preventDefault()
   let t=$('msg').value.trim();if(localMark)t=t.replace(localMark,'.') // 3호 휴대폰의 조작실에서는 !로, 4호는 <로 쳐도 됩니다.
@@ -1406,7 +1406,7 @@ async function swap(b){
   if(mode==='remote'&&$('gate').hidden&&!feeds.has(b.id)&&!await stayed(b.id).catch(()=>null))return hinted()?quietly(b):firstTime(b)
   if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요')
   let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
-  if(!f||mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
+  if(!f||!previewState&&mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
   const at=page;cur=null;src=null;blank(true);bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
   paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
   replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
@@ -1512,12 +1512,56 @@ function clearView(){scene?.memoryScope(null);src?.stop?.();src=null;blank()}
 function blank(keepWorld=false){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe(keepWorld)}
 const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
 const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
-function peek(){open('https://ppadaovo.github.io/replay/','_blank','noopener,noreferrer')}
-function unpeek(){if(!held)return;const {keys}=held;clearView();peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');$('msg').maxLength=97;$('msg').placeholder=example();connect(keys)}
+// 관리자 미리보기는 로그인한 봇의 현재 연결을 유지한다. 공유 주소에서는 별도의 월드 권한을 확인한다.
+let previewState=null
+const feedTabs=h('div',{className:'previewSeats',role:'group','aria-label':'관람할 봇'})
+const previewLog=btn('채팅·행동',()=>{
+ const open=document.body.classList.toggle('peekLog');previewLog.setAttribute('aria-expanded',String(open))
+},'small')
+peekBar.replaceChildren(feedTabs,previewLog,btn('조작 화면으로',()=>unpeek(),'small go'))
+function listPreview(){
+ if(!previewState)return
+ const list=many?bots:[bot],key=list.map(b=>[b.id,b.id===bot.id,!!feeds.get(b.id)?.on]).join()
+ if(previewState.key===key)return
+ previewState.key=key
+ feedTabs.replaceChildren(...list.map(b=>{
+   const known=b.id===bot.id||!!feeds.get(b.id)?.on
+   const node=btn(b.id+'호',async()=>{
+     if(b.id!==bot.id&&feeds.get(b.id)?.on){await swap(b);listPreview()}
+   },'small',{'aria-pressed':String(b.id===bot.id)})
+   node.disabled=!known;node.title=known?b.name:'연결 대기';return node
+ }))
+}
+function peek(){
+ if(previewState)return
+ if(tape.active)return toast('실시간 화면으로 돌아간 뒤 열어 주세요.')
+ close();sheet('')
+ previewState={mode,tab,armor:scene?.armor}
+ mode='watch';document.body.classList.add('peek');peekBar.hidden=false;peekButton.hidden=true
+ scene?.dress(false)
+ $('tabs').children[1].click()
+ previewLog.setAttribute('aria-expanded','false')
+ listPreview();previewState.timer=setInterval(listPreview,1000)
+}
+function unpeek(){
+ if(!previewState)return
+ clearInterval(previewState.timer)
+ const prev=previewState;previewState=null
+ mode=prev.mode;peekBar.hidden=true;peekButton.hidden=false
+ document.body.classList.remove('peek','peekLog')
+ scene?.dress(prev.armor)
+ ;[...$('tabs').children].find(x=>x.textContent===prev.tab)?.click()
+ paintBots();paint()
+}
+window.addEventListener('keydown',e=>{
+ if(!previewState)return
+ if(e.key==='Escape'){unpeek();e.preventDefault()}
+ if(e.key!=='Tab'&&!peekBar.contains(e.target)&&!$('tabs').contains(e.target))e.stopImmediatePropagation()
+},true)
 const example=()=>many||localPanel&&slotId?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
 $('msg').placeholder=example()
 if(!watchPage){$('b-more').before(peekButton);$('room').append(peekBar)}
-function leave(){held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
+function leave(){if(previewState)unpeek();held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
 // 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------
 const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...b)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n))

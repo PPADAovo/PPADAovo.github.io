@@ -600,3 +600,9 @@ body.creative #hand-magic{display:block}
 .item-results i{width:21px;height:21px}
 }
 @media(max-height:580px){.choose-body,.item-picker{flex-shrink:0}.item-results{max-height:180px}.select-panel footer{position:sticky;bottom:0;background:var(--card);padding:3px}}
+
+body.peek #room>:not(#peek):not(#chat),body.peek #say,body.peek #tabs>:not(:nth-child(2)):not(:nth-child(5)),body.peek:not(.peekLog) #chat,body.peek #pop{display:none!important}
+body.peek #room #peek{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;max-width:96vw;top:calc(12px + env(safe-area-inset-top,0px));width:max-content;white-space:normal;pointer-events:auto;z-index:9999}
+.previewSeats{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.previewSeats button[aria-pressed=true]{color:#deffc6;background:#367841}
+body.peek.peekLog #room #chat{display:block;max-height:36vh;bottom:18px}body.peek #log{max-height:27vh}body.peek #view{pointer-events:none}
+@media(max-width:660px){.previewSeats{width:100%}#peek .small{padding:4px 6px;min-width:0;font-size:13px}}
