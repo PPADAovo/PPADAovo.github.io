@@ -9,7 +9,7 @@ import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,st
 import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=cff462e041'
 import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=cff462e041'
 import {chooseItems,chooseAccess} from './selection.mjs?v=cff462e041'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=cff462e041'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=370a5aae95'
 import {gateForms} from './gate.mjs?v=cff462e041'
 import {armorPoints,wearOf,magicOf} from './wear.mjs?v=cff462e041'
 import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'

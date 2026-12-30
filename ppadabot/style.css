@@ -606,3 +606,28 @@ body.peek #room #peek{display:flex;align-items:center;justify-content:center;fle
 .previewSeats{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.previewSeats button[aria-pressed=true]{color:#deffc6;background:#367841}
 body.peek.peekLog #room #chat{display:block;max-height:36vh;bottom:18px}body.peek #log{max-height:27vh}body.peek #view{pointer-events:none}
 @media(max-width:660px){.previewSeats{width:100%}#peek .small{padding:4px 6px;min-width:0;font-size:13px}}
+/* 상자 카드. 두 보기의 높이를 맞춰 전환해도 창 위치와 아래 조작 버튼이 그대로 유지됩니다. */
+#pop:has(.chest-views){width:min(364px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:860px),(max-height:480px){
+  #pop:has(.chest-views){width:min(364px,calc(100vw - 20px));max-height:65dvh}
+}
+.chest-views{container-type:inline-size;margin-bottom:8px}
+.chest-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 2px 8px}
+.chest-switch [aria-pressed=true]{background:var(--go);box-shadow:inset 0 2px var(--go-hi),inset 0 -3px var(--go-lo),0 0 0 2px var(--line)}
+.chest-body{position:relative}
+#pop .chest-body>:is(ul,p){position:absolute;inset:0;max-height:none;overflow-y:auto;align-content:start;margin:0}
+#pop .chest-body .box-items{display:grid;grid-auto-rows:20%;scroll-snap-type:y proximity}
+#pop .chest-body.large .box-items{grid-auto-rows:calc(100% / 9)}
+#pop .chest-body .box-items li{min-height:0;min-width:0;scroll-snap-align:start}
+@container(max-width:312px){
+  #pop .chest-body .box-items{grid-auto-rows:25%}
+  #pop .chest-body.large .box-items{grid-auto-rows:12.5%}
+}
+.chest-panel{background:#c6c6c6;border:2px solid #151515;box-shadow:inset 3px 3px #fff,inset -3px -3px #565656;padding:8px 8px 5px;color:#282828;user-select:none}
+.chest-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}
+.chest-slot{position:relative;aspect-ratio:1;display:grid;place-items:center;background:#8b8b8b;box-shadow:inset 2px 2px #373737,inset -2px -2px white}
+.chest-slot.filled:is(:hover,:focus){background:#51a535;box-shadow:inset 0 0 0 2px #fff;outline:none}
+.chest-slot>:not(b){position:absolute;width:86%;height:86%;margin:0;image-rendering:pixelated;pointer-events:none}
+.chest-slot b{position:absolute;right:2px;bottom:2px;font:clamp(12px,4.9cqi,17px)/1 Dung,monospace;color:white;text-shadow:1px 1px #111,1px 2px #373737}
+.chest-slot b.hundreds{font-size:4.2cqi}.chest-slot b.many{font-size:3.6cqi}
+.chest-info{font-size:14px;line-height:22px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
