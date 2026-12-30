@@ -40,6 +40,6 @@ export const rank=(name,marks)=>{const id=MARK.indexOf(markFor(name,marks));retu
 // 앞 글자가 붙은 말인지. !는 3호가 있을 때만 앞 글자입니다.
 export const marked=t=>/^\s*[%％&＆]\s*[^%％&＆\s]/.test(t)&&!!called(t)||/^\s*[.>＞]/.test(t)||/^\s*[!！]\s*[^!！?？\s]/.test(t)&&bots.some(b=>b.id===3)||/^\s*[<＜]\s*[^<＜\s]/.test(t)&&!HEART.test(t)&&bots.some(b=>b.id===4)
 // 어느 봇을 볼지는 이 브라우저에만 기억합니다.
-const KEY='pb.bot'
+const KEY='pb.bot.device-order-v2'
 export const chosen=()=>{let id=0;try{id=Number(localStorage.getItem(KEY))}catch{}return bots.find(b=>b.id===id)||bots[0]}
 export const choose=id=>{try{localStorage.setItem(KEY,String(id));return true}catch{return false}}

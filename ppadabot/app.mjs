@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=6051c71e7a'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=6051c71e7a'
-import {portrait} from './portrait.mjs?v=6051c71e7a'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6051c71e7a'
-import {icon} from './icons.mjs?v=6051c71e7a'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6051c71e7a'
-import {Demo} from './demo.mjs?v=6051c71e7a'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=6051c71e7a'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=6051c71e7a'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=6051c71e7a'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=6051c71e7a'
-import {gateForms} from './gate.mjs?v=6051c71e7a'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=6051c71e7a'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=6051c71e7a'
-import {recorder} from './replay.mjs?v=6051c71e7a'
-import {installBoxes} from './box-area.mjs?v=6051c71e7a'
-import {installSurvey} from './survey.mjs?v=6051c71e7a'
-import {installMinimap} from './minimap.mjs?v=6051c71e7a'
-import {Here} from './here.mjs?v=6051c71e7a'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=6637172932'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=6637172932'
+import {portrait} from './portrait.mjs?v=6637172932'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6637172932'
+import {icon} from './icons.mjs?v=6637172932'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6637172932'
+import {Demo} from './demo.mjs?v=6637172932'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=6637172932'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=6637172932'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=6637172932'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=6637172932'
+import {gateForms} from './gate.mjs?v=6637172932'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=6637172932'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=6637172932'
+import {recorder} from './replay.mjs?v=6637172932'
+import {installBoxes} from './box-area.mjs?v=6637172932'
+import {installSurvey} from './survey.mjs?v=6637172932'
+import {installMinimap} from './minimap.mjs?v=6637172932'
+import {Here} from './here.mjs?v=6637172932'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1483,12 +1483,12 @@ const groupButton=btn('꺼짐',()=>{
 },'small',{id:'b-group','aria-label':'통합 시야','aria-pressed':'false'})
 const botBar=h('div',{className:'botbar'}),paintBots=()=>{
   if(many){const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
-  else if(localPanel&&beside.length){
+  else if(localPanel){
     const ids=[...new Set([slotId,...beside.map(Number)])].filter(Boolean).sort((a,b)=>a-b)
-    botBar.replaceChildren(h('div',{className:'bots local-bots',role:'group','aria-label':'봇 고르기'},...ids.map(n=>btn(n+'호',()=>{if(n!==slotId)goBeside(n)},n===slotId?'on':'',{'aria-pressed':String(n===slotId)}))))
+    botBar.replaceChildren(h('div',{className:'bots local-bots',role:'group','aria-label':'봇 고르기'},...ids.map(n=>btn(n+'호',()=>{if(n!==slotId)goBeside(n)},n===slotId?'on':'',{'aria-pressed':String(n===slotId)})),h('a',{className:'button small',href:'https://ppadaovo.github.io/ppadabot/control.html',target:'_blank',rel:'noreferrer noopener'},'전체 조작실')))
   }
 }
-if(many||localPanel&&beside.length){paintBots();$('top').append(botBar)}
+if(many||localPanel){paintBots();$('top').append(botBar)}
 // 창을 띄우지 않고 로그인을 이어 갑니다(빠다씨 지시, 2026-12-28 09:44: “자동으로 로그인 되게 해. 안 될 때는 이런 거 띄우지 말고”). 안 되면 들어갈 수 있는 봇으로 돌아오고 짧게만 알립니다.
 const QUIET='ppadabot.quiet',NOTE='ppadabot.note',jot=(k,v)=>{try{v===undefined?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch{}},peeked=k=>{try{return sessionStorage.getItem(k)||''}catch{return ''}}
 async function quietly(b){
