@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=6637172932'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=6637172932'
-import {portrait} from './portrait.mjs?v=6637172932'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=6637172932'
-import {icon} from './icons.mjs?v=6637172932'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=6637172932'
-import {Demo} from './demo.mjs?v=6637172932'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=6637172932'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=6637172932'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=6637172932'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=6637172932'
-import {gateForms} from './gate.mjs?v=6637172932'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=6637172932'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=6637172932'
-import {recorder} from './replay.mjs?v=6637172932'
-import {installBoxes} from './box-area.mjs?v=6637172932'
-import {installSurvey} from './survey.mjs?v=6637172932'
-import {installMinimap} from './minimap.mjs?v=6637172932'
-import {Here} from './here.mjs?v=6637172932'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=7bdf17b774'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=7bdf17b774'
+import {portrait} from './portrait.mjs?v=7bdf17b774'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=7bdf17b774'
+import {icon} from './icons.mjs?v=7bdf17b774'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=7bdf17b774'
+import {Demo} from './demo.mjs?v=7bdf17b774'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=7bdf17b774'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=7bdf17b774'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=7bdf17b774'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=7bdf17b774'
+import {gateForms} from './gate.mjs?v=7bdf17b774'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=7bdf17b774'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=7bdf17b774'
+import {recorder} from './replay.mjs?v=7bdf17b774'
+import {installBoxes} from './box-area.mjs?v=7bdf17b774'
+import {installSurvey} from './survey.mjs?v=7bdf17b774'
+import {installMinimap} from './minimap.mjs?v=7bdf17b774'
+import {Here} from './here.mjs?v=7bdf17b774'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1268,7 +1268,7 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
       sink.state(snapshot);misses=0
     }catch{if(++misses>1)sink.status(false,'프로그램 꺼짐')}
   }
-  src={beside:n=>get('/beside?n='+n),photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
+  src={reserve:t=>post("/reserve",t,"예비 인증 준비 실패"),beside:n=>get('/beside?n='+n),photo:v=>post("/photo",JSON.stringify(v),"사진 요청 실패",15000),archive:id=>get('/archive?before='+encodeURIComponent(id)),restoreChat:v=>post('/archive',JSON.stringify(v),'채팅 복구 실패'),command:t=>post('/command',t,'빠다봇이 받지 못했습니다').then(()=>{setTimeout(poll,120);setTimeout(poll,600)}),answer:(n,v)=>post('/answer',JSON.stringify([n,v]),'받지 못했습니다').then(()=>setTimeout(poll,100)),death:()=>get('/death').then(sink.death).catch(()=>toast('불러오지 못했습니다')),reload(){version=-1}}
   poll();setInterval(()=>{if(!document.hidden)poll()},1000)
   const met=new Set() // 이미 받은 스킨
   const beat=async()=>{
@@ -1371,6 +1371,32 @@ async function swap(b){
   replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
 }
 // 같은 휴대폰의 다른 봇 조작실로 이 화면이 직접 넘어갑니다.
+async function reserveLogin(){
+  if(!src?.reserve)return toast('기본 봇의 로컬 조작실에서 열어 주세요.')
+  const box=h('dialog',{className:'spare-login'}),line=h('p'),code=h('strong'),buttons=h('div')
+  const link=h('a',{href:'https://www.microsoft.com/link',target:'_blank',rel:'noopener noreferrer'},'Microsoft 로그인 열기')
+  box.append(h('h3',{},'끊겼을 때만 이 폰에서 실행'),h('p',{},'예비로 맡을 봇을 고르세요. 로그인 후에도 평소에는 게임에 접속하지 않아요.'),buttons,line,code,link,btn('닫기',()=>box.close()))
+  document.body.append(box)
+  box.addEventListener('close',()=>box.remove())
+  box.showModal()
+  async function show(t=''){
+    if(!box.open)return
+    buttons.replaceChildren();link.hidden=true;code.textContent=''
+    try{
+      const s=await src.reserve(t)
+      if(!box.open)return
+      line.textContent=s.text||'이 폰에만 예비 로그인을 저장합니다.'
+      if(s.busy){
+        if(s.code){code.textContent=s.code+'  ';link.hidden=false}
+        setTimeout(()=>show(),2400)
+      }else for(const n of [1,2,3,4,5,6].filter(n=>n!==slotId&&!beside.map(Number).includes(n))){
+        const saved=s.ready.includes(n)
+        buttons.append(btn(n+'호'+(saved?' · 저장됨':''),()=>{if(!saved||confirm(n+'호 예비 로그인을 다시 설정할까요?'))show(String(n))},'small'))
+      }
+    }catch(e){line.textContent=e.message}
+  }
+  show()
+}
 async function goBeside(n){
   toast(n+'호 조작실로 가는 중이에요');for(let i=0;i<50;i++){const r=await src?.beside?.(n).catch(()=>null);if(r?.url)return location.assign(r.url);if(i===2)toast(n+'호가 꺼져 있어서 켜는 중이에요. 1분쯤 걸려요');await new Promise(v=>setTimeout(v,2000))}
   toast(n+'호가 켜지지 않았어요. Termux에 ppadabot '+n+'호라고 쳐 보세요')
@@ -1485,7 +1511,7 @@ const botBar=h('div',{className:'botbar'}),paintBots=()=>{
   if(many){const bar=pickBot();bar.append(bothButton);botBar.replaceChildren(bar)}
   else if(localPanel){
     const ids=[...new Set([slotId,...beside.map(Number)])].filter(Boolean).sort((a,b)=>a-b)
-    botBar.replaceChildren(h('div',{className:'bots local-bots',role:'group','aria-label':'봇 고르기'},...ids.map(n=>btn(n+'호',()=>{if(n!==slotId)goBeside(n)},n===slotId?'on':'',{'aria-pressed':String(n===slotId)})),h('a',{className:'button small',href:'https://ppadaovo.github.io/ppadabot/control.html',target:'_blank',rel:'noreferrer noopener'},'전체 조작실')))
+    botBar.replaceChildren(h('div',{className:'bots local-bots',role:'group','aria-label':'봇 고르기'},...ids.map(n=>btn(n+'호',()=>{if(n!==slotId)goBeside(n)},n===slotId?'on':'',{'aria-pressed':String(n===slotId)})),h('a',{className:'button small',href:'https://ppadaovo.github.io/ppadabot/control.html',target:'_blank',rel:'noreferrer noopener'},'전체 조작실'),...([1,2,4].includes(slotId)?[btn('예비 로그인',reserveLogin,'small')]:[])))
   }
 }
 if(many||localPanel){paintBots();$('top').append(botBar)}
