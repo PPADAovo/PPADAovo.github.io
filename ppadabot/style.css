@@ -73,7 +73,10 @@ button.power svg{width:72px;height:66px}
 #bars{display:grid;grid-template-columns:1fr 11% 1fr;align-items:end;row-gap:4px;padding-inline:1px}
 /* 입은 갑옷과 방패의 내구도 */
 #worn+.vital{grid-column:1} /* 내구도 칸이 숨어도 하트가 제자리에 있게 합니다. */
-#worn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:3px 0 2px;background:#05050580}
+#worn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-self:end;width:min(100%,clamp(130px,37cqi,202px));padding:2px 0;background:#05050580}
+#worn-tip{position:absolute;z-index:2;bottom:calc(100% + 6px);right:0;width:max-content;max-width:100%;padding:5px 9px;background:#10151bf5;white-space:pre-line;color:#97f5f5;font-size:clamp(13px,3cqi,16px);line-height:1.4;text-shadow:1px 1px #000;pointer-events:none}
+#worn-tip::first-line{color:#fff}
+#hud:has(#worn-tip:not([hidden])) #toast{opacity:0;transition:none}
 .worn,.worn:hover{display:grid;justify-items:center;gap:1px;min-width:0;min-height:0;padding:0;background:none;box-shadow:none;font-size:clamp(11px,3cqi,16px);line-height:1.05;text-shadow:1px 1px #000,-1px 1px #000,1px -1px #000,-1px -1px #000}
 .worn>:is(svg,canvas){width:4.6cqi;height:4.6cqi;min-width:16px;min-height:16px;image-rendering:pixelated;filter:drop-shadow(1px 1px #0008)}
 .worn.none{color:#c5c9d1}.worn.none path:not([fill=transparent]){fill:#9ba1ab}.worn.low b,.cell .left.low{color:#ff8a7a}
@@ -539,7 +542,7 @@ body:not(.area-key):not(:has(#view.box-aim)) .tag.bot-target{pointer-events:auto
 .minimap.folded{padding:3px}.minimap.folded header{margin:0}.minimap.folded :is(canvas,p,header button:not(:first-child)){display:none}
 body.big .minimap{display:none}
 /* 인챈트 표시(빠다씨 지시, 2026-12-29 14:41) */
-.worn small{display:block;font-size:clamp(10px,2.5cqi,13px);line-height:1.1;color:#7ff5f5;white-space:nowrap;letter-spacing:-.4px}
+.worn b{white-space:nowrap;letter-spacing:-.4px;font-size:clamp(10px,2.8cqi,15px)}
 #hand-magic{padding:3px 6px;background:#050505b0;color:#7ff5f5;font-size:clamp(12px,3cqi,15px);line-height:1.25;text-align:center;overflow-wrap:anywhere;text-shadow:1px 1px #000}
 #detail .ench{color:#a8a8a8}
 body.creative #hand-magic{display:block}

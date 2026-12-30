@@ -941,17 +941,39 @@ function logs(){
 }
 // 상태 표시 --------------------------------------------------------------------
 // 갑옷 칸은 체력 위, 입은 갑옷과 방패의 내구도는 허기 위에 둡니다. 도구의 내구도는 핫바 칸에 적습니다.
-const worn=Array.from({length:5},(_,i)=>btn('',()=>toast(worn[i].say),'worn'))
-$('bars').prepend(h('div',{className:'vital',tabIndex:0},h('span',{},'방어력 ',h('b',{id:'armor-value'},'–')),h('div',{id:'armor',className:'bar',role:'img','aria-label':'방어력'})),h('i',{}),h('div',{id:'worn',role:'group','aria-label':'입은 갑옷과 방패의 내구도'},worn))
+// 효과는 가리키거나 키보드로 선택한 동안에만 표시하고, 터치하면 잠시 보여 줍니다.
+const wornTip=h('div',{id:'worn-tip',hidden:true,'aria-hidden':'true'})
+let tipOwner=null,tipTimer=0
+function hideWorn(b){
+  if(b&&b!==tipOwner)return
+  clearTimeout(tipTimer);tipOwner=null;wornTip.hidden=true
+}
+function showWorn(b,brief=false){
+  clearTimeout(tipTimer);tipOwner=b;wornTip.textContent=b.tip;wornTip.hidden=false
+  if(brief)tipTimer=setTimeout(()=>hideWorn(b),3800)
+}
+const worn=Array.from({length:5},()=>{
+  const b=btn('',e=>showWorn(b,e.detail>0&&(e.pointerType==='touch'||!b.matches(':hover'))),'worn')
+  b.onpointerenter=e=>{if(e.pointerType!=='touch')showWorn(b)}
+  b.onpointerleave=()=>hideWorn(b)
+  b.onfocus=()=>{if(b.matches(':focus-visible'))showWorn(b)}
+  b.onblur=()=>hideWorn(b)
+  b.onkeydown=e=>{if(e.key==='Escape')hideWorn(b)}
+  return b
+})
+$('bars').prepend(h('div',{className:'vital',tabIndex:0},h('span',{},'방어력 ',h('b',{id:'armor-value'},'–')),h('div',{id:'armor',className:'bar',role:'img','aria-label':'방어력'})),h('i',{}),h('div',{id:'worn',role:'group','aria-label':'입은 갑옷과 방패의 내구도'},worn,wornTip))
 $('hotbar').before(h('div',{id:'hand-magic',hidden:true})) // 손에 든 도구의 인챈트
 function paintWorn(gear){
+  if(!gear)hideWorn()
   $('worn').hidden=!gear
   if(gear)worn.forEach((b,i)=>{
     const it=gear[i],w=wearOf(it),key=JSON.stringify(it||null)
-    b.say=gearNames[i]+' · '+(it?itemName(it.name)+(w?' · 내구도 '+w.long:'')+(magicOf(it).length?' · 인챈트 '+magicOf(it).join(', '):''):i<4?'안 입음':'빈손');b.title=b.say;b.setAttribute('aria-label',b.say)
+    b.say=gearNames[i]+' · '+(it?itemName(it.name)+(w?' · 내구도 '+w.long:'')+(magicOf(it).length?' · 인챈트 '+magicOf(it).join(', '):''):i<4?'안 입음':'빈손');putAttr(b,'aria-label',b.say)
+    b.tip=b.say.replace(' · 인챈트 ','\n인챈트  ')
+    if(tipOwner===b)putText(wornTip,b.tip)
     if(b.itemKey===key)return
     b.itemKey=key;b.classList.toggle('none',!it);b.classList.toggle('low',!!w?.low)
-    b.replaceChildren(it?itemImage(it.name):icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}),h('b',{},w?w.text:'–'),...magicOf(it,true).slice(0,4).map(t=>h('small',{},t)))
+    b.replaceChildren(it?itemImage(it.name):icon(['helmet','chest','leggings','boots','shield'][i],{outline:true}),h('b',{},w?w.text:'–'))
   })
 }
 function bars(id,name,label,v,low=6){
