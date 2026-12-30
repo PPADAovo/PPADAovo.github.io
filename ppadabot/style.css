@@ -634,3 +634,58 @@ body.peek.peekLog #room #chat{display:block;max-height:36vh;bottom:18px}body.pee
 .chest-slot b{position:absolute;right:2px;bottom:2px;font:clamp(12px,4.9cqi,17px)/1 Dung,monospace;color:white;text-shadow:1px 1px #111,1px 2px #373737}
 .chest-slot b.hundreds{font-size:4.2cqi}.chest-slot b.many{font-size:3.6cqi}
 .chest-info{font-size:14px;line-height:22px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+
+/* 조작실 지형 위에서 직접 그리는 길 펜 */
+#acts #road-tool{background:#24685a;box-shadow:inset 0 2px #7bb9a6,inset 0 -3px #143e36,0 0 0 2px var(--line)}
+#road-tool svg{width:21px;height:21px;fill:#ffdc76}
+body.road-edit #room :is(#acts,#chat,#hud,.minimap,#menu,#view-home,.botbar,.bots),body.road-edit #tags{visibility:hidden;pointer-events:none}
+body.road-edit #tags *{pointer-events:none!important}
+body.road-edit #room #stop{visibility:visible}
+body.road-edit #view.pen-on{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath stroke='%23152223' stroke-width='2' fill='%23ffcf5d' d='M2 24l2-7L19 2l5 5L9 22z'/%3E%3Cpath fill='white' d='M3 23l2-5 3 3zM15 8l2-2 4 4-2 2z'/%3E%3C/svg%3E") 2 24,crosshair!important}
+#road-pen{position:fixed;z-index:38;right:max(14px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:232px;max-height:calc(100dvh - 128px);overflow:auto;overscroll-behavior:contain;padding:13px;border:2px solid #0d171c;background:#162427f5;color:#f3faf6;box-shadow:inset 0 0 0 1px #56716a,0 6px 24px #0005;font:14px/1.38 "Malgun Gothic",sans-serif;word-break:keep-all;display:grid;gap:11px}
+#road-pen :is(button,input,select){min-width:0;min-height:32px;max-width:100%;box-sizing:border-box;margin:0;font:inherit;padding:6px 7px}
+#road-pen :is(button,select,input[type=text]){box-shadow:none;color:#f5fffc;background:#344748;border:1px solid #69847f;text-shadow:none}
+#road-pen button:hover:enabled{border-color:#9fe6bc}
+#road-pen button:disabled{opacity:.46}
+#road-pen button[aria-pressed=true],#road-pen .primary{background:#92ecc0;border-color:#b9ffdd;color:#092f21;font-weight:bold}
+#road-pen .line,#road-pen .title,#road-pen label{display:flex;align-items:center;gap:7px}
+#road-pen .title{justify-content:space-between;font-weight:bold;font-size:16px}
+#road-pen .title button{min-height:28px;padding:2px 8px;font-size:13px}
+#road-pen .line>*,#road-pen select,#road-pen input{flex:1}
+#road-pen label{white-space:nowrap}
+#road-pen input[type=range]{appearance:auto;accent-color:#91edb5;padding:0;background:none;box-shadow:none;cursor:pointer;width:90px}
+#road-pen output{text-align:right;min-width:37px;color:#a8f3cc;font-weight:bold}
+#road-pen .controls{display:grid;gap:5px}
+#road-pen .readout{color:#c6ded6;font-size:13px;min-height:36px;text-wrap:balance}
+#road-pen .warn{color:#ffbe8e}
+#road-pen details{border-block:1px solid #415952;padding:7px 0}
+#road-pen summary{cursor:pointer;color:#b3f1d7}
+#road-pen details input{margin:7px 0!important;width:100%}
+#road-pen [hidden]{display:none}
+#pen-dot{position:fixed;width:15px;height:15px;border:2px solid #fff;box-shadow:0 0 0 2px #16282799;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:37}
+@media(max-width:860px),(max-height:480px){
+ #acts:has(#road-tool){grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+ #acts:has(#road-tool) button{padding-inline:1px;min-width:0;line-height:1.15;font-size:clamp(11px,3vw,14px)}
+ #acts:has(#road-tool) span{white-space:normal}
+ body.road-edit #room #top{visibility:hidden}
+ body.road-edit #room #stop{position:fixed;bottom:auto;left:8px;top:8px;width:auto;min-height:32px;padding:5px 10px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #road-pen{width:auto;left:7px;right:7px;top:auto;bottom:max(7px,env(safe-area-inset-bottom));max-height:46dvh;transform:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:9px;font-size:13px}
+ #road-pen .title,#road-pen .controls,#road-pen .readout,#road-pen details,#road-pen .finish{grid-column:1/-1}
+ #road-pen .controls{grid-template-columns:1fr 1fr;gap:2px 8px}
+ #road-pen .material{grid-column:1/-1}
+ #road-pen label{gap:4px;min-width:0}
+ #road-pen input[type=range]{width:30px}
+ #road-pen output{min-width:27px}
+ #road-pen .line{gap:4px}
+ #road-pen details{padding:4px 0}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #acts:has(#road-tool){grid-template-columns:1fr 1fr}
+ #road-pen{right:6px;max-height:calc(100dvh - 12px);gap:5px;padding:8px;width:203px;font-size:12px}
+}
+#road-pen>* ,#road-pen .controls>*{min-width:0}
+#road-pen .controls input[type=range]{min-width:0;flex-basis:0}
+#road-pen .controls select{width:0;flex:1}
+#road-pen .finish{margin-top:0}

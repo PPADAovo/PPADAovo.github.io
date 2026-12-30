@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=cff462e041'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=pen1'
 import {portrait} from './portrait.mjs?v=cff462e041'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
 import {icon} from './icons.mjs?v=cff462e041'
@@ -16,9 +16,10 @@ import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
 import {recorder} from './replay.mjs?v=cff462e041'
 import {installBoxes} from './box-area.mjs?v=cff462e041'
 import {installSurvey} from './survey.mjs?v=cff462e041'
-import {openRoad,keepRoad} from './road-editor.mjs?v=terrain1'
+import {startPen} from './road-pen.mjs?v=pen1'
+import {keepRoad} from './road-editor.mjs?v=pen1'
 import {convert,sound,pack} from './house.mjs?v=road1'
-import {surfaces,relief,destination,stillMatches,sameShape} from './road-terrain.mjs?v=terrain1'
+import {surfaces,destination,stillMatches,sameShape} from './road-terrain.mjs?v=pen1'
 import {installMinimap} from './minimap.mjs?v=terrain1'
 import {Here} from './here.mjs?v=cff462e041'
 const $=id=>document.getElementById(id)
@@ -561,7 +562,9 @@ mineButton.id='mine'
 const farmButton=act('farm','농사',b=>opened===b?close():pop(b,h('h2',{},'농사'),h('div',{className:'stack'},btn('영역 선택 · 기존 밭 관리',()=>{close();survey.open('existing')},'go'),btn('영역 선택 · 새 밭 만들기',()=>{close();survey.open('farm')}),btn('거두고 다시 심기',()=>{close();send('농사해')},'go'),btn('계속 돌보기',()=>{close();send('알아서 농사해')}),btn('물 옆에 밭 만들기',()=>{close();send('밭 만들어')}))))
 const selectButton=act('area','영역 선택',areaMenu)
 selectButton.id='select-area';selectButton.title='영역 선택 · Ctrl 또는 Ctrl + 드래그'
-const acts=[...(!watchPage?[selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
+const roadButton=btn('',sketchRoad,'',{id:'road-tool',title:'이 화면에서 길 그리기','aria-label':'길 펜'})
+roadButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 16 4l4 4L7 21H3zm14-14 2-2 4 4-2 2z"/></svg><span>길 펜</span>'
+const acts=[...(!watchPage?[roadButton,selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
 // 전원. 컴퓨터, 휴대폰, 다른 기기의 조작실이 모두 이 버튼 하나로 켜고 끕니다. -----------------
 // 예전 빠다봇은 power를 보내지 않으므로 짐작하고, 그때 쓰던 말로 전합니다.
 const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'
@@ -612,7 +615,7 @@ function areaMenu(){
 }
 const boxTool=scene&&!watchPage?installBoxes(scene,{
   h,btn,source:surveySource,menu:areaMenu,toast,
-  enabled:()=>!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!survey?.on&&!document.body.classList.contains('big')&&!$('stop').why,
+  enabled:()=>!scene.penSession&&!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!survey?.on&&!document.body.classList.contains('big')&&!$('stop').why,
   prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
   async submit(text,op,items){
     if(mode==='demo'){
@@ -630,7 +633,7 @@ const boxTool=scene&&!watchPage?installBoxes(scene,{
 }):null
 const survey=scene&&!watchPage?installSurvey(scene,{
   source:surveySource,toast,
-  enabled:()=>!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!document.body.classList.contains('big')&&!$('stop').why,
+  enabled:()=>!scene.penSession&&!scene.draft&&!scene.mapTool&&!tape.active&&!opened&&!page&&!bag.open&&!document.body.classList.contains('big')&&!$('stop').why,
   prepare(){scene.cancelGesture();again=twice();clearTimeout(tapping);clearTimeout(steer);scene.chosen=null},
   async submit(text,multiple,brush){
     if(brush){
@@ -663,7 +666,11 @@ function currentGround(x,z){
 }
 function saveRoad(p){return keepRoad(p).then(()=>toast('이 브라우저의 빠다 건축실 → 내 도면에 저장했습니다.'))}
 async function sketchRoad(){
-  sheet(null)
+  if(scene?.penSession)return
+  if(page)sheet(null)
+  close()
+  if(!scene||survey?.on||scene.draft||scene.mapTool||scene.zone?.k==='house')return toast('진행 중인 영역 선택이나 미리 보기를 먼저 마쳐 주세요.')
+  boxTool?.reset();clearTimeout(tapping);clearTimeout(steer);again=twice()
   if(mode==='watch'||watchPage||previewState||tape.active)return toast('실시간 조작실에서 열어 주세요.')
   const start=surveySource(),v=mode==='remote'&&cur?.v
   if(!start||trailOnly(scene.land,live.me,live.dim))return toast('봇이 지상에서 주변을 확인하면 길을 그릴 수 있어요.')
@@ -704,7 +711,9 @@ async function sketchRoad(){
     }
     throw Error('미리 보기 요청은 보냈지만 좌표를 확인하지 못했어요. 다시 보내기 전에 조작실에서 위치를 확인하세요.')
   }:null
-  openRoad({map:relief(land),land,save:mode==='local'?null:saveRoad,preview,caption:mode==='demo'?'체험 지형':bot.name+' 지형'})
+  startPen({scene,land,x,z,save:mode==='local'?null:saveRoad,preview,onlineAI:mode!=='local',
+    active:()=>!watchPage&&!previewState&&!tape.active&&!scene.pathMode&&mode!=='watch'&&start.key===JSON.stringify([mode,bot.id,state.boxScope||state.worlds?.here||state.realm,live.dim||'overworld']),
+    caption:mode==='demo'?'체험 지형':bot.name+' 지형'})
 }
 
 
@@ -1031,6 +1040,7 @@ function workSequence(){
   }catch{return q}
 }
 function paint(motion=false){
+  roadButton.hidden=mode==='watch'||tape.active||!!previewState
   const ok=online&&!!state.connected,here=(state.players||[]).some(p=>p.owner),off=!online?'빠다봇과 연결되지 않았습니다':isOff()?'빠다봇이 꺼져 있습니다. 설정에서 전원을 켜세요':!state.connected?'빠다봇이 아직 렐름에 없습니다':''
   const sw=powerControl,down=online&&isOff(),label=!online?'연결 끊김':down?'꺼짐':'켜짐'
   const cls=!online?'lost':down?'off':ok?'on':'busy';if(sw.className!==cls)sw.className=cls;if(sw.lastChild.textContent!==label){sw.lastChild.textContent=label;sw.setAttribute('aria-label','빠다봇 전원 '+label+(online?down?', 누르면 켭니다':', 누르면 끕니다':''))}
@@ -1288,7 +1298,7 @@ if(watchPage)$('msg').maxLength=60
 let setGoogle=()=>{},setRemote=()=>{},setAi=()=>{}
 
 // 뒤에서 돌아가는 연습용 세계 ------------------------------------------------------
-function wipe(keepWorld=false){tape.reset();if(!scene)return;scene.resetTrail();if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
+function wipe(keepWorld=false){scene?.penSession?.close();tape.reset();if(!scene)return;scene.resetTrail();if(!keepWorld)scene.memoryScope(null);scene.separate([]);boxTool?.reset();survey?.reset();scene.cancelGesture();scene.endDraft();scene.mapAt=null;scene.mapTool='';scene.noWide();scene.scanUntil=0;scene.setCrates([]);scene.land=null;scene.solid.n=scene.fluid.n=0;scene.others([]);scene.setZone(null);scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear();scene.focus=null}
 let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.

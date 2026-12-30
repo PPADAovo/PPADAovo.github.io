@@ -4,7 +4,7 @@ const dirs=[[1,0,'right'],[-1,0,'left'],[0,1,'front'],[0,-1,'back']]
 const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower)$/
 const ground=/^(grass_block|grass|grass_path|dirt_path|.*dirt|mud|gravel|.*sand|.*sandstone|stone|granite|andesite|diorite|deepslate|tuff|calcite|clay|snow|snow_block|moss_block|podzol|mycelium|terracotta|.*_terracotta|netherrack|end_stone|bedrock|.*_ore)$/
 const classify=n=>/^(air|cave_air|void_air)$/.test(n)||plants.test(n)?null:/^(flowing_)?water$/.test(n)?'water':ground.test(n)?'land':'blocked'
-export function surfaces(lands,cx,cz){
+export function surfaces(lands,cx,cz,texture=false){
  const out=Array(128*128).fill(null)
  for(const L of lands){
   if(!L)continue
@@ -16,7 +16,13 @@ export function surfaces(lands,cx,cz){
      const k=kind[L.v[q+y*w*d]]
      if(!k)continue
      // 가까운 지형의 위쪽이 잘렸다면 넓은 지도에서 확인한 더 높은 지표를 보존한다.
-     if(!out[i]||out[i].y<oy+h)out[i]={y:oy+y,kind:k}
+     if(!out[i]||out[i].y<oy+h){
+      out[i]={y:oy+y,kind:k}
+      if(texture){
+       const name=L.p[L.v[q+y*w*d]].replace(/^minecraft:/,'')
+       if(/^[a-z0-9_]{1,80}(?:#[0-9]{1,3})?$/.test(name))out[i].block=name
+      }
+     }
      break
     }
    }
@@ -52,7 +58,7 @@ function sample(land,line,width){
  }
  return rows
 }
-export function fitRoad(raw,land,design){
+export function fitRoad(raw,land,design,lift=0){
  const {line,footprint}=raw
  if(line.length<2)return raw
  const s=validStructure(design)?design:defaults
@@ -73,7 +79,7 @@ export function fitRoad(raw,land,design){
   const t=check(f.x,f.z)
   if(!t)continue
   const r=profile[f.i],wet=t.kind==='water'
-  r.y=Math.max(r.y,t.y+1+(wet?s.clearance:0));r.wet||=wet
+  r.y=Math.max(r.y,t.y+1+lift+(wet?s.clearance:0));r.wet||=wet
   cols.set(k,{...f,t})
  }
  const failed=why=>({...raw,ok:false,misses,why,profile,terrain:true})
@@ -166,8 +172,8 @@ export function fitRoad(raw,land,design){
   if(t?.kind!=='land')continue
   const f=footprint.get(k)
   if(f&&profile[f.i].wet)continue
-  const y=f?profile[f.i].y:t.y+1
-  if(y<=t.y||y-t.y>3)continue
+  const y=f?profile[f.i].y:t.y+1+lift
+  if(y<=t.y||y-t.y>3+lift)continue
   support(x,z,t,y);add(x,y,z,b);paint.push([x,0,z,b]);lamp(k,x,y,z)
  }
  if(misses.length||high-low>=128||cells.length>65000||high>319)return failed('높이 또는 블록 수 제한을 넘습니다. 구간을 나눠 주세요.')

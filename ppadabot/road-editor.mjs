@@ -1,7 +1,7 @@
-import {fitRoad,profileView,drawScene} from './road-terrain.mjs?v=terrain1'
+import {fitRoad,profileView,drawScene} from './road-terrain.mjs?v=pen1'
 import {drawRoad,blueprint,blocks,example,valid,prompt} from './road.mjs?v=terrain1'
 const peer='http://127.0.0.1:18797'
-function ai(model,data,signal){
+export function ai(model,data,signal){
  return new Promise((ok,no)=>{
   const win=window.open(peer+'/connect','_blank','popup,width=450,height=320')
   if(!win)return no(Error('연결 창이 차단됐습니다. 팝업을 허용해 주세요.'))

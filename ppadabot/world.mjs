@@ -1518,6 +1518,14 @@ export class Scene{
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,0)
       gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.uniform1f(u.alpha,1);clip(true)
     }
+    if(this.penLayer?.n&&!this.pathMode){
+      clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5)
+      gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1)
+      gl.bindVertexArray(this.penLayer.vao)
+      gl.drawElements(gl.TRIANGLES,this.penLayer.n,gl.UNSIGNED_INT,0)
+      clip(true)
+    }
+
     if(this.ghost.n){ // 지을 집. 먼저 깊이만 적어 안쪽 벽이 겹쳐 보이지 않게 하고, 그 위에 비쳐 보이게 칠합니다.
       // 마우스를 움직일 때마다 큰 도면을 다시 만들지 않고 그릴 위치만 바꿉니다.
       if(this.draft){
@@ -1938,7 +1946,46 @@ export class Scene{
     const d=[0,1,2].map(i=>m.Rt[i]*ax+m.Up[i]*ay-m.dir[i]),n=Math.hypot(...d);d.forEach((v,i)=>d[i]=v/n)
     return {d,eye:m.eye}
   }
+  // 편집 레이어는 서버에서 받은 집 미리 보기 및 원본 지형과 독립적이다.
+  setPenLand(land){
+    if(!this.penLayer){
+      if(!land)return
+      this.penLayer=this.vao();this.penBuffer=new Mesh()
+    }
+    this.penLayer.n=0
+    if(land){
+      this.mesh({land,looks:land.p.map(look),coats:land.p.map(n=>this.skinOf(n)),out:this.penBuffer})
+      this.upload(this.penLayer,this.penBuffer,this.gl.DYNAMIC_DRAW)
+    }
+    this.gl.bindVertexArray(null);this.wake(250)
+  }
+  // 화면상의 광선을 눈에 보이는 지표와 교차시킨다. 방금 그린 도로는 다시 선택하지 않는다.
+  penPoint(cx,cy){
+    if(this.pathMode||!this.view||!this.land)return null
+    const {eye,d}=this.screenRay(cx,cy),layers=this.layers
+    let best=Infinity,hit=null
+    layers.forEach(({land:L,mine},i)=>{
+      const [w,,depth]=L.s
+      traceLand(eye,d,L.o,L.s,best,([x,y,z],side,way,t)=>{
+        const a=x-L.o[0],b=y-L.o[1],c=z-L.o[2]
+        if(mine&&this.cut!==null&&b>this.cut)return
+        const idx=L.v[a+c*w+b*w*depth]
+        if(!idx)return
+        const n=L.p[idx]||'',shape=mine?this.looks[idx]:look(n)
+        if(!shape||!shape.water&&(mine?this.uses[idx]:usage(n))===OPEN)return
+        if(mine&&this.mode==='top'&&this.focus&&y>this.focus[1]+1.2&&this.covers(this.view,x+.5,y+.5,z+.5))return
+        for(let j=0;j<i;j++){
+          const q=layers[j].land,u=x-q.o[0],v=z-q.o[2],k=u+v*q.s[0]
+          if(u>=0&&v>=0&&u<q.s[0]&&v<q.s[2]&&(q.masked?q.masked[k]>95:q.v[k]))return
+        }
+        best=t;hit=[x,y,z];return true
+      })
+    })
+    return hit
+  }
+
   pick(cx,cy){
+    if(this.penSession)return
     if(this.pathMode)return
     const m=this.view,L=this.land,me=this.spot;if(!m||!L||!me)return this.onpick(null,cx,cy)
     const {d}=this.screenRay(cx,cy)
