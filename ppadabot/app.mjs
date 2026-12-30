@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=53c4b0a38f'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=53c4b0a38f'
-import {portrait} from './portrait.mjs?v=53c4b0a38f'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=53c4b0a38f'
-import {icon} from './icons.mjs?v=53c4b0a38f'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=53c4b0a38f'
-import {Demo} from './demo.mjs?v=53c4b0a38f'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=53c4b0a38f'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=53c4b0a38f'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=53c4b0a38f'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=53c4b0a38f'
-import {gateForms} from './gate.mjs?v=53c4b0a38f'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=53c4b0a38f'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=53c4b0a38f'
-import {recorder} from './replay.mjs?v=53c4b0a38f'
-import {installBoxes} from './box-area.mjs?v=53c4b0a38f'
-import {installSurvey} from './survey.mjs?v=53c4b0a38f'
-import {installMinimap} from './minimap.mjs?v=53c4b0a38f'
-import {Here} from './here.mjs?v=53c4b0a38f'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=f0a27cf232'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=f0a27cf232'
+import {portrait} from './portrait.mjs?v=f0a27cf232'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=f0a27cf232'
+import {icon} from './icons.mjs?v=f0a27cf232'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=f0a27cf232'
+import {Demo} from './demo.mjs?v=f0a27cf232'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=f0a27cf232'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,housing,markOf,marked as prefixed} from './doors.mjs?v=f0a27cf232'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=f0a27cf232'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=f0a27cf232'
+import {gateForms} from './gate.mjs?v=f0a27cf232'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=f0a27cf232'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=f0a27cf232'
+import {recorder} from './replay.mjs?v=f0a27cf232'
+import {installBoxes} from './box-area.mjs?v=f0a27cf232'
+import {installSurvey} from './survey.mjs?v=f0a27cf232'
+import {installMinimap} from './minimap.mjs?v=f0a27cf232'
+import {Here} from './here.mjs?v=f0a27cf232'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -27,7 +27,7 @@ const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글�
 function putText(el,value){const t=String(value??'');if(el.textContent!==t)el.textContent=t}
 function putAttr(el,name,value){const t=String(value);if(el.getAttribute(name)!==t)el.setAttribute(name,t)}
 const btn=(text,click,cls='',more={})=>h('button',{type:'button',className:cls,on:{click},...more},text)
-const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localMark=({1:/^\.\s*/,2:/^[>＞]\s*/,3:/^[!！]\s*(?=[^!！?？\s])/,4:/^[<＜]\s*(?=[^<＜\s])/})[document.querySelector('meta[name=panel-local]')?.dataset.slot],beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
+const localPanel=document.querySelector('meta[name=panel-local]')?.content==='1',localMark=({1:/^\.\s*/,2:/^[>＞]\s*/,3:/^[!！]\s*(?=[^!！?？\s])/,4:/^[<＜]\s*(?=[^<＜\s])/,5:/^[%％]\s*(?=[^%％&＆\s])/,6:/^[&＆]\s*(?=[^%％&＆\s])/})[document.querySelector('meta[name=panel-local]')?.dataset.slot],beside=(document.querySelector('meta[name=panel-local]')?.dataset.beside||'').split(',').filter(Boolean)
 const watchPage=document.querySelector('meta[name=panel-watch]')?.content==='1' // 공개 관람실. 같은 화면에서 명령만 막습니다.
 const slotId=Number(document.querySelector('meta[name=panel-local]')?.dataset.slot)||0 // 기기 안의 조작실이 몇 호 것인지. 번호를 지정하지 않은 기존 기기는 비어 있습니다.
 const localSession='ppadabot.panel'
@@ -649,7 +649,7 @@ const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:
     const me=scene.spot
     picked({kind:'go',at,flat:true,map:key,here:!!me&&at[0]===Math.floor(me[0])&&at[2]===Math.floor(me[2])},x,y)
   },
-  rank:(k,p)=>{const v=k==='me'?scene.botRank:p.kind==='bot'||p.kind==='player'?scene.rank?.(p.name):'';return String(v||'').match(/[1-4]호/)?.[0]||''}}):null
+  rank:(k,p)=>{const v=k==='me'?scene.botRank:p.kind==='bot'||p.kind==='player'?scene.rank?.(p.name):'';return String(v||'').match(/[1-6]호/)?.[0]||''}}):null
 const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 function surveySource(){
   if(scene?.pathMode)return null
@@ -759,8 +759,8 @@ $('say').onsubmit=async e=>{
     $('msg').value='';return
   }
   if(mode==='watch'){if(await send(t,true))$('msg').value='';return}
-  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！<＜]/.test(t)&&prefixed(t)
-  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+(bots.length>3?' 4호는 <':'')+'를 한 번 붙여 주세요')
+  const marked=/^(?:>>|[.>])\s*[^.>＞\s]/.test(t)||/^[!！<＜%％&＆]/.test(t)&&prefixed(t)
+  if(!marked&&(mode==='demo'||/^[.>＞]/.test(t)))return toast('앞에 1호는 . 2호는 >'+(bots.length>2?' 3호는 !':'')+(bots.length>3?' 4호는 <':'')+(bots.length>4?' 5호는 %':'')+(bots.length>5?' 6호는 &':'')+'를 한 번 붙여 주세요')
   if(await send(marked?t:'대화:'+t,true))$('msg').value=''
 }
 addEventListener('keydown',e=>{
@@ -1154,7 +1154,7 @@ function refresh(force){
 }
 // 녹화한 PC의 별도 창에서만 재생합니다. 사이트는 녹화기 상태나 기록을 읽지 않습니다.
 const pcReplay=()=>mode==='remote'&&/Windows/i.test(navigator.userAgent)
-const replayBot=()=>{const id=Number(localPanel?slotId:bot.id);return [1,2,3,4].includes(id)?id:1}
+const replayBot=()=>{const id=Number(localPanel?slotId:bot.id);return [1,2,3,4,5,6].includes(id)?id:1}
 // 공개 7일 리플레이(녹화 PC 중계). 조작실·건축실과 별개 폴더입니다.
 const replayURL=()=>'https://ppadaovo.github.io/replay/#'+replayBot()
 // 고른 장면 모음(정적 파일). PC가 꺼져 있어도 열립니다.
@@ -1405,7 +1405,7 @@ async function side(id){
 }
 async function route(v,t,typed){
   let c=typed?called(t,state.ironQuestion):null;if(both&&!c?.named&&!/^[.>＞]?도면(?:이동|확정) /.test(t)&&!OWN.test(t)&&!t.startsWith('>상자영역 ')&&!t.startsWith('>>'))c={ids:bots.map(b=>b.id),text:c?.text||t} // “둘 다”를 켜 두면 점과 >를 가리지 않고 둘 다에게 보냅니다.
-  if(c?.ids.length>1&&housing(c.text))c={ids:[c.ids.includes(bot.id)?bot.id:c.ids[0]],text:'.'+c.ids.length+'대로 '+c.text.replace(/^\s*[.>＞!！<＜]\s*/,''),named:true}
+  if(c?.ids.length>1&&housing(c.text))c={ids:[c.ids.includes(bot.id)?bot.id:c.ids[0]],text:'.'+c.ids.length+'대로 '+c.text.replace(/^\s*[.>＞!！<＜%％&＆]\s*/,''),named:true}
   if(!c)return v.command(t)
   const done=await Promise.allSettled(c.ids.map(async id=>(id===bot.id?v:await side(id)).command(c.text))),bad=done.map((r,i)=>r.status==='rejected'?[c.ids[i],r.reason.message]:null).filter(Boolean)
   if(bad.length===done.length)throw Error(bad[0][1])

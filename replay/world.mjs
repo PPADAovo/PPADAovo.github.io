@@ -1384,7 +1384,7 @@ export class Scene{
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children
       const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
-      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-4])호/)?.[1])
+      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-6])호/)?.[1])
       const target=this.onTagPick&&!this.replayTag&&p.kind==='player'?this.numbers?.get(p.name):null
       if(l._target!==target){
         l._target=target

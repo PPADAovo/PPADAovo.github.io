@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=53c4b0a38f'
-import {Figures,known,CALL} from './figures.mjs?v=53c4b0a38f'
-import {Clock,Track,untrail} from './motion.mjs?v=53c4b0a38f'
-import {planMesh} from './area.mjs?v=53c4b0a38f'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=f0a27cf232'
+import {Figures,known,CALL} from './figures.mjs?v=f0a27cf232'
+import {Clock,Track,untrail} from './motion.mjs?v=f0a27cf232'
+import {planMesh} from './area.mjs?v=f0a27cf232'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -215,7 +215,7 @@ const BOX={low:[0,0,0,1,.94,1],half:[0,0,0,1,.5,1],thin:[0,0,0,1,.1,1],post:[.36
 const passive=new Set('happy_ghast skeleton_horse zombie_horse strider sniffer iron_golem copper_golem allay wandering_trader'.split(' '))
 const monster=p=>p.kind==='foe'||(!['bot','player','item'].includes(p.kind)&&!!CALL[p.name]&&!passive.has(p.name))
 export function asksMonsters(text){
-  const s=text.replace(/\s/g,'').replace(/^[.>＞!！<＜]/,'').replace(/[?!？！~.]+$/,'')
+  const s=text.replace(/\s/g,'').replace(/^[.>＞!！<＜%％&＆]/,'').replace(/[?!？！~.]+$/,'')
   return /^(?:(?:빠다봇아?|봇아|혹시|지금|현재|여기|우리|내|네|너|봇|주변|주위|근처|가까이|이근방)(?:에|에는|에있는|엔|의)?)*(?:적대적인?|적대)?(?:몬스터|몹|괴물|적)(?:들)?(?:가|이|은|는|을|를|도)?(?:(?:어디에?|몇마리|뭐가?|좀|위치|표시)?(?:있어|있니|있냐|있나|있음|있을까|없어|없니|없나|보여줘|보여|보이니|보이나|알려줘|찾아줘|확인해줘)|어디야|몇마리야|표시해줘)(?:요)?$/.test(s)
 }
 // 상자 본체와 같은 치수입니다. 큰 상자의 두 칸 사이에는 선을 그리지 않습니다.
@@ -1673,7 +1673,7 @@ export class Scene{
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children
       const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
-      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-4])호/)?.[1])
+      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-6])호/)?.[1])
       const target=this.onTagPick&&!this.replayTag&&p.kind==='player'?this.numbers?.get(p.name):null
       if(l._target!==target){
         l._target=target

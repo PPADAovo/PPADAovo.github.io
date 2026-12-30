@@ -5,7 +5,7 @@ const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pa
 const clock=t=>new Date(t).toTimeString().slice(0,8)
 const midnight=t=>new Date(day(t)+'T00:00:00').getTime()
 const stamp=t=>day(t)+'  '+clock(t)
-const ids=[1,2,3,4],DAY=86400000
+const ids=[1,2,3,4,5,6],DAY=86400000
 let bot=Number(location.hash.slice(1)),scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
 let page,index,terrain,request,preload,noticeTimer,run=0
 const speed=()=>Number($('speed').value)
