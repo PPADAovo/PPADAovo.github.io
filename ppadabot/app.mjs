@@ -1,22 +1,22 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=1b0abd3f1f'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=1b0abd3f1f'
-import {portrait} from './portrait.mjs?v=1b0abd3f1f'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=1b0abd3f1f'
-import {icon} from './icons.mjs?v=1b0abd3f1f'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=1b0abd3f1f'
-import {Demo} from './demo.mjs?v=1b0abd3f1f'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=1b0abd3f1f'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=1b0abd3f1f'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=1b0abd3f1f'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=1b0abd3f1f'
-import {gateForms} from './gate.mjs?v=1b0abd3f1f'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=1b0abd3f1f'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=1b0abd3f1f'
-import {recorder} from './replay.mjs?v=1b0abd3f1f'
-import {installBoxes} from './box-area.mjs?v=1b0abd3f1f'
-import {installSurvey} from './survey.mjs?v=1b0abd3f1f'
-import {installMinimap} from './minimap.mjs?v=1b0abd3f1f'
-import {Here} from './here.mjs?v=1b0abd3f1f'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4ec2f98207'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=4ec2f98207'
+import {portrait} from './portrait.mjs?v=4ec2f98207'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4ec2f98207'
+import {icon} from './icons.mjs?v=4ec2f98207'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4ec2f98207'
+import {Demo} from './demo.mjs?v=4ec2f98207'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4ec2f98207'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=4ec2f98207'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4ec2f98207'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=4ec2f98207'
+import {gateForms} from './gate.mjs?v=4ec2f98207'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=4ec2f98207'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4ec2f98207'
+import {recorder} from './replay.mjs?v=4ec2f98207'
+import {installBoxes} from './box-area.mjs?v=4ec2f98207'
+import {installSurvey} from './survey.mjs?v=4ec2f98207'
+import {installMinimap} from './minimap.mjs?v=4ec2f98207'
+import {Here} from './here.mjs?v=4ec2f98207'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -649,7 +649,7 @@ const minimap=scene?installMinimap(scene,{host:$('room'),anchor:$('menu'),floor:
     const me=scene.spot
     picked({kind:'go',at,flat:true,map:key,here:!!me&&at[0]===Math.floor(me[0])&&at[2]===Math.floor(me[2])},x,y)
   },
-  rank:(k,p)=>{const v=k==='me'?scene.botRank:p.kind==='bot'||p.kind==='player'?scene.rank?.(p.name):'';return String(v||'').match(/[1-6]호/)?.[0]||''}}):null
+  rank:(k,p)=>scene.playerRank(k,p).match(/[1-6]호/)?.[0]||''}):null
 const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 function surveySource(){
   if(scene?.pathMode)return null
@@ -1014,7 +1014,7 @@ const sink={
     if(c&&c.time!==lastTalk){if(!fresh&&lastTalk&&scene)for(const [k,p] of scene.people)if(p.kind==='player'&&p.name===c.name)scene.say(k,c.message);lastTalk=c.time}
     if(s.sequence)workSequence()
     if(s.deathInfo&&s.deathInfo.time!==deathSeen){if(deathSeen!==''&&!fresh)toast('죽었다가 다시 태어났습니다. 설정에서 그 자리의 지도를 볼 수 있습니다');deathSeen=s.deathInfo.time;picture=''}else if(!s.deathInfo&&deathSeen==='')deathSeen=0
-    if(scene&&!tape.active){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=n=>rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null;scene.setCrates(s.connected?crates(s.depot):[])}
+    if(scene&&!tape.active){scene.botName=mode!=='demo'&&s.tag||s.name;scene.botRank=many?rankOf(bot.id):slotId?rankOf(slotId):rank(s.tag,s.marks);scene.rank=(n,id)=>id?rankOf(id):rank(n,s.marks);const v=s.inventory;scene.held=v?.hotbar?.[v.selected]?.name||null;scene.gear=v?.gear||null;scene.setCrates(s.connected?crates(s.depot):[])}
     if(!tape.active)redrawBox()
     logs();paint();refresh()
   },

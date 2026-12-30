@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=1b0abd3f1f'
-import {Figures,known,CALL} from './figures.mjs?v=1b0abd3f1f'
-import {Clock,Track,untrail} from './motion.mjs?v=1b0abd3f1f'
-import {planMesh} from './area.mjs?v=1b0abd3f1f'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=4ec2f98207'
+import {Figures,known,CALL} from './figures.mjs?v=4ec2f98207'
+import {Clock,Track,untrail} from './motion.mjs?v=4ec2f98207'
+import {planMesh} from './area.mjs?v=4ec2f98207'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -1654,6 +1654,14 @@ export class Scene{
     const foot=this.project(m,...p.at),y=foot.y+height+3
     return foot.w>0&&y<m.h-this.insets.b&&!covers(foot.x,y)?{x:foot.x,y}:q
   }
+  // 실시간으로 연결된 기기 번호를 우선한다. 녹화에는 당시 기록된 번호만 쓴다.
+  playerRank(key,p){
+    if(this.replayTag)return this.replayTag(key,p)||''
+    if(key==='me')return this.botRank||''
+    if(p.kind!=='player'&&p.kind!=='bot')return ''
+    const id=this.numbers?.get(p.name)
+    return this.rank?.(p.name,id)||(id?id+'호':'')
+  }
   names(m,now,lay){
     if(!this.tags)return
     const self=this.people.get('me'),state=self&&self.flags&64?'불붙음':'' // 효과 이름은 적지 않습니다(빠다씨, 2026-12-29 01:06: “이 신속 성급함 침투 재생 이거 없애”). 되돌리지 마세요.
@@ -1671,9 +1679,11 @@ export class Scene{
       let l=this.labels.get(key)
       if(!l){l=document.createElement('div');l.className='tag '+(foe?'foe':p.kind);l.append(document.createElement('p'),document.createElement('span'),document.createElement('small'));this.tags.append(l);this.labels.set(key,l)}
       const name=p.label||this.isMob(p)&&CALL[p.name]||p.name,[,tag,sub]=l.children
-      const rank=this.replayTag?this.replayTag(key,p):key==='me'?this.botRank||'':p.kind==='player'&&this.rank?.(p.name)||'';const note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
+      const rank=this.playerRank(key,p),id=rank.match(/([1-6])호/)?.[1],note=[rank,p.flags&64?'불붙음':''].filter(Boolean).join(' · ')
       const say=bubble&&now<=bubble.until?bubble.text:'';if(l.firstChild.textContent!==say)l.firstChild.textContent=say
-      const num=compact&&!say&&(this.numbers?.get(p.name)||rank.match(/([1-6])호/)?.[1])
+      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2],lay):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
+      // 다른 봇이 보낸 위치는 그 주변 지형이 아직 안 왔어도 표시한다.
+      const num=id&&!say&&(compact||far||q.w>48)?id:''
       const target=this.onTagPick&&!this.replayTag&&p.kind==='player'?this.numbers?.get(p.name):null
       if(l._target!==target){
         l._target=target
@@ -1687,11 +1697,10 @@ export class Scene{
       const title=num?num+'호':name,detail=num?'':note
       if(tag.textContent!==title)tag.textContent=title
       if(sub.textContent!==detail)sub.textContent=detail
-      const q=this.project(m,p.at[0],p.at[1]+(p.top?p.top+.3:2.12)-(p.flags&1?.2:0),p.at[2]),far=this.land?!this.seen(p.at[0],p.at[2],lay):Math.hypot(p.at[0]-this.focus[0],p.at[2]-this.focus[2])>18
-      l.style.display=q.w<=0||far?'none':''
+      l.style.display=q.w<=0||far&&!id?'none':''
       if(l.style.display==='none')continue
       const at=this.labelPoint(m,p,q,l)
-      if(compact&&!say){
+      if((compact||num)&&!say){
         const width=num?44:Math.max(45,Math.min(220,name.length*9+8))
         const here=y=>used.some(a=>Math.abs(a.x-at.x)<(a.width+width)/2&&Math.abs(a.y-y)<22)
         let y=at.y
