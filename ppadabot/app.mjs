@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=c40736dfbf0b'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=c6e10cfd2b8e'
 import {portrait} from './portrait.mjs?v=cff462e041'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
 import {icon} from './icons.mjs?v=cff462e041'
@@ -7,7 +7,7 @@ import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelK
 import {Demo} from './demo.mjs?v=cff462e041'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=cff462e041'
 import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=44e4b6b8a15d'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c40736dfbf0b'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=eafa7e635d36'
 import {chooseItems,chooseAccess} from './selection.mjs?v=cff462e041'
 import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=370a5aae95'
 import {gateForms} from './gate.mjs?v=cff462e041'
@@ -16,10 +16,10 @@ import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
 import {recorder} from './replay.mjs?v=cff462e041'
 import {installBoxes} from './box-area.mjs?v=cff462e041'
 import {installSurvey} from './survey.mjs?v=41d53b4311'
-import {startPen} from './road-pen.mjs?v=c40736dfbf0b'
-import {keepRoad,canDrawRoad} from './road-editor.mjs?v=c40736dfbf0b'
+import {startPen} from './road-pen.mjs?v=c6e10cfd2b8e'
+import {keepRoad,canDrawRoad} from './road-editor.mjs?v=c6e10cfd2b8e'
 import {convert,sound,pack} from './house.mjs?v=road1'
-import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=c40736dfbf0b'
+import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=c6e10cfd2b8e'
 import {installMinimap} from './minimap.mjs?v=terrain1'
 import {Here} from './here.mjs?v=cff462e041'
 const $=id=>document.getElementById(id)
@@ -676,12 +676,14 @@ async function sketchRoad(){
   const start=surveySource(),v=mode==='remote'&&cur?.v
   if(!start||trailOnly(scene.land,live.me,live.dim))return toast('봇이 지상에서 주변을 확인하면 길을 그릴 수 있어요.')
   const [x,,z]=live.me.map(Math.floor),land=currentGround(x,z,true) // 블록 이름은 주변에 맞춘 추천에만 쓴다.
+  // 부수고 짓기로 한 길은 걸리는 것을 치운 땅과 견준다. 그냥 견주면 승인한 길을 “지표가 바뀌었다”며 막는다.
+  const groundNow=r=>r.smash?cleared(currentGround(x,z,true)):currentGround(x,z)
   const preview=v&&state.house?.can?async(p,r,signal)=>{
     const check=(sent=false)=>{
       if(signal.aborted||mode!=='remote'||cur?.v!==v||start.key!==surveySource()?.key||tape.active||previewState||trailOnly(scene.land,live.me,live.dim))
         throw Error('봇이나 월드, 연결 상태가 바뀌었습니다. 지도를 다시 열어 주세요.')
       if(!sent&&(state.house?.now||state.house?.left||scene.zone?.k==='house'||scene.draft))throw Error('기존 건축이나 미리 보기를 먼저 마쳐 주세요.')
-      if(!sent&&!stillMatches(r,currentGround(x,z)))throw Error('지표가 바뀌었습니다. 지도를 다시 열어 주세요.')
+      if(!sent&&!stillMatches(r,groundNow(r)))throw Error('지표가 바뀌었습니다. 지도를 다시 열어 주세요.')
     }
     check()
     const plan=convert(p)
@@ -705,7 +707,7 @@ async function sketchRoad(){
       if(!sameShape(plan,shape))throw Error('다른 도면이 보입니다. 자동 정렬을 중단했어요.')
       if(g.o.join(' ')===spot)return toast('그린 자리에 맞췄어요. 미리 보기와 충돌 표시를 확인하세요.')
       if(!moved){
-        if(!stillMatches(r,r.smash?cleared(currentGround(x,z,true)):currentGround(x,z)))throw Error('지형이 달라졌습니다. 현재 미리 보기를 확인하세요.')
+        if(!stillMatches(r,groundNow(r)))throw Error('지형이 달라졌습니다. 현재 미리 보기를 확인하세요.')
         moved=true
         await v.command('>도면이동 '+g.ticket+' '+spot+' 정면 남')
       }

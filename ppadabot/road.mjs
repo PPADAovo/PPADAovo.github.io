@@ -1,4 +1,4 @@
-import {validStructure,structureProps,classicStructures} from './road-terrain.mjs?v=c40736dfbf0b'
+import {validStructure,structureProps,classicStructures} from './road-terrain.mjs?v=c6e10cfd2b8e'
 // 길의 중심선은 사용자 입력이다. AI는 허용한 재료와 반복 무늬만 고른다.
 export const blocks={
  stone:['돌','#939592'],stone_bricks:['석재 벽돌','#85888d'],cobblestone:['조약돌','#70767c'],
@@ -33,7 +33,7 @@ export const floors=[...old.slice(0,18),...Object.keys(paving)]
 const stairNames={stone_brick_stairs:'석재 벽돌',oak_stairs:'참나무',spruce_stairs:'가문비나무',cherry_stairs:'벚나무',sandstone_stairs:'사암',quartz_stairs:'석영',deepslate_tile_stairs:'심층암 타일',cobblestone_stairs:'조약돌',mossy_stone_brick_stairs:'이끼 낀 석재 벽돌',brick_stairs:'벽돌',granite_stairs:'화강암',diorite_stairs:'섬록암',andesite_stairs:'안산암',birch_stairs:'자작나무',dark_oak_stairs:'짙은 참나무',jungle_stairs:'정글나무',acacia_stairs:'아카시아',mangrove_stairs:'맹그로브',bamboo_stairs:'대나무',red_sandstone_stairs:'붉은 사암',end_stone_brick_stairs:'엔드 돌 벽돌',purpur_stairs:'퍼퍼',prismarine_brick_stairs:'프리즈머린 벽돌',nether_brick_stairs:'네더 벽돌'}
 for(const k of structureProps.stair.enum)blocks[k]=[(stairNames[k]||k.replace('_stairs',''))+' 계단','#ffd371']
 const options={
- curve:['corners','soft'],floor:floors,accent:[...floors,'grass_block','moss_block'],rim:['none',...floors,'grass_block','moss_block'],
+ curve:['corners','soft'],floor:[...floors,'grass_block','moss_block'],accent:[...floors,'grass_block','moss_block'],rim:['none',...floors,'grass_block','moss_block'],
  verge:['none','grass_block','moss_block','podzol','sand','red_sand'],plant:['none',...old.slice(20,26),...Object.keys(garden)],flower:['none',...old.slice(20,24),...Object.keys(garden)],
  foot:floors,post:[...old.slice(26,29),...Object.keys(railing)],light:['none',...old.slice(29),'shroomlight'],side:['both','alternate','left','right']
 }
@@ -140,5 +140,5 @@ export function drawRoad(points,width,s=example,look={}){
 export function blueprint(road,id,title){
  if(!road.ok)throw Error('장식을 포함해 가로·세로 128칸 안에 그려 주세요.')
  // 봇은 도면의 +Z를 북쪽으로 펼친다.
- return {id,title,ground:0,floors:[],note:'길 그리기',cells:road.cells.map(([x,y,z,...rest])=>[x-road.x,y,road.z+road.h-1-z,...rest])}
+ return {id,title,ground:road.ground??1,floors:[],note:'길 그리기',cells:road.cells.map(([x,y,z,...rest])=>[x-road.x,y,road.z+road.h-1-z,...rest])}
 }

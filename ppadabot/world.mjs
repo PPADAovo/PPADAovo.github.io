@@ -1374,7 +1374,13 @@ export class Scene{
     this.upload(this.solid,S,this.gl.STATIC_DRAW);this.upload(this.fluid,F,this.gl.STATIC_DRAW);this.paintZone();this.paintGhost()
   }
   // 지을 집의 모양을 반투명으로 그립니다. 이미 놓인 칸은 빼서, 짓는 동안에는 남은 데만 보입니다.
-  async shape(l){try{const h=await unpack(l.house);this.shapes.delete(l.id);this.shapes.set(l.id,h);if(this.shapes.size>4)this.shapes.delete(this.shapes.keys().next().value);this.ghostKey='';this.paintGhost();this.wake(300)}catch{}}
+  async shape(l){try{const h=await unpack(l.house);this.shapes.delete(l.id);this.shapes.set(l.id,h);if(this.shapes.size>4)this.shapes.delete(this.shapes.keys().next().value);this.ghostKey='';this.paintGhost();if(this.sunk(this.zone))this.paintZone();this.wake(300)}catch{}}
+  // 거의 땅에 묻히는 도면은 길이다. 비워 둘 공간을 띄워 그리면 길이 솟은 것처럼 보이므로 길만 보여 준다.
+  sunk(z){
+    const h=z?.k==='house'&&this.shapes.get(z.g?.id);if(!h||h.o[1]>=0)return false
+    if(h.sunk===undefined){const [W,H,D]=h.s,cut=Math.min(H,-h.o[1])*W*D;let n=0,all=0;for(let i=0;i<h.v.length;i++)if(h.v[i]){all++;if(i<cut)n++}h.sunk=n>all*.45}
+    return h.sunk
+  }
   paintGhost(){
     const g=this.zone?.g,h=g&&this.shapes.get(g.id),L=this.land;if(!h||!L){this.ghost.n=0;this.ghostKey='';return}
     const o=h.o.map((n,i)=>n+g.o[i]),[W,H,D]=h.s,[w,k,d]=L.s,v=h.v.slice();let left=0
@@ -1427,21 +1433,21 @@ export class Scene{
       own[i]=n;high[i]=y+1.03
     }})
     const plain=z.k!=='level',same=(i,j)=>plain?own[j]>=0:own[j]===own[i],quad=(p,c,l=1)=>{A.room(4,6);for(const q of p)A.vertex(q[0],q[1],q[2],.5,.5,FLAT,1,c,0,c,l);A.quad()},each=f=>{for(let c=0;c<D;c++)for(let a=0;a<W;a++){const i=a+c*W;if(own[i]>=0)f(a,c,i,o[0]+a,o[2]+c,high[i],R[own[i]][4])}}
-    const YES=[255,206,20],LATER=[255,226,110],EDGE=[255,196,0],BAD=[255,45,45]
+    const sunk=this.sunk(z),YES=[255,206,20],LATER=[255,226,110],EDGE=[255,196,0],BAD=[255,45,45]
     each((a,c,i,x,q,y,now)=>{
-      if(now===2)return;const k=now?YES:LATER;quad([[x,y,q],[x,y,q+1],[x+1,y,q+1],[x+1,y,q]],k,.85)
+      if(now===2||sunk)return;const k=now?YES:LATER;quad([[x,y,q],[x,y,q+1],[x+1,y,q+1],[x+1,y,q]],k,.85)
       for(const [dx,dz] of DIRS){const n=a+dx,e=c+dz;if(n<0||e<0||n>=W||e>=D||own[n+e*W]>=0)continue // 바깥 가장자리에만 벽을 세웁니다. 화면 끝에서 잘린 데는 세우지 않습니다.
         const x0=x+(dx>0?1:0),z0=q+(dz>0?1:0),x1=dx?x0:x+1,z1=dz?z0:q+1;quad([[x0,y+.7,z0],[x0,y,z0],[x1,y,z1],[x1,y+.7,z1]],EDGE,.9)}
     })
     // 지을 집은 받은 지형보다 클 수 있어서, 바닥 전체를 한 장으로 칠합니다.
-    if(z.b){const [x0,y0,z0,x1,,z1]=z.b,y=y0+.05;quad([[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],YES,.85)}
+    if(z.b&&!sunk){const [x0,y0,z0,x1,,z1]=z.b,y=y0+.05;quad([[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],YES,.85)}
     this.area.cut=A.ni
-    if(z.b){ // 비워 둘 공간의 모서리 열두 줄
+    if(z.b&&!sunk){ // 비워 둘 공간의 모서리 열두 줄
       const [x0,y0,z0,x1,y1,z1]=z.b,w=Math.max(.08,Math.hypot(x1-x0,z1-z0)/420),bar=(a,c)=>{const l=a.map((v,i)=>Math.min(v,c[i])-w),u=a.map((v,i)=>Math.max(v,c[i])+w),[a0,b0,c0]=l,[a1,b1,c1]=u
         quad([[a0,b1,c0],[a0,b1,c1],[a1,b1,c1],[a1,b1,c0]],EDGE);quad([[a0,b1,c1],[a0,b0,c1],[a1,b0,c1],[a1,b1,c1]],EDGE);quad([[a1,b1,c0],[a1,b0,c0],[a0,b0,c0],[a0,b1,c0]],EDGE);quad([[a1,b1,c1],[a1,b0,c1],[a1,b0,c0],[a1,b1,c0]],EDGE);quad([[a0,b1,c0],[a0,b0,c0],[a0,b0,c1],[a0,b1,c1]],EDGE)}
       for(const y of [y0,y1]){bar([x0,y,z0],[x1,y,z0]);bar([x0,y,z1],[x1,y,z1]);bar([x0,y,z0],[x0,y,z1]);bar([x1,y,z0],[x1,y,z1])}for(const x of [x0,x1])for(const c of [z0,z1])bar([x,y0,c],[x,y1,c])
     }
-    each((a,c,i,x,q,y)=>{for(const [dx,dz] of DIRS){const n=a+dx,e=c+dz;if(n<0||e<0||n>=W||e>=D||same(i,n+e*W))continue
+    if(!sunk)each((a,c,i,x,q,y)=>{for(const [dx,dz] of DIRS){const n=a+dx,e=c+dz;if(n<0||e<0||n>=W||e>=D||same(i,n+e*W))continue
       const w=.1,h=y+.015,x0=dx>0?x+1-w:x,x1=dx<0?x+w:x+1,z0=dz>0?q+1-w:q,z1=dz<0?q+w:q+1;quad([[x0,h,z0],[x0,h,z1],[x1,h,z1],[x1,h,z0]],EDGE)}})
     this.area.red=A.ni // 지을 자리와 겹치는 블록. 건물 모양에 가려도 보이게 맨 나중에 따로 그립니다.
     each((a,c,i,x,q,y,now)=>{if(now!==2)return;const u=x+1,w=q+1,l=y-1.03;quad([[x,y,q],[x,y,w],[u,y,w],[u,y,q]],BAD);for(const p of [[[x,y,q],[x,l,q],[x,l,w],[x,y,w]],[[u,y,q],[u,l,q],[u,l,w],[u,y,w]],[[x,y,q],[x,l,q],[u,l,q],[u,y,q]],[[x,y,w],[x,l,w],[u,l,w],[u,y,w]]])quad(p,BAD,.8)})
@@ -1970,8 +1976,8 @@ export class Scene{
         const v=draftMatrix(m.vp,this.zone,this.draft)
         gl.uniformMatrix4fv(u.vp,false,v)
       }
-      clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5);gl.uniform1f(u.wave,0);gl.bindVertexArray(this.ghost.vao);gl.colorMask(false,false,false,false);gl.uniform1f(u.alpha,1);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
-      gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.alpha,.62);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
+      clip(false);gl.uniform4f(u.rim,f[0],f[2],1e5,1.1e5);gl.uniform1f(u.wave,0);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-24);gl.bindVertexArray(this.ghost.vao);gl.colorMask(false,false,false,false);gl.uniform1f(u.alpha,1);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0)
+      gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthFunc(gl.LEQUAL);gl.uniform1f(u.alpha,this.sunk(this.zone)?.92:.62);gl.drawElements(gl.TRIANGLES,this.ghost.n,gl.UNSIGNED_INT,0);gl.disable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(0,0) // 땅에 묻힌 길바닥이 땅과 같은 면이라 가려지지 않게 앞으로 당깁니다.
       gl.depthFunc(gl.LESS)
       if(this.draft)gl.uniformMatrix4fv(u.vp,false,m.vp)
       const q=this.area;if(q.n>q.red){gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.uniform1f(u.alpha,.5);gl.bindVertexArray(q.vao);gl.drawElements(gl.TRIANGLES,q.n-q.red,gl.UNSIGNED_INT,q.red*4);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE)}

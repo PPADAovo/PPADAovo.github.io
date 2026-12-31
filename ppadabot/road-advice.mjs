@@ -1,7 +1,7 @@
 // 둘레의 지표를 읽어 길의 선, 가장자리, 재료를 추천한다. 계산은 이 브라우저 안에서만 하고 아무것도 보내지 않는다.
 // GPT나 Claude에 물을 때도 여기서 간추린 블록 이름과 개수만 쓴다. 좌표는 넣지 않는다.
-import {blocks,center,valid,terrainSchema} from './road.mjs?v=c40736dfbf0b'
-import {styles,fitted,bareDecor,decors,validDecor} from './road-style.mjs?v=c40736dfbf0b'
+import {blocks,center,valid,terrainSchema} from './road.mjs?v=c6e10cfd2b8e'
+import {styles,fitted,bareDecor,decors,validDecor} from './road-style.mjs?v=c6e10cfd2b8e'
 export const lines={free:'그린 대로',smooth:'부드럽게',straight:'곧게',wave:'구불구불',terrain:'지형 따라'}
 export const edges={even:'고르게',worn:'오솔길',flare:'입구 넓게'}
 const N=128,inside=(x,z)=>x>=0&&z>=0&&x<N&&z<N,at=(land,x,z)=>inside(x,z)?land[x+z*N]:null
@@ -111,6 +111,14 @@ function easiest(points,land,width){
  }
  return path
 }
+// 같은 선을 카드마다 다시 찾지 않게 땅마다 기억한다.
+const found=new WeakMap()
+function easy(points,land,width){
+ if(!found.has(land))found.set(land,new Map())
+ const m=found.get(land),k=width+':'+points.join(';')
+ if(!m.has(k)){if(m.size>40)m.clear();m.set(k,easiest(points,land,width))}
+ return m.get(k)
+}
 export function shapeLine(points,kind,land,width){
  if(!lines[kind])throw Error('선 모양을 확인하세요.')
  if(points.length<2||kind==='free')return points
@@ -118,7 +126,7 @@ export function shapeLine(points,kind,land,width){
  const dense=center(simplify(points,.8),false)
  if(kind==='terrain'){
   if(!land)return thin(round(soften(dense,5)))
-  const p=easiest(points,land,width)
+  const p=easy(points,land,width)
   if(!p||p.length<2)throw Error('비켜 갈 자리를 못 찾았어요. 폭을 줄이거나 선을 옮겨 주세요.')
   return thin(p)
  }
@@ -191,8 +199,9 @@ export function rankThemes(a){
 }
 const reason=by=>[...by].sort((a,b)=>b[2]-a[2]).slice(0,2).map(([n,c])=>word(n)+' '+c+'칸').join(', ')
 // plan은 penPlan. 폭, 선, 가장자리를 차례로 누그러뜨리며 실제로 놓이는 첫 설계를 찾는다.
-function tryout({strokes,land,width,lift=0,plan},design,line,edge,decor=bareDecor){
- for(const w of new Set([width,Math.max(1,width-2),Math.min(width,2),1]))for(const l of new Set([line,'terrain']))for(const e of new Set([edge,'even'])){
+// keep은 사람이 고른 선 모양. 카드가 그 선을 바꾸지 않는다.
+function tryout({strokes,land,width,lift=0,plan,keep},design,line,edge,decor=bareDecor){
+ for(const w of new Set([width,Math.max(1,width-2),Math.min(width,2),1]))for(const l of new Set(keep?[keep]:[line,'terrain']))for(const e of new Set([edge,'even'])){
   try{const p=plan(strokes,land,w,lift,'',typeof design==='function'?design(w):design,{line:l,edge:e,decor});if(p.ok)return {plan:p,line:l,edge:e,width:w,decor}}catch{}
  }
  return null
@@ -241,7 +250,7 @@ export function recommend(job){
   const p=last.plan,notes=[]
   if(now?.ok){if(p.steps<now.steps)notes.push('계단 '+now.steps+'→'+p.steps+'개');if(p.bridges<now.bridges)notes.push('다리 '+now.bridges+'→'+p.bridges+'곳')}
   else if(now)notes.push('막힌 곳을 비켜 감')
-  notes.push('가로등 '+p.lamps+'개')
+  if(!p.flat)notes.push('가로등 '+p.lamps+'개')
   last.why=notes.join(' · ')+(last.width!==width?' · 폭 '+width+'→'+last.width+'칸':'')
  }
  // 4. 같은 풍경에 어울리는 스타일 두 가지. 건물이 가까우면 마을길을 앞에 둔다.
@@ -269,7 +278,7 @@ export function crowded(plan,land){
  const own=new Set(plan.cells.map(c=>c[0]+','+(c[1]+plan.baseY)+','+c[2]));let n=0
  for(let x=plan.x;x<plan.x+plan.w;x++)for(let z=plan.z;z<plan.z+plan.h;z++){
   const t=at(land,x,z);if(!t||t.kind==='water')continue
-  for(let y=plan.baseY;y<=t.y;y++)if(!own.has(x+','+y+','+z))n++
+  for(let y=plan.baseY+(plan.ground||0);y<=t.y;y++)if(!own.has(x+','+y+','+z))n++
  }
  return n
 }

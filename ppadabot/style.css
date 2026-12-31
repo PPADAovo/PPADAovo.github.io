@@ -711,14 +711,19 @@ dialog.private-view iframe{border:0;flex:1;width:100%;min-height:0}
 #road-pen .card small{font-size:12px;line-height:1.35;color:inherit;opacity:.86}
 #road-pen .finish{position:sticky;bottom:-13px;margin:0 -13px -13px;padding:9px 13px 13px;background:#162427}
 #road-pen .controls{border-top:1px solid #415952;padding-top:9px}
-#road-pen #dodge{border-color:#ffbe8e;color:#ffdcc2}
-#road-pen #smash{background:#b3392f;border-color:#ff9d91;color:#fff}
+#road-pen #ways{display:grid;gap:7px;border-top:1px solid #415952;padding-top:9px}
+#road-pen #ways[hidden]{display:none}
+#road-pen #ways>div{display:grid;gap:6px}
+#road-pen .way{display:grid;justify-items:start;gap:3px;text-align:left;padding:8px 10px;cursor:pointer}
+#road-pen .way small{font-size:12px;line-height:1.35;font-weight:normal;opacity:.9}
+#road-pen .way.break{border-color:#ff9d91}
+#road-pen .way.break[aria-pressed=true]{background:#b3392f;border-color:#ffc4bc;color:#fff}
 #road-pen #look{display:grid;gap:7px;border-top:1px solid #415952;padding-top:9px}
 #road-pen #cutaway{width:100%;height:42px;background:#0f1d20;border-radius:3px}
 #road-pen #stuff{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
 #road-pen #stuff li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
 #road-pen #stuff b{font-weight:normal;color:#a8f3cc;white-space:nowrap}
-@media(max-width:700px) and (orientation:portrait){#road-pen{width:auto}#road-pen .finish{margin:0 -9px -9px;padding:9px;bottom:-9px}#road-pen :is(#advice,#look,#dodge,#smash){grid-column:1/-1}#road-pen #cards{grid-template-columns:repeat(3,minmax(0,1fr))}#road-pen .card{flex-direction:column;align-items:stretch}#road-pen .card canvas{align-self:center;flex-basis:64px;width:64px;height:64px}}
+@media(max-width:700px) and (orientation:portrait){#road-pen{width:auto}#road-pen .finish{margin:0 -9px -9px;padding:9px;bottom:-9px}#road-pen :is(#advice,#look,#ways){grid-column:1/-1}#road-pen #cards{grid-template-columns:repeat(3,minmax(0,1fr))}#road-pen .card{flex-direction:column;align-items:stretch}#road-pen .card canvas{align-self:center;flex-basis:64px;width:64px;height:64px}}
 @media(max-height:480px) and (orientation:landscape){#road-pen{width:232px}}
 #road-pen #road-tabs{display:flex;flex-wrap:wrap;gap:5px}
 #road-pen #road-tabs button{min-height:28px;padding:3px 9px;font-size:12.5px;border-radius:14px;cursor:pointer}

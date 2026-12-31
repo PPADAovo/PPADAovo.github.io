@@ -17,8 +17,18 @@ const base={curve:'corners',floor:'stone_bricks',accent:'andesite',rim:'cobblest
  stair:'stone_brick_stairs',deck:'spruce_planks',rail:'spruce_fence',foundation:'cobblestone',clearance:1,arch:1,landing:1}
 const mix=['0100101','1001000','0010010','1000100','0101000'],few=['0001000','0000000','0100000','0000010'],check=['01','10'],plank=['0','0','1']
 const make=(group,id,name,note,fit,line,edge,design,decor={},least=1)=>({id,group,name,note,fit,line,edge,design:{...base,...design},decor:{...bareDecor,...decor},least})
-export const groups=['마을','산책·정원','숲','동양','물가','사막·황야','눈·산','도시·판타지']
+export const groups=['바닥 무늬','마을','산책·정원','숲','동양','물가','사막·황야','눈·산','도시·판타지']
+// 땅과 같은 높이로 깔았을 때도 예쁜 무늬. 입체 길에서도 쓸 수 있다.
+const pave=(id,name,note,fit,floor,accent,rim,tile,edge='even',line='smooth')=>make('바닥 무늬',id,name,note,fit,line,edge,{floor,accent,rim,verge:'none',plant:'none',flower:'none',tile,foot:'stone_bricks',post:'stone_brick_wall'},{lamp:'none'},3)
 export const styles=[
+ pave('p-check','체크 무늬 보도','두 칸짜리 체크',['plain','birch'],'polished_andesite','polished_diorite','stone_bricks',['0011','0011','1100','1100']),
+ pave('p-diamond','마름모 벽돌','벽돌 사이로 이어진 마름모',['plain','rock'],'stone_bricks','bricks','polished_andesite',['00100','01010','10001','01010']),
+ pave('p-herring','헤링본 마루','비스듬히 짠 나무 무늬',['taiga','birch','dark'],'spruce_planks','oak_planks','dark_oak_planks',['1100','0110','0011','1001']),
+ pave('p-wave','물결 무늬','좌우로 흐르는 물결',['desert','swamp'],'smooth_sandstone','red_sandstone','sandstone',['10000','01000','00100','00010','00100','01000']),
+ pave('p-dots','점박이 돌바닥','드문드문 박힌 하얀 점',['plain','cherry'],'smooth_stone','quartz_block','polished_andesite',['0000','0100','0000','0001']),
+ pave('p-star','별꽃 타일','십자 꽃이 반복되는 타일',['cherry','snow'],'polished_diorite','cherry_planks','quartz_block',['000000','001000','011100','001000','000000','100001']),
+ pave('p-lattice','격자 돌바닥','진한 줄로 나눈 네모 타일',['rock','plain'],'stone_bricks','deepslate_tiles','deepslate_tiles',['1111','1000','1000','1000']),
+ pave('p-steps','잔디 디딤돌','잔디 사이에 놓은 디딤돌',['plain','birch','cherry'],'grass_block','smooth_stone','none',['110','110','000']),
  make('마을','medieval','중세 마을 자갈길','자갈과 조약돌을 섞은 낡은 길',['plain','rock'],'smooth','worn',{floor:'cobblestone',accent:'gravel',rim:'mossy_cobblestone',flower:'poppy',tile:mix,post:'cobblestone_wall',foot:'stone_bricks',stair:'cobblestone_stairs',spacing:10},{prop:'cobblestone'}),
  make('마을','farm','들판 마을 울타리길','흙길에 판자를 드문드문',['plain','birch'],'smooth','worn',{floor:'packed_mud',accent:'oak_planks',rim:'coarse_dirt',flower:'cornflower',tile:few,post:'oak_fence',stair:'oak_stairs',deck:'oak_planks',rail:'oak_fence',green:45},{side:'oak_fence',lamp:'low'}),
  make('마을','harvest','수확철 농장길','건초 더미와 호박이 놓인 길',['plain'],'free','worn',{floor:'coarse_dirt',accent:'packed_mud',rim:'packed_mud',flower:'orange_tulip',tile:mix,post:'spruce_fence',stair:'oak_stairs',deck:'oak_planks'},{lamp:'arm',prop:'hay_block',bench:'seat'}),
@@ -297,5 +307,5 @@ export function dress(road,land,design,decor){
  for(const c of cells){low=Math.min(low,c[1]);x=Math.min(x,c[0]);x1=Math.max(x1,c[0]);z=Math.min(z,c[2]);z1=Math.max(z1,c[2])}
  for(const c of cells)c[1]-=low
  const w=x1-x+1,h=z1-z+1
- return {...road,cells,x,z,w,h,baseY:low,lamps:road.lamps+more.lamps,checks:[...(road.checks||[]),...more.checks],ok:w<=128&&h<=128&&cells.length<=65000}
+ return {...road,cells,x,z,w,h,baseY:low,...(road.terrain&&{ground:road.baseY+road.ground-low}),lamps:road.lamps+more.lamps,checks:[...(road.checks||[]),...more.checks],ok:w<=128&&h<=128&&cells.length<=65000}
 }

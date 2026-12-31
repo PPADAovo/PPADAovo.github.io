@@ -1,8 +1,11 @@
-// 지표 위 첫 빈칸이 포장 높이다. 원본 월드와 절대 좌표는 브라우저에 둔다.
+// 땅의 맨 위 블록 자리가 포장 높이다. 길은 땅을 파고 같은 높이로 깔린다(빠다씨 지시, 2026-12-31 21:38: “바닥에 딱 붙게 해. 한 칸 튀어나오게 하지 말고”). 되돌리지 마세요. 원본 월드와 절대 좌표는 브라우저에 둔다.
 const key=(x,z)=>x+','+z
 const dirs=[[1,0,'right'],[-1,0,'left'],[0,1,'front'],[0,-1,'back']]
-const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower|(?:soul_|copper_)?torch|(?:soul_|copper_)?wall_torch|.*_sapling|.*_mushroom|(?:.*_)?carpet|deadbush|dead_bush|bush|firefly_bush|short_dry_grass|tall_dry_grass|allium|azure_bluet|houstonia|lily_of_the_valley|wither_rose|torchflower|rose_bush|lilac|peony|sunflower|double_plant|vine|glow_lichen|web|cobweb)$/
-const ground=/^(grass_block|grass|grass_path|dirt_path|.*dirt|mud|gravel|.*sand|.*sandstone|stone|granite|andesite|diorite|deepslate|tuff|calcite|clay|snow|snow_block|moss_block|podzol|mycelium|terracotta|.*_terracotta|netherrack|end_stone|bedrock|.*_ore)$/
+const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower|(?:soul_|copper_)?torch|(?:soul_|copper_)?wall_torch|.*_sapling|.*_mushroom|(?:.*_)?carpet|deadbush|dead_bush|bush|firefly_bush|short_dry_grass|tall_dry_grass|allium|azure_bluet|houstonia|bamboo|bamboo_sapling|reeds|sugar_cane|cactus|azalea|flowering_azalea|sweet_berry_bush|(?:crimson|warped|hanging)_roots|(?:crimson|warped)_fungus|nether_sprouts|(?:small_|big_)?dripleaf(?:_block)?|(?:cave|weeping|twisting)_vines.*|(?:open|closed)_eyeblossom|lily_of_the_valley|wither_rose|torchflower|rose_bush|lilac|peony|sunflower|double_plant|vine|glow_lichen|web|cobweb)$/
+const ground=/^(grass_block|grass|grass_path|dirt_path|.*dirt|mud|gravel|.*sand|.*sandstone|stone|granite|andesite|diorite|deepslate|tuff|calcite|clay|snow|snow_block|moss_block|podzol|mycelium|terracotta|.*_terracotta|netherrack|end_stone|bedrock|(?:blue_|packed_)?ice|packed_mud|.*_ore)$/
+// 이미 깔린 길과 마당 바닥. 바로 밑이 땅이면 장애물이 아니라 디디고 다닐 땅으로 본다. 지붕은 밑이 땅이 아니라서 걸러진다.
+const paved=/^(.*_planks|.*bricks?|brick_block|(?:mossy_)?cobblestone|smooth_stone|.*concrete|polished_.*|.*_tiles|smooth_.*|cut_.*|chiseled_.*|quartz_block|purpur_block|.*blackstone|.*basalt|prismarine|dark_prismarine|obsidian|.*_wool|coal_block|hay_block)$/
+const solid=n=>paved.test(n)&&!/(_stairs|_slab|_wall|_fence|_door|_button|_plate)$/.test(n)
 const bloom=/^(pink_petals|wildflowers|fern|large_fern|snow_layer|blue_orchid|poppy|dandelion|cornflower|oxeye_daisy|waterlily)$/
 const classify=n=>/^(air|cave_air|void_air)$/.test(n)||plants.test(n)?null:/^(flowing_)?water$/.test(n)?'water':ground.test(n)?'land':'blocked'
 export function surfaces(lands,cx,cz,texture=false){
@@ -11,13 +14,14 @@ export function surfaces(lands,cx,cz,texture=false){
   if(!L)continue
   // 꽃과 풀은 지표로 치지 않지만 어울리는 길을 추천할 때 쓰도록 이름은 남긴다.
   const grows=texture?L.p.map(n=>{const k=n.split('#')[0].replace(/^minecraft:/,'');return bloom.test(k)?k:''}):null
-  const [w,h,d]=L.s,[ox,oy,oz]=L.o,kind=L.p.map(n=>classify(n.split('#')[0].replace(/^minecraft:/,'')))
+  const [w,h,d]=L.s,[ox,oy,oz]=L.o,floors=L.p.map(n=>solid(n.split('#')[0].replace(/^minecraft:/,''))),kind=L.p.map(n=>classify(n.split('#')[0].replace(/^minecraft:/,'')))
   for(let z=Math.max(0,oz-cz+64);z<Math.min(128,oz+d-cz+64);z++)
    for(let x=Math.max(0,ox-cx+64);x<Math.min(128,ox+w-cx+64);x++){
     const i=x+z*128,q=x+cx-64-ox+(z+cz-64-oz)*w
     let plant=''
     for(let y=h-1;y>=0;y--){
-     const k=kind[L.v[q+y*w*d]]
+     let k=kind[L.v[q+y*w*d]]
+     if(k==='blocked'&&y&&floors[L.v[q+y*w*d]]&&kind[L.v[q+(y-1)*w*d]]==='land')k='land'
      if(!k){if(grows)plant||=grows[L.v[q+y*w*d]];continue}
      // 가까운 지형의 위쪽이 잘렸다면 넓은 지도에서 확인한 더 높은 지표를 보존한다.
      if(!out[i]||out[i].y<oy+h){
@@ -69,7 +73,7 @@ export function cleanSamples(a){
  if(!Array.isArray(a)||a.length<2||a.length>256||a.some(row=>!Array.isArray(row)||row.length!==9||row.some((v,i)=>!Number.isInteger(v)||Math.abs(v)>2048||i>=3&&i%2===0&&(v<0||v>3))))throw Error('지형 형식 오류')
  return a
 }
-function sample(land,line,width){
+export function sample(land,line,width){
  const [x0,z0]=line[0],base=get(land,x0,z0)?.y??0
  const rows=[],stride=Math.ceil((line.length-1)/255)
  for(let i=0;i<line.length;i+=stride){
@@ -84,7 +88,8 @@ function sample(land,line,width){
  }
  return rows
 }
-export function fitRoad(raw,land,design,lift=0){
+// least는 다른 획과 만나는 칸이 적어도 지켜야 할 높이
+export function fitRoad(raw,land,design,lift=0,least=null){
  const {line,footprint}=raw
  if(line.length<2)return raw
  const s=validStructure(design)?design:defaults
@@ -105,7 +110,7 @@ export function fitRoad(raw,land,design,lift=0){
   const t=check(f.x,f.z)
   if(!t)continue
   const r=profile[f.i],wet=t.kind==='water'
-  r.y=Math.max(r.y,t.y+1+lift+(wet?s.clearance:0));r.wet||=wet
+  r.y=Math.max(r.y,t.y+lift+(wet?s.clearance:0),least?.get(k)??-Infinity);r.wet||=wet
   cols.set(k,{...f,t})
  }
  const failed=why=>({...raw,ok:false,misses,why,profile,terrain:true})
@@ -126,6 +131,8 @@ export function fitRoad(raw,land,design,lift=0){
   deck=Math.max(deck,profile[i-1]?.y??deck,profile[j+1]?.y??deck)
   spans.push([i,j])
   for(let n=i;n<=j;n++)profile[n].y=deck+Math.min(s.arch,Math.floor(Math.min(n-i,j-n)/3))
+  // 다리에 닿는 땅 한 칸을 다리 높이로 올려 계단이 땅을 딛게 한다. 물 위에서 오르면 대각선으로만 이어져 봇이 붙일 데가 없다.
+  for(const e of [i-1,j+1])if(profile[e])profile[e].y=Math.max(profile[e].y,deck)
   i=j
  }
  // 인접한 단면은 최대 한 칸만 높아진다. 겹치는 구간과 급커브도 같은 규칙을 적용한다.
@@ -182,7 +189,8 @@ export function fitRoad(raw,land,design,lift=0){
    const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)]
    if((i===0||i===line.length-1)&&dx*(next[0]-prev[0])+dz*(next[1]-prev[1]))continue
    const t=get(land,a,b)
-   if(!t||t.kind==='blocked'||t.y>=y){misses.push([a,b,'난간']);continue}
+   if(!t||t.kind==='blocked'){misses.push([a,b,'난간']);continue}
+   if(t.y>=y)continue // 물가의 땅이 다리보다 높거나 같으면 난간이 필요 없다.
    if(!rail.has(k2)||rail.get(k2).y<y)rail.set(k2,{x:a,z:b,y,t})
   }
  }
@@ -201,15 +209,15 @@ export function fitRoad(raw,land,design,lift=0){
   if(t?.kind!=='land')continue
   const f=footprint.get(k)
   if(f&&profile[f.i].wet)continue
-  const y=f?profile[f.i].y:t.y+1+lift
-  if(y<=t.y||y-t.y>3+lift)continue
+  const y=f?profile[f.i].y:t.y+lift
+  if(y<t.y||y-t.y>3+lift)continue
   support(x,z,t,y);add(x,y,z,b);paint.push([x,0,z,b]);lamp(k,x,y,z)
  }
  if(misses.length||high-low>=128||cells.length>65000||high>319)return failed('높이 또는 블록 수 제한을 넘습니다. 구간을 나눠 주세요.')
  const bounds=[0,2].map(i=>cells.reduce(([a,b],c)=>[Math.min(a,c[i]),Math.max(b,c[i])],[Infinity,-Infinity]))
  const [[x,x1],[z,z1]]=bounds,w=x1-x+1,h=z1-z+1
  for(const c of cells)c[1]-=low
- return {...raw,cells,paint,x,z,w,h,ok:w<=128&&h<=128,terrain:true,baseY:low,checks,profile,stairs,spans,lamps:lights,samples:sample(land,line,raw.width)}
+ return {...raw,cells,paint,x,z,w,h,ok:w<=128&&h<=128,terrain:true,baseY:low,ground:profile.reduce((m,p)=>Math.max(m,p.y),low)-low+1,checks,profile,stairs,spans,lamps:lights,samples:sample(land,line,raw.width)}
 }
 export function stillMatches(r,land){
  return r.checks?.every(([x,z,y,k])=>{const t=get(land,x,z);return t?.y===y&&t.kind===k})===true
@@ -242,7 +250,7 @@ export function profileView(canvas,r){
   g.fillRect(x,(hi-y)*sy,Math.ceil(sx),Math.max(4,sy*.34))
  }
 }
-export function destination(r,x,z){return [x-64+r.x+Math.floor(r.w/2),r.baseY,z-64+r.z+r.h+2]}
+export function destination(r,x,z){return [x-64+r.x+Math.floor(r.w/2),r.baseY+(r.ground||0),z-64+r.z+r.h+2]}
 // 봇이 보여 준 도면과 같은 블록·크기·방향일 때만 요청한 시작점으로 정렬한다.
 export function sameShape(plan,h){
  if(!h||plan.size.some((n,i)=>h.s[i]!==n))return false
