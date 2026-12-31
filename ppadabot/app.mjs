@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=366d2efa30'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=31seen1'
 import {portrait} from './portrait.mjs?v=cff462e041'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
 import {icon} from './icons.mjs?v=cff462e041'
@@ -1434,6 +1434,11 @@ function feed(b){
 const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),lastId=new Map()
 const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
 const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
+function seenScope(l){
+  const id=state.worlds?.here||state.boxScope
+  return (mode==='remote'||mode==='local')&&state.connected&&id&&l?.me&&!watchPage?
+    JSON.stringify([mode,id,l.dim||'overworld']):null
+}
 function mapScope(l){
   return mode==='watch'||!l?null:JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
 }
@@ -1447,7 +1452,7 @@ function together(l,draw=true){
   const wide=cur?.wide||null // 새 땅을 받는 동안에도 받아 둔 땅을 그대로 보여 줍니다. 전에는 번호가 바뀔 때마다 지워서 땅이 사라졌다 나타났습니다(빠다씨, 2026-12-29 01:43). 월드나 차원이 바뀌면 f.wide가 비워집니다. 되돌리지 마세요.
   const world=mapScope(l)
   if(draw){
-    scene.memoryScope(world)
+    scene.memoryScope(world,seenScope(l))
     if(scene.wideRequest&&!wide)scene.noWide()
     if(wide&&scene.wideRequest!==wide.id)scene.spread(wide)
     scene.others(peers)
@@ -1487,7 +1492,7 @@ function together(l,draw=true){
 function replay(f){
   if(cur!==f)tape.reset()
   cur=f;src=f.src;if(f.state)sink.state({...f.state,...(f.skin&&{skin:f.skin})});if(f.on!==true)sink.status(false,f.text||undefined)
-  scene?.memoryScope(mapScope(f.live));scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
+  scene?.memoryScope(mapScope(f.live),seenScope(f.live));scene?.noWide();for(const v of f.looks.values())sink.look(v);if(f.land)sink.land(f.land);if(f.wide)sink.look(f.wide);if(f.live&&f.on&&Date.now()-f.got<6000)sink.live(f.live,500,f.at)
 }
 async function swap(b){
   if(b.id===bot.id)return

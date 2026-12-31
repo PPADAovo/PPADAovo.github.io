@@ -392,6 +392,179 @@ export class DetailMemory{
     return ids?{...L,p,v}:L
   }
 }
+// 사용자가 여는 조작실에서만 기록한다. 빈 열은 미관측이며 이전 관측을 지우지 않는다.
+// 한 칸에 높이 2바이트와 타일 안의 재질 번호 2바이트. 실제 블록과 위치는 네트워크로 보내지 않는다.
+let seenDatabase
+function openSeen(){
+  if(!seenDatabase)seenDatabase=new Promise(resolve=>{
+    try{
+      const r=indexedDB.open('ppada-seen-surface-v1',1)
+      r.onupgradeneeded=()=>r.result.createObjectStore('tiles').createIndex('age','time')
+      r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();seenDatabase=null};resolve(db)}
+      r.onerror=r.onblocked=()=>resolve(null)
+    }catch{resolve(null)}
+  })
+  return seenDatabase
+}
+export class SeenSurface{
+  constructor(scope,wake,db=openSeen()){
+    this.scope=scope;this.wake=wake;this.data=new Map();this.dirty=new Set();this.gpu=new Map()
+    this.page=()=>this.flush();globalThis.addEventListener?.('pagehide',this.page)
+    db.then(d=>{this.db=d;if(this.closed)this.flush();else if(d){this.view='';this.flush();wake()}})
+  }
+  tile(x,z){
+    const k=x+','+z
+    let t=this.data.get(k)
+    if(!t)t={x,z,k,cells:new Uint32Array(1024),names:[''],rev:0}
+    else this.data.delete(k)
+    this.data.set(k,t)
+    return t
+  }
+  record(L,rect,uses){
+    if(this.closed||!L?.v||L.cave)return
+    const [X,Y,Z]=L.o,[W,H,D]=L.s,[a,b,c,d]=rect||[0,W,0,D],p=L.p,v=L.v,step=W*D
+    for(let z=c;z<d;z++)for(let x=a;x<b;){
+      const end=Math.min(b,x+32-((x+X)&31)),t=this.tile((x+X)>>5,(z+Z)>>5)
+      let change=false
+      for(;x<end;x++){
+        const i=x+z*W,k=((x+X)&31)+((z+Z)&31)*32
+        for(let y=H-1;y>=0;y--){
+          const id=v[i+y*step]
+          if(!id||uses[id]===OPEN)continue
+          if(!rect&&y===H-1)break
+          const name=p[id],old=t.cells[k]
+          if(!name||name==='unknown'||name==='barrier'||(old&&(old&65535)===Y+y+512&&t.names[old>>>16]===name))break
+          let n=t.names.indexOf(name)
+          if(n<0)n=t.names.push(name)-1
+          t.cells[k]=(n<<16)|(Y+y+512);change=true;break
+        }
+      }
+      if(change){t.rev++;this.dirty.add(t)}
+    }
+    if(this.dirty.size&&!this.timer)this.timer=setTimeout(()=>this.flush(),1250)
+  }
+  merge(t,row){
+    if(!row?.cells||!row.names)return
+    let changed=false
+    for(let i=0;i<1024;i++){
+      const v=row.cells[i]
+      if(!v||t.cells[i])continue
+      const name=row.names[v>>>16];if(!name)continue
+      let n=t.names.indexOf(name);if(n<0)n=t.names.push(name)-1
+      t.cells[i]=(n<<16)|(v&65535);changed=true
+    }
+    if(changed)t.rev++
+  }
+  trim(){
+    for(const [k,t] of this.data){
+      if(this.data.size<=1536)break
+      if(!this.dirty.has(t)&&!this.gpu.has(k))this.data.delete(k)
+    }
+  }
+  flush(){
+    clearTimeout(this.timer);this.timer=null
+    if(!this.db||!this.dirty.size){if(this.db===null)this.dirty.clear();this.trim();return}
+    try{
+      const tx=this.db.transaction('tiles','readwrite'),s=tx.objectStore('tiles'),batch=[...this.dirty]
+      this.dirty.clear()
+      for(const t of batch){
+        const key=[this.scope,t.z,t.x],r=s.get(key)
+        r.onsuccess=()=>{
+          this.merge(t,r.result)
+          s.put({x:t.x,z:t.z,time:Date.now(),names:t.names,cells:t.cells},key)
+        }
+      }
+      const count=s.count()
+      count.onsuccess=()=>{
+        // 저장 한도에 닿으면 오래된 타일부터 비운다.
+        let drop=count.result>8192?count.result-7800:0
+        if(drop>0){const r=s.index('age').openCursor();r.onsuccess=()=>{const cur=r.result;if(cur&&drop>0){drop--;cur.delete();cur.continue()}}}
+      }
+      tx.oncomplete=()=>{this.trim();if(!this.closed)this.wake()}
+      tx.onabort=()=>{this.db=null;this.trim()}
+    }catch{this.db=null;this.trim()}
+  }
+  load(cx,cz,r){
+    const view=[cx,cz,r].join(',')
+    if(!this.db||this.view===view)return
+    this.view=view
+    try{
+      const tx=this.db.transaction('tiles'),s=tx.objectStore('tiles')
+      for(let z=cz-r;z<=cz+r;z++){
+        const req=s.getAll(IDBKeyRange.bound([this.scope,z,cx-r],[this.scope,z,cx+r]))
+        req.onsuccess=()=>{
+          if(this.closed||this.view!==view)return
+          for(const row of req.result)this.merge(this.tile(row.x,row.z),row)
+        }
+      }
+      tx.oncomplete=()=>{if(!this.closed){this.trim();this.wake()}}
+    }catch{this.db=null}
+  }
+  release(s){for(const o of this.gpu.values())s.wipe(o);this.gpu.clear()}
+  close(s){
+    this.closed=true;globalThis.removeEventListener?.('pagehide',this.page)
+    this.flush();this.release(s);this.data.clear()
+  }
+  build(s,t){
+    const m=this.mesh??=new Mesh();m.clear()
+    const coats=t.names.map(n=>n&&s.skinOf(n))
+    for(let i=0;i<1024;i++){
+      const code=t.cells[i],skin=coats[code>>>16]
+      if(!code||!skin)continue
+      const x=i&31,z=i>>5,y=(code&65535)-512
+      for(let j=0;j<5;j++){
+        const f=FACES[j],u=x+f.n[0],w=z+f.n[2]
+        let bottom=y
+        if(j){
+          const other=u>=0&&u<32&&w>=0&&w<32?t.cells[u+w*32]:0
+          if(!other||((other&65535)-512)>=y)continue
+          bottom=(other&65535)-511
+        }
+        const [layer,c1,c2]=skin[j]
+        m.room(4,6)
+        for(let q=0;q<4;q++){
+          const [a,b,c]=f.v[q]
+          m.vertex(32*t.x+x+a,b?y+1:bottom,32*t.z+z+c,...f.t[q],layer,f.l*.91,c1,0,c2,0)
+        }
+        m.quad(false)
+      }
+    }
+    const o=this.gpu.get(t.k)||s.vao()
+    s.upload(o,m,s.gl.STATIC_DRAW);s.gl.bindVertexArray(null);o.rev=t.rev;this.gpu.set(t.k,o)
+    return o
+  }
+  draw(s,lay){
+    if(this.closed||s.rewinding||s.cut!==null||s.land?.cave||!s.focus)return
+    const gl=s.gl,cx=Math.floor(s.focus[0]/32),cz=Math.floor(s.focus[2]/32)
+    const r=Math.min(16,Math.ceil((s.cam.dist*1.8+65)/32)),near=[]
+    this.load(cx,cz,r)
+    for(const t of this.data.values()){
+      const dist=Math.max(Math.abs(cx-t.x),Math.abs(cz-t.z))
+      if(dist>r)continue
+      const full=s.memory?.tiles.get(t.k)
+      if(full?.area===1024&&full.o.top&&!full.o.top.includes(-32768))continue
+      const X=t.x*32,Z=t.z*32
+      if(lay.some(({land:L})=>L.fullSurface&&X>=L.o[0]&&Z>=L.o[2]&&X+32<=L.o[0]+L.s[0]&&Z+32<=L.o[2]+L.s[2]))continue
+      near.push({t,dist})
+    }
+    const keep=new Set(near.sort((a,b)=>a.dist-b.dist).slice(0,this.limit??=globalThis.matchMedia?.('(pointer:coarse)').matches?96:256).map(a=>a.t.k))
+    for(const [k,o] of this.gpu)if(!keep.has(k)){s.wipe(o);this.gpu.delete(k)}
+    const end=performance.now()+2.5
+    gl.uniform1i(s.u.over,MOST)
+    for(const k of keep){
+      const t=this.data.get(k)
+      let o=this.gpu.get(k)
+      if(o?.rev!==t.rev){
+        if(performance.now()<end)o=this.build(s,t)
+        else s.wake(150)
+      }
+      if(o?.n){gl.bindVertexArray(o.vao);gl.drawElements(gl.TRIANGLES,o.n,gl.UNSIGNED_INT,0)}
+    }
+    gl.uniform1i(s.u.over,0)
+  }
+}
+
+
 export class TerrainMemory{
   constructor(limit=globalThis.matchMedia?.('(pointer:coarse)').matches?160:360){this.tiles=new Map();this.limit=limit}
   // key는 32칸 타일 자리, o는 그래픽카드에 올린 타일, area는 그 타일에서 받은 칸 수입니다. 일부만 받은 타일은 다 받았던 것을 밀어내지 않습니다.
@@ -686,14 +859,20 @@ export class Scene{
     ctx.beginPath();ctx.arc(x,z,w*.034,0,Math.PI*2);ctx.fillStyle='#ffed7c';ctx.fill();ctx.lineWidth=w*.014;ctx.strokeStyle='#181e25';ctx.stroke()
   }
 
-  memoryScope(key){
+  memoryScope(key,scope=null){
+    if(this.savedScope!==scope){
+      this.saved?.close(this);this.savedScope=scope
+      this.saved=scope?new SeenSurface(scope,()=>this.wake(250)):null
+    }
     if(this.worldKey===key)return
     this.separate([]);this.worldKey=key;this.memory?.clear(this.gl);this.memory=key?new TerrainMemory():null
     this.details=key?new DetailMemory():null
     this.formation=null
   }
   observeLand(land){
-    if(this.rewinding||!this.details?.observe(land))return
+    if(this.rewinding)return
+    if(this.saved&&!land.cave)this.saved.record(land,null,land.p.map(usage))
+    if(!this.details?.observe(land))return
     // 광역 지도의 번호가 그대로여도 주변에서 새로 확인한 칸을 반영합니다.
     const [x,,z]=land.o,[w,,d]=land.s
     const mark=(p,L)=>{
@@ -767,7 +946,7 @@ export class Scene{
     if(!gl)throw Error('이 브라우저는 입체 지도를 그리지 못합니다')
     this.build();this.input()
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lost=true})
-    canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.worldKey=null;this.memory=null;this.build();if(this.land)this.setLand(this.land);this.paintWide()})
+    canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.saved?.gpu.clear();this.worldKey=null;this.memory=null;this.build();if(this.land)this.setLand(this.land);this.paintWide()})
     keptPack().then(p=>{if(p)this.wearPack(p)})
     this.last=performance.now()
     const mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches
@@ -781,7 +960,7 @@ export class Scene{
     }
     this.raf=requestAnimationFrame(loop)
   }
-  stop(){this.siteLabel?.remove();this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
+  stop(){this.saved?.close(this);this.siteLabel?.remove();this.outline?.remove();this.fxLabel?.remove();this.miniObserver?.disconnect();this.mini?.remove();this.memory?.clear(this.gl);cancelAnimationFrame(this.raf);for(const l of this.labels.values())l.remove();this.labels.clear();for(const l of this.ownerTags?.values()||[])l.remove();this.ownerTags?.clear();this.setCrates([])}
   build(){
     const gl=this.gl,sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
@@ -812,7 +991,7 @@ export class Scene{
   // 이 브라우저에 넣어 둔 게임 그림이 있으면 그것으로 바꿉니다.
   dress(on){this.armor=!!on;this.wake(300)}
   wearPack(p){useArt(p&&new Pack(p));this.pack=p?.name||'';this.repaint();this.onart?.()}
-  redo(){this.memory?.clear(this.gl);for(const o of this.wideTiles?.tiles?.values()||[])o.h=null;for(const e of this.extra.values())for(const p of [e.near,e.wide]){if(p===e.wide){if(p.job){p.next??=p.job.land;p.nextId??=p.from;p.dirty=true}p.job=null;for(const o of p.tiles?.values()||[])o.h=null}if(p.land){p.dirty=true;p.at=-1e9}}} // 그림 번호가 바뀌면 모두 다시 그립니다.
+  redo(){this.saved?.release(this);this.memory?.clear(this.gl);for(const o of this.wideTiles?.tiles?.values()||[])o.h=null;for(const e of this.extra.values())for(const p of [e.near,e.wide]){if(p===e.wide){if(p.job){p.next??=p.job.land;p.nextId??=p.from;p.dirty=true}p.job=null;for(const o of p.tiles?.values()||[])o.h=null}if(p.land){p.dirty=true;p.at=-1e9}}} // 그림 번호가 바뀌면 모두 다시 그립니다.
   repaint(){this.slots.clear();this.known=null;this.redo();if(this.land)this.setLand(this.land);this.paintWide();this.wake(300)}
   slot(key){ // 처음 쓰는 그림은 무늬 묶음에 올립니다. 멀리서 볼 작은 그림도 함께 만들되, 풀과 잎이 사라지지 않게 채운 비율을 지킵니다.
     if(this.slots.has(key))return this.slots.get(key)
@@ -936,7 +1115,7 @@ export class Scene{
   // p는 {tiles, solid, ...}을 담을 곳입니다. 한 장면에 몇 밀리초씩만 일하고, 바뀐 타일만 그래픽카드에 올립니다.
   queueFar(p,land,done){
     p.refresh=false;p.lastPaint=performance.now()
-    p.job={land,done,step:0,at:0,tiles:null};(this.jobs??=new Set()).add(p);this.wake(300)
+    p.job={land,done,archive:this.rewinding?null:this.saved,step:0,at:0,tiles:null};(this.jobs??=new Set()).add(p);this.wake(300)
   }
   plan0(p){ // 땅을 읽을 준비. 타일마다 내용을 한 수로 줄여, 앞서 만든 것과 다른 타일만 다시 만듭니다.
     if(this.details&&!this.rewinding)p.job.land=this.details.display(p.job.land)
@@ -983,6 +1162,7 @@ export class Scene{
           // 가로세로 크기가 같아도 청크 일부가 누락됐거나 경계가 한 칸 움직일 수 있습니다.
           if(old&&(old.area>area||old.rect?.some((v,i)=>i%2?v>rect[i]:v<rect[i])||
             old.top?.some((v,i)=>v!==-32768&&top[i]===-32768))){this.recall(t.key,old);old=null}
+          if(j.archive&&j.archive===this.saved&&!this.rewinding)j.archive.record(j.land,t.rect,j.uses)
           const M=this.m.tile??=new Mesh(),o=old||{...this.vao()};o.h=h;o.area=area;o.top=top;o.rect=rect;this.mesh({land:j.land,looks:j.looks,coats:j.coats,far:true,to:p,rect:t.rect,out:M,cover:j.cover,leafy:j.leafy,lights:t.lights})
           this.upload(o,M,this.gl.STATIC_DRAW);this.gl.bindVertexArray(null);p.tiles.set(t.key,o);p.made=(p.made||0)+1
         }
@@ -1672,7 +1852,7 @@ export class Scene{
     }
     gl.enable(gl.POLYGON_OFFSET_FILL)
     lay.forEach(drawSolid);gl.uniform1i(u.over,0)
-    if(team){gl.polygonOffset(0,MOST*3);this.memory.draw(this,lay)}
+    if(team){gl.polygonOffset(0,MOST*3);this.memory.draw(this,lay);gl.polygonOffset(0,MOST*5);this.saved?.draw(this,lay)}
     gl.disable(gl.POLYGON_OFFSET_FILL)
     if(lens){gl.uniform1i(u.lensCount,0);gl.enable(gl.CULL_FACE)}
     gl.uniform1i(u.team,0)
