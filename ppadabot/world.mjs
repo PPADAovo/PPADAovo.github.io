@@ -1636,7 +1636,6 @@ export class Scene{
     }
     const fxTime=0 // 신호기, 포탈, 물, 구름은 움직이지 않습니다. 몹도 팔다리는 두고 자리와 보는 쪽만 바뀝니다(빠다씨, 2026-12-29 01:09: “비콘이나 지옥문 애니메이션은 없애도 되고”). 되돌리지 마세요.
     this.drawReplay?.(T)
-    this.drawCaveRoute(M,T,me)
     this.marks(now)
     if(!SIMPLE)for(const p of this.people.values())if(p.kind==='item'&&inView(m,p))this.shadow(p,.18)
     if(mood.top){
@@ -1743,34 +1742,6 @@ export class Scene{
     const [W,H,D]=L.s,x=Math.floor(f[0])-L.o[0],z=Math.floor(f[2])-L.o[2];if(x<0||z<0||x>=W||z>=D)return false
     for(let y=Math.max(0,Math.round(f[1])-L.o[1]+2);y<H;y++)if(this.looks[L.v[x+z*W+y*W*D]]?.solid)return true
     return false
-  }
-  // 하늘색 선은 걸어온 구간에만 얹는다. 벽, 낭떠러지, 화면 밖의 미수신 구간은 잇지 않는다.
-  drawCaveRoute(M,T,me){
-    const cave=this.land?.cave,route=this.caveRoute
-    if(!cave||!route||!me||this.mode==='first')return
-    const color=[135,235,227],w=.095
-    const line=(a,b)=>{
-      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)
-      if(len<.01||len>3||Math.abs(a.y-b.y)>1.1)return
-      const sx=-dz*w/len,sz=dx*w/len
-      const n=Math.ceil(len*5)
-      for(let i=0;i<=n;i++){
-        const t=i/n
-        if(!cave.floorAt(a.x+t*dx,a.y+t*(b.y-a.y),a.z+t*dz))return
-      }
-      const y1=Math.floor(a.y+.04)+.045,y2=Math.floor(b.y+.04)+.045
-      M.room(4,6)
-      for(const [x,y,z] of [[a.x-sx,y1,a.z-sz],[a.x+sx,y1,a.z+sz],[b.x+sx,y2,b.z+sz],[b.x-sx,y2,b.z-sz]])
-        M.vertex(x,y,z,.5,.5,FLAT,1,color,0,color,1)
-      M.quad()
-    }
-    let prev
-    for(const p of route.points){
-      if(p.t>T)break
-      if(prev)line(prev,p)
-      prev=p
-    }
-    if(prev)line(prev,{x:me.at[0],y:me.at[1],z:me.at[2]})
   }
   marks(now){ // 갈 길, 도착할 곳, 방금 누른 칸, 1인칭에서 가리키는 블록
     const I=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]),path=this.path,first=this.mode==='first'
