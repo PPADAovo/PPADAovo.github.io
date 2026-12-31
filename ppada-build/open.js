@@ -1,5 +1,5 @@
-import { catalog, combine } from './catalog.js?v=atlas151'
-import { usable, order, merge, size } from './plans.js?v=atlas151'
+import { catalog, combine } from './catalog.js?v=review-order1'
+import { usable, order, merge, size, visiblePlans, filmReview } from './plans.js?v=review-order1'
 import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
@@ -302,7 +302,7 @@ function pick(from, to, full = false) {
   render()
 }
 const TABS = { builds: 'tab-builds', houses: 'houses', gear: 'gear', films: 'films' }
-const shelf = () => (side === 'gear' ? devices : side === 'builds' ? builds : plans)
+const shelf = () => (side === 'gear' ? devices : side === 'builds' ? builds : visiblePlans(plans))
 // 건축과 장치를 오갑니다. 보여 줄 도면이 없으면 PC에서 가져오는 첫 화면이 나옵니다.
 async function turn(to, id) {
   group = ''
@@ -342,15 +342,16 @@ function wall() {
   $('welcome').hidden = true
   $('project').textContent = { films: '선택한 건축 튜토리얼', houses: '내 도면' }[side] || '건축 도면'
   const look = (id) => { back = scrollY; show(id); scrollTo(0, 0); keep() }
+  const shown = shelf()
   if (side === 'films') showFilms($('gallery'), videos, {
     make: fill,
-    plan: (id) => plans.find((p) => frameReview(p) && film(p) === id) || plans.find((p) => p.sourceProject === id) || plans.find((p) => film(p) === id),
+    plan: (id) => filmReview(shown, id) || shown.find((p) => frameReview(p) && film(p) === id) || shown.find((p) => p.sourceProject === id) || shown.find((p) => film(p) === id),
     build: want,
     photo,
     guest,
     look: (p) => turn('houses', p.id).then(() => (scrollTo(0, 0), keep())),
   })
-  else showPlans($('gallery'), shelf(), { photo, look, build: want, group, choose: value => {
+  else showPlans($('gallery'), shown, { photo, look, build: want, group, choose: value => {
     group = value
     wall()
     scrollTo(0,0)
@@ -383,7 +384,7 @@ function show(id) {
   unit=null
   doc = shelf().find((p) => p.id === id) || shelf()[0]
   group = side === 'houses' ? category(doc) : ''
-  const siblings = group ? inGroup(plans,group) : shelf().filter(p=>!category(p))
+  const siblings = group ? inGroup(shelf(),group) : shelf().filter(p=>!category(p))
   document.body.classList.remove('empty', 'browse')
   $('welcome').hidden = true
   $('plans').hidden = false
@@ -401,7 +402,7 @@ function show(id) {
         keep()
       })
       b.title = p.title
-      b.setAttribute('aria-current', p === doc)
+      b.setAttribute('aria-current', p.id === doc.id)
       return b
     }),
   )

@@ -27,12 +27,26 @@ const floors = (p, height) => {
     .sort((a, b) => a.y - b.y)
   return good.length && good[0].y ? [{ y: 0, name: '기초' }, ...good] : good
 }
-// 가장 높은 집이 먼저 옵니다.
-// 같은 페어리성 원본에서 나온 기본 도면과 검토본이 함께 있으면 검토본만 보여 줍니다.
+// 영상 번호가 같을 때만 제작 도면의 버전을 비교합니다. 저장 목록에는 이전 판도 보존합니다.
+const revision = p => p.modelRevision === 'video-frame-review' && p.sourceProject
+  ? Number(/-\d{2}-v([1-9]\d{0,5})$/.exec(p.id)?.[1] || 0) : 0
+export function visiblePlans(plans) {
+  const latest = new Map()
+  for (const p of plans) {
+    const v = revision(p)
+    if (v && v > (latest.get(p.sourceProject) || 0)) latest.set(p.sourceProject, v)
+  }
+  return fairy(plans.filter(p => !revision(p) || revision(p) === latest.get(p.sourceProject)))
+}
+export function filmReview(plans, id) {
+  return plans.filter(p => p.sourceProject === id && revision(p))
+    .reduce((best, p) => !best || revision(p) > revision(best) ? p : best, null)
+}
+// 페어리성은 기존 이름을 유지하고 한 장만 표시합니다.
 function fairy(plans) {
   const id='I6DhBQS5zAM'
   const same=p=>p.sourceProject===id&&p.modelRevision==='video-frame-review'||p.id===id||p.id==='shop:'+id||/^페어리\s*성.*(?:오프닝|5프레임).*검토/.test(p.title)
-  const rank=p=>/오프닝.*검토/.test(p.title)?3:p.modelRevision==='video-frame-review'||/5프레임.*검토/.test(p.title)?2:1
+  const rank=p=>revision(p)?4:/오프닝.*검토/.test(p.title)?3:p.modelRevision==='video-frame-review'||/5프레임.*검토/.test(p.title)?2:1
   const group=plans.filter(same)
   if(!group.length)return plans
   const keep=group.reduce((a,b)=>rank(b)>rank(a)?b:a)
@@ -52,7 +66,7 @@ function restoreFrames(p) {
   return {...p, sourceFrames, frameEdits}
 }
 export const order = (plans) =>
-  fairy(plans).map(restoreFrames)
+  plans.map(restoreFrames)
     .map((p) => ({
       id: p.id,
       ...(typeof p.sourceProject === 'string' && /^[\w-]{11}$/.test(p.sourceProject) && { sourceProject: p.sourceProject }),
