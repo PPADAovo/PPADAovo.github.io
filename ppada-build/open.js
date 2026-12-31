@@ -641,7 +641,7 @@ if (!doc) {
 
 async function drawRoad(){
   try{
-    const {openRoad,keepRoad}=await import('../ppadabot/road-editor.mjs?v=pen2')
+    const {openRoad,keepRoad}=await import('../ppadabot/road-editor.mjs?v=c40736dfbf0b')
     openRoad({save:async p=>{
       if(!usable(p))throw Error('잘못된 도면입니다.')
       await keepRoad(p)
@@ -652,7 +652,7 @@ async function drawRoad(){
   }catch{say('길 그리기를 열지 못했습니다. 새로고침해 주세요.')}
 }
 // 그리기를 지원하지 않아도 도면함과 3D 보기는 그대로 사용한다.
-import('../ppadabot/road-editor.mjs?v=pen2').then(({canDrawRoad})=>{
+import('../ppadabot/road-editor.mjs?v=c40736dfbf0b').then(({canDrawRoad})=>{
   if(!canDrawRoad())return
   $('draw-road').onclick=drawRoad
   $('draw-road').hidden=false

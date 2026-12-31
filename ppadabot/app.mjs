@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=53d2e683bb04'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=c40736dfbf0b'
 import {portrait} from './portrait.mjs?v=cff462e041'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
 import {icon} from './icons.mjs?v=cff462e041'
@@ -7,7 +7,7 @@ import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelK
 import {Demo} from './demo.mjs?v=cff462e041'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=cff462e041'
 import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=44e4b6b8a15d'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=cff462e041'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=c40736dfbf0b'
 import {chooseItems,chooseAccess} from './selection.mjs?v=cff462e041'
 import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=370a5aae95'
 import {gateForms} from './gate.mjs?v=cff462e041'
@@ -16,10 +16,10 @@ import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
 import {recorder} from './replay.mjs?v=cff462e041'
 import {installBoxes} from './box-area.mjs?v=cff462e041'
 import {installSurvey} from './survey.mjs?v=41d53b4311'
-import {startPen} from './road-pen.mjs?v=pen2'
-import {keepRoad,canDrawRoad} from './road-editor.mjs?v=pen2'
+import {startPen} from './road-pen.mjs?v=c40736dfbf0b'
+import {keepRoad,canDrawRoad} from './road-editor.mjs?v=c40736dfbf0b'
 import {convert,sound,pack} from './house.mjs?v=road1'
-import {surfaces,destination,stillMatches,sameShape} from './road-terrain.mjs?v=pen1'
+import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=c40736dfbf0b'
 import {installMinimap} from './minimap.mjs?v=terrain1'
 import {Here} from './here.mjs?v=cff462e041'
 const $=id=>document.getElementById(id)
@@ -662,8 +662,8 @@ const minimap=scene?installMinimap(scene,{road:roadEnabled?()=>mode!=='watch'&&s
 const mapButton=btn(minimap?.on?'켜짐':'꺼짐',()=>{const on=minimap?.toggle();mapButton.textContent=on?'켜짐':'꺼짐';mapButton.setAttribute('aria-pressed',String(!!on));toast(on?'지도를 켰습니다. 접어 둘 수도 있습니다':'지도를 껐습니다')},'',{id:'b-map',title:'지도 켜고 끄기','aria-pressed':String(!!minimap?.on)})
 // 길은 선택한 한 대에 미리 보기만 보낸다. 전체 모드의 일괄 명령을 사용하지 않는다.
 // 보이는 지표만 사용한다. 먼 지형과 가까운 지형은 같은 봇의 같은 화면에서 얻는다.
-function currentGround(x,z){
-  return surfaces([scene.wideId&&scene.wideId===live.far?scene.wideLand:null,scene.land],x,z)
+function currentGround(x,z,names=false){
+  return surfaces([scene.wideId&&scene.wideId===live.far?scene.wideLand:null,scene.land],x,z,names)
 }
 function saveRoad(p){return keepRoad(p).then(()=>toast('이 브라우저의 빠다 건축실 → 내 도면에 저장했습니다.'))}
 async function sketchRoad(){
@@ -675,7 +675,7 @@ async function sketchRoad(){
   if(mode==='watch'||watchPage||previewState||tape.active)return toast('실시간 조작실에서 열어 주세요.')
   const start=surveySource(),v=mode==='remote'&&cur?.v
   if(!start||trailOnly(scene.land,live.me,live.dim))return toast('봇이 지상에서 주변을 확인하면 길을 그릴 수 있어요.')
-  const [x,,z]=live.me.map(Math.floor),land=currentGround(x,z)
+  const [x,,z]=live.me.map(Math.floor),land=currentGround(x,z,true) // 블록 이름은 주변에 맞춘 추천에만 쓴다.
   const preview=v&&state.house?.can?async(p,r,signal)=>{
     const check=(sent=false)=>{
       if(signal.aborted||mode!=='remote'||cur?.v!==v||start.key!==surveySource()?.key||tape.active||previewState||trailOnly(scene.land,live.me,live.dim))
@@ -705,14 +705,14 @@ async function sketchRoad(){
       if(!sameShape(plan,shape))throw Error('다른 도면이 보입니다. 자동 정렬을 중단했어요.')
       if(g.o.join(' ')===spot)return toast('그린 자리에 맞췄어요. 미리 보기와 충돌 표시를 확인하세요.')
       if(!moved){
-        if(!stillMatches(r,currentGround(x,z)))throw Error('지형이 달라졌습니다. 현재 미리 보기를 확인하세요.')
+        if(!stillMatches(r,r.smash?cleared(currentGround(x,z,true)):currentGround(x,z)))throw Error('지형이 달라졌습니다. 현재 미리 보기를 확인하세요.')
         moved=true
         await v.command('>도면이동 '+g.ticket+' '+spot+' 정면 남')
       }
     }
     throw Error('미리 보기 요청은 보냈지만 좌표를 확인하지 못했어요. 다시 보내기 전에 조작실에서 위치를 확인하세요.')
   }:null
-  startPen({scene,land,x,z,save:mode==='local'?null:saveRoad,preview,onlineAI:mode!=='local',
+  startPen({scene,land,x,z,save:mode==='local'?null:saveRoad,preview,onlineAI:mode!=='local',roomy:()=>!!state.house?.smash,
     active:()=>!watchPage&&!previewState&&!tape.active&&mode!=='watch'&&start.key===JSON.stringify([mode,bot.id,state.boxScope||state.worlds?.here||state.realm,live.dim||'overworld']),
     caption:mode==='demo'?'체험 지형':bot.name+' 지형'})
 }
@@ -1230,7 +1230,7 @@ const pages={
       row('지도',watchPage?'봇과 사람, 몹의 자리를 위에서 봄':'땅이나 사람 표시를 두 번 눌러 이동',mapButton),
       row('갑옷 보이기','끄면 갑옷 대신 스킨이 보임',armorButton),
       row('접속자',mode==='watch'?'접속 인원 확인':'친구와 명령 권한 관리',peopleControl))
-    if(roadEnabled&&mode!=='watch')group.append(row('길 그리기','지형을 따라 계단과 다리까지 AI로 설계',btn('길 그리기',sketchRoad,'small go',{id:'b-road'})))
+    if(roadEnabled&&mode!=='watch')group.append(row('길 그리기','주변을 읽어 어울리는 길을 추천',btn('길 그리기',sketchRoad,'small go',{id:'b-road'})))
     if(everyone())group.append(...[everyone(),bossRow()].filter(Boolean))
     if(mode!=='watch'&&mode!=='demo'){
       group.append(row('빠다 건축실','건축 도면과 내 도면을 입체로 보고 봇에게 짓게 하기',h('a',{className:'button small',href:'https://ppadaovo.github.io/ppada-build/',target:'_blank',rel:'noopener noreferrer'},'건축실 열기 ↗')),

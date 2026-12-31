@@ -694,3 +694,36 @@ dialog.private-view::backdrop{background:#000a}
 dialog.private-view>div{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid #2c414b}
 dialog.private-view a{margin-left:auto;font-size:13px;color:#92e5cc}
 dialog.private-view iframe{border:0;flex:1;width:100%;min-height:0}
+
+/* 길 펜: 주변에 맞춘 추천과 미리 보기 */
+#road-pen{width:276px}
+#road-pen .material{justify-content:space-between}
+#road-pen .material select{flex:0 1 150px}
+#road-pen #advice{display:grid;gap:7px;border-top:1px solid #415952;padding-top:9px}
+#road-pen #advice[hidden],#road-pen #look[hidden]{display:none}
+#road-pen #scene{color:#a9cbbf;font-size:12.5px}
+#road-pen #cards{display:grid;gap:6px}
+#road-pen #look details{border:0;padding:0}
+#road-pen .card{display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left;padding:6px;cursor:pointer}
+#road-pen .card canvas{flex:0 0 64px;width:64px;height:64px;border-radius:3px;background:#152a2a}
+#road-pen .card span{display:grid;gap:3px;min-width:0}
+#road-pen .card strong{font-size:14px}
+#road-pen .card small{font-size:12px;line-height:1.35;color:inherit;opacity:.86}
+#road-pen .finish{position:sticky;bottom:-13px;margin:0 -13px -13px;padding:9px 13px 13px;background:#162427}
+#road-pen .controls{border-top:1px solid #415952;padding-top:9px}
+#road-pen #dodge{border-color:#ffbe8e;color:#ffdcc2}
+#road-pen #smash{background:#b3392f;border-color:#ff9d91;color:#fff}
+#road-pen #look{display:grid;gap:7px;border-top:1px solid #415952;padding-top:9px}
+#road-pen #cutaway{width:100%;height:42px;background:#0f1d20;border-radius:3px}
+#road-pen #stuff{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
+#road-pen #stuff li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+#road-pen #stuff b{font-weight:normal;color:#a8f3cc;white-space:nowrap}
+@media(max-width:700px) and (orientation:portrait){#road-pen{width:auto}#road-pen .finish{margin:0 -9px -9px;padding:9px;bottom:-9px}#road-pen :is(#advice,#look,#dodge,#smash){grid-column:1/-1}#road-pen #cards{grid-template-columns:repeat(3,minmax(0,1fr))}#road-pen .card{flex-direction:column;align-items:stretch}#road-pen .card canvas{align-self:center;flex-basis:64px;width:64px;height:64px}}
+@media(max-height:480px) and (orientation:landscape){#road-pen{width:232px}}
+#road-pen #road-tabs{display:flex;flex-wrap:wrap;gap:5px}
+#road-pen #road-tabs button{min-height:28px;padding:3px 9px;font-size:12.5px;border-radius:14px;cursor:pointer}
+#road-pen #road-tabs button[aria-selected=true]{background:#92ecc0;border-color:#b9ffdd;color:#092f21;font-weight:bold}
+#road-pen #scene:empty{display:none}
+#road-pen .controls details{border:0;padding:0}
+#road-pen #extras{border:0;padding:7px 0 0}
+#road-pen #extras select{flex:0 1 132px}

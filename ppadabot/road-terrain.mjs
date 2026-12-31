@@ -1,40 +1,66 @@
 // 지표 위 첫 빈칸이 포장 높이다. 원본 월드와 절대 좌표는 브라우저에 둔다.
 const key=(x,z)=>x+','+z
 const dirs=[[1,0,'right'],[-1,0,'left'],[0,1,'front'],[0,-1,'back']]
-const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower)$/
+const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower|(?:soul_|copper_)?torch|(?:soul_|copper_)?wall_torch|.*_sapling|.*_mushroom|(?:.*_)?carpet|deadbush|dead_bush|bush|firefly_bush|short_dry_grass|tall_dry_grass|allium|azure_bluet|houstonia|lily_of_the_valley|wither_rose|torchflower|rose_bush|lilac|peony|sunflower|double_plant|vine|glow_lichen|web|cobweb)$/
 const ground=/^(grass_block|grass|grass_path|dirt_path|.*dirt|mud|gravel|.*sand|.*sandstone|stone|granite|andesite|diorite|deepslate|tuff|calcite|clay|snow|snow_block|moss_block|podzol|mycelium|terracotta|.*_terracotta|netherrack|end_stone|bedrock|.*_ore)$/
+const bloom=/^(pink_petals|wildflowers|fern|large_fern|snow_layer|blue_orchid|poppy|dandelion|cornflower|oxeye_daisy|waterlily)$/
 const classify=n=>/^(air|cave_air|void_air)$/.test(n)||plants.test(n)?null:/^(flowing_)?water$/.test(n)?'water':ground.test(n)?'land':'blocked'
 export function surfaces(lands,cx,cz,texture=false){
  const out=Array(128*128).fill(null)
  for(const L of lands){
   if(!L)continue
+  // 꽃과 풀은 지표로 치지 않지만 어울리는 길을 추천할 때 쓰도록 이름은 남긴다.
+  const grows=texture?L.p.map(n=>{const k=n.split('#')[0].replace(/^minecraft:/,'');return bloom.test(k)?k:''}):null
   const [w,h,d]=L.s,[ox,oy,oz]=L.o,kind=L.p.map(n=>classify(n.split('#')[0].replace(/^minecraft:/,'')))
   for(let z=Math.max(0,oz-cz+64);z<Math.min(128,oz+d-cz+64);z++)
    for(let x=Math.max(0,ox-cx+64);x<Math.min(128,ox+w-cx+64);x++){
     const i=x+z*128,q=x+cx-64-ox+(z+cz-64-oz)*w
+    let plant=''
     for(let y=h-1;y>=0;y--){
      const k=kind[L.v[q+y*w*d]]
-     if(!k)continue
+     if(!k){if(grows)plant||=grows[L.v[q+y*w*d]];continue}
      // 가까운 지형의 위쪽이 잘렸다면 넓은 지도에서 확인한 더 높은 지표를 보존한다.
      if(!out[i]||out[i].y<oy+h){
       out[i]={y:oy+y,kind:k}
       if(texture){
        const name=L.p[L.v[q+y*w*d]].replace(/^minecraft:/,'')
        if(/^[a-z0-9_]{1,80}(?:#[0-9]{1,3})?$/.test(name))out[i].block=name
+       if(plant)out[i].plant=plant
       }
      }
+     // 나무나 울타리에 가렸으면 그 밑의 땅도 찾아 둔다. 부수고 짓겠다고 하면 이 높이에 길을 놓는다.
+     if(texture&&k==='blocked'&&out[i]?.y===oy+y)for(let u=y-1;u>=0;u--)if(kind[L.v[q+u*w*d]]==='land'){out[i].floor=oy+u;break}
      break
     }
    }
  }
  return out
 }
+// 상자, 화로처럼 안에 물건이 있거나 되돌리기 어려운 것은 부수지 않는다. 봇(house.js breakable)도 같은 것을 지킨다.
+export const guarded=n=>/chest|shulker|barrel|furnace|smoker|hopper|dropper|dispenser|brewing_stand|lectern|jukebox|campfire|decorated_pot|bookshelf|beehive|bee_nest|crafter|sign$|frame$|banner$|command_block|bedrock|portal|barrier|structure_block|lava|spawner|^tnt|^fire$|vault|ender_|beacon|^trial_|^unknown/.test(n||'')
+// 부수고 짓기로 한 뒤의 땅. 가린 것 밑의 땅 높이를 쓰고, 모르면 가장 가까운 땅에 맞춘다.
+export function cleared(land){
+ const out=land.slice(),from=new Map(),line=[]
+ for(let i=0;i<land.length;i++)if(land[i]?.kind==='land'){from.set(i,[land[i],0]);line.push(i)}
+ for(let n=0;n<line.length;n++){
+  const i=line[n],[t,far]=from.get(i),x=i%128,z=i>>7
+  if(far>=12)continue
+  for(const [a,b] of dirs)if(x+a>=0&&z+b>=0&&x+a<128&&z+b<128){const j=i+a+b*128,v=land[j];if(from.has(j)||v?.kind!=='blocked'||guarded(v.block))continue;from.set(j,[t,far+1]);line.push(j);out[j]={y:Math.abs((v.floor??1e9)-t.y)<=4?v.floor:Math.min(t.y,v.y),kind:'land',...(t.block&&{block:t.block}),felled:v.block||'blocked'}}
+ }
+ return out
+}
 const get=(land,x,z)=>x>=0&&z>=0&&x<128&&z<128?land[z*128+x]:null
 const defaults={stair:'stone_brick_stairs',deck:'spruce_planks',rail:'spruce_fence',foundation:'cobblestone',clearance:1,arch:0,landing:1}
-export const structures={
+export const classicStructures={
  stair:['stone_brick_stairs','oak_stairs','spruce_stairs','cherry_stairs','sandstone_stairs','quartz_stairs','deepslate_tile_stairs'],
  deck:['oak_planks','spruce_planks','cherry_planks','stone_bricks','deepslate_tiles','smooth_sandstone','quartz_block'],
- rail:['oak_fence','spruce_fence','dark_oak_fence'],foundation:['stone_bricks','cobblestone','andesite','sandstone','deepslate_tiles'],
+ rail:['oak_fence','spruce_fence','dark_oak_fence'],foundation:['stone_bricks','cobblestone','andesite','sandstone','deepslate_tiles']
+}
+export const structures={
+ stair:[...classicStructures.stair,'cobblestone_stairs','mossy_stone_brick_stairs','brick_stairs','granite_stairs','diorite_stairs','andesite_stairs','birch_stairs','dark_oak_stairs','jungle_stairs','acacia_stairs','mangrove_stairs','bamboo_stairs','red_sandstone_stairs','end_stone_brick_stairs','purpur_stairs','prismarine_brick_stairs','nether_brick_stairs'],
+ deck:[...classicStructures.deck,'birch_planks','dark_oak_planks','jungle_planks','acacia_planks','mangrove_planks','bamboo_planks','bricks','mossy_stone_bricks','smooth_red_sandstone','prismarine_bricks','end_stone_bricks','nether_bricks'],
+ rail:[...classicStructures.rail,'birch_fence','cherry_fence','jungle_fence','acacia_fence','mangrove_fence','bamboo_fence','nether_brick_fence','cobblestone_wall','stone_brick_wall'],
+ foundation:[...classicStructures.foundation,'mossy_stone_bricks','bricks','red_sandstone','end_stone_bricks','nether_bricks','prismarine'],
  clearance:[1,2,3],arch:[0,1,2,3],landing:[1,2,3]
 }
 export const structureProps=Object.fromEntries(Object.entries(structures).map(([k,v])=>[k,{type:typeof v[0]==='number'?'integer':'string',enum:v}]))
@@ -83,7 +109,10 @@ export function fitRoad(raw,land,design,lift=0){
   cols.set(k,{...f,t})
  }
  const failed=why=>({...raw,ok:false,misses,why,profile,terrain:true})
- if(misses.length)return failed('경로에 '+misses.filter(m=>m[2]==='미확인').length+'칸 미확인 · '+misses.filter(m=>m[2]==='장애물').length+'칸 장애물. 빨간 구간을 피하거나 봇을 가까이 옮겨 주세요.')
+ if(misses.length){
+  const n=k=>misses.filter(m=>m[2]===k).length,walls=n('장애물'),dark=n('미확인')
+  return failed([walls&&'길에 장애물이 '+walls+'칸 있어요. 빨간 곳을 비켜 그려 주세요.',dark&&'아직 못 본 땅이 '+dark+'칸 있어요. 봇을 가까이 보내 주세요.'].filter(Boolean).join(' '))
+ }
  // 중복 중심점은 가장 가까운 실제 단면을 따른다.
  for(const p of profile)if(!Number.isFinite(p.y)){
   const q=cols.get(key(p.x,p.z))
@@ -248,7 +277,7 @@ export function drawScene(canvas,road,land,blocks,turn){
   if(!p)continue
   const c=column(x,z)
   c.earth=Math.max(road.baseY-6,Math.min(road.baseY+road.h+12,p.y))
-  c.kind=p.kind
+  c.kind=p.kind;c.block=p.block||''
   ground.push(c.earth)
  }
  for(const [x,y,z,b,dir] of road.cells)column(x,z).list.push([y+road.baseY,b,dir])
@@ -282,9 +311,9 @@ export function drawScene(canvas,road,land,blocks,turn){
   }
   poly(p,color)
  }
- for(const {x,z,list,earth,kind} of sorted){
+ for(const {x,z,list,earth,kind,block} of sorted){
   if(kind){
-   const color=kind==='water'?'#408cc4':kind==='blocked'?'#836652':(x+z)%2?'#749957':'#799f58'
+   const color=kind==='water'?'#408cc4':kind==='blocked'?/cherry_leaves/.test(block)?'#e8a9c6':/leaves|azalea/.test(block)?'#47763f':'#836652':/sand/.test(block)?(x+z)%2?'#d8c894':'#ddcf9f':/snow|ice/.test(block)?(x+z)%2?'#dfe9ee':'#e8f0f3':/^(stone|andesite|granite|diorite|tuff|gravel|deepslate)/.test(block)?(x+z)%2?'#85888a':'#8c8f91':(x+z)%2?'#749957':'#799f58'
    cube(x,bottom,z,1,earth+1-bottom,1,color)
   }
   for(const [y,b,dir] of list){
@@ -293,14 +322,15 @@ export function drawScene(canvas,road,land,blocks,turn){
     const xAxis=/left|right/.test(dir)
     cube(x,y,z,1,.5,1,'#cbbf9e')
     cube(x+(/right/.test(dir)?.5:0),y+.5,z+(/front/.test(dir)?.5:0),xAxis?.5:1,.5,xAxis?1:.5,'#e3d6b7')
-   }else if(b.endsWith('_fence')){
+   }else if(b.endsWith('_slab')){cube(x,y,z,1,.5,1,color)
+   }else if(/_(fence|wall)$/.test(b)){
     cube(x+.34,y,z+.34,.32,1,.32,color)
     for(const [dx,dz] of [[1,0],[0,1]]){
      const near=columns.get(key(x+dx,z+dz))
-     if(near?.list.some(([h,v])=>h===y&&v.endsWith('_fence')))for(const h of [.28,.7])cube(x+.43,y+h,z+.43,dx+.14,.16,dz+.14,color)
+     if(near?.list.some(([h,v])=>h===y&&/_(fence|wall)$/.test(v)))for(const h of [.28,.7])cube(x+.43,y+h,z+.43,dx+.14,.16,dz+.14,color)
     }
-   }else if(/^(poppy|short_grass|fern|cornflower|oxeye_daisy|dandelion)$/.test(b))cube(x+.33,y,z+.33,.34,.55,.34,color)
-   else if(/lantern$/.test(b))cube(x+.18,y,z+.18,.64,.8,.64,color)
+   }else if(/^(poppy|short_grass|fern|cornflower|oxeye_daisy|dandelion|allium|azure_bluet|blue_orchid|.*_tulip|lily_of_the_valley|dead_bush)$/.test(b))cube(x+.33,y,z+.33,.34,.55,.34,color)
+   else if(/^(soul_)?lantern$/.test(b))cube(x+.18,y,z+.18,.64,.8,.64,color)
    else cube(x,y,z,1,1,1,color)
   }
  }

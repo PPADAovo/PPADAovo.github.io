@@ -1419,7 +1419,7 @@ export class Scene{
   }
   paintZone(){
     const A=this.m.area,z=this.shown,L=this.land;A.clear();this.area.n=this.area.cut=0;if(z?.k==='plan'&&L)return this.paintPlan(z);if(!z?.r?.length||!L)return
-    const {o,s:[W,H,D],v}=L,top=this.cut===null?H-1:Math.min(H-1,this.cut),own=new Int16Array(W*D).fill(-1),high=new Float32Array(W*D),R=z.r
+    const {o,s:[W,H,D],v}=L,top=this.cut===null?H-1:Math.min(H-1,this.cut),own=new Int16Array(W*D).fill(-1),high=new Float32Array(W*D),R=z.g?.wreck?.r?[...z.r,...z.g.wreck.r]:z.r
     R.forEach((r,n)=>{for(let c=Math.max(0,r[1]-o[2]);c<=Math.min(D-1,r[3]-o[2]);c++)for(let a=Math.max(0,r[0]-o[0]);a<=Math.min(W-1,r[2]-o[0]);a++){
       const i=a+c*W;let y=r[5]
       if(y===null||y===undefined){let j=top;for(;j>=0;j--){const b=this.looks[v[i+j*W*D]];if(b&&(b.solid||b.shape==='low'||b.shape==='half'||b.shape==='fluid'))break}if(j<0)continue;y=o[1]+j}
@@ -2217,7 +2217,7 @@ export class Scene{
     else if(d.auto&&(d.delta[0]!==was[0]||d.delta[2]!==was[2]))this.settleDraft()
     const base=rotateFootprint(z,d.steps),b=base.b.map((v,i)=>v+d.delta[i%3]),o=base.o.map((v,i)=>v+d.delta[i])
     const hit=this.hitsAt(b);d.hit=hit.length // 겹치는 데는 끄는 동안에도 바로 빨갛게 보입니다(빠다씨 지시, 2026-12-29 18:26).
-    d.zone={k:'house',b,g:{...z.g,o,...(Number.isInteger(z.g.turn)&&{turn:(z.g.turn+(d.steps||0))%4})},r:[[b[0],b[2],b[3]-1,b[5]-1,1,b[1]-1],...hit]}
+    d.zone={k:'house',b,g:{...z.g,o,wreck:undefined,...(Number.isInteger(z.g.turn)&&{turn:(z.g.turn+(d.steps||0))%4})},r:[[b[0],b[2],b[3]-1,b[5]-1,1,b[1]-1],...hit]}
     if(this.land)this.paintZone()
     this.onDraft?.(d);this.wake(350)
   }

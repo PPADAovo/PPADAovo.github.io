@@ -1,12 +1,19 @@
-import {blocks,drawRoad,example,blueprint,valid} from './road.mjs?v=terrain1'
-import {fitRoad,validStructure,structures} from './road-terrain.mjs?v=pen1'
-import {ai,canDrawRoad} from './road-editor.mjs?v=pen2'
-const materialNames=Object.keys(blocks).slice(0,18)
-const stairs={spruce_planks:'spruce_stairs',oak_planks:'oak_stairs',cherry_planks:'cherry_stairs',quartz_block:'quartz_stairs',sandstone:'sandstone_stairs',smooth_sandstone:'sandstone_stairs',deepslate_tiles:'deepslate_tile_stairs'}
+import {blocks,floors,drawRoad,example,blueprint,valid} from './road.mjs?v=c40736dfbf0b'
+import {fitRoad,validStructure,structures,profileView,drawScene,guarded,cleared} from './road-terrain.mjs?v=c40736dfbf0b'
+import {ai,canDrawRoad} from './road-editor.mjs?v=c40736dfbf0b'
+import {lines,edges,shapeLine,recommend,gallery,describe,materials,crowded,validPicks} from './road-advice.mjs?v=c40736dfbf0b'
+import {decors,bareDecor,decorate,groups,styles} from './road-style.mjs?v=c40736dfbf0b'
+const materialNames=floors
+const stairs={spruce_planks:'spruce_stairs',oak_planks:'oak_stairs',cherry_planks:'cherry_stairs',quartz_block:'quartz_stairs',sandstone:'sandstone_stairs',smooth_sandstone:'sandstone_stairs',deepslate_tiles:'deepslate_tile_stairs',cobblestone:'cobblestone_stairs',mossy_stone_bricks:'mossy_stone_brick_stairs',bricks:'brick_stairs',granite:'granite_stairs',diorite:'diorite_stairs',andesite:'andesite_stairs',
+ birch_planks:'birch_stairs',dark_oak_planks:'dark_oak_stairs',jungle_planks:'jungle_stairs',acacia_planks:'acacia_stairs',mangrove_planks:'mangrove_stairs',bamboo_planks:'bamboo_stairs',red_sandstone:'red_sandstone_stairs',smooth_red_sandstone:'red_sandstone_stairs',
+ end_stone_bricks:'end_stone_brick_stairs',purpur_block:'purpur_stairs',prismarine_bricks:'prismarine_brick_stairs',nether_bricks:'nether_brick_stairs'}
+// 화면 그림은 베드락 이름으로 찾는다.
+const picture={bricks:'brick_block',nether_bricks:'nether_brick',red_nether_bricks:'red_nether_brick',end_stone_bricks:'end_bricks',snow_block:'snow',dead_bush:'deadbush',flowering_azalea_leaves:'azalea_leaves_flowered',terracotta:'hardened_clay',cobblestone_stairs:'stone_stairs',end_stone_brick_stairs:'end_brick_stairs',prismarine_brick_stairs:'prismarine_bricks_stairs'}
 const palette={...example,curve:'corners',stair:'stone_brick_stairs',deck:'spruce_planks',rail:'spruce_fence',foundation:'cobblestone',clearance:1,arch:0,landing:1}
 const key=(x,z)=>x+','+z
 // 매 획을 따로 계산해 펜을 뗀 자리를 가로질러 길이 생기지 않는다.
-export function penPlan(strokes,land,width,lift,material,design=palette){
+// form.line은 선, form.edge는 가장자리 모양(road-advice.mjs), form.decor는 길가 꾸밈(road-style.mjs)이다.
+export function penPlan(strokes,land,width,lift,material,design=palette,form={}){
  if(!Number.isInteger(lift)||lift<0||lift>8)throw Error('높이는 0~8칸입니다.')
  const s={...palette,...design}
  if(material){
@@ -15,11 +22,21 @@ export function penPlan(strokes,land,width,lift,material,design=palette){
   Object.assign(s,{floor:material,accent:material,rim:'none',stair:stairs[material]||'stone_brick_stairs'})
  }
  if(!validStructure(s))throw Error('계단과 다리 재료를 확인하세요.')
- const parts=[],bad=[],cells=[],under=new Map(),checks=[],tops=new Map(),line=[]
+ const decor=form.decor||bareDecor
+ const kind=form.line||'free',spot=(x,z)=>x>=0&&z>=0&&x<128&&z<128?land[x+z*128]:null
+ if(kind!=='free')s.curve='corners'
+ const look={edge:form.edge||'even',calm:(x,z)=>{
+  const t=spot(x,z)
+  return !t||t.kind!=='land'||[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]].some(([a,b])=>{const n=spot(x+a,z+b);return !n||n.kind==='water'||n.y!==t.y})
+ }}
+ const parts=[],shaped=[],bad=[],cells=[],under=new Map(),checks=[],tops=new Map(),line=[]
  const failed=why=>({ok:false,why,bad,line})
  for(const stroke of strokes){
   if(!stroke.length)continue
-  const raw=drawRoad(stroke,width,s)
+  let points=stroke
+  try{points=shapeLine(stroke,kind,land,width)}catch(e){line.push(...drawRoad(stroke,width,s).line);return failed(e.message)}
+  if(points.length>1)shaped.push(points)
+  const raw=drawRoad(points,width,decor.lamp==='keep'?s:{...s,light:'none'},look)
   line.push(...raw.line)
   if(line.length>2048)return failed('길을 나눠 그려 주세요.')
   if(raw.line.length<2)return failed('두 번째 지점을 누르거나 드래그해서 이어 주세요.')
@@ -45,6 +62,10 @@ export function penPlan(strokes,land,width,lift,material,design=palette){
   for(const [k,col] of columns)if(!under.has(k))under.set(k,col)
   checks.push(...part.checks)
  }
+ const core=new Map()
+ for(const part of parts)for(const [k,c] of part.footprint)if(c.d<width/2)core.set(k,{y:tops.get(k),wet:!!part.profile[c.i].wet})
+ const more=decorate({columns:under,core,paths:parts.map(p=>p.profile),land,decor,design:s})
+ checks.push(...more.checks)
  let x=Infinity,z=Infinity,baseY=Infinity,x1=-Infinity,z1=-Infinity,y1=-Infinity
  for(const col of under.values())for(const c of col){
   x=Math.min(x,c[0]);z=Math.min(z,c[2]);baseY=Math.min(baseY,c[1])
@@ -53,16 +74,19 @@ export function penPlan(strokes,land,width,lift,material,design=palette){
  const w=x1-x+1,h=z1-z+1
  if(w>128||h>128||y1-baseY>=128||cells.length>65000)return failed('범위가 큽니다. 128칸씩 나눠 그려 주세요.')
  for(const c of cells)c[1]-=baseY
- return {ok:true,baseY,x,z,w,h,cells,checks,line,samples:parts.at(-1).samples,bridges:parts.reduce((n,r)=>n+r.spans.length,0),steps:cells.filter(c=>c[3].endsWith('_stairs')).length}
+ return {ok:true,baseY,x,z,w,h,cells,checks,line,samples:parts.at(-1).samples,points:shaped.at(-1),parts,lamps:parts.reduce((n,r)=>n+r.lamps,more.lamps),gates:more.gates,benches:more.benches,bridges:parts.reduce((n,r)=>n+r.spans.length,0),steps:cells.filter(c=>c[3].endsWith('_stairs')).length-more.seats}
+}
+// 걸어 보기. 획마다 중심선을 따라가며 봇 눈높이의 자리를 준다.
+export function walkway(plan){
+ return plan?.ok?plan.parts.map(r=>r.profile.map(p=>[p.x,p.y+1,p.z])).filter(p=>p.length>1).sort((a,b)=>b.length-a.length)[0]||[]:[]
 }
 // WebGL 지형과 같은 좌표·블록 표기를 사용한다. 실제 블록을 건드리지 않는다.
 export function penMesh(plan,land,ox,oz){
  const cells=[]
  if(plan?.ok){
   for(const [x,y,z,name,state] of plan.cells){
-   let n=name
+   let n=picture[name]||name
    if(name.endsWith('_stairs'))n+='#'+({right:0,left:1,front:2,back:3}[state.split('+')[0]]??0)
-   else if(name==='bricks')n='brick_block'
    cells.push([x,y+plan.baseY,z,n])
   }
  }else if(plan){
@@ -88,25 +112,51 @@ export function penMesh(plan,land,ox,oz){
  }
  return {o:[ox+o[0],o[1],oz+o[2]],s,p,v}
 }
-export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onlineAI=true}){
+// 부술 것을 쉬운 말로 묶어 센다.
+export function blockers(list){
+ const n=new Map();for(const b of list){const k=/leaves/.test(b||'')?'나뭇잎':/_(log|wood|stem)$/.test(b||'')?'나무 기둥':/fence|wall/.test(b||'')?'울타리나 담':/planks|stairs|slab|brick|cobble|concrete|glass/.test(b||'')?'건축 블록':'다른 블록';n.set(k,(n.get(k)||0)+1)}
+ return [...n].sort((a,b)=>b[1]-a[1]).map(([k,c])=>k+' '+c+'칸').join(', ')
+}
+export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onlineAI=true,roomy=()=>true}){
  if(!canDrawRoad()||scene.penSession)return
+ const seenLand=land;let ask='';let smash='' // 부수고 짓기로 승인한 것
  const canvas=scene.canvas,ox=x-64,oz=z-64,ui=document.createElement('section'),dot=document.createElement('i')
  ui.id='road-pen';ui.setAttribute('aria-label','길 펜');dot.id='pen-dot';dot.hidden=true
  ui.innerHTML=`<div class="title">✎ 길 펜 <button id="done">닫기 ×</button></div>
  <div class="line"><button id="pen" aria-pressed="true">그리기</button><button id="viewMode" aria-pressed="false">시점</button></div>
  <div class="line"><button id="undo">한 획 취소</button><button id="clear">비우기</button></div>
+ <div role="status" class="readout"></div><button id="smash" hidden>부수고 놓기</button><button id="dodge" hidden>막힌 곳 비켜 가기</button>
+ <section id="advice" hidden aria-label="길 고르기"><div id="road-tabs" role="tablist" aria-label="길 종류"></div><small id="scene"></small><div id="cards"></div></section>
+ <section id="look" hidden aria-label="미리 보기"><canvas id="cutaway" width="480" height="84" aria-label="시작부터 끝까지 땅과 길의 높이"></canvas>
+ <div class="line"><button id="before" aria-pressed="false">길 숨기기</button><button id="stroll" aria-pressed="false">걸어 보기</button></div>
+ <details><summary>필요한 재료</summary><ul id="stuff"></ul></details></section>
  <div class="controls"><label>두께<input id="size" type="range" min="1" max="15" value="3"><output id="w"></output></label>
  <label>높이<input id="lift" type="range" min="0" max="8" value="0"><output id="y"></output></label>
- <label class="material">바닥 재료<select id="mat"><option value="">자동 무늬</option></select></label></div>
- <div role="status" class="readout"></div>
- <details><summary>GPT · Claude로 꾸미기</summary><input type="text" maxlength="180" placeholder="예) 벚꽃길, 참나무 다리" aria-label="꾸미기 요청">
- <div class="line"><select id="model" aria-label="디자인 AI"><option>GPT</option><option>Claude</option></select><button id="decorate">꾸미기</button></div></details>
+ <label class="material">바닥 재료<select id="mat"><option value="">자동 무늬</option></select></label>
+ <label class="material">선 모양<select id="shape"></select></label><label class="material">가장자리<select id="edge"></select></label>
+ <details><summary>길가 꾸밈 바꾸기</summary><div class="controls" id="extras"></div></details></div>
+ <details id="askAI"><summary>GPT · Claude에게 추천 받기</summary><input type="text" maxlength="180" placeholder="예) 벚꽃길, 참나무 다리" aria-label="추천 요청">
+ <div class="line"><select id="model" aria-label="디자인 AI"><option>GPT</option><option>Claude</option></select><button id="decorate">3개 추천</button></div></details>
  <div class="line finish"><button id="savePlan">도면 저장</button><button class="primary" id="sendPlan">봇 미리 보기</button></div>`
  const $=id=>ui.querySelector('#'+id),status=ui.querySelector('.readout')
  for(const k of materialNames)$('mat').add(new Option(blocks[k][0],k))
- $('sendPlan').hidden=!preview;ui.querySelector('details').hidden=!onlineAI
+ for(const [id,o] of [['shape',lines],['edge',edges]])for(const [k,n] of Object.entries(o))$(id).add(new Option(n,k))
+ for(const [k,label] of Object.entries({lamp:'가로등',side:'울타리·생울타리',gate:'문·아치',bench:'벤치',prop:'소품'})){
+  const row=document.createElement('label'),pick=document.createElement('select')
+  row.className='material';pick.id='deco-'+k;row.append(label,pick)
+  for(const [v,n] of Object.entries(decors[k]))pick.add(new Option(n,v))
+  $('extras').append(row)
+ }
+ for(const [k,n] of [['pick','추천'],...groups.map(g=>[g,g])]){
+  const b=document.createElement('button');b.textContent=n;b.dataset.tab=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(k==='pick'));$('road-tabs').append(b)
+  b.onclick=()=>{tab=k;peek=null;paint();fillTab();showCards()}
+ }
+ $('sendPlan').hidden=!preview;$('askAI').hidden=!onlineAI
  const ac=new AbortController(),{signal}=ac
  let drawing=true,strokes=[],id=null,plan=null,frame=0,design=palette,busy=false,closed=false
+ let cards=[],chosen=null,peek=null,hidden=false,advising=0,seen=null,tour=null,sceneText='',aiCards=null,tab='pick',shelf=[],shelfKey=''
+ const extras=Object.keys(decors),decorNow=()=>Object.fromEntries(extras.map(k=>[k,$('deco-'+k).value]))
+ const form=()=>({line:$('shape').value,edge:$('edge').value,decor:decorNow()})
  function say(text,warn=false){status.textContent=text;status.classList.toggle('warn',warn)}
  function mode(pen){
   drawing=pen;dot.hidden=true
@@ -115,16 +165,131 @@ export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onl
  }
  function refresh(){
   cancelAnimationFrame(frame);frame=0
-  const width=+$('size').value,lift=+$('lift').value
+  const width=+$('size').value,lift=+$('lift').value,held=id!==null
   $('w').value=width+'칸';$('y').value=lift?'+'+lift+'칸':'지표'
   try{
-   plan=strokes.length?penPlan(strokes,land,width,lift,$('mat').value,design):null
-   scene.setPenLand(penMesh(plan,land,ox,oz))
-   if(plan?.ok)say(plan.line.length+'칸 · '+plan.cells.length+'블록 · 계단 '+plan.steps+'개 · 다리 '+plan.bridges+'곳')
-   else say(plan?.why||(caption?caption+' · ':'')+'지형 위를 드래그하세요.',!!plan?.bad?.length)
+   // 긋는 동안에는 손을 따라가고, 떼면 고른 선 모양으로 다듬는다.
+   plan=strokes.length?penPlan(strokes,land,width,lift,$('mat').value,design,held?{...form(),line:'free'}:form()):null
+   if(plan&&smash)plan.smash=true
+   paint()
+   if(plan?.ok){
+    const others=held||!preview||roomy()?0:crowded(plan,land)
+    say(plan.line.length+'칸 · '+plan.cells.length.toLocaleString('ko-KR')+'블록 · 계단 '+plan.steps+'개 · 다리 '+plan.bridges+'곳 · 가로등 '+plan.lamps+'개'+(plan.gates?' · 아치 '+plan.gates+'개':'')+(plan.benches?' · 벤치 '+plan.benches+'개':'')+(smash?' · 부수고 지을 곳: '+smash:'')+(others?'. 길 둘레의 네모 안에 다른 블록이 '+others.toLocaleString('ko-KR')+'칸 있어요. 이 봇은 옛날 판이라 거절할 수 있어요. 새 판을 깔면 언덕과 나무 사이에도 그대로 지어요.':''),!!others)
+   }
+   else say(plan?.why||(caption?caption+' · ':'')+'지형 위를 드래그하세요. 선을 그으면 '+styles.length+'가지 길 스타일을 골라 볼 수 있어요.',!!plan?.bad?.length)
   }catch(e){plan=null;scene.setPenLand(null);say(e.message,true)}
-  for(const name of ['savePlan','sendPlan','decorate'])$(name).disabled=busy||!plan?.ok||id!==null
+  for(const name of ['savePlan','sendPlan'])$(name).disabled=busy||!plan?.ok||held
+  $('decorate').disabled=busy||held||!usable()
   $('undo').disabled=$('clear').disabled=busy||!strokes.length
+  $('dodge').hidden=held||!plan||plan.ok||!plan.bad?.length||$('shape').value==='terrain'
+  // 빨간 칸은 한 번만 묻고, 승인하면 이 그림에서는 부수고 짓는 것으로 본다.
+  const red=held||smash||!plan||plan.ok?[]:(plan.bad||[]).filter(b=>b[2]==='장애물').map(([a,b])=>land[a+b*128]?.block)
+  const safe=red.length&&!red.some(guarded)&&red.length===plan.bad.length
+  $('smash').hidden=!safe
+  ask=safe?blockers(red):''
+  if(safe)say('빨간 곳에 '+ask+'이 걸려요. 부수고 설치할까요?',true)
+  else if(red.some(guarded))say('상자나 화로 같은 것은 부수지 않아요. 빨간 곳을 비켜 그려 주세요.',true)
+  $('look').hidden=held||!plan?.ok
+  if(!$('look').hidden){
+   const p=plan.parts.reduce((a,b)=>b.profile.length>a.profile.length?b:a)
+   profileView($('cutaway'),{ok:true,profile:p.profile})
+   $('stuff').replaceChildren(...materials(plan.cells).map(m=>{const li=document.createElement('li'),b=document.createElement('b');li.textContent=m.name;b.textContent=m.text;li.append(b);return li}))
+  }
+  if(!plan?.ok)stopTour()
+  if(!held)advise()
+ }
+ // 그린 선이 막혔어도 비켜 가는 추천이 있으면 그 길로 AI에 물을 수 있다.
+ const usable=()=>plan?.ok?plan:cards[0]?.plan
+ // 추천 위에 올려 둔 동안은 그 길을, 아니면 지금 길을 보여 준다.
+ function paint(){scene.setPenLand(hidden&&!peek?null:penMesh(peek||plan,land,ox,oz))}
+ // 선, 폭, 높이가 바뀌면 다시 추천한다. 재료만 바꾼 때는 그대로 둔다.
+ function advise(){
+  const now=JSON.stringify([strokes,$('size').value,$('lift').value,smash])
+  if(now===seen)return
+  if(chosen&&chosen.stamp!==JSON.stringify(strokes))chosen=null
+  seen=now;aiCards=null;clearTimeout(advising);peek=null
+  if(!strokes.some(s=>s.length>1)){cards=[];shelf=[];return showCards()}
+  advising=setTimeout(()=>{
+   if(closed||id!==null)return
+   const r=recommend({strokes,land,width:chosen?chosen.was.size:+$('size').value,lift:+$('lift').value,plan:penPlan})
+   cards=r.cards;sceneText=describe(r.around);fillTab();showCards()
+  },chosen?0:180)
+ }
+ const shown=()=>tab==='pick'?aiCards||cards:shelf
+ // 고른 묶음의 스타일만 그 자리에서 계산한다.
+ function fillTab(){
+  if(tab==='pick')return
+  const now=tab+seen
+  if(now===shelfKey)return
+  shelfKey=now;shelf=gallery({strokes,land,width:chosen?+chosen.was.size:+$('size').value,lift:+$('lift').value,plan:penPlan,group:tab})
+ }
+ function showCards(){
+  const list=shown()
+  $('decorate').disabled=busy||id!==null||!usable()
+  $('advice').hidden=!strokes.some(s=>s.length>1)
+  $('scene').textContent=tab!=='pick'?list.length?'':'이 자리에는 놓을 수 없어요. 선을 옮겨 보세요.':(aiCards?'AI 추천 · ':'')+sceneText
+  for(const b of $('road-tabs').children)b.setAttribute('aria-selected',String(b.dataset.tab===tab))
+  $('cards').replaceChildren(...list.map(c=>{
+   const b=document.createElement('button'),art=document.createElement('canvas'),t=document.createElement('span'),name=document.createElement('strong'),why=document.createElement('small')
+   art.width=art.height=320;art.setAttribute('aria-hidden','true');b.className='card';b.setAttribute('aria-pressed',String(chosen?.id===c.id))
+   name.textContent=c.name;why.textContent=c.why;t.append(name,why);b.append(art,t)
+   try{drawScene(art,c.plan,land,blocks,2)}catch{art.hidden=true}
+   const look=on=>{if(busy||id!==null)return;const next=on?c.plan:null;if(peek!==next){peek=next;paint()}}
+   b.onpointerenter=()=>look(true);b.onpointerleave=()=>look(false);b.onfocus=()=>{if(b.matches(':focus-visible'))look(true)};b.onblur=()=>look(false)
+   b.onclick=()=>{peek=null;stopTour();chosen?.id===c.id?putBack():apply(c)}
+   return b
+  }))
+ }
+ const controls=['size','mat','shape','edge',...extras.map(k=>'deco-'+k)]
+ function apply(c){
+  const was=chosen?.was||{design,...Object.fromEntries(controls.map(k=>[k,$(k).value]))}
+  chosen={id:c.id,was,stamp:JSON.stringify(strokes)};design=c.design
+  $('size').value=c.width;$('mat').value='';$('shape').value=c.line;$('edge').value=c.edge
+  for(const k of extras)$('deco-'+k).value=(c.decor||bareDecor)[k]
+  settle()
+ }
+ function putBack(){
+  const {was}=chosen;chosen=null;design=was.design
+  for(const k of controls)$(k).value=was[k]
+  settle()
+ }
+ // 추천을 고르거나 되돌릴 때는 카드 목록을 그대로 둔다.
+ function settle(){
+  hidden=false;$('before').setAttribute('aria-pressed','false')
+  const same=shelfKey===tab+seen
+  seen=JSON.stringify([strokes,$('size').value,$('lift').value]);if(same)shelfKey=tab+seen
+  refresh()
+  for(const [i,b] of [...$('cards').children].entries())b.setAttribute('aria-pressed',String(!!chosen&&shown()[i]?.id===chosen.id))
+ }
+ // 걸어 보기. 화면의 시점만 움직이고 봇은 움직이지 않는다.
+ function stopTour(){
+  if(!tour)return
+  cancelAnimationFrame(tour.frame);const {mode:was,mapAt,goal}=tour;tour=null
+  if(scene.mode!==was)scene.show(was)
+  scene.mapAt=mapAt;Object.assign(scene.goal,goal)
+  const d=scene.cam.yaw-goal.yaw;scene.cam.yaw=goal.yaw+Math.atan2(Math.sin(d),Math.cos(d));scene.wake(900)
+  $('stroll').setAttribute('aria-pressed','false');$('stroll').textContent='걸어 보기'
+ }
+ function stroll(){
+  if(tour)return stopTour()
+  const path=walkway(plan)
+  if(path.length<2)return
+  tour={mode:scene.mode,mapAt:scene.mapAt,goal:{...scene.goal},frame:0}
+  if(scene.mode!=='top')scene.show('top')
+  $('stroll').setAttribute('aria-pressed','true');$('stroll').textContent='그만 걷기'
+  let start=null,yaw=scene.goal.yaw
+  const speed=Math.max(6,path.length/14),spot=f=>{const i=Math.min(path.length-2,Math.floor(f)),k=Math.min(1,f-i);return path[i].map((v,j)=>v+(path[i+1][j]-v)*k)}
+  const step=now=>{
+   if(!tour||closed)return
+   start??=now
+   const f=(now-start)/1000*speed
+   if(f>=path.length-1+speed)return stopTour()
+   const e=Math.min(f,path.length-1),[x,y,z]=spot(e),a=spot(Math.max(0,e-4)),b=spot(Math.min(path.length-1,e+7)),dx=b[0]-a[0],dz=b[2]-a[2]
+   if(dx||dz){const to=Math.atan2(-dx,-dz);yaw+=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*.08}
+   scene.mapAt=[ox+x+.5,y,oz+z+.5];Object.assign(scene.goal,{yaw,pitch:.5,dist:15});scene.wake(300)
+   tour.frame=requestAnimationFrame(step)
+  }
+  tour.frame=requestAnimationFrame(step)
  }
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(refresh)}
  function sample(e){
@@ -158,6 +323,7 @@ export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onl
   if(e.type==='pointerdown'){
    if(id!==null||e.button!==0||!active())return
    if(strokes.length>=48)return say('48획까지 그릴 수 있습니다. 도면을 저장해 주세요.',true)
+   stopTour();peek=null;hidden=false;$('before').setAttribute('aria-pressed','false');$('before').textContent='길 숨기기'
    id=e.pointerId;canvas.setPointerCapture(id);strokes.push([]);sample(e)
   }else if(e.type==='pointermove'){
    dot.hidden=e.pointerType==='touch';dot.style.left=e.clientX+'px';dot.style.top=e.clientY+'px'
@@ -169,6 +335,7 @@ export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onl
  }
  function close(){
   if(closed)return
+  stopTour();clearTimeout(advising)
   closed=true;ac.abort();clearInterval(timer);cancelAnimationFrame(frame)
   if(id!==null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
   scene.cancelGesture();scene.setPenLand(null);scene.penSession=null
@@ -185,11 +352,19 @@ export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onl
   e.stopImmediatePropagation()
  },{capture:true,signal})
  $('done').onclick=close;$('pen').onclick=()=>mode(true);$('viewMode').onclick=()=>mode(false)
- $('undo').onclick=()=>{strokes.pop();refresh()};$('clear').onclick=()=>{strokes=[];refresh()}
- for(const name of ['size','lift','mat'])$(name).oninput=schedule
- async function work(msg,fn){
+ $('undo').onclick=()=>{strokes.pop();refresh()};$('clear').onclick=()=>{strokes=[];land=seenLand;smash='';refresh()}
+ $('smash').onclick=()=>{smash=ask||'걸리는 블록';land=cleared(seenLand);refresh()}
+ for(const name of ['lift',...controls])$(name).oninput=()=>{
+  // 손으로 바꾸면 추천에서 벗어난 것이다. 고른 재료와 무늬는 남긴다.
+  if(chosen&&name!=='lift'){chosen=null;for(const b of $('cards').children)b.setAttribute('aria-pressed','false')}
+  schedule()
+ }
+ $('dodge').onclick=()=>{$('shape').value='terrain';refresh()}
+ $('before').onclick=()=>{hidden=!hidden;$('before').setAttribute('aria-pressed',String(hidden));$('before').textContent=hidden?'길 보이기':'길 숨기기';paint()}
+ $('stroll').onclick=stroll
+ async function work(msg,fn,ready=()=>plan?.ok){
   if(busy||closed||id!==null||!active())return
-  refresh();if(!plan?.ok)return
+  stopTour();peek=null;refresh();if(!ready())return
   busy=true;for(const node of ui.querySelectorAll('button:not(#done),input,select'))node.disabled=true
   say(msg)
   let result,err
@@ -197,22 +372,28 @@ export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onl
   if(!closed){
    busy=false
    for(const node of ui.querySelectorAll('button,input,select'))node.disabled=false
-   refresh();if(err||result)say(err||result,!!err)
+   refresh();showCards();if(err||result)say(err||result,!!err)
   }
  }
  const make=()=>blueprint(plan,'road-'+crypto.randomUUID(),'길 펜 · '+$('size').value+'칸 폭 · '+plan.line.length+'칸')
  $('decorate').onclick=()=>work('연결 창에서 디자인 요청을 눌러 주세요.',async()=>{
-  const points=strokes.findLast(p=>p.length>=2)
-  if(!points)return
+  const from=usable(),points=from?.points,a=recommend({strokes,land,width:+$('size').value,lift:+$('lift').value,plan:penPlan}).around
+  if(!points||!a)return
   const selected=$('model').value
-  const next=await ai(selected,{width:+$('size').value,line:points.map(([a,b])=>[a-points[0][0],b-points[0][1]]),terrain:plan.samples,style:ui.querySelector('input[type=text]').value},signal)
+  const next=await ai(selected,{width:+$('size').value,line:points.map(([a,b])=>[a-points[0][0],b-points[0][1]]),terrain:from.samples,around:a,style:ui.querySelector('input[type=text]').value},signal)
   if(signal.aborted)return
-  if(!valid(next,true))throw Error('AI 설계 형식을 확인하세요.')
-  const check=penPlan(strokes,land,+$('size').value,+$('lift').value,$('mat').value,next)
-  if(!check.ok)throw Error(check.why)
-  design=next
-  return selected+' 디자인 적용 · '+($('mat').value?'선택한 바닥 재료 유지':'자동 무늬')
- })
+  // 예전 연결 프로그램은 설계 한 개만 준다.
+  const list=validPicks(next)?next.picks:valid(next,true)?[{name:selected+' 추천',why:'',line:$('shape').value,edge:$('edge').value,width:+$('size').value,design:next,decor:bareDecor}]:null
+  if(!list)throw Error('AI 설계 형식을 확인하세요.')
+  const fit=[]
+  for(const [i,p] of list.entries())for(const line of new Set([p.line,'terrain'])){
+   let r=null;try{r=penPlan(strokes,land,p.width,+$('lift').value,'',p.design,{line,edge:p.edge,decor:p.decor||bareDecor})}catch{}
+   if(r?.ok){fit.push({id:'ai'+i,name:p.name.trim().slice(0,16),why:p.why.trim().slice(0,70),design:p.design,decor:p.decor||bareDecor,line,edge:p.edge,width:p.width,plan:r});break}
+  }
+  if(!fit.length)throw Error(selected+' 추천이 이 지형에 놓이지 않아요. 다시 받아 보세요.')
+  if(chosen)chosen=null
+  tab='pick';aiCards=fit;return selected+' 추천 '+fit.length+'개를 받았어요. 올려 보고 골라 주세요.'
+ },usable)
  $('savePlan').onclick=()=>work('저장 중',async()=>{
   const p=make()
   if(save){await save(p);return '이 브라우저의 내 도면에 저장했어요.'}
@@ -225,4 +406,22 @@ export function startPen({scene,land,x,z,active,save,preview,exit,caption='',onl
   scene.setPenLand(null);await preview(make(),plan,signal);close()
  })
  mode(true);refresh()
+}
+
+// PC의 읽기 전용 기록에서도 동일한 WebGL 조작실과 펜을 쓴다.
+// 기록에 남은 겉면의 재료와 높이만 재구성한다. 지하 정보는 그리지 않는다.
+export function recordedSurface(land,center){
+ const lo=center-39,h=96,v=new Uint16Array(128*128*h),p=['air','grass_block','water','cobblestone','dirt']
+ for(let i=0;i<land.length;i++){
+  const t=land[i],top=t?.y-lo
+  if(!t||top<0||top>=h)continue
+  const fallback=t.kind==='water'?2:t.kind==='blocked'?3:1
+  let id=t.block?p.indexOf(t.block):fallback
+  if(id<0)id=p.push(t.block)-1
+  v[i+top*16384]=id
+  let floor=top-1
+  for(const j of [i-1,i+1,i-128,i+128])floor=Math.min(floor,land[j]?land[j].y-lo:top-4)
+  for(let y=Math.max(0,floor);y<top;y++)v[i+y*16384]=t.kind==='water'?2:4
+ }
+ return {o:[0,lo,0],s:[128,h,128],p,v}
 }
