@@ -1684,9 +1684,10 @@ const lockKey=async(pass,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA
 const HINT='ppadabot.mail',hinted=()=>{try{return localStorage.getItem(HINT)||''}catch{return ''}},remember=mail=>{try{mail?localStorage.setItem(HINT,mail):localStorage.removeItem(HINT)}catch{}}
 const idOf=door=>bots.find(b=>b.door===door)?.id||1
 // 봇 고르기. 조작실과 관람실 안에서는 바로 바꾸고, 로그인 화면에서는 화면을 새로 엽니다.
+const botCaption=b=>h('span',{},h('span',{className:'bot-mark'},'('+markOf(b.id)+') '),b.name)
 function pickBot(cls=''){
   if(!many)return null
-  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})),...soon.map(b=>btn('('+markOf(b.id)+') '+b.name,()=>toast(b.name+'는 아직 '+b.phone+'에 깔리지 않았어요. 다 깔면 여기서 바로 열려요'),'soon',{title:b.name+' · '+b.phone+' · 설치 전'})))
+  return h('div',{className:'bots '+cls,role:'group','aria-label':'봇 고르기'},...bots.map(b=>btn(botCaption(b),()=>swap(b),b.id===bot.id?'on':'',{title:b.name+' · '+b.phone,'aria-pressed':String(b.id===bot.id)})),...soon.map(b=>btn(botCaption(b),()=>toast(b.name+'는 아직 '+b.phone+'에 깔리지 않았어요. 다 깔면 여기서 바로 열려요'),'soon',{title:b.name+' · '+b.phone+' · 설치 전'})))
 }
 const ALL=bots.length>2?'모두':'둘 다',bothButton=btn(ALL,()=>{both=!both;bothButton.classList.toggle('on',both);bothButton.setAttribute('aria-pressed',String(both));toast(both?'이제 시키는 말이 '+(bots.length>2?'봇 '+bots.length+'대':'1호와 2호')+' 모두에게 가요. 화면은 '+bot.name+'예요':'이제 '+bot.name+'에게만 시켜요')},'',{id:'b-both',title:'시키는 말을 '+(bots.length>2?'모든':'두')+' 봇에게 함께 보내기','aria-pressed':'false',hidden:true})
 if(scene)scene.onLeaveGroup=()=>saveGroup(false)

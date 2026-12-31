@@ -397,18 +397,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 .bots button.soon{opacity:.55}
 .botbar{max-width:100%}
 #b-group[aria-pressed=true]{background:#236157;box-shadow:inset 0 2px #57a89b,inset 0 -3px #163f36,0 0 0 2px var(--line)}
-@media(max-width:560px){
- #top .botbar .bots{width:min(100%,calc(100vw - 20px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- #top .botbar .bots #b-group,#top .botbar .bots #b-both{grid-column:1/-1}
- #top .botbar .bots button{padding-inline:3px;font-size:13px;min-width:0;white-space:nowrap}
- #top .botbar{width:100%}
-}
-@media(max-width:374px){
- #top .botbar .bots{grid-template-columns:repeat(3,1fr)}
- #top .botbar .bots #b-both{grid-column:1/-1}
-}
 .bots.wide{width:100%;margin:0 0 10px}.bots.wide button{flex:1;min-height:44px}
-@media(max-width:860px),(max-height:480px){#top .bots button{min-height:40px;padding:5px 11px 7px;font-size:14px}}
 .setting-line .bots.pair{width:100%;margin:0}#sheet .setting-line .bots.pair button{flex:1;min-width:0;padding:5px 2px 7px}
 /* 봇이 셋을 넘으면 오른쪽 좁은 칸에서 글자가 겹치므로 아래 줄에 넓게 폅니다. */
 #sheet .setting-line:has(.bots.pair button:nth-child(3)){grid-template-columns:minmax(0,1fr)}
@@ -474,7 +463,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-bottom:10px}d
 /* 좁은 화면에서는 좌표와 봇 선택을 상단 메뉴 아래에 둡니다. */
 @media(max-width:600px){
   #room:has(#b-gate) #menu{grid-column:1/-1}
-  #room:has(#b-gate) #top{grid-column:1/-1;margin-top:48px}
+  #room:has(#b-gate) #top{grid-column:1/-1;margin-top:33px}
   #menu:has(#b-gate) :is(button,.button){min-height:40px;font-size:14px;padding-inline:7px}
 }
 @media(max-width:359px){
@@ -732,3 +721,91 @@ dialog.private-view iframe{border:0;flex:1;width:100%;min-height:0}
 #road-pen .controls details{border:0;padding:0}
 #road-pen #extras{border:0;padding:7px 0 0}
 #road-pen #extras select{flex:0 1 132px}
+/* 휴대폰 조작실. 봇 번호와 모두를 한 줄에 두고 작업 지도 위에 남긴다. */
+@media (max-width:860px), (max-height:480px) {
+ #room {
+   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+           max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+   gap:6px;
+ }
+ #room #menu {gap:6px}
+ #room #menu :is(button,.button), #room #menu #power {
+   min-height:28px; padding:3px 7px 4px; font-size:12px; line-height:16px; gap:4px;
+ }
+ #menu button svg, #stop svg {width:14px;height:14px}
+ #room #where, #room #now, #room #crowd {
+   min-height:0; font-size:12px; line-height:16px; padding:3px 6px;
+ }
+ #top #where, #top #now {order:-2}
+ #top .botbar {order:-1; margin-top:3px}
+ #room #top .botbar .bots, #gate .bots.wide {
+   display:flex; flex-wrap:wrap; gap:5px; width:max-content; max-width:100%;
+ }
+ #room #top .botbar .bots :is(button,.button), #gate .bots.wide button {
+   min-width:0; flex:0 0 auto; padding:3px 5px 4px; min-height:28px;
+   font-size:12px; line-height:16px; white-space:nowrap;
+ }
+ #room #top .botbar .bots:not(.local-bots) button {
+   width:clamp(36px,11vw,44px); padding-inline:1px;
+ }
+ #gate .bots.wide {width:100%}
+ #gate .bots.wide button {flex:1;padding-inline:1px}
+ .bots .bot-mark {display:none}
+ #sheet button.wide, #sheet .row button, #pop .nums button, #gate .card .more button {
+   min-height:32px; padding:5px 7px 6px; font-size:13px; line-height:17px;
+ }
+ #sheet button.wide {margin-top:8px}
+ #pop .nums button {padding-inline:1px}
+ #room :is(#plan,#house) {margin-top:5px;padding:4px 6px;font-size:13px}
+ #room :is(#plan,#house) button {min-height:27px;font-size:12px;padding-block:3px}
+ #room #acts {gap:5px}
+ #room #acts button {
+   flex-direction:row; min-height:30px; padding:3px 1px 4px;
+   font-size:12px; line-height:15px; min-width:0;
+ }
+ #room #acts button svg {display:none}
+ #room #stop, #room #say button {
+   min-height:32px; padding:4px 7px 5px; font-size:13px; line-height:16px; gap:5px;
+ }
+ #room #msg {min-height:32px;height:32px;padding:4px 7px;font-size:16px}
+ #room #say {gap:6px}
+ #room #hud {gap:3px}
+ #room #tabs button {min-height:26px;padding:2px 6px 4px;font-size:12px}
+ #room #view-home {min-height:28px;padding:3px 6px;font-size:12px;top:44px}
+}
+@media (max-width:860px) and (min-height:481px), (max-width:519px) {
+ #room #top {grid-column:1/-1; margin-top:33px;max-width:100%}
+ #room #menu {grid-column:1/-1}
+ #room #stop {width:74px}
+ #room #say {margin-left:80px}
+ #room #hud {max-width:390px}
+ body:not(.big) #room #log {height:42px;line-height:17px;font-size:13px;padding:4px 7px}
+ #room #toast {bottom:calc(100% + 54px);font-size:13px}
+ #room #acts:has(#select-area) {grid-template-columns:1.45fr repeat(5,1fr)}
+}
+@media (min-width:520px) and (max-height:480px) {
+ #room, .side #room {
+   grid-template:"top . menu" auto ". . ." minmax(0,1fr) "log hud acts" auto "foot hud stop" auto
+     /minmax(0,1fr) clamp(240px,43vw,348px) 118px; gap:6px 9px;
+ }
+ #room #top, #room:has(#b-gate) #top {grid-column:1/3;margin:0;max-width:calc(100% - 112px)}
+ #room #menu, #room:has(#b-gate) #menu {grid-column:3}
+ #room #top .botbar .bots:not(.local-bots) button {width:clamp(32px,6vw,42px)}
+ #room #acts, #room #acts:has(#select-area) {grid-template-columns:1fr 1fr}
+ #room #acts button {min-height:26px}
+ #room #acts:has(#select-area) button:last-child {grid-column:auto}
+ #room #stop {grid-area:stop;width:100%;margin:0}
+ #room #say {margin:0;min-width:0}
+ #room #log {align-self:end;font-size:12px;padding:4px 6px}
+ #room #toast {bottom:calc(100% + 6px);font-size:12px}
+ #room #hud {width:100%}
+}
+@media (max-width:359px) {
+ #room #acts button {font-size:11px;white-space:nowrap}
+}
+@media (min-width:520px) and (max-height:380px) {
+ #room #crowd {
+   position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 31px);
+   max-width:38vw;
+ }
+}
