@@ -686,3 +686,11 @@ body.road-edit #view.pen-on{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://
 #road-pen .controls input[type=range]{min-width:0;flex-basis:0}
 #road-pen .controls select{width:0;flex:1}
 #road-pen .finish{margin-top:0}
+
+.private-links{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+dialog.private-view{position:fixed;inset:0;margin:auto;width:min(1190px,96vw);height:min(930px,94dvh);max-width:96vw;max-height:94dvh;border:1px solid #3d565b;background:#0f191e;color:#eefafa;padding:0;border-radius:15px;overflow:hidden}
+dialog.private-view[open]{display:flex;flex-direction:column}
+dialog.private-view::backdrop{background:#000a}
+dialog.private-view>div{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid #2c414b}
+dialog.private-view a{margin-left:auto;font-size:13px;color:#92e5cc}
+dialog.private-view iframe{border:0;flex:1;width:100%;min-height:0}

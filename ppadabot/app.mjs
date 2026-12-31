@@ -1218,6 +1218,7 @@ const pages={
     if(mode==='remote'&&state.phase)group.append(row('봇의 판',old()?'새로 가르친 말을 못 알아들을 수 있음':'다른 봇과 같은 최신 판',h('b',{style:'text-align:center;color:'+(old()?'#ff8a7a':'#8fd694')},old()?'옛날 판':'최신')))
     // 리플레이는 조작실·건축실과 따로 둔 공개 페이지에서 봅니다(빠다씨 지시, 2026-12-29 03:56). 누구나 볼 수 있고 명령은 못 합니다.
     // /replay/는 녹화 PC의 지난 7일 전체를 중계로 보여 주고, /ppada-replay/는 PC가 꺼져 있어도 열리는 고른 장면 모음입니다.
+    if(pcReplay()&&held&&!watchPage&&!previewState){mapAccess();group.append(row('비공개 탐색','녹화 PC에서만 표시 · 조작실 안에서 보려면 로컬 네트워크 접근 허용',h('div',{className:'private-links'},btn('지도 열기',()=>openPrivate(),'small go'),btn('여기서 보기',()=>openPrivate(true),'small'))))}
     group.append(row('리플레이','지난 7일 다시보기 · 녹화 PC가 켜져 있을 때 · 서버 전용 링크 필요',publicReplay('button small go')))
     if(mode!=='watch')group.append(row('고른 장면 모음','PC가 꺼져 있어도 열리는 짧은 공개 녹화',h('a',{className:'button small',href:clipURL(),target:'_blank',rel:'noopener noreferrer'},'장면 모음 ↗')))
     group.append(h('div',{className:'setting-line replay-entry'},pcReplay()
@@ -1280,6 +1281,23 @@ function refresh(force){
   $('sheet').replaceChildren(h('header',{},h('div',{className:'back-title'},page!=='more'&&page!=='depot'&&page!=='gate'&&btn('‹ 설정',()=>sheet('more'),'small'),h('h2',{},title)),btn('닫기',()=>sheet(null),'small')),...body.filter(Boolean));const d=$('sheet').querySelector('details');if(d&&wide)d.open=true;$('sheet').scrollTop=y
 }
 // 녹화한 PC의 별도 창에서만 재생합니다. 사이트는 녹화기 상태나 기록을 읽지 않습니다.
+// 이 PC의 개인 도구와 별도 출처를 유지합니다. 조작실은 지도 내용이나 결과를 읽지 않습니다.
+let privateView,privateAccess
+function mapAccess(){
+ if(!privateAccess&&pcReplay()&&held&&!watchPage)navigator.permissions?.query({name:'local-network-access'}).then(p=>{privateAccess=p}).catch(()=>{})
+}
+function endPrivate(){privateView?.remove();privateView=null}
+function openPrivate(embed=false){
+ if(!pcReplay()||!held||watchPage||previewState)return
+ endPrivate()
+ const href='http://127.0.0.1:18791/'
+ if(embed!==true&&privateAccess?.state!=='granted'){window.open(href,'_blank','noopener,noreferrer');return}
+ const panel=privateView=h('dialog',{className:'private-view','aria-label':'비공개 탐색'},
+  h('div',{},h('b',{},'비공개 탐색'),h('a',{href,rel:'noopener noreferrer',target:'_blank'},'이 PC에서 따로 열기 ↗'),btn('닫기',endPrivate,'small')),
+  h('iframe',{title:'개인 탐색 지도',referrerPolicy:'no-referrer',src:href}))
+ panel.addEventListener('close',endPrivate,{once:true})
+ document.body.append(panel);panel.showModal()
+}
 const pcReplay=()=>mode==='remote'&&/Windows/i.test(navigator.userAgent)
 const replayBot=()=>{const id=Number(localPanel?slotId:bot.id);return [1,2,3,4,5,6].includes(id)?id:1}
 // 공개 7일 리플레이(녹화 PC 중계). 조작실·건축실과 별개 폴더입니다.
@@ -1602,7 +1620,7 @@ function guestOpen(v){
 async function guestOut(){const l=line;line=null;await l?.ask({do:'bye'},3000).catch(()=>{});l?.stop();await guestLeave();guestPaint()}
 function demo(){mode='demo';state={};backdrop(false);scene?.people.clear();const d=new Demo(sink);src={command:t=>d.command(t),inventory:t=>d.inventoryCommand(t),answer(){},death(){},stop:()=>d.stop()};enter();toast('핫바를 눌러 가방을 열어 보세요')}
 // 관전자 화면 보기. 관리자가 아닌 사람이 서버별 관람실에서 보는 것을 같은 연결로 받아 그대로 그립니다. 명령은 보내지 않습니다.
-function clearView(){scene?.memoryScope(null);src?.stop?.();src=null;blank()}
+function clearView(){endPrivate();scene?.memoryScope(null);src?.stop?.();src=null;blank()}
 function blank(keepWorld=false){chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');state={};live={};online=false;lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe(keepWorld)}
 const peekButton=btn('관전자 화면',()=>peek(),'',{id:'b-peek',title:'관리자가 아닌 사람이 보는 화면 보기'})
 const peekBar=h('div',{id:'peek',className:'dark',hidden:true,role:'status'},h('b',{},'다른 사람이 보는 화면'),btn('조작 화면으로',()=>unpeek(),'go small'))
@@ -1626,7 +1644,7 @@ function listPreview(){
    node.disabled=!known;node.title=known?b.name:'연결 대기';return node
  }))
 }
-function peek(){
+function peek(){endPrivate();
  if(previewState)return
  if(tape.active)return toast('실시간 화면으로 돌아간 뒤 열어 주세요.')
  close();sheet('')
@@ -1655,7 +1673,7 @@ window.addEventListener('keydown',e=>{
 const example=()=>many||localPanel&&slotId?markOf(bot.id)+'나무 3개 캐와':'.나무 3개 캐와 또는 >상태'
 $('msg').placeholder=example()
 if(!watchPage){$('b-more').before(peekButton);$('room').append(peekBar)}
-function leave(){if(previewState)unpeek();held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
+function leave(){endPrivate();if(previewState)unpeek();held=null;peekBar.hidden=true;peekButton.hidden=false;document.body.classList.remove('peek');chatRows=[];chatSession='';chatMore=false;$('log').replaceChildren();document.body.classList.remove('off');src?.stop?.();src=null;state={};live={};online=false;mode='';lastEvent=lastTalk=logKey='';deathSeen='';picture='';sheet(null);close();wipe();lock()}
 
 // 연결 키는 암호로 잠가 이 브라우저에만 둡니다 ---------------------------------------
 const BOX='ppadabot.box',te=new TextEncoder(),b64=b=>btoa(String.fromCharCode(...b)),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rand=n=>crypto.getRandomValues(new Uint8Array(n))
