@@ -1,9 +1,9 @@
-import { catalog, combine } from './catalog.js?v=review-order1'
-import { usable, order, merge, size, visiblePlans, filmReview } from './plans.js?v=review-order1'
+import { catalog, combine, changes } from './catalog.js?v=collection2'
+import { usable, order, merge, size, visiblePlans, filmReview } from './plans.js?v=collection2'
 import { can, open as ask } from './ask.js?v=turn5'
 import { setup, hear, fill, finish } from './add.js?v=film27'
 import { count, sum, sets } from './amount.js?v=p26'
-import { showPlans, showFilms, film, category, inGroup } from './gallery.js?v=atlas151'
+import { showPlans, showFilms, film, category, inGroup, label } from './gallery.js?v=collection2'
 import { buy, operator, visitor } from './buy.js?v=photo1'
 import { arrived, toShop } from './trade.js?v=p18'
 const $ = (id) => document.getElementById(id)
@@ -169,6 +169,9 @@ function render() {
   const max = timed ? doc.sourceFrames[1]-doc.sourceFrames[0] : doc.cells.length
   const n = limit || max
   const batch = timed && limit ? atFrame(doc,n-1) : null
+  const vegetation = timed && category(doc)==='자연' && /줄기|가지|수관/.test(doc.cells[0]?.[7])
+  const stage = vegetation && batch ? [...new Set(batch.cells.filter(c=>Math.round(c[5]*doc.sourceFrames[2])===n-1)
+    .map(c=>c[7].split(' · ')[0]).filter(v=>['줄기','가지','잎','수관'].includes(v)))] : []
   $('sequence').hidden = !sequence
   $('reviewTick').hidden = !timed
   describeChanges()
@@ -183,7 +186,7 @@ function render() {
     $('before').disabled = n === 1
     $('after').disabled = n === max
     const [x,y,z,id] = doc.cells[timed?0:n-1]
-    $('detail').textContent = timed ? (batch ? '원본 '+num(doc.sourceFrames[0]+n-1)+'F · 이번 변경 '+num(batch.changed)+'칸 · ' : '')+ (doc.title.startsWith('관문 04번') ? '4K 정면 판독 · 내부와 시점 일부 추정' : '검수 중 · 치수·재료·방향·시점 추정') :
+    $('detail').textContent = timed ? (batch ? '원본 '+num(doc.sourceFrames[0]+n-1)+'F · 이번 변경 '+num(batch.changed)+'칸 · ' : '')+ (vegetation ? (stage.join('·') || (limit?'변화 없음':'나무의 시공 순서'))+' · 높이와 순서 추정' : doc.title.startsWith('관문 04번') ? '4K 정면 판독 · 내부와 시점 일부 추정' : '검수 중 · 치수·재료·방향·시점 추정') :
       (limit ? 'X '+x+' · Y '+y+' · Z '+z+'  '+name(id)+'  |  ' : '') + '외형·순서 추정'
     if (doc.sourceFrames && doc.sourceProject) {
       const [a,b,fps] = doc.sourceFrames, link = document.createElement('a')
@@ -377,13 +380,14 @@ async function photo(p, wide) {
   const [w, h, d] = size(p.cells)
   booth.set({ edges:measured(p), winter: winter(p), full: true, W: w, H: h, D: d, cells: p.cells, ground: p.ground, focus: '' })
   booth.reset()
-  if(measured(p))booth.front?.(category(p)==='선박')
+  // 목록은 입체로, 선박은 옆면으로 표시한다.
+  if(measured(p) && category(p)==='선박')booth.front?.(true)
   return booth.snap?.() || ''
 }
 function show(id) {
   unit=null
   doc = shelf().find((p) => p.id === id) || shelf()[0]
-  group = side === 'houses' ? category(doc) : ''
+  group = side === 'houses' && category(doc) ? (group==='왕국 건축' ? group : category(doc)) : ''
   const siblings = group ? inGroup(shelf(),group) : shelf().filter(p=>!category(p))
   document.body.classList.remove('empty', 'browse')
   $('welcome').hidden = true
@@ -391,17 +395,17 @@ function show(id) {
   ;[W, H, D] = size(doc.cells)
   $('range').max = H - 1
   $('cum').checked = false
-  $('project').textContent = doc.title
+  $('project').textContent = label(doc)
   $('build').hidden = !can(doc) || (guest && side === 'gear')
   $('order').hidden = !shop || side === 'gear'
   $('plans').replaceChildren(
     ...(side !== 'gear' ? [btn('← 목록', () => { wall(); scrollTo(0, back); keep() }, 'back')] : []),
     ...siblings.map((p) => {
-      const b = btn(p.title, () => {
+      const b = btn(label(p), () => {
         show(p.id)
         keep()
       })
-      b.title = p.title
+      b.title = label(p)
       b.setAttribute('aria-current', p.id === doc.id)
       return b
     }),
@@ -560,15 +564,19 @@ table('readonly', (s) => s.get('skin'))
 // 사이트의 개인 도면함만 변경한다. 백업과 새 목록을 하나의 트랜잭션으로 저장한다.
 const library = $('library')
 const report = text => { $('lib-info').textContent = text }
-let incoming = []
+let incoming = [], cleaning = null
+const merged = () => combine(cleaning?.rows || plans, cleaning?.incoming || incoming, $('remove-auto').checked)
 function describe() {
   const count = plans.filter(p => p.note === '자동 분석').length
-  const n = combine(plans, incoming, $('remove-auto').checked).length
+  const n = merged().length
   report('현재 ' + plans.length + '개 중 자동 분석 ' + count + '개 · 가져올 도면 ' + incoming.length + '개 · 정리 후 ' + n + '개')
+  if (cleaning) report('모형 갱신 '+cleaning.changed.length+'개 · 이름 정리 '+cleaning.renamed.length+'개 · 정리 후 '+n+'개'+
+    (cleaning.deleted.length?' · 삭제 '+cleaning.deleted.length+'개 — '+cleaning.deleted.join(', '):''))
   $('apply-catalog').disabled = !incoming.length && !($('remove-auto').checked && count)
 }
 $('manage').onclick = async () => {
   incoming = []
+  cleaning = null
   $('catalog-file').value = ''
   $('remove-auto').checked = false
   $('restore-catalog').hidden = !(await table('readonly', s => s.getKey('before-catalog')).catch(() => null))
@@ -579,12 +587,15 @@ $('remove-auto').onchange = describe
 $('catalog-file').onchange = async e => {
   const file = e.target.files[0]
   incoming = []
+  cleaning = null
   $('apply-catalog').disabled = true
   if (!file) return describe()
   try {
     if (file.size > 24000000) throw Error()
-    const rows = catalog(JSON.parse(await file.text()))
+    const data = JSON.parse(await file.text())
+    const rows = catalog(data)
     if (e.target.files[0] !== file) return
+    cleaning = changes(data, plans, rows)
     incoming = rows
     describe()
   } catch {
@@ -594,7 +605,7 @@ $('catalog-file').onchange = async e => {
 async function updateLibrary(restore) {
   const old = { plans, last: doc?.id, side }
   const next = restore ? await table('readonly', s => s.get('before-catalog')) :
-    { plans: combine(plans, incoming, $('remove-auto').checked), last: doc?.id, side: 'houses', home: 1 }
+    { plans: merged(), last: doc?.id, side: 'houses', home: 1 }
   if (!next || !Array.isArray(next.plans) || !next.plans.every(usable)) throw Error()
   const left = new Set(gone)
   for (const p of plans) left.add(p.id)
@@ -607,6 +618,7 @@ async function updateLibrary(restore) {
   gone = left
   plans = order(next.plans)
   incoming = []
+  cleaning = null
   library.close()
   await greet()
   await turn(next.side === 'gear' ? 'gear' : 'houses', restore ? next.last : '')

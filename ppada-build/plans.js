@@ -36,7 +36,22 @@ export function visiblePlans(plans) {
     const v = revision(p)
     if (v && v > (latest.get(p.sourceProject) || 0)) latest.set(p.sourceProject, v)
   }
-  return fairy(plans.filter(p => !revision(p) || revision(p) === latest.get(p.sourceProject)))
+  const shown = fairy(plans.filter(p => !revision(p) || revision(p) === latest.get(p.sourceProject)))
+  const titles = new Map(), counts = new Map()
+  for (const p of shown) {
+    const original = p.title.replace(/\s*\(v\d+\)\s*$/i,'').trim()
+    const base = p.shortName || (/번 · /.test(original) ? original.split(' · ').at(-1) :
+      (revision(p) || /\(v\d+\)$/i.test(p.title)) ? original.split(' · ')[0] : original)
+    titles.set(p,base)
+    counts.set(base,(counts.get(base)||0)+1)
+  }
+  const assigned = new Map()
+  for (const p of [...shown].sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}))) {
+    const t=titles.get(p)
+    assigned.set(t,(assigned.get(t)||0)+1)
+    p.displayName = counts.get(t)>1 ? t+' '+assigned.get(t) : t
+  }
+  return shown
 }
 export function filmReview(plans, id) {
   return plans.filter(p => p.sourceProject === id && revision(p))
@@ -80,6 +95,7 @@ export const order = (plans) =>
           typeof e[2]==='string' && /^[a-z][a-z_0-9]{0,59}$/.test(e[2]) &&
           typeof e[3]==='string' && /^[a-z0-9_+.-]{0,60}$/.test(e[3])) && {frameEdits:p.frameEdits}),
       title: p.title.slice(0, 120),
+      ...(typeof p.shortName==='string' && p.shortName.trim() && {shortName:p.shortName.trim().slice(0,50)}),
       cells: p.cells,
       modelRevision: p.modelRevision || '',
       ground: whole(p.ground) ? p.ground : 0,

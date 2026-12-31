@@ -1,4 +1,4 @@
-import { usable, order, merge } from './plans.js?v=review-order1'
+import { usable, order, merge } from './plans.js?v=collection2'
 
 // 건축소에서 내보낸 파일은 브라우저에서만 읽는다. 잘못된 항목 하나라도 있으면 저장 전에 멈춘다.
 export function catalog(file) {
@@ -43,4 +43,38 @@ export function combine(current, incoming, removeAuto) {
     const id = 'shop:' + p.id
     return auto.has(p.id) || used.has(id) ? { ...p, id } : p
   })))
+}
+
+// 개인 도면 정리 파일. 적용 전에 변경 내역을 표시하고 직전 도면함은 따로 저장한다.
+export function changes(file, current, incoming) {
+  if (!file.collection) return null
+  const { names, remove, titles = {}, removeTitles = [] } = file.collection
+  if (!Array.isArray(removeTitles) || removeTitles.length>100 || !removeTitles.every(t=>typeof t==='string' && t.length>0) ||
+    !titles || typeof titles!=='object' || !Object.values(titles).every(t=>typeof t==='string' && t.length<=50 && t.trim()) ||
+    !names || typeof names!=='object' || !Array.isArray(remove) || remove.length>100 ||
+    !remove.every(id=>typeof id==='string' && /^[a-z0-9_-]{1,90}$/i.test(id)) ||
+    !Object.values(names).every(t=>typeof t==='string' && t.length<=50 && t.trim())) throw Error()
+  const ids=new Set(remove), updates=new Map(incoming.map(p=>[p.id,p]))
+  const rows=[], deleted=[], renamed=[], changed=[]
+  for(const p of current) {
+    const id=p.id.replace(/^shop:/,'')
+    if(ids.has(id) || ids.has(p.sourceProject) || removeTitles.includes(p.title)) { deleted.push(p.title); continue }
+    const replacement=updates.get(id)
+    const use=replacement && replacement.modelRevision==='video-frame-review' &&
+      p.modelRevision===replacement.modelRevision && replacement.sourceFrames && (p.sourceFrames?.join()===replacement.sourceFrames.join() || (p.title===replacement.title && p.title.startsWith('자연 '))) &&
+      p.sourceProject===replacement.sourceProject && p.sourceFrames
+    let row=p
+    if(use) {
+      row={...replacement,id:p.id,note:p.note}
+      changed.push(id)
+      updates.delete(id)
+    }
+    const key=Object.hasOwn(names,id) ? id : p.sourceProject
+    if((key && Object.hasOwn(names,key)) || Object.hasOwn(titles,p.title)) {
+      row={...row,shortName:Object.hasOwn(titles,p.title) ? titles[p.title] : names[key]}
+      renamed.push(id)
+    }
+    rows.push(row)
+  }
+  return {rows, incoming:[...updates.values()],deleted,renamed,changed}
 }
