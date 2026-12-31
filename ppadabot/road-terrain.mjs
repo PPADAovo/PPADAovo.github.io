@@ -1,7 +1,7 @@
 // 땅의 맨 위 블록 자리가 포장 높이다. 길은 땅을 파고 같은 높이로 깔린다(빠다씨 지시, 2026-12-31 21:38: “바닥에 딱 붙게 해. 한 칸 튀어나오게 하지 말고”). 되돌리지 마세요. 원본 월드와 절대 좌표는 브라우저에 둔다.
 const key=(x,z)=>x+','+z
 const dirs=[[1,0,'right'],[-1,0,'left'],[0,1,'front'],[0,-1,'back']]
-const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower|(?:soul_|copper_)?torch|(?:soul_|copper_)?wall_torch|.*_sapling|.*_mushroom|(?:.*_)?carpet|deadbush|dead_bush|bush|firefly_bush|short_dry_grass|tall_dry_grass|allium|azure_bluet|houstonia|bamboo|bamboo_sapling|reeds|sugar_cane|cactus|azalea|flowering_azalea|sweet_berry_bush|(?:crimson|warped|hanging)_roots|(?:crimson|warped)_fungus|nether_sprouts|(?:small_|big_)?dripleaf(?:_block)?|(?:cave|weeping|twisting)_vines.*|(?:open|closed)_eyeblossom|lily_of_the_valley|wither_rose|torchflower|rose_bush|lilac|peony|sunflower|double_plant|vine|glow_lichen|web|cobweb)$/
+const plants=/^(short_grass|tall_grass|tallgrass|fern|large_fern|snow_layer|seagrass|kelp|waterlily|leaf_litter|dandelion|poppy|blue_orchid|cornflower|oxeye_daisy|red_shrub|wildflowers|pink_petals|.*_tulip|.*_flower|(?:soul_|copper_)?torch|(?:soul_|copper_)?wall_torch|.*_sapling|.*_mushroom|(?:.*_)?carpet|deadbush|dead_bush|bush|firefly_bush|short_dry_grass|tall_dry_grass|allium|azure_bluet|houstonia|bamboo|bamboo_sapling|reeds|sugar_cane|cactus|azalea|flowering_azalea|(?:crimson|warped|hanging)_roots|(?:crimson|warped)_fungus|nether_sprouts|(?:small_|big_)?dripleaf(?:_block)?|(?:cave|weeping|twisting)_vines.*|(?:open|closed)_eyeblossom|lily_of_the_valley|wither_rose|torchflower|rose_bush|lilac|peony|sunflower|double_plant|vine|glow_lichen|web|cobweb)$/
 const ground=/^(grass_block|grass|grass_path|dirt_path|.*dirt|mud|gravel|.*sand|.*sandstone|stone|granite|andesite|diorite|deepslate|tuff|calcite|clay|snow|snow_block|moss_block|podzol|mycelium|terracotta|.*_terracotta|netherrack|end_stone|bedrock|(?:blue_|packed_)?ice|packed_mud|.*_ore)$/
 // 이미 깔린 길과 마당 바닥. 바로 밑이 땅이면 장애물이 아니라 디디고 다닐 땅으로 본다. 지붕은 밑이 땅이 아니라서 걸러진다.
 const paved=/^(.*_planks|.*bricks?|brick_block|(?:mossy_)?cobblestone|smooth_stone|.*concrete|polished_.*|.*_tiles|smooth_.*|cut_.*|chiseled_.*|quartz_block|purpur_block|.*blackstone|.*basalt|prismarine|dark_prismarine|obsidian|.*_wool|coal_block|hay_block)$/
@@ -41,7 +41,7 @@ export function surfaces(lands,cx,cz,texture=false){
  return out
 }
 // 상자, 화로처럼 안에 물건이 있거나 되돌리기 어려운 것은 부수지 않는다. 봇(house.js breakable)도 같은 것을 지킨다.
-export const guarded=n=>/chest|shulker|barrel|furnace|smoker|hopper|dropper|dispenser|brewing_stand|lectern|jukebox|campfire|decorated_pot|bookshelf|beehive|bee_nest|crafter|sign$|frame$|banner$|command_block|bedrock|portal|barrier|structure_block|lava|spawner|^tnt|^fire$|vault|ender_|beacon|^trial_|^unknown/.test(n||'')
+export const guarded=n=>/chest|shulker|barrel|furnace|smoker|hopper|dropper|dispenser|brewing_stand|lectern|jukebox|campfire|decorated_pot|bookshelf|beehive|bee_nest|crafter|sign$|frame$|banner$|command_block|bedrock|portal|barrier|structure_block|lava|spawner|^tnt|^fire$|vault|ender_|beacon|^trial_|^unknown|^(?:unlit_)?redstone_(?:wall_)?torch|^(?:wheat|potatoes|carrots|beetroots?|melon_stem|pumpkin_stem|sweet_berry_bush|farmland)(?:#|$)/.test(n||'')
 // 부수고 짓기로 한 뒤의 땅. 가린 것 밑의 땅 높이를 쓰고, 모르면 가장 가까운 땅에 맞춘다.
 export function cleared(land){
  const out=land.slice(),from=new Map(),line=[]

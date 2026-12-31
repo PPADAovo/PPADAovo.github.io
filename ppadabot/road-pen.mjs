@@ -1,8 +1,8 @@
-import {blocks,floors,drawRoad,example,blueprint,valid} from './road.mjs?v=c6e10cfd2b8e'
-import {fitRoad,validStructure,structures,profileView,drawScene,cleared,sample} from './road-terrain.mjs?v=c6e10cfd2b8e'
-import {ai,canDrawRoad} from './road-editor.mjs?v=c6e10cfd2b8e'
-import {lines,edges,shapeLine,recommend,gallery,describe,materials,crowded,validPicks} from './road-advice.mjs?v=c6e10cfd2b8e'
-import {decors,bareDecor,decorate,groups,styles} from './road-style.mjs?v=c6e10cfd2b8e'
+import {blocks,floors,drawRoad,example,blueprint,valid} from './road.mjs?v=344220188272'
+import {fitRoad,validStructure,structures,profileView,drawScene,cleared,sample} from './road-terrain.mjs?v=344220188272'
+import {ai,canDrawRoad} from './road-editor.mjs?v=344220188272'
+import {lines,edges,shapeLine,recommend,gallery,describe,materials,crowded,validPicks} from './road-advice.mjs?v=344220188272'
+import {decors,bareDecor,decorate,groups,styles} from './road-style.mjs?v=344220188272'
 const materialNames=floors
 const stairs={spruce_planks:'spruce_stairs',oak_planks:'oak_stairs',cherry_planks:'cherry_stairs',quartz_block:'quartz_stairs',sandstone:'sandstone_stairs',smooth_sandstone:'sandstone_stairs',deepslate_tiles:'deepslate_tile_stairs',cobblestone:'cobblestone_stairs',mossy_stone_bricks:'mossy_stone_brick_stairs',bricks:'brick_stairs',granite:'granite_stairs',diorite:'diorite_stairs',andesite:'andesite_stairs',
  birch_planks:'birch_stairs',dark_oak_planks:'dark_oak_stairs',jungle_planks:'jungle_stairs',acacia_planks:'acacia_stairs',mangrove_planks:'mangrove_stairs',bamboo_planks:'bamboo_stairs',red_sandstone:'red_sandstone_stairs',smooth_red_sandstone:'red_sandstone_stairs',
