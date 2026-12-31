@@ -57,8 +57,11 @@ function render(){
  }
  const special=offline||local
  $('context').textContent=special?'내 PC 전용':'서비스 안내'
- $('intro').textContent=special?'내가 쓸 화면은 바로 열고, 공유할 때는 알맞은 권한의 링크를 고르세요.':'용도와 이용 권한을 확인하고 원하는 화면을 여세요.'
- const groupRoom=group('서버별',special?'서버 전용 화면':'서버 초대',special?'조작과 관람은 권한이 달라요':'받은 초대 링크로 입장하세요')
+ $('intro').textContent=special?'내가 쓸 화면은 바로 열고, 공유할 때는 알맞은 권한의 링크를 고르세요.':'내 봇은 전체 조작실에서, 초대받은 서버는 초대 링크로 여세요.'
+ const admin=group('관리','내 봇 조작','')
+ card(admin,'빠다봇 전체 조작실','운영자용','1~6호를 조작하고 평지화 구역을 설정합니다. 로그인한 계정으로 바로 연결되며 초대 링크는 필요 없습니다.',root+'ppadabot/control.html','owner','control','전체 조작실 열기')
+ if(special)card(admin,'서버별 링크 관리','녹화 PC 사용자','초대 링크를 복사하거나 재발급합니다. 조작만 끄거나 서버 공유를 중지할 수 있습니다.','http://127.0.0.1:18786/rooms.html','local','admin','관리 열기',null)
+ const groupRoom=group('서버별',special?'서버 전용 화면':'초대받은 서버',special?'조작과 관람은 권한이 달라요':'서버 운영자가 보내 준 링크로 입장하세요')
  const task='채굴·농사·창고·영역 작업을 명령합니다. 해당 서버의 봇만 조작할 수 있습니다.'
  const view='봇을 바꿔가며 실시간 화면과 7일 기록을 봅니다. 채팅·행동 기록은 접혀 있고 명령은 보낼 수 없습니다.'
  if(offline){
@@ -79,9 +82,6 @@ function render(){
  const build=group('건축','건축 서비스','일반 조작 링크와 별도 이용')
  card(build,'빠다 건축소','주문 고객','건축 상품과 주문 방법을 확인하는 곳입니다. 유료 건축을 맡길 때 이용하세요.',root+'ppada-shop/','build','shop')
  card(build,'빠다 건축실','도면 작업자','건축 도면을 열고 층별 블록과 필요한 재료를 살펴봅니다. 주문이나 봇 조작 권한은 별도입니다.',root+'ppada-build/','build','build')
- const admin=group('관리','운영 및 관리','관리 권한이 필요합니다')
- card(admin,'빠다봇 전체 조작실','로그인한 운영자','내 계정에 연결된 봇을 조작하고 접속 서버와 명령 권한을 관리합니다.',root+'ppadabot/control.html','local','admin')
- if(special)card(admin,'서버별 링크 관리','녹화 PC 사용자','초대 링크를 복사하거나 재발급합니다. 조작만 끄거나 서버 공유를 중지할 수 있습니다.','http://127.0.0.1:18786/rooms.html','local','admin','관리 열기',null)
  const out=$('groups');out.replaceChildren()
  for(const {category,s,g} of sections){
    if(pick!=='전체'&&pick!==category)continue

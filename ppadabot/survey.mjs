@@ -190,6 +190,15 @@ export function area(shape,a,b){
   return {k:'plan',y:null,b:rect(a,b)}
 }
 // 평지화할 땅을 3D 화면 그대로 놓고 고릅니다. 위에서 본 평면 지도로는 무슨 지형인지 알 수 없었습니다(빠다씨 지시, 2026-12-29 03:13: “자유 시점으로 보되 여기서 이제 선택할 수 있게끔”, “원형이랑 네모랑 선택”). 되돌리지 마세요.
+export function editableArea(shape,a,b){
+  const {b:[x,z,u,v],o}=area(shape,a,b),brush=new Brush()
+  for(let j=z;j<=v;j++){
+    const row=new Set()
+    for(let i=x;i<=u;i++)if(!o||Math.hypot(i-o[0],j-o[1])<=o[2]+.5)row.add(i)
+    if(row.size){brush.rows.set(j,row);brush.count+=row.size}
+  }
+  return brush
+}
 export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   const c=scene.canvas,el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
   const button=(label,fn,style)=>{const b=el('button',label,style);b.type='button';b.onclick=fn;return b}
@@ -206,12 +215,17 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
     n.onchange=()=>tell()
   }
   label.append(number,'칸')
+  const exclude=button('일부 제외',()=>{
+    if(!a||drag||sending||brushing())return
+    brush=editableArea(shape,a,b)
+    setShape('brush');erase=true;setTool('draw')
+  })
   const eraser=button('지우개',()=>{erase=!erase;setTool('draw')})
   const undoBtn=button('되돌리기',()=>{brush.undo();tell()})
   const clearBtn=button('모두 지우기',()=>{brush.clear();tell()})
   const brushBar=row(label,slider,eraser,undoBtn,clearBtn)
   brushBar.className='land-brush';brushBar.hidden=true
-  root.append(row(head,size,button('닫기',()=>finish())),info,chips,brushBar,row(...Object.values(shapes),tools.draw,tools.look,go));document.body.append(root)
+  root.append(row(head,size,button('닫기',()=>finish())),info,chips,brushBar,row(...Object.values(shapes),exclude,tools.draw,tools.look,go));document.body.append(root)
   const brushing=()=>shape==='brush'
   const picked=()=>brushing()?brush.count>0:!!a
   const region=()=>brushing()?{k:'plan',y:null,mask:brush.mask,b:bounds(brush.mask)}:area(shape,a,b)
@@ -277,6 +291,9 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
   function setTool(k){if(drag)return;hover=null;tool=k;mark(tools,k);c.classList.toggle('box-aim',on&&k==='draw');tell()}
   function tell(){
     if(!on)return
+    exclude.hidden=job!=='level'||brushing()
+    exclude.disabled=!a||!!drag||sending
+    eraser.textContent=job==='level'?'제외하기':'지우개'
     if(!a)size.textContent='';else if(shape==='round')size.textContent='반경 '+reach(a,b)+'칸';else{const [x,z,u,v]=rect(a,b);size.textContent=(u-x+1)+' × '+(v-z+1)+'칸'}
     info.textContent=tool==='look'?'끌어서 돌리고, 휠이나 두 손가락으로 확대해서 둘러보세요. 하얀 점은 끌어서 옮길 수 있어요.':!a?(shape==='round'?'원의 가운데를 누르고 바깥으로 끄세요':'화면을 캡처할 때처럼 끌면 땅에 네모가 펼쳐져요')+(phone.matches?' · 두 손가락으로 이동·확대':' · 오른쪽 단추로 이동, 휠로 확대')
       :(shape==='round'?'중심 X '+a[0]+', Z '+a[1]:(([x,z,u,v])=>'X '+x+'~'+u+', Z '+z+'~'+v)(rect(a,b)))+' · 안쪽은 이동, '+(shape==='round'?'원 둘레':'모서리')+'의 흰 점은 크기 조절, 바깥은 새로 그리기'
@@ -286,7 +303,7 @@ export function installSurvey(scene,{source,enabled,prepare,submit,toast}){
       tools.draw.setAttribute('aria-pressed',String(tool==='draw'&&!erase))
       undoBtn.disabled=!!drag||!brush.history.length;clearBtn.disabled=!!drag||!brush.count;eraser.disabled=!!drag
       size.textContent=brush.count.toLocaleString('ko-KR')+'칸 선택'
-      info.textContent=tool==='look'?'시점을 맞춘 뒤 칠하기를 누르세요':erase?'누르거나 드래그해서 지우세요':'여러 곳을 찍거나 끌어서 칠하세요 · 반경 0은 한 칸'
+      info.textContent=tool==='look'?'시점을 맞춘 뒤 칠하기를 누르세요':erase?(job==='level'?'손대지 않을 곳을 끌어서 빼세요 · 반경 0은 한 칸 · 칠하기로 복구':'누르거나 드래그해서 지우세요'):'여러 곳을 찍거나 끌어서 칠하세요 · 반경 0은 한 칸'
     }
     const error=cropError()
     if(job==='farm'&&picked()){
