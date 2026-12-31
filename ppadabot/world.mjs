@@ -18,7 +18,7 @@ const MOST=8,SLOT=256 // 한 화면에 합치는 땅의 수(봇마다 가까운 
 const SIMPLE_MATERIAL=false
 const FS=`#version 300 es
 precision highp float;precision highp int;precision mediump sampler2DArray;
-uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec3 me;uniform float lamp;uniform float alpha;uniform sampler2D mask;uniform vec4 box[${MOST}];uniform vec2 levels[${MOST}];uniform int slot[${MOST}];uniform int boxes;uniform int over;uniform bool team;uniform vec4 lens;uniform float lensFloor;uniform int lensCount;uniform vec4 blockers[64];
+uniform sampler2DArray tex;uniform vec3 fog;uniform vec4 rim;uniform vec3 sun;uniform vec3 me;uniform float lamp;uniform float alpha;uniform sampler2D mask;uniform vec4 box[${MOST}];uniform vec2 levels[${MOST}];uniform int slot[${MOST}];uniform int boxes;uniform int over;uniform bool team;uniform vec4 lens;uniform float lensFloor;uniform float lensOuter;uniform int lensCount;uniform vec4 blockers[64];
 const int DRAWN=${LAYERS.length};
 in vec2 uv;in vec3 w;flat in int layer;in float sky;in vec3 k1;in vec3 k2;in float torch;flat in float glow;
 out vec4 o;
@@ -107,36 +107,22 @@ ${SIMPLE_MATERIAL?'':`
  if(team&&boxes>0){
    f=0.; // 기억한 땅과 이어지는 데가 허옇게 뜨지 않게 가장자리를 흐리지 않습니다.
  }
- // 원에 걸쳐도 시야를 가리지 않는 칸은 원본 그대로 둔다.
+ // 원 안은 벽을 그리지 않고, 원 밖에서부터 서서히 원래 불투명도로 돌아간다.
  if(lensCount!=0){
-   float radius=length(gl_FragCoord.xy-lens.xy)/lens.z;
-   int edges=-1;
-   if(radius<1. && w.y>lensFloor && gl_FragCoord.w*lens.w>1.){
-     vec3 cell=floor(w-faceNormal*.003);
+   float radius=length(gl_FragCoord.xy-lens.xy);
+   bool covered=false;
+   if(radius<lensOuter && w.y>lensFloor && gl_FragCoord.w*lens.w>1.){
+     vec3 cell=floor(w-faceNormal*.003),n=abs(faceNormal);
+     int axis=n.x>.5?1:n.y>.5?2:4;
      for(int i=0;i<abs(lensCount);++i){
-       if(all(equal(cell,blockers[i].xyz))){edges=int(blockers[i].w);break;}
+       if(all(equal(cell,blockers[i].xyz))){covered=(int(blockers[i].w)&axis)!=0;break;}
      }
    }
    if(lensCount>0){
-     if(edges>=0)discard;
+     if(covered)discard;
    }else{
-     if(edges<0)discard;
-     vec3 local=fract(w),n=abs(faceNormal);
-     float margin=1.;
-     if(n.x<.5){
-       if((edges&8)!=0)margin=min(margin,1.-local.x);
-       if((edges&16)!=0)margin=min(margin,local.x);
-     }
-     if(n.y<.5){
-       if((edges&1)!=0)margin=min(margin,1.-local.y);
-       if((edges&32)!=0)margin=min(margin,local.y);
-     }
-     if(n.z<.5){
-       if((edges&2)!=0)margin=min(margin,1.-local.z);
-       if((edges&4)!=0)margin=min(margin,local.z);
-     }
-     float reveal=(1.-smoothstep(.33,1.,radius))*smoothstep(0.,.20,margin);
-     opacity*=1.-reveal;
+     if(!covered||radius<=lens.z)discard;
+     opacity*=smoothstep(lens.z,lensOuter,radius);
    }
  }
  o=vec4(mix(c,fog,f),opacity*(1.-f*step(opacity,.99)));
@@ -742,7 +728,7 @@ export class Scene{
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS))
     ;['p','a','c1','c2'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p)
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
-    this.u=Object.fromEntries(['vp','time','wave','tex','fog','rim','sun','me','lamp','alpha','mask','box','levels','slot','boxes','over','team','lens','lensFloor','lensCount','blockers'].map(n=>[n,gl.getUniformLocation(p,n)]))
+    this.u=Object.fromEntries(['vp','time','wave','tex','fog','rim','sun','me','lamp','alpha','mask','box','levels','slot','boxes','over','team','lens','lensFloor','lensOuter','lensCount','blockers'].map(n=>[n,gl.getUniformLocation(p,n)]))
     const q=this.skyProg=gl.createProgram();gl.attachShader(q,sh(gl.VERTEX_SHADER,SKYV));gl.attachShader(q,sh(gl.FRAGMENT_SHADER,SKYF));gl.linkProgram(q)
     if(!gl.getProgramParameter(q,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(q))
     this.su=Object.fromEntries(['fog','top','rt','up','dir','lens','eye','ang','night','time','open'].map(n=>[n,gl.getUniformLocation(q,n)]));this.blank=gl.createVertexArray()
@@ -1452,21 +1438,64 @@ export class Scene{
     }
     for(const h of [.5,.91,.1,.72,.3])for(const dx of [0,-.29,.29])hits(height*h,dx)
     if(!cells.size)return null
-    // 맞닿은 가림 블록 사이는 이어 그리고, 다른 블록과 만나는 가장자리만 부드럽게 한다.
-    const data=[]
+    const unit=m.fl*m.h/(2*center.w),r=Math.max(24,unit*1.55),outer=r*1.7
     const inside=cells.has(m.eye.map(Math.floor).join(','))
-    for(const [key,[a,b,c]] of cells){
-      const {o:[X,Y,Z],s:[W,H,D],v}=owners.get(key)
-      let edges=0
-      for(let i=0;i<6;i++){
-        const [dx,dy,dz]=FACES[i].n
-        const u=a+dx-X,j=b+dy-Y,k=c+dz-Z
-        if(u>=0&&u<W&&j>=0&&j<H&&k>=0&&k<D&&v[u+k*W+j*W*D]&&!cells.has([a+dx,b+dy,c+dz].join(',')))edges|=1<<i
+    // 원 안은 전부 비운다. 몸에 닿은 벽이나 천장의 같은 면을 따라 바깥 띠만 더 찾는다.
+    // 끊어진 벽, 바닥, 안쪽의 다른 지형까지 열리지 않게 면 방향과 연결 여부를 유지한다.
+    const surface=new Map(),queue=[]
+    for(const [key,pos] of cells)surface.set(key,[...pos,7])
+    for(const [key,pos] of cells){
+      const L=owners.get(key),[X,Y,Z]=L.o,[W,H,D]=L.s
+      const solid=(a,b,c)=>{
+        const i=a-X,j=b-Y,k=c-Z
+        if(i<0||i>=W||j<0||j>=H||k<0||k>=D||L===this.land&&this.cut!=null&&j>this.cut)return false
+        const id=L.v[i+k*W+j*W*D]
+        if(!id)return false
+        const shape=L===this.land?this.looks[id]:look(L.p[id])
+        return shape?.solid||shape?.leaf
       }
-      data.push(a,b,c,edges)
+      if(!solid(...pos))continue
+      for(let axis=0;axis<3;axis++){
+        if(axis===1&&pos[1]<=y+.035)continue
+        if(!inside&&Math.abs(m.eye[axis]-pos[axis]-.5)<=.5)continue
+        const sign=(m.eye[axis]>pos[axis]+.5?1:-1)*(inside?-1:1)
+        const front=pos.slice();front[axis]+=sign
+        if(!solid(...front))queue.push({pos,axis,sign,solid})
+      }
     }
-    const unit=m.fl*m.h/(2*center.w)
-    return {x:center.x,y:center.y,r:Math.max(24,unit*1.55),floor:y+.035,depth:center.w+Math.abs(m.dir[1])*height*.5+.04,cells,affected,data,inside}
+    for(let i=0;i<queue.length&&surface.size<64;i++){
+      const {pos,axis,sign,solid}=queue[i],bit=1<<axis
+      for(let t=0;t<3;t++)if(t!==axis)for(const step of [-1,1]){
+        const next=pos.slice();next[t]+=step
+        const key=next.join(','),prev=surface.get(key)
+        if(surface.size>=64||(prev&&(prev[3]&bit))||next[1]+1<=y+.035||!solid(...next))continue
+        const front=next.slice();front[axis]+=sign
+        if(solid(...front))continue
+        const q=this.project(m,next[0]+.5,next[1]+.5,next[2]+.5)
+        if(q.w>0&&Math.hypot(q.x-center.x,q.y-center.y)>outer+m.fl*m.h/(2*q.w))continue
+        if(prev)prev[3]|=bit
+        else {surface.set(key,[...next,bit]);owners.set(key,owners.get(pos.join(',')))}
+        queue.push({pos:next,axis,sign,solid})
+      }
+    }
+    const data=Array.from(surface.values()).flat()
+    return {x:center.x,y:center.y,r,outer,floor:y+.035,depth:center.w+Math.abs(m.dir[1])*height*.5+.04,cells,surface,affected,data,inside,owners}
+  }
+  // 벽이 불투명할 때 지형 메시에서 생략한 바로 아래 바닥의 윗면만 보충한다.
+  lensFloor(lens,M){
+    for(const [key,[x,y,z]] of lens.surface){
+      if(y!==Math.floor(lens.floor))continue
+      const L=lens.owners.get(key),[X,Y,Z]=L.o,[W,,D]=L.s
+      if(y<=Y)continue
+      const i=x-X+(z-Z)*W+(y-Y)*W*D,below=L.v[i-W*D]
+      if(!below||!look(L.p[below])?.solid||!look(L.p[L.v[i]])?.solid)continue
+      const tile=this.skinOf(L.p[below])?.[0]
+      if(!tile)continue
+      const [layer,k1,k2,rot]=tile
+      M.room(4,6)
+      for(const [u,,v] of FACES[0].v)M.vertex(x+u,y,z+v,...spin(u,v,rot),layer,.78,k1,0,k2,0)
+      M.quad()
+    }
   }
   // 시점 고르기: back 뒤에서, first 봇의 눈, top 위에서
   show(mode){
@@ -1524,7 +1553,6 @@ export class Scene{
     this.drawReplay?.(T)
     this.marks(now)
     if(!SIMPLE)for(const p of this.people.values())if(p.kind==='item'&&inView(m,p))this.shadow(p,.18)
-    this.upload(this.moving,M,gl.DYNAMIC_DRAW)
     if(mood.top){
       const q=this.su,open=this.dim==='overworld'&&this.cut===null&&!this.group;gl.useProgram(this.skyProg);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.bindVertexArray(this.blank)
       gl.uniform3fv(q.fog,mood.fog);gl.uniform3fv(q.top,mood.top);gl.uniform3fv(q.rt,m.Rt);gl.uniform3fv(q.up,m.Up);gl.uniform3fv(q.dir,m.dir);gl.uniform4f(q.lens,m.fl,m.w/m.h,m.ox,m.oy);gl.uniform3fv(q.eye,m.eye)
@@ -1540,11 +1568,14 @@ export class Scene{
     gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1)
     // 가까운 땅과 먼 표면이 겹친 자리에서 두 면이 번갈아 보이지 않도록 깊이 순서를 고정한다.
     const lens=this.lens=this.sightLens(m,me,lay)
+    if(lens)this.lensFloor(lens,M)
+    this.upload(this.moving,M,gl.DYNAMIC_DRAW)
     if(lens){
       gl.uniform4f(u.lens,lens.x*w/m.w,(m.h-lens.y)*h/m.h,lens.r*h/m.h,lens.depth)
       gl.uniform1f(u.lensFloor,lens.floor)
+      gl.uniform1f(u.lensOuter,lens.outer*h/m.h)
       gl.uniform4fv(u.blockers,lens.data)
-      gl.uniform1i(u.lensCount,lens.cells.size)
+      gl.uniform1i(u.lensCount,lens.surface.size)
     }
     if(lens?.inside)gl.disable(gl.CULL_FACE)
     else gl.enable(gl.CULL_FACE)
@@ -1565,12 +1596,12 @@ export class Scene{
     // 캐릭터 스킨이 차지했던 텍스처 단위에 지형 범위 마스크를 되돌린다.
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0)
     if(lens){
-      // 봇을 먼저 그린 다음 원 안에 걸린 벽만 원래의 질감과 조명으로 알파 합성한다.
-      const r=Math.ceil(lens.r*h/m.h)+1
+      // 봇을 먼저 그린 다음 원 바깥의 가리는 면만 원래의 질감과 조명으로 알파 합성한다.
+      const r=Math.ceil(lens.outer*h/m.h)+1
       gl.enable(gl.SCISSOR_TEST)
       gl.scissor(Math.floor(lens.x*w/m.w)-r,Math.floor((m.h-lens.y)*h/m.h)-r,2*r+1,2*r+1)
       if(lens.inside)gl.disable(gl.CULL_FACE)
-      gl.uniform1i(u.team,team?1:0);gl.uniform1i(u.lensCount,-lens.cells.size)
+      gl.uniform1i(u.team,team?1:0);gl.uniform1i(u.lensCount,-lens.surface.size)
       gl.uniform1f(u.lamp,terrainLight)
       gl.enable(gl.POLYGON_OFFSET_FILL)
       // 벽 앞뒷면이 겹쳐도 가장 가까운 면의 그라데이션만 한 번 적용한다.
@@ -2165,8 +2196,8 @@ export class Scene{
   }
   covers(m,eye,d,t,cell){
     const a=this.lens
-    if(!a||cell&&!a.cells.has(cell.join(","))||eye[1]+d[1]*t<=a.floor)return false
+    if(!a||cell&&!a.surface.has(cell.join(","))||eye[1]+d[1]*t<=a.floor)return false
     const p=this.project(m,eye[0]+d[0]*t,eye[1]+d[1]*t,eye[2]+d[2]*t)
-    return p.w>0&&p.w<a.depth&&Math.hypot(p.x-a.x,p.y-a.y)<a.r*.9
+    return p.w>0&&p.w<a.depth&&Math.hypot(p.x-a.x,p.y-a.y)<a.r
   }
 }

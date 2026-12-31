@@ -1,5 +1,5 @@
 import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=1d9d881060'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=2b4beff6f8'
 import {portrait} from './portrait.mjs?v=cff462e041'
 import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
 import {icon} from './icons.mjs?v=cff462e041'
