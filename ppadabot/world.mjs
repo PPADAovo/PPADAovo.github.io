@@ -515,9 +515,31 @@ export function trailOnly(L,me,dim='overworld'){
   }
   return false
 }
+// 봇이 실제로 지나간 위치와 그때 눈에 들어온 통로만 보관한다. 예정 경로는 별도다.
+export class CaveRoute{
+  constructor(){this.reset()}
+  reset(){this.points=[];this.seen=new Map();this.last=-Infinity;this.revision=(this.revision||0)+1}
+  add(t,pos){
+    if(t<=this.last||!Number.isFinite(t)||!pos?.slice(0,3).every(Number.isFinite))return
+    const [x,y,z]=pos,p=this.points.at(-1)
+    if(p){
+      const d=Math.hypot(x-p.x,y-p.y,z-p.z)
+      if(t-this.last>5000||d>3)this.reset()
+      else if(d<.1){this.last=t;return}
+    }
+    this.last=t
+    this.points.push({t,x,y,z})
+    if(this.points.length>2400)this.points.splice(0,200)
+  }
+  record(live,t,samples){
+    if(t<this.last)this.reset()
+    for(const [id,list] of samples)if(id==='me')for(const [at,v] of list)if(at<=t)this.add(at,v)
+    this.add(t,live.me)
+  }
+}
 // 카메라로 잘린 바깥 면에 실제 광석·빈 동굴이 드러나지 않도록 렌더링용 사본만 만든다.
 // 눈높이에서 각 방향의 첫 벽까지만 원본을 사용한다. 천장이 없는 지상은 그대로 둔다.
-export function caveView(L,me,dim='overworld'){
+export function caveView(L,me,dim='overworld',route=null){
   if(!L||!me||!trailOnly(L,me,dim))return L
   const [W,H,D]=L.s,WD=W*D,[X,Y,Z]=L.o
   const x=Math.floor(me[0])-X,y=Math.floor(me[1])-Y,z=Math.floor(me[2])-Z
@@ -554,7 +576,44 @@ export function caveView(L,me,dim='overworld'){
     const i=Math.floor(a)-X,j=Math.floor(b)-Y,k=Math.floor(c)-Z
     return i>=0&&i<W&&j>=0&&j<H&&k>=0&&k<D&&!!visible[i+k*W+j*WD]
   }
-  return {...L,v,p,cave:{level:y+1,open}}
+  // 현재 시야와 기억한 통로를 구분해 벽 너머의 개체나 광석은 새로 노출하지 않는다.
+  const uses=L.p.map(usage),floors=new Set()
+  const clear=idx=>uses[L.v[idx]]===OPEN&&uses[L.v[idx+WD]]===OPEN&&uses[L.v[idx-WD]]===FLOOR
+  const key=(a,b,c)=>a+','+b+','+c
+  const remember=(a,b,c,idx)=>{
+    floors.add(idx)
+    if(!route)return
+    const k=key(a,b,c)
+    route.seen.delete(k);route.seen.set(k,[a,b,c])
+  }
+  // 두 칸 높이의 통로만 기록한다. 한 칸 너머에 있는 빈 공간을 따라 더 탐색하지 않는다.
+  for(let j=Math.max(1,y-16);j<=Math.min(H-2,y+1);j++)
+    for(let k=Math.max(0,z-16);k<=Math.min(D-1,z+16);k++)
+      for(let i=Math.max(0,x-16);i<=Math.min(W-1,x+16);i++){
+        const idx=i+k*W+j*WD
+        if(visible[idx]&&visible[idx+WD]&&clear(idx))remember(i+X,j+Y,k+Z,idx)
+      }
+  if(route){
+    // 지형 묶음의 원점이 바뀌어도 같은 월드 좌표로 찾고, 막힌 길은 즉시 지운다.
+    const recall=(a,b,c,k)=>{
+      const i=a-X,j=b-Y,l=c-Z
+      if(i<0||i>=W||j<1||j>=H-1||l<0||l>=D)return
+      const idx=i+l*W+j*WD
+      if(!clear(idx)){if(k)route.seen.delete(k);return}
+      if(floors.has(idx))return
+      floors.add(idx)
+      if(!visible[idx])v[idx]=0
+      if(!visible[idx+WD])v[idx+WD]=0
+    }
+    while(route.seen.size>4096)route.seen.delete(route.seen.keys().next().value)
+    for(const [k,[a,b,c]] of route.seen)recall(a,b,c,k)
+    for(const p of route.points)recall(Math.floor(p.x),Math.floor(p.y+.04),Math.floor(p.z))
+  }
+  const floorAt=(a,b,c)=>{
+    const i=Math.floor(a)-X,j=Math.floor(b+.04)-Y,k=Math.floor(c)-Z
+    return i>=0&&i<W&&j>=1&&j<H-1&&k>=0&&k<D&&floors.has(i+k*W+j*WD)
+  }
+  return {...L,v,p,cave:{level:y+1,open,floors,floorAt}}
 }
 
 export class Scene{
@@ -797,7 +856,7 @@ export class Scene{
     if(land===this.land&&land.cave&&this.sourceLand)land=this.sourceLand
     this.sourceLand=land
     this.caveCell=this.spot?[...this.spot.map(Math.floor),this.dim].join('/'):''
-    land=caveView(land,this.spot,this.dim)
+    land=caveView(land,this.spot,this.dim,this.spot?this.caveRoute:null)
     if(!land.cave&&this.spot&&!trailOnly(land,this.spot,this.dim))this.observeLand(land)
     this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.cover();this.mesh();this.wake(300)}
   // 봇 머리 위가 막혔다고 땅을 걷어 내지 않습니다. 나무 밑이나 구덩이를 지날 때마다 먼 땅이 통째로 사라지고 둘레가 잘려서 땅이 꺼진 것처럼 보였습니다(빠다씨 지시, 2026-12-29 03:35:
@@ -1056,10 +1115,29 @@ export class Scene{
           }else lit=sky(x,Math.max(y,ny),z)
           const px=box?lerp(box[0],box[3],c[0]):c[0],py=box?lerp(box[1],box[4],c[1]):c[1],pz=box?lerp(box[2],box[5],c[2]):c[2]
           const tv=box&&f.s===1?1-lerp(box[1],box[4],1-f.t[i][1]):f.t[i][1]
-    if(capped&&!land.cave&&f.s===0)glass.vertex(X+x+px,Y+y+py,Z+z+pz,.5,.5,FLAT,.3,[52,54,62],0,[52,54,62],0)
+          if(land.cave&&cut!==null&&f.s===0){
+            if(y===cut)light*=.46
+            else if(land.cave.floors.has(x+z*W+(y+1)*WD))light=Math.max(light,1)
+          }
+          if(capped&&!land.cave&&f.s===0)glass.vertex(X+x+px,Y+y+py,Z+z+pz,.5,.5,FLAT,.3,[52,54,62],0,[52,54,62],0)
           else{const [tu,tw]=spin(f.t[i][0],tv,rot);glass.vertex(X+x+px,Y+y+py,Z+z+pz,tu,tw,lay,light*lit,k1,torch(x+px,y+py,z+pz)*light,k2,b.glow||0)}
         })
         glass.quad(ao[0]+ao[2]<ao[1]+ao[3])
+      }
+    }
+    if(!G&&land.cave&&cut!==null){
+      // 위에서 볼 때 앞뒤로 보이는 통로와 갈림길의 바닥 가장자리를 가늘게 표시한다.
+      const {floors,floorAt}=land.cave,col=[99,151,164],width=.055
+      for(const id of floors){
+        const x=X+id%W,z=Z+Math.floor(id%WD/W),y=Y+Math.floor(id/WD)
+        if(y>Y+cut)continue
+        for(const [dx,dz] of DIRS){
+          if([0,1,-1].some(dy=>floorAt(x+dx,y+dy,z+dz)))continue
+          const a=x+(dx>0?1-width:0),b=z+(dz>0?1-width:0)
+          S.room(4,6)
+          for(const [u,,v] of FACES[0].v)S.vertex(a+u*(dx?width:1),y+.018,b+v*(dz?width:1),.5,.5,FLAT,.88,col,0,col,.8)
+          S.quad()
+        }
       }
     }
     if(G?.out)return
@@ -1157,7 +1235,14 @@ export class Scene{
     const m=live.me;put('me',[m[0],m[1],m[2]],[m[3],m[4],m[3]],m[5]||0,{kind:'bot',name:this.botName||'빠다봇',dig:live.dig,effects:m[6]})
     for(const [id,kind,name,x,y,z,yaw,flags,head,pitch,look,gear,effects] of live.e||[]){const k=String(id);seen.add(k);put(k,[x,y,z],[yaw,pitch||0,head??yaw],flags||0,{kind,name,effects,look:look||'',gearKey:gear,gear:gear?gear.split(','):null})}
     // 지나온 자리를 먼저 넣고, 지금 자리를 끝에 붙입니다.
-    for(const [id,l] of untrail(live.tr)){const p=this.people.get(id);if(p)for(const [t,v] of l)p.track.add(t,v)}
+    const samples=untrail(live.tr)
+    const scope=JSON.stringify([this.worldKey,this.botName,this.botRank,live.dim||this.dim,!!this.rewinding])
+    const reset=!this.spot||this.routeScope!==scope
+    if(reset){this.caveRoute=new CaveRoute();this.routeScope=scope}
+    const rev=this.caveRoute.revision
+    this.caveRoute.record(live,T,samples)
+    if(reset||rev!==this.caveRoute.revision)this.caveCell=''
+    for(const [id,l] of samples){const p=this.people.get(id);if(p)for(const [t,v] of l)p.track.add(t,v)}
     for(const [dt,id,w] of live.tr?.a||[]){const p=this.people.get(id),t=live.tr.t+dt;if(p&&!p.acts.some(a=>a[1]===w&&Math.abs(a[0]-t)<30))p.acts.push([t,w])}
     for(const [k,p] of this.people)if(seen.has(k))p.track.add(...p.last);else p.gone??=T
     {const k=JSON.stringify(live.lid||[]);if(k!==this.lidKey){this.lidKey=k;this.lids=live.lid||[];this.wake(400)}}
@@ -1551,6 +1636,7 @@ export class Scene{
     }
     const fxTime=0 // 신호기, 포탈, 물, 구름은 움직이지 않습니다. 몹도 팔다리는 두고 자리와 보는 쪽만 바뀝니다(빠다씨, 2026-12-29 01:09: “비콘이나 지옥문 애니메이션은 없애도 되고”). 되돌리지 마세요.
     this.drawReplay?.(T)
+    this.drawCaveRoute(M,T,me)
     this.marks(now)
     if(!SIMPLE)for(const p of this.people.values())if(p.kind==='item'&&inView(m,p))this.shadow(p,.18)
     if(mood.top){
@@ -1657,6 +1743,34 @@ export class Scene{
     const [W,H,D]=L.s,x=Math.floor(f[0])-L.o[0],z=Math.floor(f[2])-L.o[2];if(x<0||z<0||x>=W||z>=D)return false
     for(let y=Math.max(0,Math.round(f[1])-L.o[1]+2);y<H;y++)if(this.looks[L.v[x+z*W+y*W*D]]?.solid)return true
     return false
+  }
+  // 하늘색 선은 걸어온 구간에만 얹는다. 벽, 낭떠러지, 화면 밖의 미수신 구간은 잇지 않는다.
+  drawCaveRoute(M,T,me){
+    const cave=this.land?.cave,route=this.caveRoute
+    if(!cave||!route||!me||this.mode==='first')return
+    const color=[135,235,227],w=.095
+    const line=(a,b)=>{
+      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)
+      if(len<.01||len>3||Math.abs(a.y-b.y)>1.1)return
+      const sx=-dz*w/len,sz=dx*w/len
+      const n=Math.ceil(len*5)
+      for(let i=0;i<=n;i++){
+        const t=i/n
+        if(!cave.floorAt(a.x+t*dx,a.y+t*(b.y-a.y),a.z+t*dz))return
+      }
+      const y1=Math.floor(a.y+.04)+.045,y2=Math.floor(b.y+.04)+.045
+      M.room(4,6)
+      for(const [x,y,z] of [[a.x-sx,y1,a.z-sz],[a.x+sx,y1,a.z+sz],[b.x+sx,y2,b.z+sz],[b.x-sx,y2,b.z-sz]])
+        M.vertex(x,y,z,.5,.5,FLAT,1,color,0,color,1)
+      M.quad()
+    }
+    let prev
+    for(const p of route.points){
+      if(p.t>T)break
+      if(prev)line(prev,p)
+      prev=p
+    }
+    if(prev)line(prev,{x:me.at[0],y:me.at[1],z:me.at[2]})
   }
   marks(now){ // 갈 길, 도착할 곳, 방금 누른 칸, 1인칭에서 가리키는 블록
     const I=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]),path=this.path,first=this.mode==='first'
