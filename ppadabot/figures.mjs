@@ -144,8 +144,13 @@ const FOLK=/^(folk|fairy|wraith)$/
 export const known=n=>!!(KINDS[(ALIKE[n]||[n])[0]]||MEN[n]||COATS[SAME[n]||n])
 // 자세 ------------------------------------------------------------------------
 // 관절마다 [앞뒤로 숙임, 좌우로 돌림, 옆으로 기울임]과 옮긴 거리. 걷기, 웅크리기, 팔 휘두르기는 게임의 움직임을 따릅니다.
-export function stance({step=0,amount=0,age=0,head=0,pitch=0,flags=0,hit=0,hold=false,left=false,reach=false}){
+export function stance({step=0,amount=0,age=0,head=0,pitch=0,flags=0,hit=0,hold=false,left=false,reach=false,rest=1}){
   const r=Array.from({length:8},()=>[0,0,0]),o=Array.from({length:8},()=>[0,0,0]),[,B,H,RA,LA,RL,LL]=r,c=step*.6662
+  if(flags&32){
+    // 목 뒤가 매트리스에 닿도록 머리 높이를 보정하고, 팔은 몸 옆에 붙인다.
+    o[2][2]=-1.85*rest;RA[0]=LA[0]=.045*rest;RL[0]=LL[0]=.015*rest
+    return {r,o}
+  }
   H[0]=flags&12?-PI/4:-pitch;H[1]=-head
   RA[0]=Math.cos(c+PI)*amount;LA[0]=Math.cos(c)*amount;RL[0]=Math.cos(c)*1.4*amount;LL[0]=Math.cos(c+PI)*1.4*amount
   if(flags&16){RA[0]-=PI/5;LA[0]-=PI/5;RL[0]=LL[0]=-1.4137;RL[1]=PI/10;LL[1]=-PI/10;RL[2]=.0785;LL[2]=-.0785}
@@ -260,12 +265,12 @@ export class Figures{
     const plain=joints(false);let suitPose
     const names=[['helmet',gear?.[2]],['chest',gear?.[3]],['legs',gear?.[4]],['boots',gear?.[5]]]
     for(const [k,n] of names){const t=n&&!/elytra|pumpkin|head$|skull/.test(n)&&this.metal(n.split('_')[0]);if(t)this.put(this.plate(k),t,suitPose??=this.pose(W,plain,r,o),style)}
-    const wings=/elytra$/.test(gear?.[3]||'')
+    const wings=!(s.flags&32)&&/elytra$/.test(gear?.[3]||'')
     if(wings){
       const fly=s.flags&8,low=s.flags&1,t=this.once('wing',()=>{const S=new Sheet(64,64),g=PEOPLE.gear;S.add('w',g.elytra,g.ink);return {tex:this.texture(64,64,S.d),model:this.model([0,1].flatMap(j=>box(j,j?-9:0,3.5,2.3,9,20,1.2,{north:{uv:j?[0,0]:[10,0],uv_size:[j?10:-10,20]},south:{uv:j?[10,0]:[0,0],uv_size:[j?-10:10,20]}})),[[.5,23.5,2.3],[-.5,23.5,2.3]],64,64)}})
       // 접으면 등에 모이고, 날 때는 양옆으로 활짝 폅니다.
       const a=fly?-.3:low?-.55:-.2,z=fly?1.15:low?.12:-.1;this.put(t.model,t.tex,this.pose(W,t.model.pivots,[[a+r[1][0],0,z],[a+r[1][0],0,-z]],[o[1],o[1]]),style)
-    }else if(who.cape){const k=Math.min(1.1,.1+s.amount*.55+(s.fall||0));r[7]=[r[1][0]+k+Math.sin(s.age*.09)*.02,0,0];this.put(who.cape,who.tex,this.pose(W,P,r,o),style)}
+    }else if(who.cape&&!(s.flags&32)){const k=Math.min(1.1,.1+s.amount*.55+(s.fall||0));r[7]=[r[1][0]+k+Math.sin(s.age*.09)*.02,0,0];this.put(who.cape,who.tex,this.pose(W,P,r,o),style)}
     const hand=(j,k)=>joint(W,P[j],r[j],[o[j][0]+0,o[j][1],o[j][2]],false).map((v,i,m)=>i>11&&i<15?v+m[i-12]*(k*(who.arm-5)):v)
     return {right:hand(3,1),left:hand(4,-1)}
   }

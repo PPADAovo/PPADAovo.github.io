@@ -1,6 +1,6 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
 import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=cff462e041'
-import {Figures,known,CALL} from './figures.mjs?v=cff462e041'
+import {Figures,known,CALL} from './figures.mjs?v=a26ea930dcc7'
 import {Clock,Track,untrail} from './motion.mjs?v=cff462e041'
 import {planMesh} from './area.mjs?v=cff462e041'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
@@ -153,6 +153,54 @@ void main(){
  }
  o=vec4(c,1.);
 }`
+// 게임 시각(0~23999)마다의 하늘. 낮은 하늘색, 해 질 녘은 주황과 보라, 밤은 어두운 남색에 달과 별, 해 뜰 녘은 연한 분홍입니다.
+// 가벼운 화면(SIMPLE)은 늘 낮 12시 하늘이라 밤과 아침이 구분되지 않았습니다(빠다씨, 2026-12-31: “밤하고 아침하고 구분이 안 가니까 하늘색을 바꿔줘”). 밤에도 땅은 알아볼 만큼 밝게 둡니다.
+const DAYSKY={fog:[.70,.81,.92],top:[.50,.68,.89],sun:[.93,.93,.91],night:0},NIGHTSKY={fog:[.17,.21,.40],top:[.035,.05,.17],sun:[.66,.71,.92],night:1},SETSKY={fog:[.95,.57,.36],top:[.36,.34,.60],sun:[.98,.78,.64],night:.18},RISESKY={fog:[.98,.76,.66],top:[.50,.58,.84],sun:[.97,.86,.78],night:.1}
+const SKYS=[[0,RISESKY],[1100,DAYSKY],[11200,DAYSKY],[12500,SETSKY],[13700,NIGHTSKY],[22300,NIGHTSKY],[23300,RISESKY],[24000,RISESKY]]
+// 서버가 보내는 수면 좌표는 머리 칸 아래에 있을 수 있다. 시선 대신 두 칸의 방향과 매트리스 높이를 사용한다.
+const bedDirs=[[0,1],[-1,0],[0,-1],[1,0]]
+export function bedPlace(at,block){
+  const [x,y,z]=at.map(Math.floor)
+  let best=null,cost=Infinity
+  for(const h of [0,1,-1,2,-2])for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    const X=x+i,Y=y+h,Z=z+j,name=block(X,Y,Z)
+    const m=name&&/^(?:\w+_)?bed#([0-3])(h?)$/.exec(name);if(!m)continue
+    const [dx,dz]=bedDirs[+m[1]],hx=X+(m[2]?0:dx),hz=Z+(m[2]?0:dz)
+    const foot=block(hx-dx,Y,hz-dz),head=block(hx,Y,hz)
+    const full=!!head&&!!foot&&head===foot+'h'
+    const d=Math.hypot(at[0]-hx-.5,at[2]-hz-.5)+Math.abs(h)*.16+(full?0:1)
+    if(d<cost){best={at:[hx+.5-dx*.5,Y+.56,hz+.5-dz*.5],yaw:Math.atan2(dx,dz)};cost=d}
+  }
+  return best
+}
+export function sleepStep(p,T,block){
+  const down=!!(p.flags&32)
+  if(!down&&!p.bed){p.rest=0;return}
+  if(down&&(!p.bed||!p.bed.found||Math.hypot(...p.bed.at.map((v,i)=>v-p.at[i]))>4)){
+    const r=bedPlace(p.at,block)
+    if(r)p.bed={...r,found:true}
+    else if(!p.bed||p.bed.found)p.bed={at:p.at.slice(),yaw:p.body}
+  }
+  if(!p.bed)return
+  if(p.down!==down){
+    p.startRest=p.rest??(down?1:0);p.bedTime=T;p.down=down
+  }
+  const t=clamp((T-p.bedTime)/(down?540:410),0,1),k=p.rest=lerp(p.startRest,down?1:0,t*t*(3-2*t))
+  if(!down&&t>=1){p.bed=null;p.top=0;return}
+  p.at=p.at.map((v,i)=>lerp(v,p.bed.at[i],k))
+  p.top=lerp(1.82,.58,k);p.pace=p.amount=p.hit=p.climb=p.lie=0
+}
+export function skyTime(scene,now){
+  const skip=scene.sunrise
+  if(!skip)return scene.day
+  const k=clamp((now-skip.at)/1500,0,1)
+  if(k===1){scene.sunrise=null;return scene.day}
+  return (skip.from+((scene.day-skip.from+24000)%24000)*k*k*(3-2*k))%24000
+}
+export function daySky(day){
+  const t=((Number(day)||0)%24000+24000)%24000,i=SKYS.findIndex(k=>k[0]>t),[a,A]=SKYS[i-1],[b,B]=SKYS[i],k=(t-a)/(b-a),e=k*k*(3-2*k),mix=(u,v)=>u.map((n,j)=>n+(v[j]-n)*e)
+  return {fog:mix(A.fog,B.fog),top:mix(A.top,B.top),sun:mix(A.sun,B.sun),night:A.night+(B.night-A.night)*e}
+}
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
 const move=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]),size=k=>new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),chain=(...m)=>m.reduce(mul)
 const rotX=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])},rotY=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])},rotZ=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1])}
@@ -1426,8 +1474,18 @@ export class Scene{
     for(const [dt,id,w] of live.tr?.a||[]){const p=this.people.get(id),t=live.tr.t+dt;if(p&&!p.acts.some(a=>a[1]===w&&Math.abs(a[0]-t)<30))p.acts.push([t,w])}
     for(const [k,p] of this.people)if(seen.has(k))p.track.add(...p.last);else p.gone??=T
     {const k=JSON.stringify(live.lid||[]);if(k!==this.lidKey){this.lidKey=k;this.lids=live.lid||[];this.wake(400)}}
-    this.setZone(live.zone);this.path=live.path||[];if(Number.isFinite(live.day))this.day=live.day;if(live.dim&&live.dim!==this.dim){this.scanUntil=0;this.dim=live.dim}
+    this.setZone(live.zone);this.path=live.path||[];if(Number.isFinite(live.day)){
+      const day=((live.day%24000)+24000)%24000
+      if(reset||this.replayTime||live.dim&&live.dim!==this.dim)this.sunrise=null
+      else if(this.day>12000&&this.day<23100&&(day<1600||day>23200)&&((day-this.day+24000)%24000)>700){
+        this.sunrise={from:this.day,at:now};this.wake(1650)
+      }
+      this.day=day;if(SIMPLE&&this.dim==='overworld'){const g=((live.day-(this.skyDrawn??-1e9))%24000+24000)%24000;if(g>=150){this.skyDrawn=live.day;this.wake(120)}}}if(live.dim&&live.dim!==this.dim){this.scanUntil=0;this.dim=live.dim}
     this.spot=[m[0],m[1],m[2]]
+    if(m[5]&32&&this.land){
+      const bed=bedPlace(this.spot,(x,y,z)=>this.blockAt(x,y,z,true))
+      if(bed)this.spot=bed.at
+    }
     const cell=[...this.spot.map(Math.floor),this.dim].join('/')
     if(this.land&&this.sourceLand&&this.caveCell!==cell){
       const first=!this.caveCell
@@ -1480,7 +1538,11 @@ export class Scene{
     else if(p.pace>.35){want=Math.atan2(-vx,-vz);if(Math.abs(wrap(want-p.head))>1.66)want+=Math.PI}
     if(p.hit>0||p.flags&8)want=p.head
     p.body=turn(p.body,want,1-Math.exp(-dt*7));const off=wrap(p.head-p.body);if(Math.abs(off)>.87)p.body=turn(p.body,p.head-Math.sign(off)*.87,1-Math.exp(-dt*(p.pace>.35?14:9)))
-    const lit=this.lit?this.lit(v[0],v[1]+.9,v[2]):[1,0],k=1-Math.exp(-dt*8);p.light=p.light?p.light.map((a,i)=>lerp(a,lit[i],k)):lit
+    if(p.kind==='bot'||p.kind==='player'){
+      sleepStep(p,now,(x,y,z)=>this.blockAt(x,y,z,true))
+      if(p.bed&&p.rest!==(p.down?1:0))this.wake(180)
+    }
+    const lit=this.lit?this.lit(p.at[0],p.at[1]+.9,p.at[2]):[1,0],k=1-Math.exp(-dt*8);p.light=p.light?p.light.map((a,i)=>lerp(a,lit[i],k)):lit
   }
   say(key,text){this.bubbles.set(key,{text,until:performance.now()+5200});this.wake(5400)}
   wake(ms){this.busyUntil=Math.max(this.busyUntil,performance.now()+ms)}
@@ -1557,13 +1619,19 @@ export class Scene{
     const baby=p.flags&128?.5:1,mob=this.isMob(p),it=mob&&this.fig.beast(this.breed(p))
     if(it){const k=(it.scale||1)/16*baby;p.top=it.top*k;this.shadow(p,Math.max(.2,Math.min(2.6,it.wide*k*1.05)));this.fig.animal(chain(move(x,y,z),rotY(p.body),size(k)),it,{step:0,amount:0,age:0,head:clamp(Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),-1.2,1.2),pitch:p.pitch,flags:p.flags},style);return}
     const who=p.kind==='item'?null:this.model(p)
+    if(who&&p.bed){
+      const k=p.rest,U=.9375/16,angle=Math.PI*.5*k,hip=12*U,dy=hip*Math.cos(angle)+.165*Math.sin(angle)
+      const W=chain(move(x,y+dy,z),rotY(p.bed.yaw),move(0,0,-4*U*Math.sin(angle)),rotX(angle),size(U),move(0,-12,0))
+      const worn=p.kind==='bot'?[null,null,...[0,1,2,3].map(i=>this.gear?.[i]?.name)]:p.gear
+      this.fig.human(W,who,{step:0,amount:0,age:0,head:0,pitch:0,flags:32,rest:k},this.armor&&worn?[null,null,...worn.slice(2)]:[],style)
+      return
+    }
     if(who){
-      const U=(mob?who.scale||1:.9375)/16*baby,head=Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),flat=p.flags&12&&!(p.flags&16),asleep=p.flags&32
+      const U=(mob?who.scale||1:.9375)/16*baby,head=Math.atan2(Math.sin(p.head-p.body),Math.cos(p.head-p.body)),flat=p.flags&12&&!(p.flags&16)
       if(mob&&who.top)p.top=who.top*U
-      if(!asleep)this.shadow(p,mob&&who.wide?Math.max(.25,who.wide*U*.8):.5)
-      p.lie=lerp(p.lie||0,flat?1:0,.18);let W=chain(move(x,y-(sneak&&!flat?.125:0),z),rotY(asleep?p.head:p.body))
+      this.shadow(p,mob&&who.wide?Math.max(.25,who.wide*U*.8):.5)
+      p.lie=lerp(p.lie||0,flat?1:0,.18);let W=chain(move(x,y-(sneak&&!flat?.125:0),z),rotY(p.body))
       if(p.lie>.01)W=chain(W,move(0,p.flags&8?.3*p.lie:.4*p.lie,0),rotX((-Math.PI/2+p.pitch)*p.lie),move(0,-.95*p.lie,0))
-      if(asleep)W=chain(W,move(0,.15,.9),rotX(Math.PI/2))
       const bot=p.kind==='bot',worn=bot?this.gear:null,held=bot?this.held:p.gear?.[0],gear=bot?[held,worn?.[4]?.name,...[0,1,2,3].map(i=>worn?.[i]?.name)]:p.gear
       const q=this.fig.human(chain(W,size(U)),who,{step:mob?0:p.step,amount:mob?0:p.amount,age:mob?0:age,head,pitch:p.pitch,flags:p.flags,hit:mob?0:p.hit,fall:Math.max(0,-(p.climb||0)*.06),reach:p.kind==='foe'&&/zombie(?!_pigman)|husk|drowned/.test(p.name)},this.armor||mob?gear:shed(gear),style)
       const grip=(m,name,side)=>{if(!name)return;const a=chain(m,size((who.kind==='fairy'?.6:1)/U));if(name==='shield')this.fig.shield(chain(m,move(side*(who.arm-2.6),-7,0),side>0?rotY(Math.PI):move(0,0,0)),style);else this.carry(a,.0586,name)}
@@ -1646,15 +1714,15 @@ export class Scene{
     if(t==='hoe')this.box(q,0,y-1.2*U,-10*U,U*1.2,3.6*U,1.6*U,mat)
   }
   // 그리기 ---------------------------------------------------------------------
-  mood(){
+  mood(day=this.day){
     if(this.land?.cave)return {fog:[.13,.15,.19],sun:[.75,.77,.82]}
     if(SIMPLE){
       if(this.dim==='nether')return {fog:[.2,.07,.06],sun:[.78,.62,.56]}
       if(this.dim==='end')return {fog:[.08,.07,.12],sun:[.78,.74,.86]}
       if(this.cut!==null)return {fog:[.12,.14,.18],sun:[.66,.68,.72]}
-      return {fog:[.70,.81,.92],top:[.50,.68,.89],sun:[.93,.93,.91],night:0}
+      return daySky(day)
     }
-    const t=((this.day%24000)+24000)%24000,s=Math.max(0,Math.min(1,.5+1.35*Math.cos((t-6000)/24000*Math.PI*2)+.35)),dusk=Math.max(0,1-Math.abs(s-.5)*2.4)
+    const t=((day%24000)+24000)%24000,s=Math.max(0,Math.min(1,.5+1.35*Math.cos((t-6000)/24000*Math.PI*2)+.35)),dusk=Math.max(0,1-Math.abs(s-.5)*2.4)
     const night=1-s
     if(this.dim==='nether')return {fog:[.2,.07,.06],sun:[.78,.62,.56]}
     if(this.dim==='end')return {fog:[.08,.07,.12],sun:[.78,.74,.86]}
@@ -1792,10 +1860,10 @@ export class Scene{
     const c=this.cam,g=this.goal,k=1-Math.exp(-dt*12)
     if(me&&this.mode!=='top'){
       // 뒤에서 보는 3인칭은 방향을 고정합니다. 봇이 어디를 보든 내가 돌려 둔 쪽 그대로이고, 끌어서 돌리거나 “시점 처음으로”를 눌러야 바뀝니다(빠다씨 지시, 2026-12-26).
-      this.eye=me.flags&1?1.4:1.62;if(this.mode==='first')g.yaw=me.head;else if(!this.set){this.set=true;g.yaw=c.yaw=me.body}
+      this.eye=lerp(me.flags&1?1.4:1.62,.38,me.rest||0);if(this.mode==='first')g.yaw=me.bed?.yaw??me.head;else if(!this.set){this.set=true;g.yaw=c.yaw=me.body}
       if(this.mode==='first'){
         if(leap)Object.assign(this,{sway:0,nod:0}),c.yaw=g.yaw,c.pitch=-me.pitch // 처음 보거나 멀리 옮겨졌으면 바로 맞춥니다.
-        ;[c.yaw,this.sway]=ease(c.yaw,g.yaw,this.sway||0,dt);[c.pitch,this.nod]=ease(c.pitch,clamp(-me.pitch,-1.25,1.25),this.nod||0,dt,{slack:.1,tau:.45,top:1.1})
+        ;[c.yaw,this.sway]=ease(c.yaw,g.yaw,this.sway||0,dt);[c.pitch,this.nod]=ease(c.pitch,clamp(me.bed?-.48*me.rest:-me.pitch,-1.25,1.25),this.nod||0,dt,{slack:.1,tau:.45,top:1.1})
         g.pitch=c.pitch;if(Math.abs(this.sway)+Math.abs(this.nod)>.01)this.wake(200)
       }
       else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*12))
@@ -1803,12 +1871,12 @@ export class Scene{
     }else c.yaw+=(g.yaw-c.yaw)*k
     c.pitch+=(g.pitch-c.pitch)*k;c.dist+=(g.dist-c.dist)*(this.formation?1-Math.exp(-dt*(g.dist>c.dist?4.6:2.5)):k)
     if(this.spin){g.yaw+=dt*this.spin;this.wake(200)}
-    const mood=this.mood();gl.viewport(0,0,w,h);gl.clearColor(...mood.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    const timeOfDay=skyTime(this,now),mood=this.mood(timeOfDay);gl.viewport(0,0,w,h);gl.clearColor(...mood.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     if(!this.focus)return
     const m=this.view=this.matrix(),M=this.m.moving,f=this.focus;M.clear()
     const inside=this.mode==='first'
     for(const p of this.people.values()){
-      if(p===me&&inside){this.shadow(p,.5);continue}
+      if(p===me&&inside){if(!me.bed)this.shadow(p,.5);continue}
       if(p.kind!=='item'&&p!==me&&Math.hypot(p.at[0]-m.eye[0],p.at[2]-m.eye[2])<.75&&m.eye[1]>p.at[1]-.3&&m.eye[1]<p.at[1]+2.7)continue // 눈앞을 통째로 가리는 사람은 그리지 않습니다.
       if(!inView(m,p)||!this.inPassage(p))continue
       if(SIMPLE&&this.isMob(p))this.stillMob(p,now)
@@ -1821,7 +1889,7 @@ export class Scene{
     if(mood.top){
       const q=this.su,open=this.dim==='overworld'&&this.cut===null&&!this.group;gl.useProgram(this.skyProg);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.bindVertexArray(this.blank)
       gl.uniform3fv(q.fog,mood.fog);gl.uniform3fv(q.top,mood.top);gl.uniform3fv(q.rt,m.Rt);gl.uniform3fv(q.up,m.Up);gl.uniform3fv(q.dir,m.dir);gl.uniform4f(q.lens,m.fl,m.w/m.h,m.ox,m.oy);gl.uniform3fv(q.eye,m.eye)
-      {gl.uniform1f(q.ang,(SIMPLE?6000:this.day)/24000*Math.PI*2);gl.uniform1f(q.night,mood.night||0);gl.uniform1f(q.time,fxTime);gl.uniform1f(q.open,open?1:0)}gl.drawArrays(gl.TRIANGLES,0,3)
+      {gl.uniform1f(q.ang,timeOfDay/24000*Math.PI*2);gl.uniform1f(q.night,mood.night||0);gl.uniform1f(q.time,fxTime);gl.uniform1f(q.open,open?1:0)}gl.drawArrays(gl.TRIANGLES,0,3)
     }
     gl.useProgram(this.prog);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
     this.tend(now);this.work(4);gl.useProgram(this.prog);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.tex)
@@ -1829,7 +1897,7 @@ export class Scene{
     gl.uniform1i(u.tex,0);gl.uniform1i(u.mask,1);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix4fv(u.vp,false,m.vp);gl.uniform1f(u.time,fxTime);gl.uniform3fv(u.fog,mood.fog);gl.uniform3fv(u.sun,mood.sun)
     const team=!!(this.memory&&this.cut===null&&!this.land?.cave)
     gl.uniform1i(u.team,team?1:0)
-    if(lay.length){gl.uniform4fv(u.box,lay.flatMap(({land:{o,s}})=>[o[0]+.001,o[2]+.001,o[0]+s[0]-.001,o[2]+s[2]-.001]));gl.uniform2fv(u.levels,lay.flatMap(({land:{o,s},far})=>far?[-1e6,1e6]:[o[1],o[1]+s[1]]));gl.uniform1iv(u.slot,lay.map(p=>p.slot))}clip(true);gl.uniform1i(u.over,0);gl.uniform4f(u.rim,f[0],f[2],13.5,18.5);gl.uniform3fv(u.me,f);const terrainLight=SIMPLE?0:this.cut!==null||this.mode!=='top'&&this.under()?1:this.dim==='overworld'?Math.max(0,.62-mood.sun[1]*.7):.5;gl.uniform1f(u.lamp,terrainLight)
+    if(lay.length){gl.uniform4fv(u.box,lay.flatMap(({land:{o,s}})=>[o[0]+.001,o[2]+.001,o[0]+s[0]-.001,o[2]+s[2]-.001]));gl.uniform2fv(u.levels,lay.flatMap(({land:{o,s},far})=>far?[-1e6,1e6]:[o[1],o[1]+s[1]]));gl.uniform1iv(u.slot,lay.map(p=>p.slot))}clip(true);gl.uniform1i(u.over,0);gl.uniform4f(u.rim,f[0],f[2],13.5,18.5);gl.uniform3fv(u.me,f);const terrainLight=SIMPLE?(mood.night||0)*.4:this.cut!==null||this.mode!=='top'&&this.under()?1:this.dim==='overworld'?Math.max(0,.62-mood.sun[1]*.7):.5;gl.uniform1f(u.lamp,terrainLight)
     gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1)
     // 가까운 땅과 먼 표면이 겹친 자리에서 두 면이 번갈아 보이지 않도록 깊이 순서를 고정한다.
     const lens=this.lens=this.sightLens(m,me,lay)
@@ -1911,7 +1979,7 @@ export class Scene{
     }
     if(lay.some(p=>p.fluid?.n)){gl.uniform1i(u.team,team?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.alpha,.72);gl.uniform1f(u.wave,1);lay.forEach((p,i)=>{if(!p.fluid?.n)return;gl.uniform1i(u.over,i);gl.bindVertexArray(p.fluid.vao);gl.drawElements(gl.TRIANGLES,p.fluid.n,gl.UNSIGNED_INT,0)});gl.uniform1i(u.over,0);gl.depthMask(true)}
     gl.uniform1i(u.team,0)
-    if(me&&inside){ // 손은 맨 나중에 앞에 그려, 좁은 굴에서도 벽에 파묻히지 않습니다.
+    if(me&&inside&&!me.bed){ // 손은 맨 나중에 앞에 그려, 좁은 굴에서도 벽에 파묻히지 않습니다.
       gl.clear(gl.DEPTH_BUFFER_BIT);M.clear();this.hand(m,me,now);this.upload(this.moving,M,gl.DYNAMIC_DRAW)
       gl.disable(gl.BLEND);gl.uniform1f(u.wave,0);gl.uniform1f(u.alpha,1);gl.bindVertexArray(this.moving.vao);if(this.moving.n)gl.drawElements(gl.TRIANGLES,this.moving.n,gl.UNSIGNED_INT,0);this.fig.render(env)
     }
@@ -1974,10 +2042,10 @@ export class Scene{
     const key=JSON.stringify(list);if(key===this.crateKey)return
     this.crateKey=key;this.crates=list;this.wake(300)
   }
-  blockAt(x,y,z){
+  blockAt(x,y,z,uncut=false){
     const L=this.land;if(!L)return
     const [W,H,D]=L.s;x-=L.o[0];y-=L.o[1];z-=L.o[2]
-    if(x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D&&(this.cut===null||y<=this.cut))return L.p[L.v[x+z*W+y*W*D]]
+    if(x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<D&&(uncut||this.cut===null||y<=this.cut))return L.p[L.v[x+z*W+y*W*D]]
   }
   closeBy(c){
     const f=this.focus,[x,y,z]=c.at

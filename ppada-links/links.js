@@ -59,7 +59,7 @@ function render(){
  $('context').textContent=special?'내 PC 전용':'서비스 안내'
  $('intro').textContent=special?'내가 쓸 화면은 바로 열고, 공유할 때는 알맞은 권한의 링크를 고르세요.':'내 봇은 전체 조작실에서, 초대받은 서버는 초대 링크로 여세요.'
  const admin=group('관리','내 봇 조작','')
- card(admin,'빠다봇 전체 조작실','운영자용','1~6호를 조작하고 평지화 구역을 설정합니다. 로그인한 계정으로 바로 연결되며 초대 링크는 필요 없습니다.',root+'ppadabot/control.html?v=7167099','owner','control','전체 조작실 열기')
+ card(admin,'빠다봇 전체 조작실','운영자용','1~6호를 조작하고 평지화 구역을 설정합니다. 로그인한 계정으로 바로 연결되며 초대 링크는 필요 없습니다.',root+'ppadabot/control.html?v=d7728ad1d227','owner','control','전체 조작실 열기')
  if(special)card(admin,'서버별 링크 관리','녹화 PC 사용자','초대 링크를 복사하거나 재발급합니다. 조작만 끄거나 서버 공유를 중지할 수 있습니다.','http://127.0.0.1:18786/rooms.html','local','admin','관리 열기',null)
  const groupRoom=group('서버별',special?'서버 전용 화면':'초대받은 서버',special?'조작과 관람은 권한이 달라요':'서버 운영자가 보내 준 링크로 입장하세요')
  const task='채굴·농사·창고·영역 작업을 명령합니다. 해당 서버의 봇만 조작할 수 있습니다.'
