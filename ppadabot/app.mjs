@@ -651,7 +651,7 @@ const survey=scene&&!watchPage?installSurvey(scene,{
 }):null
 // 지도. 설정에서 켤 때만 나옵니다.
 const minimap=scene?installMinimap(scene,{road:roadEnabled?()=>mode!=='watch'&&sketchRoad():null,canRoad:()=>roadEnabled&&['remote','demo','local'].includes(mode)&&!previewState&&!tape.active,host:$('room'),anchor:$('menu'),floor:$('acts'),on:()=>!$('room').hidden,
-  source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([state?.realm,live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
+  source(){const s=surveySource();return s?{key:s.key.replace(/^\["?[^,]*,[^,]*,/,''),lands:s.lands}:{key:JSON.stringify([(state?.realm||'')+mapOf(state),live?.dim||'overworld']),lands:[scene.wideLand,scene.land]}},
   pick:watchPage?null:(at,x,y,key)=>{
     if(tape.active||survey?.on||scene.mapTool||scene.draft||bag.open||page||!surveySource())return
     if(!at){again=twice();tapSource=null;return toast('아직 지형을 모르는 곳입니다')}
@@ -715,7 +715,7 @@ async function sketchRoad(){
     throw Error('미리 보기 요청은 보냈지만 좌표를 확인하지 못했어요. 다시 보내기 전에 조작실에서 위치를 확인하세요.')
   }:null
   startPen({scene,land,x,z,save:mode==='local'?null:saveRoad,preview,onlineAI:mode!=='local',roomy:()=>!!state.house?.smash,
-    active:()=>!watchPage&&!previewState&&!tape.active&&mode!=='watch'&&start.key===JSON.stringify([mode,bot.id,state.boxScope||state.worlds?.here||state.realm,live.dim||'overworld']),
+    active:()=>!watchPage&&!previewState&&!tape.active&&mode!=='watch'&&start.key===JSON.stringify([mode,bot.id,(state.boxScope||state.worlds?.here||state.realm)+mapOf(state),live.dim||'overworld']),
     caption:mode==='demo'?'체험 지형':bot.name+' 지형'})
 }
 
@@ -724,7 +724,7 @@ function surveySource(){
   if(watchPage||!['demo','local','remote'].includes(mode)||!online||!state.connected||!live.me||
      !liveAt||Date.now()-liveAt>=6500||$('room').hidden||!scene.land)return null
   const world=state.boxScope||state.worlds?.here||state.realm,dim=live.dim||'overworld'
-  const key=JSON.stringify([mode,bot.id,world,dim]),bots=[[mode==='local'?slotId||1:bot.id,live.me]]
+  const key=JSON.stringify([mode,bot.id,world+mapOf(state),dim]),bots=[[mode==='local'?slotId||1:bot.id,live.me]]
   const far=[],near=[]
   if(mode==='remote'&&many&&cur)for(const [id,e] of scene.extra){
     const f=feeds.get(id)
@@ -734,7 +734,7 @@ function surveySource(){
     if(e.near.land===f.land)near.push(e.near.land)
   }
   if(scene.wideId&&scene.wideId===live.far)far.push(scene.wideLand)
-  return {key,world,dim,scope:JSON.stringify([mode,world,dim]),bots,lands:[...far,...near,scene.land],zone:live.zone}
+  return {key,world,dim,scope:JSON.stringify([mode,world+mapOf(state),dim]),bots,lands:[...far,...near,scene.land],zone:live.zone}
 }
 function walk(at,flat=false){
   if(tape.active)return
@@ -1437,11 +1437,13 @@ function local(key,fromLink){ // 빠다봇이 도는 기기에서 연 화면
 // 봇마다 화면 소식을 따로 받아 둡니다. 보고 있지 않은 봇의 지형과 상태도 갖고 있다가, 단추를 누르면 기다리지 않고 바로 바꿔 그립니다(빠다씨 지시, 2026-12-27).
 const feeds=new Map();let cur=null
 const stopFeeds=()=>{for(const f of feeds.values())f.stop?.();feeds.clear();cur=null;sides.forEach(s=>s.shut())}
+// 렐름이 같아도 맵을 새로 갈면 다른 곳입니다. 봇이 보내는 맵 표식을 붙여 예전 땅과 섞이지 않게 합니다(빠다씨, 2027-01-01 22:38).
+function mapOf(s){return /^[a-f0-9]{8}$/.test(s?.map||'')?'#'+s.map:''}
 function feed(b){
   const f={b,on:null,text:'',looks:new Map()},mine=()=>cur===f;feeds.set(b.id,f)
   f.sink={
     status(ok,text){f.on=ok;f.text=text;if(mine())return sink.status(ok,text)},
-    state(s){if(f.state&&(f.state.worlds?.here||f.state.realm)!==(s.worlds?.here||s.realm)){f.land=f.live=f.wide=null;if(mine())wipe()}
+    state(s){if(f.state&&(f.state.worlds?.here||f.state.realm)+mapOf(f.state)!==(s.worlds?.here||s.realm)+mapOf(s)){f.gen=(f.gen||0)+1;f.land=f.live=f.wide=null;if(mine())wipe()}
       if(s.skin)f.skin=s.skin;f.state=s;f.on=true;if(mine())return sink.state(s)},
     live(l,gap,at){if(f.live&&f.live.dim!==l.dim){f.wide=f.land=null;if(mine())wipe()}f.live=l;f.at=at;f.got=Date.now();if(mine())return sink.live(l,gap,at)},
     look(v){if(v.wide){f.wide=v;if(mine())return sink.look(v);return}f.looks.delete(v.id);f.looks.set(v.id,v);if(f.looks.size>40)f.looks.delete(f.looks.keys().next().value);if(mine())return sink.look(v)},
@@ -1453,20 +1455,20 @@ function feed(b){
 // 같은 월드에 있는 다른 봇이 보는 땅과 사람, 동물까지 한 화면에 합칩니다(빠다씨 지시, 2026-12-27 19:30). 렐름 이름이 같고 서로의 접속자 명단에 있어야 같은 월드로 봅니다. 관람실은 봇마다 좌표를 다르게 숨겨 보내서 합치지 않습니다.
 const same=n=>String(n||'').replace(/\s+/g,'').toLowerCase(),lastId=new Map()
 const sees=(a,b)=>!!a?.players?.some(p=>same(p.name)===same(b.tag))
-const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
+const sameWorld=(s,l,f,now=Date.now())=>!!(f.on&&f.live?.me&&l?.me&&now-f.got<12000&&s?.connected&&f.state?.connected&&(!mapOf(s)||!mapOf(f.state)||mapOf(s)===mapOf(f.state))&&(s.worlds?.here&&f.state.worlds?.here?s.worlds.here===f.state.worlds.here:s.realm&&s.realm===f.state.realm&&(sees(s,f.state)||sees(f.state,s)))&&(f.live.dim||'overworld')===(l.dim||'overworld'))
 function seenScope(l){
   const id=state.worlds?.here||state.boxScope
   return (mode==='remote'||mode==='local')&&state.connected&&id&&l?.me&&!watchPage?
-    JSON.stringify([mode,id,l.dim||'overworld']):null
+    JSON.stringify([mode,id+mapOf(state),l.dim||'overworld']):null
 }
 function mapScope(l){
-  return mode==='watch'||!l?null:JSON.stringify([mode,state.worlds?.here||state.realm||bot.id,l.dim||'overworld'])
+  return mode==='watch'||!l?null:JSON.stringify([mode,(state.worlds?.here||state.realm||bot.id)+mapOf(state),l.dim||'overworld'])
 }
 function together(l,draw=true){
   if(!scene)return l
   const list=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&sameWorld(state,l,f)&&!trailOnly(f.land,f.live.me,f.live.dim)):[];const peers=list.map(f=>({id:f.b.id,dim:f.live.dim,land:f.land,wide:f.wide||null,me:f.live.me}))
   const apart=mode==='remote'&&many&&cur?[...feeds.values()].filter(f=>f!==cur&&f.on&&f.live?.me&&f.land&&f.state?.connected&&Date.now()-f.got<12000&&!list.includes(f)).map(f=>({
-    id:f.b.id,dim:f.live.dim,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[f.state.worlds?.here||f.state.realm,f.live.dim].join('/'),
+    id:f.b.id,dim:f.live.dim,me:f.live.me,land:f.land,wide:f.live.far&&f.live.far===f.wide?.id?f.wide:null,scope:[(f.state.worlds?.here||f.state.realm)+mapOf(f.state),f.live.dim].join('/'),
     why:f.live.dim!==l.dim?'다른 차원':f.state.worlds?.here!==state.worlds?.here?'다른 월드':'별도 시야'
   })):[]
   const wide=cur?.wide||null // 새 땅을 받는 동안에도 받아 둔 땅을 그대로 보여 줍니다. 전에는 번호가 바뀔 때마다 지워서 땅이 사라졌다 나타났습니다(빠다씨, 2026-12-29 01:43). 월드나 차원이 바뀌면 f.wide가 비워집니다. 되돌리지 마세요.
@@ -1564,7 +1566,7 @@ function connect(keys){ // 다른 곳에서 연 화면
 }
 function remoteFeed(b,keys){
   const f=feed(b);f.keys=keys;let at=0
-  const v=f.v=new Viewer(keys,{onstatus:f.sink.status,onstate:f.sink.state,ondeath:f.sink.death,onlook:f.sink.look,onlive:(l,made)=>{const now=performance.now();f.sink.live(l,now-at,made);at=now},onworld:async w=>f.sink.land(await unpack(w))})
+  const v=f.v=new Viewer(keys,{onstatus:f.sink.status,onstate:f.sink.state,ondeath:f.sink.death,onlook:f.sink.look,onlive:(l,made)=>{const now=performance.now();f.sink.live(l,now-at,made);at=now},onworld:async w=>{const gen=f.gen,L=await unpack(w);if(gen===f.gen)f.sink.land(L)}})
   const back=()=>{if(!document.hidden)v.pulse()};document.addEventListener('visibilitychange',back)
   f.src={photo:photo=>v.ask({t:"photo",photo}),archive:id=>v.archive(id),command:(t,typed)=>many?route(v,t,typed):v.command(t),answer:(n,x)=>v.answer(n,x),reload(){v.have={...v.have,w:-1}},death:()=>v.death().catch(e=>toast(e.message)),stop:stopFeeds};f.stop=()=>{document.removeEventListener('visibilitychange',back);v.stop()};return f
 }

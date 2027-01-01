@@ -63,7 +63,7 @@ function render(){
  if(special)card(admin,'서버별 링크 관리','녹화 PC 사용자','초대 링크를 복사하거나 재발급합니다. 조작만 끄거나 서버 공유를 중지할 수 있습니다.','http://127.0.0.1:18786/rooms.html','local','admin','관리 열기',null)
  const groupRoom=group('서버별',special?'서버 전용 화면':'초대받은 서버',special?'조작과 관람은 권한이 달라요':'서버 운영자가 보내 준 링크로 입장하세요')
  const task='채굴·농사·창고·영역 작업을 명령합니다. 해당 서버의 봇만 조작할 수 있습니다.'
- const view='봇을 바꿔가며 실시간 화면과 7일 기록을 봅니다. 채팅·행동 기록은 접혀 있고 명령은 보낼 수 없습니다.'
+ const view='봇을 바꿔가며 실시간 화면과 7일 기록을 봅니다. 렐름 초대 링크(realms.gg)를 넣어도 들어가집니다. 채팅·행동 기록은 접혀 있고 명령은 보낼 수 없습니다.'
  if(offline){
    card(groupRoom,'헤니서버 조작실','조작 초대자',task,'헤니서버-조작실.html','control','control','조작실 열기',null)
    card(groupRoom,'헤니서버 관람실','관람 초대자',view,'헤니서버-관람실.html','view','view','관람실 열기',null)

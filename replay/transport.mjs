@@ -38,7 +38,7 @@ function onmessage(bytes){
   if(job.parts.size<total)return
   pending.delete(q);clearTimeout(job.timer)
   const blob=new Blob(Array.from({length:total},(_,i)=>job.parts.get(i)))
-  decode(q,blob)
+  ;(job.decode||decode)(q,blob)
     .then(data=>data&&data.error?job.reject(Error(data.error)):job.resolve(data),job.reject)
 }
 function drop(){
@@ -57,6 +57,30 @@ export function connect(){
       onclose(){if(!done){opening=null;pick++;reject(Error('중계 서버에 닿지 않아요'))}else if(pipe===p)drop()}
     })
   })
+}
+// 렐름 초대 링크(realms.gg)로 들어오기. 초대 코드는 녹화 PC의 공개 키로 암호화해서만 보냅니다. 봇이 어느 렐름 것인지 확인하면 관람 열쇠를 돌려줍니다.
+const PC_KEY='BEuNrms8QCTpOAbyFotsYM5XfOE+7GKNm4wj9h6frarFsVp4Xx6BsWtPLYmeMvc9SSt0+wlHhuMBgDDcgkrq4Cc='
+export const inviteCode=s=>/^(?:https?:\/\/)?(?:www\.)?realms\.gg\/([A-Za-z0-9_-]{6,64})\/?(?:[?#].*)?$/i.exec(s.trim())?.[1]||/^(?!https?$)[A-Za-z0-9_-]{9,24}$/.exec(s.trim())?.[0]||''
+const bytes64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),text64=a=>btoa(String.fromCharCode(...a))
+const stretch=async(secret,salt,info,bits)=>new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info:enc.encode(info)},await crypto.subtle.importKey('raw',secret,'HKDF',false,['deriveBits']),bits))
+export async function knock(code){
+ const room=await stretch(enc.encode(code),enc.encode('ppadabot-replay'),'realm-invite',352),rid=hex(room.slice(0,12)),rkey=room.slice(12)
+ const p=await connect(),q=(++seq)%0x100000000,curve={name:'ECDH',namedCurve:'P-256'}
+ const mine=await crypto.subtle.generateKey(curve,false,['deriveBits']),pub=new Uint8Array(await crypto.subtle.exportKey('raw',mine.publicKey))
+ const secret=await crypto.subtle.deriveBits({name:'ECDH',public:await crypto.subtle.importKey('raw',bytes64(PC_KEY),curve,false,[])},mine.privateKey,256)
+ const k=await crypto.subtle.importKey('raw',await stretch(secret,pub,'invite-ask',256),'AES-GCM',false,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12))
+ const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(['pb3',me,q].join('/'))},k,enc.encode(JSON.stringify({code,at:Date.now()})))
+ const packet=enc.encode(JSON.stringify({v:3,c:me,q,p:text64(pub),box:text64(new Uint8Array([...iv,...new Uint8Array(data)]))}))
+ const open=await crypto.subtle.importKey('raw',rkey,'AES-GCM',false,['decrypt'])
+ const decode=async(n,blob)=>{
+   const d=new Uint8Array(await blob.arrayBuffer()),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12),additionalData:enc.encode(['pb2',rid,me,n,'reply'].join('/'))},open,d.slice(12))
+   return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).json()
+ }
+ await new Promise((resolve,reject)=>{
+   const job={parts:new Map(),total:0,resolve,reject,decode,timer:setTimeout(()=>{pending.delete(q);reject(Error('녹화 PC가 대답하지 않아요. PC와 봇이 켜져 있는지 확인해 주세요.'))},45000)}
+   pending.set(q,job);if(!p.send(BASE+'/ask',packet)){pending.delete(q);clearTimeout(job.timer);reject(Error('중계로 보내지 못했어요. 다시 눌러 주세요.'))}
+ })
+ return '#room='+rid+'.'+hex(rkey)
 }
 // name은 'status' 또는 'page', 나머지는 봇 번호와 시각. 녹화 PC가 꺼져 있으면 시간이 지나 실패합니다.
 export async function ask(name,{bot,t=0,task},{signal,timeout=name==='page'?25000:9000}={}){

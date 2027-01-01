@@ -1,7 +1,7 @@
 import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=53d2e683bb04'
 import {controller} from './control.mjs?v=rooms7'
 import {installTools} from './tools.mjs?v=93adfc0439'
-import {ask,relay,matchRoom,allowed,liveMode} from './transport.mjs?v=scoped4'
+import {ask,relay,matchRoom,allowed,liveMode,inviteCode,knock} from './transport.mjs?v=invite1'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 const clock=t=>new Date(t).toTimeString().slice(0,8)
@@ -44,11 +44,14 @@ addEventListener('hashchange',()=>location.reload())
 if(!allowed){
  document.body.classList.add('locked')
  $('entry').hidden=false
- $('unlock').onsubmit=e=>{
+ $('unlock').onsubmit=async e=>{
    e.preventDefault()
-   const text=$('invite').value.trim(),hash=text.slice(text.indexOf('#'))
-   if(matchRoom(hash))location.replace(location.pathname+hash)
-   else $('invalid').textContent='전용 링크 전체를 복사해 주세요.'
+   const text=$('invite').value.trim(),hash=text.includes('#')?text.slice(text.indexOf('#')):'',code=inviteCode(text),go=$('unlock').querySelector('button'),say=s=>{$('invalid').textContent=s}
+   if(matchRoom(hash))return location.replace(location.pathname+hash)
+   if(!code)return say('렐름 초대 링크(realms.gg/…)나 받은 전용 링크를 그대로 붙여 넣어 주세요.')
+   if(go.disabled)return
+   go.disabled=true;say('봇이 렐름 링크를 확인하고 있어요. 30초쯤 걸릴 수 있어요.')
+   try{location.replace(location.pathname+await knock(code))}catch(e){say(e.message)}finally{go.disabled=false}
  }
 }
 let page,index,terrain,request,preload,noticeTimer,run=0
