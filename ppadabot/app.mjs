@@ -7,7 +7,7 @@ import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelK
 import {Demo} from './demo.mjs?v=cff462e041'
 import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=cff462e041'
 import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=44e4b6b8a15d'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=eafa7e635d36'
+import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=767657f17be1'
 import {chooseItems,chooseAccess} from './selection.mjs?v=cff462e041'
 import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=370a5aae95'
 import {gateForms} from './gate.mjs?v=cff462e041'
@@ -565,7 +565,10 @@ selectButton.id='select-area';selectButton.title='영역 선택 · Ctrl 또는 C
 const roadEnabled=!watchPage&&canDrawRoad()
 const roadButton=btn('',sketchRoad,'',{id:'road-tool',title:'이 화면에서 길 그리기','aria-label':'길 펜'})
 roadButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 16 4l4 4L7 21H3zm14-14 2-2 4 4-2 2z"/></svg><span>길 펜</span>'
-const acts=[...(!watchPage?[...(roadEnabled?[roadButton]:[]),selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b))]
+// 하던 일, 밀린 일, 평지화 계획까지 아예 지웁니다. 되돌릴 수 없어서 한 번 더 묻습니다(빠다씨, 2027-01-02 03:26: “아예 취소를 시켜버릴 수 있게 삭제 버튼도 만들어”).
+const dropButton=act('stop','작업 삭제',b=>opened===b?close():pop(b,h('h2',{},'하던 일을 아예 지울까요?'),h('p',{},'하던 일, 밀린 일, 평지화 계획까지 모두 지웁니다. 나중에 이어서 할 수 없습니다.'),h('div',{className:'stack'},btn('삭제',()=>{close();send('작업 아예 그만둬')},'stop'),btn('그대로 두기',()=>close()))),true)
+dropButton.id='drop-work'
+const acts=[...(!watchPage?[...(roadEnabled?[roadButton]:[]),selectButton]:[]),mineButton,farmButton,act('come','이리 와',()=>send('이리와'),true),act('follow','따라와',()=>send('따라와'),true),act('home','집',b=>opened===b?close():basePop(b)),...(!watchPage?[dropButton]:[])]
 // 전원. 컴퓨터, 휴대폰, 다른 기기의 조작실이 모두 이 버튼 하나로 켜고 끕니다. -----------------
 // 예전 빠다봇은 power를 보내지 않으므로 짐작하고, 그때 쓰던 말로 전합니다.
 const isOff=()=>(state.power??(state.connected||!state.canEnter?'on':'off'))==='off'

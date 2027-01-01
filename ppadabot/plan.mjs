@@ -47,12 +47,15 @@ export function planBoard({h,btn,send,place}){
     p.tiles.forEach((t,i)=>{const c=h('span',{className:LOOK[t[4]]+(t[5]?' far':''),title:tileName(t,i,p.names)},h('i',{}));c.style.gridColumn=t[0]+1;c.style.gridRow=t[1]+1;c.firstChild.style.height=(t[4]===2?100:t[2]?Math.min(100,t[3]/t[2]*100):0)+'%';grid.append(c)})
     return grid
   }
+  let sureAt=0
   function acts(p,may){
     if(!may)return null
     const say=text=>async e=>{e.currentTarget.disabled=true;await send(text)}
     if(p.state==='ask')return h('div',{className:'plan-acts'},btn('시작',say('응'),'small go'),btn('취소',say('아니'),'small'))
-    if(p.state==='stop')return h('div',{className:'plan-acts'},btn('이어서 하기',say('이어서 해'),'small go'))
-    if(p.state==='on'||p.state==='rest'||p.state==='tidy')return h('div',{className:'plan-acts'},btn('멈추기',say('멈춰'),'small'))
+    // 아예 그만두기는 되돌릴 수 없어서 한 번 더 누르게 합니다.
+    const quit=btn(Date.now()<sureAt?'정말 삭제':'작업 삭제',async e=>{if(Date.now()<sureAt){sureAt=0;e.currentTarget.disabled=true;await send('작업 아예 그만둬')}else{sureAt=Date.now()+5000;e.currentTarget.textContent='정말 삭제'}},'small stop')
+    if(p.state==='stop')return h('div',{className:'plan-acts'},btn('이어서 하기',say('이어서 해'),'small go'),quit)
+    if(p.state==='on'||p.state==='rest'||p.state==='tidy')return h('div',{className:'plan-acts'},btn('멈추기',say('멈춰'),'small'),quit)
     return null
   }
   function paint(p,{may=false,small=false}={}){
