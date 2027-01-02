@@ -1,4 +1,4 @@
-import {groups,options,title,searchItems,normalize,manual} from './box-policy.mjs?v=1cd11590d0'
+import {groups,options,title,searchItems,normalize,manual} from './box-policy.mjs?v=4da4e99622'
 
 function modal({h,btn},heading,context,extra=''){
   document.querySelector('dialog.select-panel')?.close()

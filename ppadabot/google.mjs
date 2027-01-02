@@ -1,6 +1,6 @@
 // 구글 로그인. 브라우저와 Node.js가 같은 파일을 씁니다. 서버가 없으므로 구글이 준 증명서는 빠다봇이 직접 확인합니다.
 // 화면은 매번 새 열쇠 쌍을 만들고 그 지문을 nonce로 구글 증명서에 넣습니다. 증명서를 가로채도 다른 화면에서는 쓸 수 없습니다.
-import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=1cd11590d0'
+import {Pipe,RELAYS,seal,open,hex} from './link.mjs?v=4da4e99622'
 export const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com'
 const enc=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'},sha=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b))
 export const b64u=b=>btoa(String.fromCharCode(...b)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
@@ -41,9 +41,10 @@ export async function backFromGoogle(hash){
 // 들어온 연결을 이 브라우저에 기억합니다. 열쇠는 꺼내 볼 수 없는 형태라 이 사이트의 화면만 쓸 수 있고, 잠그기를 누르면 지웁니다.
 // 봇마다 따로 둡니다. 1호는 봇이 하나이던 때와 같은 이름을 씁니다.
 // 번호 변경 전의 같은 숫자에 남은 세션으로 다른 기기를 조작하지 않는다.
-const spot=id=>id>1?'stay.device-order-v2.'+id:'stay'
+// 1호는 2027-01-02에 S7에서 S10으로 옮겼습니다. 옛 이름('stay')에는 S7의 열쇠가 남아 있어 쓰지 않습니다.
+const spot=id=>id>1?'stay.device-order-v2.'+id:'stay.s10.1'
 export const stay=(keys,id=1)=>(globalThis.navigator?.storage?.persist?.().catch(()=>{}),shelf('readwrite',s=>s.put({keys,at:Date.now()},spot(id)))).catch(()=>{})
-export const unstay=()=>shelf('readwrite',s=>{for(let i=1;i<10;i++){s.delete(spot(i));s.delete('stay.'+i)}}).catch(()=>{})
+export const unstay=()=>shelf('readwrite',s=>{for(let i=1;i<10;i++){s.delete(spot(i));s.delete('stay.'+i)}s.delete('stay')}).catch(()=>{})
 export const stayed=(id=1)=>shelf('readonly',s=>s.get(spot(id))).then(v=>v?.keys?.up?.key&&v.keys.down?.key?v.keys:null).catch(()=>null)
 export const emailOf=token=>{try{return JSON.parse(new TextDecoder().decode(un64u(token.split('.')[1]))).email||''}catch{return ''}}
 // 증명서를 빠다봇에게만 보이게 보내고, 연결 키를 이 화면만 읽을 수 있게 돌려받습니다.
