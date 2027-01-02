@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=3f74da7576'
-import {Figures,known,CALL} from './figures.mjs?v=3f74da7576'
-import {Clock,Track,untrail} from './motion.mjs?v=3f74da7576'
-import {planMesh} from './area.mjs?v=3f74da7576'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=a3f703a1f5'
+import {Figures,known,CALL} from './figures.mjs?v=a3f703a1f5'
+import {Clock,Track,untrail} from './motion.mjs?v=a3f703a1f5'
+import {planMesh} from './area.mjs?v=a3f703a1f5'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -780,12 +780,18 @@ export function trailOnly(L,me,dim='overworld'){
 export class CaveRoute{
   constructor(){this.reset()}
   reset(){this.points=[];this.seen=new Map();this.last=-Infinity;this.revision=(this.revision||0)+1}
+  // 봇이 알려 준 지나온 칸. [기준 x, y, z, 그다음부터 기준과의 차이]. 조작실을 켜기 전에 판 길도 보입니다(빠다씨, 2027-01-02 20:47: “지금까지 파온 길은 왜 안 보이는데”).
+  learn(list){
+    if(!Array.isArray(list)||list.length<6||list.length>3000||!list.every(Number.isInteger))return
+    const [X,Y,Z]=list,before=this.seen.size;for(let i=3;i+2<list.length;i+=3){const p=[X+list[i],Y+list[i+1],Z+list[i+2]],k=p.join();if(!this.seen.has(k))this.seen.set(k,p)}
+    if(this.seen.size!==before)this.revision=(this.revision||0)+1
+  }
   add(t,pos){
     if(t<=this.last||!Number.isFinite(t)||!pos?.slice(0,3).every(Number.isFinite))return
     const [x,y,z]=pos,p=this.points.at(-1)
     if(p){
       const d=Math.hypot(x-p.x,y-p.y,z-p.z)
-      if(t-this.last>5000||d>3)this.reset()
+      if(t-this.last>5000||d>3)this.points=[] // 끊겼다 이어져도 본 통로는 잊지 않습니다.
       else if(d<.1){this.last=t;return}
     }
     this.last=t
@@ -793,14 +799,14 @@ export class CaveRoute{
     if(this.points.length>2400)this.points.splice(0,200)
   }
   record(live,t,samples){
-    if(t<this.last)this.reset()
+    if(t<this.last-60000)this.reset();else if(t<this.last)return
     for(const [id,list] of samples)if(id==='me')for(const [at,v] of list)if(at<=t)this.add(at,v)
     this.add(t,live.me)
   }
 }
 // 카메라로 잘린 바깥 면에 실제 광석·빈 동굴이 드러나지 않도록 렌더링용 사본만 만든다.
 // 눈높이에서 각 방향의 첫 벽까지만 원본을 사용한다. 천장이 없는 지상은 그대로 둔다.
-export function caveView(L,me,dim='overworld',route=null){
+export function caveView(L,me,dim='overworld',route=null,map=false){
   if(!L||!me||!trailOnly(L,me,dim))return L
   const [W,H,D]=L.s,WD=W*D,[X,Y,Z]=L.o
   const x=Math.floor(me[0])-X,y=Math.floor(me[1])-Y,z=Math.floor(me[2])-Z
@@ -873,6 +879,14 @@ export function caveView(L,me,dim='overworld',route=null){
   const floorAt=(a,b,c)=>{
     const i=Math.floor(a)-X,j=Math.floor(b+.04)-Y,k=Math.floor(c)-Z
     return i>=0&&i<W&&j>=1&&j<H-1&&k>=0&&k<D&&floors.has(i+k*W+j*WD)
+  }
+  // 위에서 볼 때는 안 가 본 바위를 통째로 비우고, 지나온 길과 지금 보이는 데의 바닥만 남깁니다. 전에는 바위로 메워서 봇 둘레 세 칸 말고는 온통 회색이었습니다
+  // (빠다씨, 2027-01-02 20:47: “지금까지 파온 길, 볼 수 있는 구간은 왜 안 보이는데”). 되돌리지 마세요. 벽 속 광석은 눈에 들어온 것만 남습니다.
+  if(map){
+    const keep=new Set(),ore=/_ore$|^ancient_debris$|chest|barrel|furnace|crafting_table|torch|lantern|ladder|rail|water|lava|bed$|door/,named=L.p.map(name=>ore.test(name.split('#')[0]))
+    for(const idx of floors)if(idx>=WD){keep.add(idx-WD);keep.add(idx);keep.add(idx+WD)}
+    for(let i=0;i<v.length;i++)if(!keep.has(i)&&!(visible[i]&&L.v[i]&&!solid[L.v[i]])&&!(v[i]===L.v[i]&&named[v[i]]))v[i]=0
+    return {...L,v,p,cave:{level:H-1,open,floors,floorAt,map:true}}
   }
   return {...L,v,p,cave:{level:y+1,open,floors,floorAt}}
 }
@@ -1123,7 +1137,7 @@ export class Scene{
     if(land===this.land&&land.cave&&this.sourceLand)land=this.sourceLand
     this.sourceLand=land
     this.caveCell=this.spot?[...this.spot.map(Math.floor),this.dim].join('/'):''
-    land=caveView(land,this.spot,this.dim,this.spot?this.caveRoute:null)
+    land=caveView(land,this.spot,this.dim,this.spot?this.caveRoute:null,this.mode==='top')
     if(!land.cave&&this.spot&&!trailOnly(land,this.spot,this.dim))this.observeLand(land)
     this.land=land;this.looks=land.p.map(look);this.coats=land.p.map(n=>this.skinOf(n));this.uses=land.p.map(usage);const n=land.s[0]*land.s[2],v=land.v;this.bare=new Uint8Array(n).fill(1);for(let i=0;i<v.length;i++)if(v[i])this.bare[i%n]=0;this.cover();this.mesh();this.wake(300)}
   // 봇 머리 위가 막혔다고 땅을 걷어 내지 않습니다. 나무 밑이나 구덩이를 지날 때마다 먼 땅이 통째로 사라지고 둘레가 잘려서 땅이 꺼진 것처럼 보였습니다(빠다씨 지시, 2026-12-29 03:35:
@@ -1149,6 +1163,7 @@ export class Scene{
     for(let z=0;z<D;z++)for(let x=0;x<W;x++){const i=x+z*W;if(far[i])far[i]=Math.min(far[i],(x?far[i-1]:0)+1,(z?far[i-W]:0)+1)}
     for(let z=D-1;z>=0;z--)for(let x=W-1;x>=0;x--){const i=x+z*W;if(far[i])far[i]=Math.min(far[i],(x<W-1?far[i+1]:0)+1,(z<D-1?far[i+W]:0)+1)}
     for(let i=0;i<WD;i++)if(far[i])out[i]=any||v[i]?100+far[i]*20:far[i]*10
+    if(L.cave?.map)out.fill(240) // 굴 지도는 띄엄띄엄 있는 바닥뿐이라 가장자리를 흐리면 다 사라집니다.
     L.masked=out;L.fullSurface=!far.includes(0)
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.mask);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,slot*SLOT,W,D,gl.RED,gl.UNSIGNED_BYTE,out);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.activeTexture(gl.TEXTURE0)
   }
@@ -1387,7 +1402,8 @@ export class Scene{
           const px=box?lerp(box[0],box[3],c[0]):c[0],py=box?lerp(box[1],box[4],c[1]):c[1],pz=box?lerp(box[2],box[5],c[2]):c[2]
           const tv=box&&f.s===1?1-lerp(box[1],box[4],1-f.t[i][1]):f.t[i][1]
           if(land.cave&&cut!==null&&f.s===0){
-            if(y===cut)light*=.46
+            if(land.cave.map){light=Math.max(light,.75);lit=Math.max(lit,.95)} // 지나온 길은 어디든 환하게 보입니다.
+            else if(y===cut)light*=.46
             else if(land.cave.floors.has(x+z*W+(y+1)*WD))light=Math.max(light,1)
           }
           if(capped&&!land.cave&&f.s===0)glass.vertex(X+x+px,Y+y+py,Z+z+pz,.5,.5,FLAT,.3,[52,54,62],0,[52,54,62],0)
@@ -1517,8 +1533,9 @@ export class Scene{
     const samples=untrail(live.tr)
     const scope=JSON.stringify([this.worldKey,this.botName,this.botRank,live.dim||this.dim,!!this.rewinding])
     const reset=!this.spot||this.routeScope!==scope
-    if(reset){this.caveRoute=new CaveRoute();this.routeScope=scope}
+    if(reset){const all=this.caveRoutes||=new Map();this.caveRoute=all.get(scope)||new CaveRoute();all.delete(scope);all.set(scope,this.caveRoute);if(all.size>12)all.delete(all.keys().next().value);this.routeScope=scope} // 봇을 바꿨다 와도 본 굴이 남습니다.
     const rev=this.caveRoute.revision
+    if(live.been)this.caveRoute.learn(live.been)
     this.caveRoute.record(live,T,samples)
     if(reset||rev!==this.caveRoute.revision)this.caveCell=''
     for(const [id,l] of samples){const p=this.people.get(id);if(p)for(const [t,v] of l)p.track.add(t,v)}
@@ -1886,6 +1903,7 @@ export class Scene{
     this.group=false;this.formation=null;this.mapAt=null;this.mapTool='';this.cancelGesture?.();this.endDraft();this.chose=!!this.whole;const was=this.mode;this.mode=mode;this.canvas.dataset.view=mode;this.touched=-1e9;const me=this.people.get('me');this.set=!!me
     if(mode==='top')Object.assign(this.goal,{yaw:.72,pitch:.8,dist:this.near||30})
     else{Object.assign(this.goal,{pitch:.3,dist:this.canvas.clientHeight>this.canvas.clientWidth?6.4:4.8,yaw:me?.body??0});Object.assign(this.cam,{yaw:this.goal.yaw,pitch:.3,dist:this.goal.dist})}
+    if(was!==mode&&this.land?.cave&&this.sourceLand)this.setLand(this.sourceLand)
     if(was!==mode&&this.land&&this.roof()!==this.cut)this.mesh()
     this.wake(900)
   }

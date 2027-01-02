@@ -1,4 +1,4 @@
-import {alphabet,limits,painted,bounds,validMask} from './area.mjs?v=3f74da7576'
+import {alphabet,limits,painted,bounds,validMask} from './area.mjs?v=a3f703a1f5'
 export {limits,painted,bounds,validMask}
 function pack(rows){
   let x=Infinity,z=Infinity,u=-Infinity,v=-Infinity,count=0
