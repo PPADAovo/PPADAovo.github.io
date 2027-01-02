@@ -1,7 +1,7 @@
 // 둘레의 지표를 읽어 길의 선, 가장자리, 재료를 추천한다. 계산은 이 브라우저 안에서만 하고 아무것도 보내지 않는다.
 // GPT나 Claude에 물을 때도 여기서 간추린 블록 이름과 개수만 쓴다. 좌표는 넣지 않는다.
-import {blocks,center,valid,terrainSchema} from './road.mjs?v=b19c5c0f5a'
-import {styles,fitted,bareDecor,decors,validDecor} from './road-style.mjs?v=b19c5c0f5a'
+import {blocks,center,valid,terrainSchema} from './road.mjs?v=23f34771bb'
+import {styles,fitted,bareDecor,decors,validDecor} from './road-style.mjs?v=23f34771bb'
 export const lines={free:'그린 대로',smooth:'부드럽게',straight:'곧게',wave:'구불구불',terrain:'지형 따라'}
 export const edges={even:'고르게',worn:'오솔길',flare:'입구 넓게'}
 const N=128,inside=(x,z)=>x>=0&&z>=0&&x<N&&z<N,at=(land,x,z)=>inside(x,z)?land[x+z*N]:null

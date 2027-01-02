@@ -62,14 +62,14 @@ function render(){
  card(admin,'빠다봇 전체 조작실','운영자용','1~6호를 조작하고 평지화 구역을 설정합니다. 로그인한 계정으로 바로 연결되며 초대 링크는 필요 없습니다.',root+'ppadabot/control.html?v=da36bec21a1d','owner','control','전체 조작실 열기')
  if(special)card(admin,'서버별 링크 관리','녹화 PC 사용자','초대 링크를 복사하거나 재발급합니다. 조작만 끄거나 서버 공유를 중지할 수 있습니다.','http://127.0.0.1:18786/rooms.html','local','admin','관리 열기',null)
  const groupRoom=group('서버별',special?'서버 전용 화면':'초대받은 서버',special?'조작과 관람은 권한이 달라요':'서버 운영자가 보내 준 링크로 입장하세요')
- const task='채굴·농사·창고·영역 작업을 명령합니다. 해당 서버의 봇만 조작할 수 있습니다.'
- const view='봇을 바꿔가며 실시간 화면과 7일 기록을 봅니다. 렐름 초대 링크(realms.gg)를 넣어도 들어가집니다. 채팅·행동 기록은 접혀 있고 명령은 보낼 수 없습니다.'
+ const task='채굴·농사·창고·영역 작업을 명령합니다. 해당 서버의 봇만 조작할 수 있습니다. 렐름 초대 링크(realms.gg)를 넣고 구글로 로그인한 뒤, 게임 채팅으로 내 마크 계정을 확인하면 됩니다.'
+ const view='봇을 바꿔가며 실시간 화면과 7일 기록을 봅니다. 채팅·행동 기록은 접혀 있고 명령은 보낼 수 없습니다.'
  if(offline){
    card(groupRoom,'헤니서버 조작실','조작 초대자',task,'헤니서버-조작실.html','control','control','조작실 열기',null)
    card(groupRoom,'헤니서버 관람실','관람 초대자',view,'헤니서버-관람실.html','view','view','관람실 열기',null)
  }else if(local&&rooms.length){
    for(const r of rooms){
-     if(r.controlLink)card(groupRoom,r.title+' 조작실','조작 초대자',task,'room.html#'+r.controlLink.split('#')[1],'control','control','조작실 열기',r.controlLink)
+     if(r.controlLink)card(groupRoom,r.title+' 조작실','조작 초대자',task,r.controlLink,'control','control','조작실 열기',r.controlLink)
      card(groupRoom,r.title+' 관람실','관람 초대자',view,'room.html#'+r.link.split('#')[1],'view','view','관람실 열기',r.link)
    }
  }else{

@@ -1,8 +1,8 @@
-import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=b19c5c0f5a'
+import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=23f34771bb'
 import {controller} from './control.mjs?v=rooms7'
 import {installTools} from './tools.mjs?v=93adfc0439'
-import {ask as send,relay,matchRoom,allowed,liveMode,inviteCode,knock} from './transport.mjs?v=member1'
-import {account} from './account.mjs?v=member1'
+import {ask as send,relay,matchRoom,allowed,liveMode,inviteCode,knock} from './transport.mjs?v=member2'
+import {account} from './account.mjs?v=member2'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 const clock=t=>new Date(t).toTimeString().slice(0,8)

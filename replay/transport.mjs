@@ -58,7 +58,7 @@ export function connect(){
     })
   })
 }
-// 렐름 초대 링크(realms.gg)로 들어오기. 초대 코드는 녹화 PC의 공개 키로 암호화해서만 보냅니다. 봇이 어느 렐름 것인지 확인하면 관람 열쇠를 돌려줍니다.
+// 렐름 초대 링크(realms.gg)로 들어오기. 초대 코드는 녹화 PC의 공개 키로 암호화해서만 보냅니다. 봇이 어느 렐름 것인지 확인하면 방 열쇠를 돌려줍니다. 조작을 켠 서버면 로그인하고 조작까지 할 수 있는 화면으로 엽니다.
 const PC_KEY='BEuNrms8QCTpOAbyFotsYM5XfOE+7GKNm4wj9h6frarFsVp4Xx6BsWtPLYmeMvc9SSt0+wlHhuMBgDDcgkrq4Cc='
 export const inviteCode=s=>/^(?:https?:\/\/)?(?:www\.)?realms\.gg\/([A-Za-z0-9_-]{6,64})\/?(?:[?#].*)?$/i.exec(s.trim())?.[1]||/^(?!https?$)[A-Za-z0-9_-]{9,24}$/.exec(s.trim())?.[0]||''
 const bytes64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),text64=a=>btoa(String.fromCharCode(...a))
@@ -76,11 +76,11 @@ export async function knock(code){
    const d=new Uint8Array(await blob.arrayBuffer()),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12),additionalData:enc.encode(['pb2',rid,me,n,'reply'].join('/'))},open,d.slice(12))
    return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).json()
  }
- await new Promise((resolve,reject)=>{
+ const got=await new Promise((resolve,reject)=>{
    const job={parts:new Map(),total:0,resolve,reject,decode,timer:setTimeout(()=>{pending.delete(q);reject(Error('녹화 PC가 대답하지 않아요. PC와 봇이 켜져 있는지 확인해 주세요.'))},45000)}
    pending.set(q,job);if(!p.send(BASE+'/ask',packet)){pending.delete(q);clearTimeout(job.timer);reject(Error('중계로 보내지 못했어요. 다시 눌러 주세요.'))}
  })
- return '#room='+rid+'.'+hex(rkey)
+ return (got?.login?'#control=':'#room=')+rid+'.'+hex(rkey)
 }
 // name은 'status' 또는 'page', 나머지는 봇 번호와 시각. 녹화 PC가 꺼져 있으면 시간이 지나 실패합니다.
 export async function ask(name,{bot,t=0,task},{signal,timeout=name==='page'?25000:9000}={}){

@@ -1,6 +1,6 @@
 // 공유 조작 링크를 쓰는 사람 확인. 구글로 로그인하고, 그 구글 계정과 묶은 마크 계정이 지금 서버에 들어와 있을 때만 조작한다.
 // 확인은 녹화 PC와 봇이 한다. 이 화면은 물어보고 보여 주기만 한다.
-import {matchRoom} from './transport.mjs?v=member1'
+import {matchRoom} from './transport.mjs?v=member2'
 const CLIENT='125565227838-pc1k0qob7l2399i5jrgtvlobm8si8399.apps.googleusercontent.com',MARK=['','.','>','!','<','%','&']
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>v.toString(16).padStart(2,'0')).join('')
 const keep=(box,k,v)=>{try{if(v===undefined)return box.getItem(k);v===null?box.removeItem(k):box.setItem(k,v)}catch{}return null}
