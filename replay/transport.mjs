@@ -39,7 +39,7 @@ function onmessage(bytes){
   pending.delete(q);clearTimeout(job.timer)
   const blob=new Blob(Array.from({length:total},(_,i)=>job.parts.get(i)))
   ;(job.decode||decode)(q,blob)
-    .then(data=>data&&data.error?job.reject(Error(data.error)):job.resolve(data),job.reject)
+    .then(data=>data&&data.error?job.reject(Object.assign(Error(data.error),{need:data.need})):job.resolve(data),job.reject)
 }
 function drop(){
   relay.connected=false;pipe=null;tell()

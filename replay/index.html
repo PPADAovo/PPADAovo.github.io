@@ -7,7 +7,7 @@
 <meta name="description" content="빠다봇이 마인크래프트 렐름에서 지난 7일 동안 한 일을 3D로 다시 봅니다. 녹화 PC가 켜져 있을 때 볼 수 있어요.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css?v=r1">
-<link rel="stylesheet" href="viewer.css?v=93adfc0439">
+<link rel="stylesheet" href="viewer.css?v=adca316c96">
 <canvas id="view" aria-label="녹화한 3D 장면. 드래그로 회전하고 휠로 확대할 수 있습니다"></canvas>
 <i id="cross"></i><div id="tags" aria-hidden="true"></div>
 <header>
@@ -40,6 +40,12 @@
 </main>
 <footer>
   <div id="control" hidden>
+    <div id="account" hidden>
+      <span id="accountText" role="status"></span>
+      <button class="go" id="accountLogin" type="button">구글로 로그인</button>
+      <form id="accountForm" hidden><input id="accountNick" type="text" aria-label="내 마크 닉네임" placeholder="내 마크 닉네임" maxlength="32" autocomplete="off" spellcheck="false"><button class="go">확인</button></form>
+      <button class="small" id="accountOut" type="button" hidden>로그아웃</button>
+    </div>
     <div id="shortcuts">
       <button class="small" id="mineTool">채굴</button><button class="small" id="farmTool">농사</button>
       <button class="small" id="depotTool">창고</button><button class="small" id="areaTool">영역 선택</button>
@@ -82,5 +88,5 @@
     <button id="first" class="small">처음</button><button id="last" class="small">최신</button>
   </div>
 </footer>
-<script type="module" src="viewer.mjs?v=7647f2d118ee"></script>
+<script type="module" src="viewer.mjs?v=adca316c96"></script>
 </html>

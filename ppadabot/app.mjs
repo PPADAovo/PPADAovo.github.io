@@ -1,27 +1,27 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=cff462e041'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=c6e10cfd2b8e'
-import {portrait} from './portrait.mjs?v=cff462e041'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=cff462e041'
-import {icon} from './icons.mjs?v=cff462e041'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=cff462e041'
-import {Demo} from './demo.mjs?v=cff462e041'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=cff462e041'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=44e4b6b8a15d'
-import {planBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=767657f17be1'
-import {chooseItems,chooseAccess} from './selection.mjs?v=cff462e041'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=370a5aae95'
-import {gateForms} from './gate.mjs?v=cff462e041'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=cff462e041'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=cff462e041'
-import {recorder} from './replay.mjs?v=cff462e041'
-import {installBoxes} from './box-area.mjs?v=cff462e041'
-import {installSurvey} from './survey.mjs?v=41d53b4311'
-import {startPen} from './road-pen.mjs?v=344220188272'
-import {keepRoad,canDrawRoad} from './road-editor.mjs?v=344220188272'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=adca316c96'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=adca316c96'
+import {portrait} from './portrait.mjs?v=adca316c96'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=adca316c96'
+import {icon} from './icons.mjs?v=adca316c96'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=adca316c96'
+import {Demo} from './demo.mjs?v=adca316c96'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=adca316c96'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=adca316c96'
+import {planBoard,workBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=adca316c96'
+import {chooseItems,chooseAccess} from './selection.mjs?v=adca316c96'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=adca316c96'
+import {gateForms} from './gate.mjs?v=adca316c96'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=adca316c96'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=adca316c96'
+import {recorder} from './replay.mjs?v=adca316c96'
+import {installBoxes} from './box-area.mjs?v=adca316c96'
+import {installSurvey} from './survey.mjs?v=adca316c96'
+import {startPen} from './road-pen.mjs?v=adca316c96'
+import {keepRoad,canDrawRoad} from './road-editor.mjs?v=adca316c96'
 import {convert,sound,pack} from './house.mjs?v=road1'
-import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=344220188272'
+import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=adca316c96'
 import {installMinimap} from './minimap.mjs?v=terrain1'
-import {Here} from './here.mjs?v=cff462e041'
+import {Here} from './here.mjs?v=adca316c96'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1028,7 +1028,7 @@ const asks=askBoard({h,btn,send,select:manageRights,reject:rejectRequest,place:$
       return true
     }catch(e){toast(e.message||'보내지 못했어요.');return false}
   }
-}),board=planBoard({h,btn,send,place:$('top')})
+}),board=planBoard({h,btn,send,place:$('top')}),jobs=workBoard({h,btn,send,place:$('top')})
 let lastSeq=''
 function workSequence(){
   if(watchPage||!['remote','local'].includes(mode))return
@@ -1066,6 +1066,7 @@ function paint(motion=false){
   for(const s of slots){putText(s.count,state.bag?.[s.kind]??0);why(s,off)}
   for(const b of acts)why(b,off||(b.needOwner&&!here?(state.owner||'관리자')+'님이 렐름에 있을 때만 됩니다':''))
   why($('stop'),off);putText(peopleCount,(state.players||[]).length);const hideBoth=!many||mode!=='remote';if(bothButton.hidden!==hideBoth)bothButton.hidden=hideBoth
+  if(!motion)jobs.paint(ok?state.works:null,{may:mode!=='watch'})
   if(!motion)board.paint(ok?state.plan:null,{may:mode!=='watch',small:phone.matches})
   const home=ok?houseState(state.house,live.zone,state.ask,live.act):null;homes.paint(home,{may:mode!=='watch'&&!tape.active})
   asks.paint(ok&&state.plan?.state!=='ask'&&!home?.ask&&!((state.house?.numbered||home?.mode==='see')&&/지을까/.test(state.ask?.text))?state.ask:null,{may:mode!=='watch'})

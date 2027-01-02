@@ -1,8 +1,8 @@
 // 빠다봇 주변을 입체로 보여 줍니다. 외부 라이브러리 없이 WebGL2만 씁니다.
-import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=cff462e041'
-import {Figures,known,CALL} from './figures.mjs?v=a26ea930dcc7'
-import {Clock,Track,untrail} from './motion.mjs?v=cff462e041'
-import {planMesh} from './area.mjs?v=cff462e041'
+import {look,sheet,LAYERS,N,art,useArt,shade,isBlock,stamp,Pack,keptPack,pictureKey} from './blocks.mjs?v=adca316c96'
+import {Figures,known,CALL} from './figures.mjs?v=adca316c96'
+import {Clock,Track,untrail} from './motion.mjs?v=adca316c96'
+import {planMesh} from './area.mjs?v=adca316c96'
 // 공개 조작실은 정적 조명과 간소한 몹을 사용합니다. PC 녹화 재생에는 시간별 효과를 남깁니다.
 const SIMPLE=typeof PPADA_WEB_LITE!=='undefined'?PPADA_WEB_LITE:!!globalThis.document?.querySelector?.('meta[name="panel-local"][content=""],meta[name="panel-watch"]')
 const FLAT=LAYERS.indexOf('flat'),STRIDE=24 // 무늬 묶음의 앞쪽은 계산해 그린 무늬, 뒤쪽은 색이 들어간 그림입니다.
@@ -42,9 +42,24 @@ float mist(vec2 p){
  vec2 i=floor(p),t=fract(p);t=t*t*(3.-2.*t);
  return mix(mix(grain(i),grain(i+vec2(1,0)),t.x),mix(grain(i+vec2(0,1)),grain(i+1.),t.x),t.y);
 }
+// 흐르는 물과 용암은 흐르는 쪽으로 결을 눕히고, 그쪽을 가리키는 옅은 줄을 얹는다. 방향은 둘째 색(k2)에 담겨 온다. 움직이지는 않는다.
+// 반환값: x는 결(0~1), y는 화살 줄의 세기
+vec2 stream(vec3 d){
+ vec3 q=floor(w*16.)/16.;float along,across;
+ if(d.z>.75){vec3 n=abs(normalize(cross(dFdx(w),dFdy(w))));along=-q.y;across=n.x>n.z?q.z:q.x;}
+ else{vec2 f=normalize(d.xy*2.-1.);along=dot(q.xz,f);across=dot(q.xz-floor(w.xz)-.5,vec2(-f.y,f.x))+.5;}
+ float grainy=mist(vec2((across+floor(dot(w.xz,vec2(1.)))*3.)*7.,along*1.3))*.62+mist(vec2(across*13.,along*2.3))*.38;
+ float tip=fract(along+abs(fract(across)-.5)*.9);
+ return vec2(grainy,smoothstep(.0,.05,tip)*(1.-smoothstep(.13,.2,tip))*step(abs(fract(across)-.5),.34));
+}
 vec3 surface(vec3 c,inout float opacity){
  if(layer==${LAYERS.indexOf('water')}||layer==${LAYERS.indexOf('lava')}){
   bool wet=layer==${LAYERS.indexOf('water')};
+  if(k2.z>.25){
+    vec2 s=stream(k2);
+    if(wet){opacity*=.86;return c*(.72+.5*s.x)+smoothstep(.62,.8,s.x)*vec3(.05,.08,.12)+s.y*vec3(.24,.27,.3);}
+    return mix(vec3(.66,.1,.012),vec3(1.,.64,.07),smoothstep(.25,.75,s.x))+s.y*vec3(.2,.42,.3);
+  }
   vec2 p=floor((w.xz+vec2(.45,1.)*w.y)*16.)/16.;
   float age=time*(wet?.42:.21);
   float r=mist(p*2.8+vec2(age,-age))*.64+mist(p*5.1+vec2(-age,.35*age))*.36;
@@ -94,7 +109,7 @@ void main(){
  if(i<over&&m>95.&&w.y>=levels[i].x&&w.y<=levels[i].y&&all(greaterThan(w.xz,k.xy+e))&&all(lessThan(w.xz,k.zw-e)))discard;q=max(q,m>95.?(m-100.)/20.:m/10.);}}
  vec4 t=texture(tex,vec3(uv,float(layer)));
  if(t.a<.5&&${SIMPLE_MATERIAL?'':`layer!=${LAYERS.indexOf('fire')}&&`}!(layer==${LAYERS.indexOf('tint')}&&alpha<.8))discard;
- vec3 base=layer<DRAWN?mix(k1,k2,t.g)*(t.r*1.275):t.rgb*k1;
+ vec3 base=layer==${LAYERS.indexOf('water')}?k1*(t.r*1.275):layer==${LAYERS.indexOf('lava')}?mix(k1,vec3(1.,.827,.302),t.g)*(t.r*1.275):layer<DRAWN?mix(k1,k2,t.g)*(t.r*1.275):t.rgb*k1;
  float near=lamp*clamp(1.15-distance(w,me+vec3(0.,1.,0.))/13.,0.,1.);
  vec3 light=max(max(sun*sky,vec3(1.,.8,.52)*torch),vec3(1.,.93,.8)*near*sky);
  float opacity=alpha;
@@ -310,6 +325,31 @@ class Mesh{
     return this.nv++
   }
   quad(flip){const s=this.nv-4,i=this.i;let n=this.ni;if(flip){i[n++]=s+1;i[n++]=s+2;i[n++]=s+3;i[n++]=s+1;i[n++]=s+3;i[n++]=s}else{i[n++]=s;i[n++]=s+1;i[n++]=s+2;i[n++]=s;i[n++]=s+2;i[n++]=s+3}this.ni=n}
+}
+// 도면에는 물과 용암을 부은 자리만 있고 흐르는 자리는 없어서, 공장을 미리 볼 때 물길이 비어 보였습니다(빠다씨, 2027-01-02 19:44). 게임처럼 흘려 보고 그 자리를 채웁니다.
+// 물은 일곱 칸, 용암은 세 칸까지. 밑이 비면 떨어지고, 네 칸(용암은 두 칸) 안에 떨어질 데가 있으면 그쪽으로만 갑니다. 도면 밖으로는 안 흘립니다. 짓는 재료와 순서는 안 바뀝니다.
+export function flood(h){
+  const [W,H,D]=h.s,S=W*D,kind=h.p.map(n=>/^(flowing_)?water(#|$)/.test(n)?1:/^(flowing_)?lava(#|$)/.test(n)?2:!n||/^(air|cave_air|void_air|structure_void)$/.test(n)?0:3)
+  if(!kind.some(k=>k===1||k===2)||h.v.length>3e6)return h
+  const p=h.p.slice(),v=p.length+24>255&&h.v.BYTES_PER_ELEMENT<2?Uint16Array.from(h.v):h.v.slice(),kindAt=i=>v[i]?kind[v[i]]??3:0,level=new Map(),names=new Map();let changed=false
+  const id=(k,d)=>{const n=(k===1?'water':'lava')+'#'+d;let q=names.get(n);if(q===undefined){q=p.indexOf(n);if(q<0){q=p.length;p.push(n)}kind[q]=k;names.set(n,q)}return q}
+  for(const k of [1,2]){
+    const far=k===1?4:2,step=k===1?1:2,queue=[];for(let i=0;i<v.length;i++)if(kindAt(i)===k){const d=+(h.p[v[i]].split('#')[1]||0);level.set(i,d);if(!d)queue.push(i)}
+    const empty=i=>!kindAt(i),sides=i=>{const x=i%W,z=(i/W|0)%D,o=[];if(x)o.push(i-1);if(x<W-1)o.push(i+1);if(z)o.push(i-W);if(z<D-1)o.push(i+W);return o},hole=i=>i>=S&&(empty(i-S)||kindAt(i-S)===k&&level.get(i-S)>0)
+    const put=(i,d)=>{const was=level.get(i);if(was!==undefined&&was%8<=d%8&&(was>=8||d<8))return;if(was===0)return;level.set(i,d);v[i]=id(k,d);changed=true;queue.push(i)}
+    for(let n=0;n<queue.length&&n<400000;n++){
+      const i=queue[n],d=level.get(i);if(i>=S&&(empty(i-S)||kindAt(i-S)===k&&level.get(i-S)>0)){put(i-S,8);if(d)continue;if(sides(i).filter(j=>level.get(j)===0&&kindAt(j)===k).length<3)continue}
+      if(d&&i>=S&&kindAt(i-S)===k)continue
+      const next=(d>=8?0:d)+step;if(next>7)continue
+      const open=sides(i).filter(j=>empty(j)||kindAt(j)===k&&level.get(j)>0);let best=99,to=[]
+      for(const j of open){ // 떨어질 데까지의 걸음
+        let dist=99;const seen=new Set([i,j]),line=[[j,0]];for(const [q,m] of line){if(hole(q)){dist=m;break}if(m<far)for(const t of sides(q))if(!seen.has(t)&&(empty(t)||kindAt(t)===k&&level.get(t)>0)){seen.add(t);line.push([t,m+1])}}
+        if(dist<best){best=dist;to=[j]}else if(dist===best)to.push(j)
+      }
+      for(const j of to)put(j,next)
+    }
+  }
+  return changed?{...h,p,v}:h
 }
 export async function unpack(world){
   const raw=Uint8Array.from(atob(world.d),c=>c.charCodeAt(0)),size=world.s[0]*world.s[1]*world.s[2]
@@ -1270,12 +1310,15 @@ export class Scene{
           }
           return (heights??=[])[i]=s/count
         }
+        // 흐르는 쪽. 윗면은 낮은 모서리 쪽이고, 떨어지는 물과 옆면은 아래쪽이다. 고인 물은 방향이 없다.
+        const still=[128,128,0],fall=[128,128,255],a00=height(0,0),a10=height(1,0),a01=height(0,1),a11=height(1,1)
+        const fx=a00+a01-a10-a11,fz=a00+a10-a01-a11,fd=Math.hypot(fx,fz),way=b.fx?still:fd>.03?[128+fx/fd*127,128+fz/fd*127,128]:still,drop=b.fx||!(b.deep||fd>.03)?still:fall
         for(const f of FACES){
           if(f.s===2)continue
           const nb=at(x+f.n[0],y+f.n[1],z+f.n[2]),edge=x+f.n[0]<0||z+f.n[2]<0||x+f.n[0]>=W||z+f.n[2]>=D
           if(same(nb)||nb?.solid||edge||b.water&&nb?.lava)continue
           buffer.room(4,6);const l=f.l*sky(x+f.n[0],y+f.n[1],z+f.n[2]),t=torch(x+.5,y+1,z+.5)*f.l
-          f.v.forEach((c,i)=>buffer.vertex(X+x+c[0],Y+y+(c[1]?height(c[0],c[2]):0),Z+z+c[2],f.t[i][0],f.t[i][1],A[0][0],l,A[0][1],t,A[0][2],b.glow||0));buffer.quad()
+          f.v.forEach((c,i)=>buffer.vertex(X+x+c[0],Y+y+(c[1]?height(c[0],c[2]):0),Z+z+c[2],f.t[i][0],f.t[i][1],A[0][0],l,A[0][1],t,f.s?drop:way,b.glow||0));buffer.quad()
         }
         continue
       }
@@ -1382,7 +1425,7 @@ export class Scene{
     return h.sunk
   }
   paintGhost(){
-    const g=this.zone?.g,h=g&&this.shapes.get(g.id),L=this.land;if(!h||!L){this.ghost.n=0;this.ghostKey='';return}
+    const g=this.zone?.g,plan=g&&this.shapes.get(g.id),L=this.land,h=plan&&(plan.wet??=flood(plan));if(!h||!L){this.ghost.n=0;this.ghostKey='';return}
     const o=h.o.map((n,i)=>n+g.o[i]),[W,H,D]=h.s,[w,k,d]=L.s,v=h.v.slice();let left=0
     for(let y=0,i=0;y<H;y++)for(let z=0;z<D;z++)for(let x=0;x<W;x++,i++){if(!v[i])continue;if(this.draft){left++;continue}const a=x+o[0]-L.o[0],b=y+o[1]-L.o[1],c=z+o[2]-L.o[2];if(a>=0&&b>=0&&c>=0&&a<w&&b<k&&c<d){const n=L.p[L.v[a+c*w+b*w*d]];if(n&&n!=='air'&&n.split('#')[0]===h.p[v[i]].split('#')[0]){v[i]=0;continue}}left++}
     const key=()=>g.id+o+left+this.slots.size;if(key()===this.ghostKey)return;const land={o,s:h.s,p:h.p,v}
@@ -1415,13 +1458,15 @@ export class Scene{
       let j=cut===null?H-1:Math.min(H-1,cut);for(;j>=0;j--){const b=looks[v[i+j*W*D]];if(b&&!tree[v[i+j*W*D]]&&(b.solid||b.shape==='low'||b.shape==='half'||b.shape==='fluid'))break}
       seen.set(i,y=j<0?null:o[1]+j+1);return y}
   }
+  // 지금 보는 쪽(0 북, 1 서, 2 남, 3 동). 땅 위 구역 이름을 이쪽으로 바로 세웁니다.
+  quarter(){return ((Math.round((this.goal?.yaw||0)/(Math.PI/2))%4)+4)%4}
   paintPlan(z){
     const A=this.m.area,L=this.land,w=this.wideLand,near=this.topOf(L,this.looks,this.cut),far=w&&this.cut===null?this.topOf(w,w.p.map(look),null):null,more=this.cut===null?[...this.extra.values()].map(e=>e.wide.land&&this.topOf(e.wide.land,e.wide.land.p.map(look),null)).filter(Boolean):[],key=(z.o||z.b).join()
     if(this.planKey!==key){this.planKey=key;this.planY=z.y??Math.floor(this.people.get('me')?.at?.[1]??L.o[1])} // 땅을 못 받은 데는 정한 높이에 칠합니다. 봇이 오르내려도 바뀌지 않습니다.
-    const {fill,line}=planMesh(z,(x,q)=>{let y=near(x,q)??far?.(x,q)??null;for(const f of more){if(y!==null)break;y=f(x,q)}return y},this.planY),put=(l,s)=>{for(const {p,c} of l){A.room(4,6);for(const q of p)A.vertex(q[0],q[1],q[2],.5,.5,FLAT,1,c,0,c,s);A.quad()}}
+    this.planTurn=this.quarter();const {fill,line,text}=planMesh({...z,turn:this.planTurn},(x,q)=>{let y=near(x,q)??far?.(x,q)??null;for(const f of more){if(y!==null)break;y=f(x,q)}return y},this.planY),put=(l,s)=>{for(const {p,c} of l){A.room(4,6);for(const q of p)A.vertex(q[0],q[1],q[2],.5,.5,FLAT,1,c,0,c,s);A.quad()}}
     // 농사할 땅을 고를 때 물 놓을 칸
     if(z.w)for(const [x,q] of z.w){const y=(near(x,q)??far?.(x,q)??this.planY)+.08;line.push({p:[[x,y,q],[x,y,q+1],[x+1,y,q+1],[x+1,y,q]],c:[40,120,255]})}
-    put(fill,.9);this.area.cut=A.ni;put(line,1);this.area.red=A.ni;this.upload(this.area,A,this.gl.STATIC_DRAW)
+    put(fill,.9);put(text||[],1);this.area.cut=A.ni;put(line,1);this.area.red=A.ni;this.upload(this.area,A,this.gl.STATIC_DRAW)
   }
   paintZone(){
     const A=this.m.area,z=this.shown,L=this.land;A.clear();this.area.n=this.area.cut=0;if(z?.k==='plan'&&L)return this.paintPlan(z);if(!z?.r?.length||!L)return
@@ -1875,6 +1920,8 @@ export class Scene{
       else c.yaw=turn(c.yaw,g.yaw,now-this.touched<400?1:1-Math.exp(-dt*12))
       if(me.pace>.1||Math.abs(Math.sin((c.yaw-g.yaw)/2))>.004)this.wake(200)
     }else c.yaw+=(g.yaw-c.yaw)*k
+    // 화면을 90도 넘게 돌리면 땅 위 구역 이름을 보는 쪽으로 다시 세웁니다.
+    if(this.planTurn!==undefined&&this.land&&this.shown?.k==='plan'&&this.shown.g?.length>1&&now-(this.turnAt||0)>300){const q=this.quarter();if(q!==this.planTurn&&Math.abs(Math.atan2(Math.sin(g.yaw-this.planTurn*Math.PI/2),Math.cos(g.yaw-this.planTurn*Math.PI/2)))>.9){this.turnAt=now;this.paintZone()}}
     c.pitch+=(g.pitch-c.pitch)*k;c.dist+=(g.dist-c.dist)*(this.formation?1-Math.exp(-dt*(g.dist>c.dist?4.6:2.5)):k)
     if(this.spin){g.yaw+=dt*this.spin;this.wake(200)}
     const timeOfDay=skyTime(this,now),mood=this.mood(timeOfDay);gl.viewport(0,0,w,h);gl.clearColor(...mood.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)

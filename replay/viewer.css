@@ -163,3 +163,8 @@ header section:last-child{flex-wrap:wrap}
 @media(max-width:1150px){header{flex-wrap:wrap}header section{max-width:100%}header section:last-child{flex-wrap:wrap}#bots button.small{padding-inline:6px}}
 @media(max-width:810px){#shortcuts{gap:4px}#shortcuts button{min-height:29px;font-size:12px;padding:4px 6px;flex:auto}#bots{gap:4px}#bots button.small{font-size:12px;padding-inline:5px}header section:first-child{flex-wrap:wrap}body.following #control{gap:6px}body:has(#control:not([hidden])) #events{max-height:min(19vh,152px)}#toolBody{padding:10px}.toolRow{gap:6px}#toolBody button.small{padding-inline:7px}}
 @media(max-height:520px){body.following footer{max-height:42vh;overflow:auto}#toolHead{position:static}#toolBody{gap:4px}}
+/* 공유 조작 링크의 계정 확인 */
+#account{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+#account[hidden],#accountForm[hidden],#account button[hidden],#control #task[hidden],#control #shortcuts[hidden],#control #result[hidden]{display:none}
+#accountText{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+#accountForm{display:flex;gap:6px}#accountNick{width:12em;max-width:50vw}

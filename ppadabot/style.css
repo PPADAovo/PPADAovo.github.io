@@ -1,4 +1,4 @@
-@font-face{font-family:Dung;src:url(font.woff2?v=cff462e041) format('woff2');font-display:swap}
+@font-face{font-family:Dung;src:url(font.woff2?v=adca316c96) format('woff2');font-display:swap}
 :root{--dark:rgba(12,13,16,.64);--card:#2a2c32;--rim:#50545d;--line:#0c0d10;--btn:#565a63;--btn-hi:#7d828d;--btn-lo:#33363c;--ink:#fff;--dim:#c5c9d1;--yellow:#ffff55;--name:#8fd3ff;
   --go:#3b8f46;--go-hi:#6cc377;--go-lo:#22602c;--stop:#b53a30;--stop-hi:#e5766b;--stop-lo:#741f19;--gap:12px}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -809,3 +809,17 @@ dialog.private-view iframe{border:0;flex:1;width:100%;min-height:0}
    max-width:38vw;
  }
 }
+/* 봇 고르는 줄은 왼쪽 맨 위에 고정합니다. 아래 상자가 늘거나 줄어도 자리가 안 바뀝니다(빠다씨, 2027-01-02 19:24). */
+#room #top .botbar{order:-3;margin-top:0;margin-bottom:5px}@media(min-width:861px){#room #top .botbar{width:max-content;max-width:none}#room #top .botbar .bots{flex-wrap:nowrap}}
+#top #where,#top #now{order:-2}
+/* 하는 일 목록 */
+#works{width:258px;max-width:100%;margin-top:6px;padding:9px 10px;box-sizing:border-box}#top>#works{flex:0 1 auto;min-height:0;overflow-y:auto;pointer-events:auto}
+#works .works-head{color:var(--yellow)}#works .work{padding:8px 0 2px;border-top:1px solid #ffffff22;margin-top:7px}#works .work p{margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}#works .work p b{overflow-wrap:anywhere}
+#works{max-height:34dvh}#works .plan-bar{height:8px;background:#0c0d10;margin-top:5px}#works .plan-bar i{display:block;height:100%;background:#5fbf6a}#works .plan-state{padding:1px 7px;background:#555b66;white-space:nowrap;font-size:.86em}#works .plan-state.is-on{background:#2c7a3d}#works .plan-state.is-stop{background:#8b3a33}
+#works small{display:block;margin-top:4px;color:#c9ced6;line-height:1.35;overflow-wrap:anywhere}#works .work-bar{display:flex;align-items:center;gap:8px}#works .work-bar .plan-bar{flex:1}#works .work-acts{display:flex;gap:7px;margin:7px 0 5px}
+/* 크게 본 구역 지도에서 고른 구역 */
+.plan-pick{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:91;width:min(560px,calc(100vw - 20px));box-sizing:border-box;padding:10px 12px;background:#22252bf2;box-shadow:0 0 0 2px #0c0d10;pointer-events:auto;text-align:center}
+.plan-pick p{margin:0 0 8px;line-height:1.4;overflow-wrap:anywhere}.plan-pick div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#plan .plan-dots.big{touch-action:none;inset:10px 0 auto;width:min(94vw,calc(100dvh - 150px))}
+:is(#plan,#house) .plan-map .off,.plan-key .off{background:#464c58}
+

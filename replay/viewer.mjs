@@ -1,7 +1,8 @@
-import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=53d2e683bb04'
+import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=adca316c96'
 import {controller} from './control.mjs?v=rooms7'
 import {installTools} from './tools.mjs?v=93adfc0439'
-import {ask,relay,matchRoom,allowed,liveMode,inviteCode,knock} from './transport.mjs?v=invite1'
+import {ask as send,relay,matchRoom,allowed,liveMode,inviteCode,knock} from './transport.mjs?v=member1'
+import {account} from './account.mjs?v=member1'
 const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0')
 const day=t=>{const d=new Date(t);return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 const clock=t=>new Date(t).toTimeString().slice(0,8)
@@ -10,6 +11,7 @@ const stamp=t=>day(t)+'  '+clock(t)
 const ids=[1,2,3,4,5,6],DAY=86400000
 let bot=1,scene,session=0,current=0,center=0,info=null,playing=false,timer,editing=false,loading=false
 const controlLink=allowed&&location.hash.startsWith('#control=')
+const person=controlLink?account(send):null,ask=person?person.ask:send
 const controls=controlLink?controller(ask):{show(){}}
 $('roster').hidden=true
 $('info').setAttribute('aria-pressed','false')
@@ -27,6 +29,7 @@ if(!controlLink){
 const tools=controlLink?installTools({ask,controls,read:()=>({scene,live:lastLive,bot,session:info?.session})}):null
 function access(ctx){
   controls.show(ctx)
+  person?.show(ctx)
   tools?.show(ctx)
 }
 let following=liveMode,refreshing=false,epoch=0

@@ -1,4 +1,4 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=cff462e041'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=adca316c96'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place,select,reject}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
@@ -15,28 +15,48 @@ const num=n=>Number(n||0).toLocaleString('ko-KR')
 const span=s=>s<90?'1분쯤':s<3600?Math.max(1,Math.round(s/60))+'분쯤':Math.floor(s/3600+.09)+'시간'+(s<36000&&s%3600>=600&&s%3600<3276?' '+Math.round(s%3600/600)*10+'분':'')+'쯤'
 const NAMES={ask:'확인 대기',on:'작업 중',rest:'잠시 쉬는 중',stop:'멈춤',tidy:'흙 정리 중',done:'완료'}
 const KEEP='ppada-plan-fold'
-const LOOK=['wait','now','done','fail','mate']
+const LOOK=['wait','now','done','fail','mate','off']
 export function planBoard({h,btn,send,place}){
   const box=h('section',{id:'plan',className:'dark',hidden:true,'aria-label':'작업 계획'});place.append(box)
   // 상자는 통째로 접을 수 있습니다. 접으면 제목과 퍼센트만 남고, 접어 둔 것은 이 브라우저가 기억합니다(빠다씨 지시, 2026-12-26).
   let key='',open=null,shown=null,shut=false;try{shut=localStorage.getItem(KEEP)==='1'}catch{}
   const fold=v=>{shut=v;try{localStorage.setItem(KEEP,v?'1':'0')}catch{}paint(...shown);box.querySelector('.plan-head')?.focus({preventScroll:true})}
-  const tileName=(t,i,l)=>(l?.[i]||i+1)+' 구역 '+['대기','작업 중','완료','못 함','다른 봇이 하는 중'][t[4]]+' '+(t[5]&&!t[2]?'가서 셀 예정':num(t[3])+'/'+num(t[2])+'칸')
+  const tileName=(t,i,l)=>(l?.[i]||i+1)+' 구역 '+['대기','작업 중','완료','못 함','다른 봇이 하는 중','뺀 구역'][t[4]]+' '+(t[5]&&!t[2]?'가서 셀 예정':num(t[3])+'/'+num(t[2])+'칸')
   // 구역 이름은 작은 지도에서는 깨알 같아서, 지도를 누르면 화면 가득 커지고 다시 누르면 돌아옵니다.
-  let big=false;const zoom=e=>{big=!big;e.currentTarget.classList.toggle('big',big);e.currentTarget.title=big?'누르면 작게 보기':'누르면 크게 보기'}
+  let big=false;const zoom=e=>{if(big&&shown?.[1]?.may&&e.type==='click'&&!e.outside)return;big=!big;if(!big)sel.clear();e.currentTarget.classList.toggle('big',big);e.currentTarget.title=big?'구역을 눌러 고르세요':'누르면 크게 보기';key='';dotsKey='';paint(...shown)}
+  // 크게 본 지도에서 구역을 마우스로 골라 평지화에서 빼거나 한 번 더 시킵니다(빠다씨, 2027-01-02 19:10: “내가 마우스로 선택을 할 수 있게 해서 그 제외를 할 건지 한 번 더 할 건지”). 누른 채 끌면 여러 개를 고릅니다.
+  const sel=new Set();let drag=null,tell=''
+  const zoneNo=(c,e,own,W)=>{const r=c.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),z=Math.floor((e.clientY-r.top)/r.height*W);return x<0||z<0||x>=W||z>=W?-1:own[x+z*W]}
+  const again=()=>{key='';dotsKey='';paint(...shown)}
+  const spans=l=>{const by={};for(const n of l)(by[n[0]]??=[]).push(+n.slice(1));return Object.entries(by).sort().flatMap(([q,a])=>{a.sort((x,y)=>x-y);const out=[];for(const v of a){const o=out.at(-1);if(o&&v===o[1]+1)o[1]=v;else out.push([v,v])}return out.map(([x,y])=>q+x+(y>x?'~'+y:''))})}
+  function picker(p){
+    if(!big||!p.zones||!shown?.[1]?.may)return null
+    const names=zoneNames(p.zones.g),list=[...sel].map(i=>names[i]),off=[...sel].some(i=>p.zones.s[i]==='5')
+    // 명령 한 줄은 아흔 글자까지라 많이 골랐으면 나눠 보냅니다.
+    const order=(what,say)=>async e=>{e.currentTarget.disabled=true;const parts=spans(list),lines=[];for(const v of parts){const l=lines.at(-1);if(l&&(l+' '+v).length<68)lines[lines.length-1]=l+' '+v;else lines.push(v)}let ok=true;for(const l of lines)if(await send(l+' '+what)===false){ok=false;break}tell=ok?say:'보내지 못했어요. 연결을 확인하고 다시 눌러 주세요';if(ok)sel.clear();again()}
+    return h('div',{className:'plan-pick',role:'group','aria-label':'고른 구역'},
+      h('p',{role:'status'},list.length?'고른 구역 '+list.length+'곳 · '+spans(list).join(', '):tell||'구역을 누르거나 끌어서 고르세요'),
+      h('div',{},list.length?btn('평지화에서 빼기',order('평지화 하지 마','골라 둔 구역을 뺐어요'),'small stop'):null,list.length&&off?btn('다시 넣기',order('다시 평지화해도 돼','다시 평지화할게요'),'small go'):null,list.length?btn('한 번 더 하기',order('한 번 더 해','그 구역을 처음부터 한 번 더 할게요'),'small go'):null,list.length?btn('고른 것 지우기',()=>{sel.clear();again()},'small'):null,btn('닫기',()=>{big=false;sel.clear();tell='';savedDots?.classList.remove('big');again()},'small')))
+  }
   // 원은 마인크래프트 원 도안처럼 블록 하나를 점 하나로 찍습니다. 파는 칸과 똑같은 모양입니다(빠다씨 지시, 2026-12-27 16:50: “원 그리는 사이트 있잖아 그거처럼”).
   // 구역의 모양이나 상태가 바뀔 때만 원형 지도를 다시 칠합니다.
   let savedDots=null,dotsKey=''
   function dots(p){
-    const key=JSON.stringify([p.zones.r,p.zones.g,p.zones.s])
+    const key=JSON.stringify([p.zones.r,p.zones.g,p.zones.s,p.defects?.points,p.box,[...sel],big])
     if(savedDots&&key===dotsKey)return savedDots
-    const {r,g,s}=p.zones,own=zoneMap(r,g),W=2*r+1,k=Math.max(1,Math.min(12,Math.floor(1000/W))),c=h('canvas',{className:'plan-dots'+(big?' big':''),role:'button',tabIndex:0,title:'누르면 크게 보기',on:{click:zoom,keydown:e=>{if(e.key==='Enter'||e.key===' '||big&&e.key==='Escape'){e.preventDefault();zoom(e)}}},'aria-label':'반경 '+r+'칸 원, 구역 '+s.length+'곳 가운데 '+[...s].filter(v=>v==='2').length+'곳 완료'}),q=c.getContext('2d');c.width=c.height=W*k
+    const {r,g,s}=p.zones,own=zoneMap(r,g),W=2*r+1,k=Math.max(1,Math.min(12,Math.floor(1000/W))),c=h('canvas',{className:'plan-dots'+(big?' big':''),role:'button',tabIndex:0,title:big?'구역을 눌러 고르세요':'누르면 크게 보기',on:{click:e=>{if(big&&shown?.[1]?.may&&zoneNo(c,e,own,W)<0)return zoom({currentTarget:c,type:'click',outside:true});zoom(e)},pointerdown:e=>{if(!big||!shown?.[1]?.may||e.button)return;const i=zoneNo(c,e,own,W);if(i<0)return;e.preventDefault();tell='';drag=!sel.has(i);drag?sel.add(i):sel.delete(i);again()},pointermove:e=>{if(drag===null)return;if(!e.buttons){drag=null;return}const i=zoneNo(c,e,own,W);if(i<0||sel.has(i)===drag)return;drag?sel.add(i):sel.delete(i);again()},pointerup:()=>{drag=null},keydown:e=>{if(e.key==='Enter'||e.key===' '||big&&e.key==='Escape'){e.preventDefault();zoom(e)}}},'aria-label':'반경 '+r+'칸 원, 구역 '+s.length+'곳 가운데 '+[...s].filter(v=>v==='2').length+'곳 완료'}),q=c.getContext('2d');c.width=c.height=W*k
     const ink=(a,m)=>'rgb('+a.map(v=>Math.round(v*m)).join()+')',tone=[[132,138,150],...TINT.slice(1)]
     for(let z=0;z<W;z++)for(let x=0;x<W;x++){const i=own[x+z*W];if(i<0)continue
       const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const X=x+a,Z=z+b;return X<0||Z<0||X>=W||Z>=W||own[X+Z*W]!==i});q.fillStyle=ink(tone[+s[i]]||tone[0],(edge?.72:1)-((x+z)&1?.07:0));q.fillRect(x*k,z*k,k,k)}
     // 구역 이름을 조각 한가운데에 적습니다. 지금 하는 구역은 크게 적습니다.
     const names=zoneNames(g),sum=names.map(()=>[0,0,0]);for(let z=0;z<W;z++)for(let x=0;x<W;x++){const v=sum[own[x+z*W]];if(v){v[0]+=x;v[1]+=z;v[2]++}}
     q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';if(names.length>1)sum.forEach(([x,z,n],i)=>{if(!n)return;const on=s[i]==='1'||s[i]==='4',f=Math.max(20,Math.min(on?52:44,Math.sqrt(n)*k*(on?.42:.36)));q.font='bold '+f+'px Dung,sans-serif';q.lineWidth=f*.26;q.strokeStyle='rgba(16,18,24,.85)';q.fillStyle=on?'#fff':'rgba(255,255,255,.86)';const X=(x/n+.5)*k,Y=(z/n+.5)*k;q.strokeText(names[i],X,Y);q.fillText(names[i],X,Y)})
+    // 고른 구역은 하얗게 밝히고 둘레를 굵게 두릅니다.
+    if(sel.size)for(let z=0;z<W;z++)for(let x=0;x<W;x++){const i=own[x+z*W];if(!sel.has(i))continue;const rim=[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]].some(([a,b])=>{const X=x+a,Z=z+b;return X<0||Z<0||X>=W||Z>=W||own[X+Z*W]!==i});q.fillStyle=rim?'#fff':'rgba(255,255,255,.3)';q.fillRect(x*k,z*k,k,k)}
+    if(p.box&&p.defects?.points){
+      q.fillStyle='#ff2437'
+      for(const [x,,z] of p.defects.points)q.fillRect((x-p.box[0])*k,(z-p.box[2])*k,Math.max(2,k),Math.max(2,k))
+    }
     savedDots=c;dotsKey=key;return c
   }
   function map(p){
@@ -55,7 +75,7 @@ export function planBoard({h,btn,send,place}){
     // 아예 그만두기는 되돌릴 수 없어서 한 번 더 누르게 합니다.
     const quit=btn(Date.now()<sureAt?'정말 삭제':'작업 삭제',async e=>{if(Date.now()<sureAt){sureAt=0;e.currentTarget.disabled=true;await send('작업 아예 그만둬')}else{sureAt=Date.now()+5000;e.currentTarget.textContent='정말 삭제'}},'small stop')
     if(p.state==='stop')return h('div',{className:'plan-acts'},btn('이어서 하기',say('이어서 해'),'small go'),quit)
-    if(p.state==='on'||p.state==='rest'||p.state==='tidy')return h('div',{className:'plan-acts'},btn('멈추기',say('멈춰'),'small'),quit)
+    if(p.state==='on'||p.state==='rest'||p.state==='tidy')return h('div',{className:'plan-acts'},...(p.title==='땅 평평하게'&&p.state!=='tidy'?[btn('구멍 메우기',say('평지화한 곳 흙으로 메워'),'small')]:[]),btn('멈추기',say('멈춰'),'small'),quit)
     return null
   }
   function paint(p,{may=false,small=false}={}){
@@ -68,20 +88,42 @@ export function planBoard({h,btn,send,place}){
     const toggle=h('button',{type:'button',className:'plan-head','aria-expanded':String(!folded),title:folded?'작업 상자 펼치기':'작업 상자 접기',on:{click:()=>fold(!folded)}},h('b',{},p.title),!folded&&h('span',{className:'plan-state is-'+p.state},NAMES[p.state]||''),h('span',{className:'plan-pct'},pct+'%'),p.state!=='ask'&&h('span',{className:'plan-mark','aria-hidden':'true'},folded?'▼':'▲'))
     box.classList.toggle('folded',folded);if(folded)return box.replaceChildren(toggle)
     const bar=h('div',{className:'plan-bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':pct,'aria-label':'진행'},h('i',{}));bar.firstChild.style.width=pct+'%'
-    const sum=h('p',{className:'plan-sum'},p.state==='ask'?'약 '+num(p.total)+'칸 · '+span(p.eta)+' 걸려요':p.state==='done'||p.state==='tidy'?num(p.done)+'칸 끝':p.tail?'마무리 · '+p.tail:[h('span',{},num(p.done)+' / '+num(p.total)+'칸'),h('span',{},span(p.eta)+' 남음')])
+    const sum=h('p',{className:'plan-sum'},p.state==='ask'?'약 '+num(p.total)+'칸 · '+span(p.eta)+' 걸려요':p.state==='done'||p.state==='tidy'?num(p.done)+'칸 끝':p.tail?(p.defects?'':'마무리 · ')+p.tail:[h('span',{},num(p.done)+' / '+num(p.total)+'칸'),h('span',{},span(p.eta)+' 남음')])
     const detail=h('button',{type:'button',className:'plan-more','aria-expanded':String(wide),on:{click:()=>{open=!wide;paint(...shown)}}},wide?'구역 지도 접기':'구역 지도 보기')
-    const seen=new Set(p.zones?[...p.zones.s].map(Number):p.tiles.map(v=>v[4])),legend=h('ul',{className:'plan-key'},['대기','작업 중','완료','못 함','다른 봇'].map((n,i)=>{if(!seen.has(i))return null;const c=h('i',{className:LOOK[i]});if(p.zones&&i)c.style.background='rgb('+TINT[i].join()+')';return h('li',{},c,n)}))
-    const more=wide?[map(p),legend,h('dl',{},
+    const seen=new Set(p.zones?[...p.zones.s].map(Number):p.tiles.map(v=>v[4])),legend=h('ul',{className:'plan-key'},['대기','작업 중','완료','못 함','다른 봇','뺀 구역'].map((n,i)=>{if(!seen.has(i))return null;const c=h('i',{className:LOOK[i]});if(p.zones&&i)c.style.background='rgb('+TINT[i].join()+')';return h('li',{},c,n)}))
+    const more=wide?[map(p),picker(p),legend,h('dl',{},
       row('구역',p.count+' / '+(p.n||p.tiles.length)),
       left&&p.state!=='ask'?row('남은 양',num(left)+'칸'):null,
       p.box?row('범위','X '+p.box[0]+'~'+p.box[1]+', Z '+p.box[2]+'~'+p.box[3]):null,
       p.box?row('높이','Y '+p.Y+(p.title==='땅 평평하게'?'에 맞춤':' 위로')):null,
       p.pits?row('메운 구덩이',p.pits+'군데'):null,
       p.stored?row('상자에 넣음',num(p.stored)+'개'):null,
-      p.crates?.length?row('상자 자리',p.crates.at(-1).join(', ')):null),p.why?h('p',{className:'plan-why'},p.why):null]:[]
-    box.replaceChildren(...[toggle,bar,sum,detail,...more.flat(),acts(p,may)].filter(Boolean))
+      p.crates?.length?row('상자 자리',p.crates.at(-1).join(', ')):null),p.why&&p.why!==p.defects?.why?h('p',{className:'plan-why'},p.why):null]:[]
+    const d=p.defects,first=d?.points?.[0],oldList=box.querySelector('details[open]'),scroll=oldList?.lastChild?.scrollTop||0
+    const pending=d&&h('div',{className:'plan-why',role:'status'},
+      h('b',{style:'color:#ff767e'},'● 미완료 '+num(d.n)+'칸 · '+d.zones+'구역'),
+      h('div',{},d.why),first&&h('div',{},'X '+first[0]+'   Y '+first[1]+'   Z '+first[2]+(d.n>1?' 외 '+num(d.n-1)+'칸':'')),
+      first&&wide&&d.points.length>1&&h('details',{open:!!oldList},h('summary',{},'위치 목록 '+d.points.length+'칸'+(d.n>d.points.length?' 표시':'')),
+        h('div',{style:'max-height:135px;overflow:auto'},d.points.map(([x,y,z])=>h('div',{},'X '+x+'   Y '+y+'   Z '+z)))))
+    box.replaceChildren(...[toggle,bar,sum,pending,detail,...more.flat(),acts(p,may)].filter(Boolean))
+    if(scroll&&pending?.querySelector('details'))pending.querySelector('details').lastChild.scrollTop=scroll
   }
   return {paint}
+}
+// 하는 일과 밀린 일. 평지화 말고 농사, 캐기, 만들기, 심부름, 예약까지 한 줄씩 보여 주고 일마다 멈추고 이어 하고 뺍니다(빠다씨, 2027-01-02 19:15). 내용은 봇의 works.js가 보냅니다.
+const WORK={on:'하는 중',wait:'다음에 할 일',hold:'멈춤',repeat:'계속하는 일',later:'예약'}
+export function workBoard({h,btn,send,place}){
+  const box=h('section',{id:'works',className:'dark',hidden:true,'aria-label':'하는 일'});place.append(box);let key='',sure='',timer=0
+  return {paint(list,{may=false}={}){
+    const l=(Array.isArray(list)?list:[]).slice(0,12),k=JSON.stringify([l,may,sure]);if(k===key)return;key=k;if(box.hidden!==!l.length)box.hidden=!l.length;if(!l.length)return box.replaceChildren()
+    const act=(v,what)=>async e=>{e.currentTarget.disabled=true;await send('일 '+what+' '+v.id)},again=()=>{key='';this.paint(list,{may})}
+    box.replaceChildren(h('b',{className:'works-head'},'하는 일 '+l.length),...l.map(v=>h('div',{className:'work is-'+v.state},
+      h('p',{},h('b',{},v.name),h('span',{className:'plan-state is-'+({on:'on',hold:'stop'}[v.state]||'rest')},WORK[v.state]||'')),
+      v.goal&&v.state==='on'?(()=>{const b=h('div',{className:'plan-bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':v.goal,'aria-valuenow':v.got,'aria-label':v.name},h('i',{}));b.firstChild.style.width=Math.min(100,v.got/v.goal*100)+'%';return h('div',{className:'work-bar'},b,h('small',{},num(v.got)+' / '+num(v.goal)))})():null,
+      v.note?h('small',{},v.note):null,
+      may?h('div',{className:'work-acts'},v.state==='hold'?btn('이어서',act(v,'이어서'),'small go'):v.state==='later'||v.walk?null:btn('멈추기',act(v,'멈추기'),'small'),
+        btn(sure===v.id?'정말 빼기':'빼기',async e=>{if(sure!==v.id){sure=v.id;clearTimeout(timer);timer=setTimeout(()=>{sure='';again()},5000);return again()}sure='';e.currentTarget.disabled=true;await send('일 빼기 '+v.id)},'small stop')):null)))
+  }}
 }
 // 집 짓기 상자. 미리 보기, 짓는 중, 기억해 둔 집을 한 자리에서 같은 모양으로 보여 줍니다(빠다씨 지시, 2026-12-27 17:49: “미리보기나 작업중, 기억 UI 개선해”).
 // house는 봇의 house.js sheet(), zone은 zone.js가 보내는 k:'house'입니다. 관람실에는 house가 오지 않아 나오지 않습니다.

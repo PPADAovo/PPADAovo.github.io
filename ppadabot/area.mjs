@@ -25,7 +25,7 @@ export function validMask(m,max=401){
   return count===m.count&&edges===15
 }
 
-export const TINT=[[255,226,110],[255,150,20],[90,205,120],[235,80,70],[90,150,240]],EDGE=[255,196,0]
+export const TINT=[[255,226,110],[255,150,20],[90,205,120],[235,80,70],[90,150,240],[70,76,88]],EDGE=[255,196,0]
 const MOST=45000,CUT=24,FENCE=.8
 const flat=(x0,z0,x1,z1,y,c)=>({p:[[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0]],c})
 const wall=(x0,z0,y0,x1,z1,y1,h,c)=>({p:[[x0,y0,z0],[x1,y1,z1],[x1,y1+h,z1],[x0,y0+h,z0]],c})
@@ -39,6 +39,22 @@ const maps=new Map()
 export function zoneMap(r,g){
   const k=r+':'+JSON.stringify(g);let m=maps.get(k);if(m)return m
   const W=2*r+1;m=new Int16Array(W*W);for(let z=0;z<W;z++)for(let x=0;x<W;x++)m[x+z*W]=zoneAt(g,x-r,z-r);if(maps.size>5)maps.clear();maps.set(k,m);return m
+}
+// 땅 위에 적는 구역 이름. 블록 한 칸이 글씨 한 점이고, 굵게 쓰되 옅게 비칩니다(빠다씨, 2027-01-02 19:23: “구역을 이런 식으로 표시를 해주라. 글씨를 약간 안 튀게 투명하게 써줘. 두껍게”).
+const GLYPH={A:'.##..####.##..####..########..####..##',B:'#####.##..####..#######.##..####..#######.',C:'.####.##..####....##....##....##..##.####.',D:'#####.##..####..####..####..####..#######.','0':'.####.##..####..####..####..####..##.####.','1':'..##...###....##....##....##....##..######','2':'.####.##..##....##...##...##...##...######','3':'.####.##..##....##..###.....####..##.####.','4':'...##...###..####.##.##.######...##....##.','5':'########....#####.....##....####..##.####.','6':'.####.##....#####.##..####..####..##.####.','7':'######....##...##...##...##....##....##...','8':'.####.##..####..##.####.##..####..##.####.','9':'.####.##..####..##.#####....##....##.####.'}
+GLYPH.A='.####.##..####..##########..####..####..##'
+const INK=[255,255,255]
+// turn은 보는 쪽(0 북, 1 서, 2 남, 3 동). 화면을 돌려도 글씨가 바로 보이게 네 방향으로 놓습니다.
+export function label(name,cx,cz,wide,H,turn=0,c=INK){
+  const out=[],n=name.length*7-1,s=Math.max(.5,Math.min(2,Math.floor(Math.min(wide*.72/n,11/7)*4)/4)),[fx,fz]=[[0,-1],[-1,0],[0,1],[1,0]][turn&3],[rx,rz]=[-fz,fx]
+  const at=(u,v)=>[cx+rx*u-fx*v,cz+rz*u-fz*v]
+  ;[...name].forEach((ch,i)=>{const g=GLYPH[ch];if(!g)return;for(let y=0;y<7;y++)for(let x=0;x<6;){if(g[x+y*6]!=='#'){x++;continue}let e=x;while(e<6&&g[e+y*6]==='#')e++
+    const v=(y-3.5)*s;for(let a=x;a<e;a++){const [p,q]=at((i*7+a-n/2)*s,v),[P,Q]=at((i*7+a+1-n/2)*s,v+s),x0=Math.min(p,P),x1=Math.max(p,P),z0=Math.min(q,Q),z1=Math.max(q,Q);out.push(flat(x0,z0,x1,z1,H(Math.floor((x0+x1)/2),Math.floor((z0+z1)/2))+.09,c))}x=e}})
+  return out
+}
+function zoneLabels(z,H,text){
+  const [cx,cz]=z.o,g=z.g;if(!(g?.length>1))return;const names=zoneNames(g);let k=0
+  g.forEach(([r,n],j)=>{const q=j?g[j-1][0]:0,mid=j?(q+r)/2+.5:0;for(let i=0;i<n;i++,k++){const a=(i+.5)/n*Math.PI*2,w=j?Math.min(mid*2*Math.PI/n,(r-q)*1.5):r*1.5;text.push(...label(names[k],cx+.5+Math.cos(a)*mid,cz+.5+Math.sin(a)*mid,w,H,z.turn||0,+z.s?.[k]===5?[190,196,206]:INK))}})
 }
 function roundMesh(z,H,fill,line){
   const [cx,cz,r]=z.o,g=z.g?.length?z.g:[[r,1]]
@@ -80,8 +96,15 @@ function cellMesh(W,x0,z0,own,st,H,fill,line){
   }
 }
 export function planMesh(z,heightAt,fallbackY){
-  const fill=[],line=[],none={fill,line},ok=Number.isFinite;if(z?.k!=='plan'||!Array.isArray(z.b)||z.b.length<4||!z.b.every(ok))return none
+  const fill=[],line=[],text=[],none={fill,line,text},ok=Number.isFinite;if(z?.k!=='plan'||!Array.isArray(z.b)||z.b.length<4||!z.b.every(ok))return none
   const base=ok(fallbackY)?fallbackY:ok(z.y)?z.y:0,H=(x,q)=>{const v=heightAt?.(x,q);return ok(v)?v:base},[bx0,bz0,bx1,bz1]=z.b
+  // 노란 작업 면 위에 남은 구멍을 빨간 사각형으로 표시한다.
+  if(Array.isArray(z.gaps))for(const p of z.gaps.slice(0,160)){
+    if(!Array.isArray(p)||p.length!==2||!p.every(Number.isInteger))continue
+    const x=bx0+p[0],q=bz0+p[1]
+    if(x<bx0||x>bx1||q<bz0||q>bz1||!painted(z.mask,x,q))continue
+    line.push(flat(x+.04,q+.04,x+.96,q+.96,Math.max(H(x,q),z.y??base)+.14,[255,38,52]))
+  }
   if(z.cursor){
     const [x,q,r,erase]=z.cursor,outline=[]
     roundMesh({o:[x,q,r]},H,[],outline)
@@ -89,7 +112,7 @@ export function planMesh(z,heightAt,fallbackY){
     if(z.previewOnly)return none
   }
   if(z.mask){brushMesh(z,H,fill,line);return none}
-  if(Array.isArray(z.o)&&z.o.length>2&&z.o.every(ok)){if(z.o[2]>=0&&z.o[2]<=400)roundMesh(z,H,fill,line);return none}
+  if(Array.isArray(z.o)&&z.o.length>2&&z.o.every(ok)){if(z.o[2]>=0&&z.o[2]<=400){roundMesh(z,H,fill,line);zoneLabels(z,H,text)}return none}
   const room=()=>fill.length+line.length<MOST,tiles=(Array.isArray(z.t)?z.t:[]).filter(t=>Array.isArray(t)&&t.length>4&&t.every(ok)).map(([a,b,w,d,s])=>[bx0+a,bz0+b,bx0+a+w-1,bz0+b+d-1,s])
   {
     const side=(flip,v,a,b,o)=>{for(let c=a;c<=b;){const h=k=>flip?H(v+o,k):H(k,v+o),y=h(c);let e=c+1;while(e<=b&&h(e)===y)e++;line.push(flip?wall(v,c,y+.03,v,e,y+.03,FENCE,EDGE):wall(c,v,y+.03,e,v,y+.03,FENCE,EDGE));c=e}}
