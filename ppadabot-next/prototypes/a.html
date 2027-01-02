@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>방향 A · 심층암 관제실</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="a.css"></head>
+<body class="a">
+<div class="scene" role="img" aria-label="게임 속 봇을 뒤에서 본 3D 화면"></div>
+<input type="checkbox" id="l" class="k" aria-label="왼쪽 패널 접기"><input type="checkbox" id="r" class="k" aria-label="오른쪽 패널 접기">
+<input type="radio" name="t" id="t0" class="k" checked aria-label="시트 닫기"><input type="radio" name="t" id="t1" class="k" aria-label="봇"><input type="radio" name="t" id="t2" class="k" aria-label="작업"><input type="radio" name="t" id="t3" class="k" aria-label="행동">
+<header class="top"><h1>빠다봇 조작실</h1><p>1호 · 0, 66, 0</p><nav><button>자동 접속</button><button>창고</button><button>설정</button></nav></header>
+<aside class="left"><h2>봇 <label for="l">접기</label></h2><ul>
+<li class="work on"><i class="lamp"></i><strong>1호</strong><small>.</small><em>작업 중</em><p>나무 캐는 중 5/8</p><div class="v"><span>체력</span><u style="--v:90%"></u><b>18</b><span>허기</span><u class="f" style="--v:75%"></u><b>15</b></div><div class="m" style="--v:62%"></div></li>
+<li class="idle"><i class="lamp"></i><strong>2호</strong><small>&gt;</small><em>대기</em><p>쉬는 중</p><div class="v"><span>체력</span><u style="--v:100%"></u><b>20</b><span>허기</span><u class="f" style="--v:85%"></u><b>17</b></div></li>
+<li class="bad"><i class="lamp"></i><strong>3호</strong><small>!</small><em>확인 필요</em><p>길을 못 찾음</p><div class="v"><span>체력</span><u style="--v:30%"></u><b>6</b><span>허기</span><u class="f" style="--v:45%"></u><b>9</b></div></li>
+<li class="off"><i class="lamp"></i><strong>4호</strong><small>&lt;</small><em>연결 끊김</em></li>
+</ul></aside>
+<aside class="right"><h2>작업 <label for="r">접기</label></h2>
+<section class="now"><h3>지금</h3><p class="big">나무 캐는 중</p><div class="m" style="--v:62%"></div><p>8개 가운데 5개</p></section>
+<section><h3>대기열</h3><ol><li class="on">나무 8개 캐기</li><li>제작대 만들기</li><li>집으로 돌아가기</li></ol></section>
+<section class="log"><h3>행동 기록</h3><ul><li class="ok"><time>18:44</time>돌 16개를 모았어</li><li class="no"><time>18:41</time>철을 못 캠 · 돌 곡괭이가 없음</li><li><time>18:40</time>철 3개 구해 볼게</li></ul></section>
+<form><div class="quick"><button type="button">상태</button><button type="button">나무 8개 캐와</button><button type="button">농사해</button><button type="button">복귀</button></div><input aria-label="명령" placeholder=".나무 3개 캐와"><button type="button" class="go">보내기</button></form></aside>
+<nav class="cam" aria-label="화면 도구"><button title="시점">뒤</button><button title="추적">추적</button><button title="확대">＋</button><button title="축소">－</button><button title="전체화면">전체</button><button title="UI 숨기기">숨김</button></nav>
+<section class="deck"><div class="hud"><div class="v wide"><span>체력</span><u style="--v:90%"></u><b>18</b><span>허기</span><u class="f" style="--v:75%"></u><b>15</b></div>
+<div class="hot"><span class="slot"><i style="--n:0"></i></span><span class="slot"><i style="--n:1"></i></span><span class="slot"><i style="--n:2"></i><b>3</b></span><span class="slot"><i style="--n:3"></i><b>12</b></span><span class="slot"><i style="--n:4"></i><b>16</b></span><span class="slot"></span><span class="slot"><i style="--n:5"></i><b>3</b></span><span class="slot"></span><span class="slot"><i style="--n:6"></i><b>5</b></span></div></div>
+<div class="open"><button>가방</button><button>장비</button><button>제작</button></div><div class="acts"><button>영역</button><button>채굴</button><button>농사</button><button>이리 와</button><button>따라와</button><button>집</button></div><button class="stop">멈춰</button></section>
+<nav class="tabs"><label for="t0">화면</label><label for="t1">봇</label><label for="t2">작업</label><label for="t3">행동</label></nav>
+<nav class="switch" aria-label="디자인 방향"><a href="a.html" aria-current="page">A</a><a href="b.html">B</a><a href="c.html">C</a></nav>
+</body></html>
