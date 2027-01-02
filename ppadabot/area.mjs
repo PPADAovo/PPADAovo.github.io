@@ -43,18 +43,19 @@ export function zoneMap(r,g){
 // 땅 위에 적는 구역 이름. 블록 한 칸이 글씨 한 점이고, 굵게 쓰되 옅게 비칩니다(빠다씨, 2027-01-02 19:23: “구역을 이런 식으로 표시를 해주라. 글씨를 약간 안 튀게 투명하게 써줘. 두껍게”).
 const GLYPH={A:'.##..####.##..####..########..####..##',B:'#####.##..####..#######.##..####..#######.',C:'.####.##..####....##....##....##..##.####.',D:'#####.##..####..####..####..####..#######.','0':'.####.##..####..####..####..####..##.####.','1':'..##...###....##....##....##....##..######','2':'.####.##..##....##...##...##...##...######','3':'.####.##..##....##..###.....####..##.####.','4':'...##...###..####.##.##.######...##....##.','5':'########....#####.....##....####..##.####.','6':'.####.##....#####.##..####..####..##.####.','7':'######....##...##...##...##....##....##...','8':'.####.##..####..##.####.##..####..##.####.','9':'.####.##..####..##.#####....##....##.####.'}
 GLYPH.A='.####.##..####..##########..####..####..##'
+// 모든 구역에 같은 크기로 작게 씁니다(빠다씨, 2027-01-02 20:27: “너무 크잖아”, “일정하게 작게”). 되돌리지 마세요.
 const INK=[255,255,255]
 // turn은 보는 쪽(0 북, 1 서, 2 남, 3 동). 화면을 돌려도 글씨가 바로 보이게 네 방향으로 놓습니다.
 export function label(name,cx,cz,wide,H,turn=0,c=INK){
-  const out=[],n=name.length*7-1,s=Math.max(.5,Math.min(2,Math.floor(Math.min(wide*.72/n,11/7)*4)/4)),[fx,fz]=[[0,-1],[-1,0],[0,1],[1,0]][turn&3],[rx,rz]=[-fz,fx]
+  const out=[],n=name.length*7-1,s=Math.max(.35,Math.min(.75,wide*.8/n)),[fx,fz]=[[0,-1],[-1,0],[0,1],[1,0]][turn&3],[rx,rz]=[-fz,fx]
   const at=(u,v)=>[cx+rx*u-fx*v,cz+rz*u-fz*v]
   ;[...name].forEach((ch,i)=>{const g=GLYPH[ch];if(!g)return;for(let y=0;y<7;y++)for(let x=0;x<6;){if(g[x+y*6]!=='#'){x++;continue}let e=x;while(e<6&&g[e+y*6]==='#')e++
     const v=(y-3.5)*s;for(let a=x;a<e;a++){const [p,q]=at((i*7+a-n/2)*s,v),[P,Q]=at((i*7+a+1-n/2)*s,v+s),x0=Math.min(p,P),x1=Math.max(p,P),z0=Math.min(q,Q),z1=Math.max(q,Q);out.push(flat(x0,z0,x1,z1,H(Math.floor((x0+x1)/2),Math.floor((z0+z1)/2))+.09,c))}x=e}})
   return out
 }
 function zoneLabels(z,H,text){
-  const [cx,cz]=z.o,g=z.g;if(!(g?.length>1))return;const names=zoneNames(g);let k=0
-  g.forEach(([r,n],j)=>{const q=j?g[j-1][0]:0,mid=j?(q+r)/2+.5:0;for(let i=0;i<n;i++,k++){const a=(i+.5)/n*Math.PI*2,w=j?Math.min(mid*2*Math.PI/n,(r-q)*1.5):r*1.5;text.push(...label(names[k],cx+.5+Math.cos(a)*mid,cz+.5+Math.sin(a)*mid,w,H,z.turn||0,+z.s?.[k]===5?[190,196,206]:INK))}})
+  const [cx,cz]=z.o,g=z.g;if(!(g?.length>1))return;const names=zoneNames(g),each=Math.min(...g.map(([r,n],j)=>{const q=j?g[j-1][0]:0;return j?Math.min(((q+r)/2+.5)*2*Math.PI/n,(r-q)*1.5):r*1.5}))*13/20;let k=0
+  g.forEach(([r,n],j)=>{const q=j?g[j-1][0]:0,mid=j?(q+r)/2+.5:0;for(let i=0;i<n;i++,k++){const a=(i+.5)/n*Math.PI*2,w=each*(names[k].length*7-1)/13;text.push(...label(names[k],cx+.5+Math.cos(a)*mid,cz+.5+Math.sin(a)*mid,w,H,z.turn||0,+z.s?.[k]===5?[190,196,206]:INK))}})
 }
 function roundMesh(z,H,fill,line){
   const [cx,cz,r]=z.o,g=z.g?.length?z.g:[[r,1]]

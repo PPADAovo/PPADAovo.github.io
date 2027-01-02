@@ -1,5 +1,5 @@
 // 창고. 빠다봇이 늘 들고 다닐 짐, 봇 상자마다 든 것, 일할 때 어느 상자로 가는지를 보여 줍니다.
-import {manual,description,title as itemTitle} from './box-policy.mjs?v=4da4e99622'
+import {manual,description,title as itemTitle} from './box-policy.mjs?v=3f74da7576'
 const num=n=>Number(n||0).toLocaleString('ko-KR')
 const ago=t=>{if(!t)return '아직 안 열어 봄';const m=Math.floor((Date.now()-t)/60000);return m<1?'방금 확인':m<60?m+'분 전 확인':m<1440?Math.floor(m/60)+'시간 전 확인':Math.floor(m/1440)+'일 전 확인'}
 // 3D 지도에 테두리와 이름표로 표시할 상자. AI 전용 상자와 액자를 건 종류별 정리 상자입니다.

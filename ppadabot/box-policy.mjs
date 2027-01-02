@@ -1,4 +1,4 @@
-import {catalog} from './chest-list.mjs?v=4da4e99622'
+import {catalog} from './chest-list.mjs?v=3f74da7576'
 export const groups=['자원','전리품','농작물과 음식','도구와 장비','건축 블록','장치와 탈것','책과 장식']
 export const options=new Map(catalog.map(([id,label,group])=>[id,{id,label,group}]))
 export const title=k=>options.get(k)?.label||k

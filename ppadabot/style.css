@@ -823,3 +823,10 @@ dialog.private-view iframe{border:0;flex:1;width:100%;min-height:0}
 #plan .plan-dots.big{touch-action:none;inset:10px 0 auto;width:min(94vw,calc(100dvh - 150px))}
 :is(#plan,#house) .plan-map .off,.plan-key .off{background:#464c58}
 
+/* 준비 화면 위에도 봇 단추를 같은 자리에 둡니다 */
+#gate>.botbar{position:fixed;left:16px;top:16px;z-index:1;max-width:calc(100% - 32px)}
+#gate>.botbar .bots{display:flex;flex-wrap:wrap;gap:5px;margin:0;width:max-content;max-width:100%}
+#gate>.botbar .bots :is(button,.button){min-width:0;flex:0 0 auto;padding:3px 5px 4px;min-height:28px;font-size:12px;line-height:16px;white-space:nowrap}
+#gate>.botbar .bots:not(.local-bots) button{width:clamp(36px,11vw,44px);padding-inline:1px}
+#gate:has(>.botbar){padding-top:64px}
+@media(min-width:861px){#gate>.botbar .bots:not(.local-bots){flex-wrap:nowrap}#gate>.botbar .bots:not(.local-bots) button{width:auto;min-height:36px;padding:5px 10px 7px;font-size:15px}}

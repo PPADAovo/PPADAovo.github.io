@@ -1,27 +1,27 @@
-import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=4da4e99622'
-import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=4da4e99622'
-import {portrait} from './portrait.mjs?v=4da4e99622'
-import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=4da4e99622'
-import {icon} from './icons.mjs?v=4da4e99622'
-import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=4da4e99622'
-import {Demo} from './demo.mjs?v=4da4e99622'
-import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=4da4e99622'
-import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=4da4e99622'
-import {planBoard,workBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=4da4e99622'
-import {chooseItems,chooseAccess} from './selection.mjs?v=4da4e99622'
-import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=4da4e99622'
-import {gateForms} from './gate.mjs?v=4da4e99622'
-import {armorPoints,wearOf,magicOf} from './wear.mjs?v=4da4e99622'
-import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=4da4e99622'
-import {recorder} from './replay.mjs?v=4da4e99622'
-import {installBoxes} from './box-area.mjs?v=4da4e99622'
-import {installSurvey} from './survey.mjs?v=4da4e99622'
-import {startPen} from './road-pen.mjs?v=4da4e99622'
-import {keepRoad,canDrawRoad} from './road-editor.mjs?v=4da4e99622'
+import {gearSlot,accepts,recipeChoices,ingredients,batches} from './inventory.mjs?v=3f74da7576'
+import {Scene,twice,unpack,asksMonsters,trailOnly} from './world.mjs?v=3f74da7576'
+import {portrait} from './portrait.mjs?v=3f74da7576'
+import {basePack,clearBase,readItemPngs,keptPack,useArt,Pack,art,pictureKey,blockIcon,itemIcon,readPack,keepPack} from './blocks.mjs?v=3f74da7576'
+import {icon} from './icons.mjs?v=3f74da7576'
+import {Viewer,derive,readKey,limit,sharePanelKey,rememberPanelKey,recoverPanelKey} from './link.mjs?v=3f74da7576'
+import {Demo} from './demo.mjs?v=3f74da7576'
+import {leaveForGoogle,fromGoogle,backFromGoogle,emailOf,knockAll,stay,unstay,stayed,guestStay,guestLeave,guestStayed,GuestLine} from './google.mjs?v=3f74da7576'
+import {BUILD,badge,rank,rankOf,bots,soon,doors,chosen,choose,called,poseCommand,housing,markOf,marked as prefixed,assignmentNote} from './doors.mjs?v=3f74da7576'
+import {planBoard,workBoard,askBoard,houseBoard,houseState} from './plan.mjs?v=3f74da7576'
+import {chooseItems,chooseAccess} from './selection.mjs?v=3f74da7576'
+import {depotPage,crates,boxCard,crateAt,cratePop} from './depot.mjs?v=3f74da7576'
+import {gateForms} from './gate.mjs?v=3f74da7576'
+import {armorPoints,wearOf,magicOf} from './wear.mjs?v=3f74da7576'
+import {Spectator,LOCKED,linkWord} from './spectator.mjs?v=3f74da7576'
+import {recorder} from './replay.mjs?v=3f74da7576'
+import {installBoxes} from './box-area.mjs?v=3f74da7576'
+import {installSurvey} from './survey.mjs?v=3f74da7576'
+import {startPen} from './road-pen.mjs?v=3f74da7576'
+import {keepRoad,canDrawRoad} from './road-editor.mjs?v=3f74da7576'
 import {convert,sound,pack} from './house.mjs?v=road1'
-import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=4da4e99622'
+import {surfaces,destination,stillMatches,sameShape,cleared} from './road-terrain.mjs?v=3f74da7576'
 import {installMinimap} from './minimap.mjs?v=terrain1'
-import {Here} from './here.mjs?v=4da4e99622'
+import {Here} from './here.mjs?v=3f74da7576'
 const $=id=>document.getElementById(id)
 const h=(tag,props={},...kids)=>{ // 화면 조각 만들기. 글은 모두 글자로만 넣습니다.
   const e=document.createElement(tag)
@@ -1149,7 +1149,7 @@ function greetHere(){
     crowd.replaceChildren(h('b',{},all+'명'),' 보는 중',h('small',{},' 조작 '+n.control+' · 관전 '+n.watch));crowd.title='조작실을 연 사람 '+n.control+'명, 관람실에서 보는 사람 '+n.watch+'명'
   })}catch{}
 }
-function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;if(groupAvailable()&&savedGroup())scene.groupView();else scene.show(seat);paintGroup();scene.dress(armored)}fit()}
+function enter(){greetHere();$('gate').hidden=true;$('gate').replaceChildren();if(many||localPanel)$('top').append(botBar);$('room').hidden=false;backdrop(false);if(scene){scene.spin=0;if(groupAvailable()&&savedGroup())scene.groupView();else scene.show(seat);paintGroup();scene.dress(armored)}fit()}
 
 // 옆 판: 사람과 설정 -------------------------------------------------------------
 let page=null,pageKey='',remote=null
@@ -1327,21 +1327,26 @@ let show=null
 function backdrop(on){
   if(!on){if(show){show.stop();show=null;wipe();src?.reload?.()}return} // 연습용 지형을 치우고 진짜 지형을 처음부터 받습니다.
   if(show||!scene)return
+  // 다른 봇이 보고 있는 땅이 있으면 그것을 뒤에 보여 줍니다. 없을 때만 연습용 세계입니다.
+  const f=many&&[...feeds.values()].find(f=>f!==cur&&f.on&&f.land&&f.live?.me)
+  if(f){wipe();for(const v of f.looks.values())scene.learn(v);scene.setLand(f.land);const go=()=>{if(f.live)scene.setLive(f.live,500)},t=setInterval(go,500);go();scene.show('top');show={stop(){clearInterval(t)}};return}
   const s={status(){},state(){},live:(l,g)=>scene.setLive(l,g),look(){},land:l=>scene.setLand(l)};scene.people.clear();for(const l of scene.labels.values())l.remove();scene.labels.clear()
   show=new Demo(s);show.stop();scene.show('top');scene.spin=0
 }
 // 처음 준비: 로그인, 렐름, 관리자 --------------------------------------------------
 let wizKey=''
+// 준비 화면에서도 왼쪽 위의 봇 단추를 그대로 둡니다. 로그인 전인 봇을 골랐다가 다른 봇으로 못 돌아갔습니다(빠다씨, 2027-01-02 20:26: “다른 봇들 선택도 못하게 하고 그러면 어떡해”). 되돌리지 마세요.
+const gateCard=(...kids)=>$('gate').replaceChildren(...(many&&feeds.size||localPanel?[botBar]:[]),...kids)
 function wizard(w){
   if(bag.open)bag.close()
   $('room').hidden=true;$('gate').hidden=false;backdrop(true);sheet(null);document.body.classList.toggle('off',w?.power==='off')
   const note=!watchPage&&mode!=='watch'&&assignmentNote(localPanel?slotId:bot.id,state,w)
   const key=JSON.stringify([w,state.gate,state.worlds,note]);if(key===wizKey||wizKey&&typing($('gate').querySelector('.gate-fold')))return
   const unfolded=!!$('gate').querySelector('.gate-fold')?.open,same=wizKey&&JSON.parse(wizKey)[0]?.n===w?.n;wizKey=key
-  if(!w)return $('gate').replaceChildren(h('div',{className:'card'},h('p',{},'준비하는 중입니다')))
+  if(!w)return gateCard(h('div',{className:'card'},h('p',{},'준비하는 중입니다')))
   const accountHint=note&&h('p',{className:'note'},note)
-  if(w.power==='off')return $('gate').replaceChildren(h('div',{className:'card',id:'away'},...switchCard(w.title,w.text),accountHint,!!w.more?.length&&h('div',{className:'more'},w.more.map(o=>btn(o.label,()=>send(o.value),'small'))),gateFold(unfolded)||''))
-  const hint=h('p',{className:'warn'}),answer=async v=>{for(const b of $('gate').querySelectorAll('button'))b.disabled=true;try{await src.answer(w.n,v)}catch(e){hint.textContent=e.message;for(const b of $('gate').querySelectorAll('button'))b.disabled=false}}
+  if(w.power==='off')return gateCard(h('div',{className:'card',id:'away'},...switchCard(w.title,w.text),accountHint,!!w.more?.length&&h('div',{className:'more'},w.more.map(o=>btn(o.label,()=>send(o.value),'small'))),gateFold(unfolded)||''))
+  const hint=h('p',{className:'warn'}),answer=async v=>{for(const b of $('gate').querySelectorAll('.card button'))b.disabled=true;try{await src.answer(w.n,v)}catch(e){hint.textContent=e.message;for(const b of $('gate').querySelectorAll('.card button'))b.disabled=false}}
   const kids=[w.step&&h('ol',{className:'steps','aria-label':w.step[1]+'단계 중 '+w.step[0]+'단계'},Array.from({length:w.step[1]},(_,i)=>h('li',{className:i<w.step[0]?'done':''}))),h('h1',{},w.title||'잠시만요'),w.text&&h('p',{},w.text)]
   if(accountHint)kids.splice(2,0,accountHint)
   if(w.login){
@@ -1357,7 +1362,7 @@ function wizard(w){
   if(more.length)kids.push(h('div',{className:'more'},more))
   // 여기서 링크나 이름을 넣으면 남은 질문은 건너뛰고 바로 들어갑니다.
   const fold=gateFold(unfolded||!!state.gate?.note||!!state.gate?.want);if(fold){fold.append(h('p',{},'여기에 넣으면 로그인을 이 휴대폰에 저장하고, 다음부터 묻지 않고 바로 들어갑니다.'));kids.push(fold)}
-  kids.push(hint);$('gate').replaceChildren(h('div',{className:'card'},...kids.filter(Boolean)))
+  kids.push(hint);gateCard(h('div',{className:'card'},...kids.filter(Boolean)))
 }
 // 연결 방식 세 가지 --------------------------------------------------------------
 async function unlockLocal(){
@@ -1523,11 +1528,11 @@ function replay(f){
 async function swap(b){
   if(b.id===bot.id)return
   // 아직 연결한 적 없는 봇을 누르면 보던 봇의 화면을 닫지 않고, 먼저 할 일을 알려 줍니다. 전에는 로그인 창으로 넘어가서 보던 봇까지 사라진 것처럼 보였습니다(빠다씨, 2026-12-27 11:14).
-  if(mode==='remote'&&$('gate').hidden&&!feeds.has(b.id)&&!await stayed(b.id).catch(()=>null))return hinted()?quietly(b):firstTime(b)
+  if(mode==='remote'&&feeds.size&&!feeds.has(b.id)&&!await stayed(b.id).catch(()=>null))return hinted()?quietly(b):firstTime(b)
   if(!choose(b.id))return toast('이 브라우저는 고른 봇을 기억하지 못합니다. 시크릿 창이면 일반 창에서 열어 주세요')
-  let f=feeds.get(b.id);if(!f&&mode==='remote'&&$('gate').hidden){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
+  let f=feeds.get(b.id);if(!f&&mode==='remote'&&feeds.size){const keys=await stayed(b.id).catch(()=>null);if(keys)f=feeds.get(b.id)||remoteFeed(b,keys)}
   if(!f||!previewState&&mode==='watch'&&held&&!await stayed(b.id).catch(()=>null))return location.reload() // 아직 로그인한 적 없는 봇이면 로그인 화면으로 갑니다.
-  const at=page;cur=null;src=null;blank(true);bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
+  const at=page;cur=null;src=null;wizKey='';backdrop(false);blank(true);bot=b;if(f.keys)held={keys:f.keys};else if(held)held={keys:await stayed(b.id)}
   paintBots();$('msg').placeholder=example();if(mode==='watch'){line?.stop();line=null;if(watchPage)guestBack();guestPaint()}
   replay(f);if($('room').hidden&&!state.setup)enter();if(at&&at!=='guest')sheet(at)
 }
