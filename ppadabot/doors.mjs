@@ -2,7 +2,7 @@
 // 휴대폰을 더하면 설치 버튼이 적어 둔 logs/door-모델.txt의 글자를 여기에 넣습니다. id는 관람실 방송 번호이고 gpt-live.js의 phones와 맞춥니다.
 // 기기 순서. 번호별 공개 열쇠는 실제 조작실과 대조한다.
 const made=[
-  {id:1,name:'1호',phone:'갤럭시 S7',door:'BMXq1Xd5M5iRY1neFn5MMctBZUv4qw82i8F5bEl6nEeSUK86SEKVTmGBJrkiYid7sOWXCRrvOFQxBtxy-lPDokE'},
+  {id:1,name:'1호',phone:'갤럭시 S10 플러스',door:'BLfHCS1XcfPQj5uA-hPviLABPcbPEjQ6GsIx3083zuNvodFDXCx1Ucvi5NwLLjb4tlr0RRi-JBI8TQIBlWnCC8Q'},
   {id:2,name:'2호',phone:'갤럭시 S10 플러스',door:'BLpNRo3V5qlIHVwplM3OZUkaq4WyrPXxlSZLIsStFf2HIxmI0qY_YnPN9gM5DJTPqFZOpl862VAE4DGXdJu6-L4'},
   {id:3,name:'3호',phone:'갤럭시 S10 플러스',door:'BACHCe_Xu_xxaOtSgZF6nQkM-ohGim8cWCOSKIUGmT4ru61iECh2yokzyZ9vOQXeTbVD23-4VA4eG4MCfXktMHU'},
   {id:4,name:'4호',phone:'갤럭시 S20 울트라',door:'BLj1TfYpuyyKWF7_SDd3R1kvDIlgfxtR7Ge6A_Iaoysd_voL1RLqHy0D5oELuURnKgti0xZ6sUaXR9PZjdE_2ic'},

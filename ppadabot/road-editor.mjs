@@ -1,7 +1,7 @@
-import {fitRoad,profileView,drawScene} from './road-terrain.mjs?v=adca316c96'
-import {drawRoad,blueprint,blocks,example,valid,prompt} from './road.mjs?v=adca316c96'
-import {lines,edges,shapeLine,themes,styleOf,materials} from './road-advice.mjs?v=adca316c96'
-import {styles,groups,fitted,dress,bareDecor} from './road-style.mjs?v=adca316c96'
+import {fitRoad,profileView,drawScene} from './road-terrain.mjs?v=1cd11590d0'
+import {drawRoad,blueprint,blocks,example,valid,prompt} from './road.mjs?v=1cd11590d0'
+import {lines,edges,shapeLine,themes,styleOf,materials} from './road-advice.mjs?v=1cd11590d0'
+import {styles,groups,fitted,dress,bareDecor} from './road-style.mjs?v=1cd11590d0'
 // PC 조작실(18798)은 스스로 AI 연결 창을 연다. 공개판만 18797을 쓴다.
 const peer=globalThis.location?.host==='127.0.0.1:18798'?location.origin:'http://127.0.0.1:18797'
 // 가로 모드와 데스크톱 사이트를 요청한 휴대폰도 차단한다. PC의 창 크기는 기준으로 삼지 않는다.
