@@ -1,4 +1,4 @@
-import {validStructure,structureProps,classicStructures} from './road-terrain.mjs?v=a3f703a1f5'
+import {validStructure,structureProps,classicStructures} from './road-terrain.mjs?v=b19c5c0f5a'
 // 길의 중심선은 사용자 입력이다. AI는 허용한 재료와 반복 무늬만 고른다.
 export const blocks={
  stone:['돌','#939592'],stone_bricks:['석재 벽돌','#85888d'],cobblestone:['조약돌','#70767c'],

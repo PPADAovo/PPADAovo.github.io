@@ -1,4 +1,4 @@
-import {zoneMap,zoneNames,TINT} from './area.mjs?v=a3f703a1f5'
+import {zoneMap,zoneNames,TINT} from './area.mjs?v=b19c5c0f5a'
 // 봇이 물어본 것을 화면에서 바로 대답하는 상자(빠다씨 지시, 2026-12-26). 계획을 세우고 묻는 것은 계획판의 시작·취소로 답합니다.
 export function askBoard({h,btn,send,place,select,reject}){
   const box=h('section',{id:'ask',className:'dark',hidden:true,role:'status','aria-label':'빠다봇의 질문'});place.append(box);let key='',sent=''
@@ -36,7 +36,7 @@ export function planBoard({h,btn,send,place}){
     const order=(what,say)=>async e=>{e.currentTarget.disabled=true;const parts=spans(list),lines=[];for(const v of parts){const l=lines.at(-1);if(l&&(l+' '+v).length<68)lines[lines.length-1]=l+' '+v;else lines.push(v)}let ok=true;for(const l of lines)if(await send(l+' '+what)===false){ok=false;break}tell=ok?say:'보내지 못했어요. 연결을 확인하고 다시 눌러 주세요';if(ok)sel.clear();again()}
     return h('div',{className:'plan-pick',role:'group','aria-label':'고른 구역'},
       h('p',{role:'status'},list.length?'고른 구역 '+list.length+'곳 · '+spans(list).join(', '):tell||'구역을 누르거나 끌어서 고르세요'),
-      h('div',{},list.length?btn('평지화에서 빼기',order('평지화 하지 마','골라 둔 구역을 뺐어요'),'small stop'):null,list.length&&off?btn('다시 넣기',order('다시 평지화해도 돼','다시 평지화할게요'),'small go'):null,list.length?btn('한 번 더 하기',order('한 번 더 해','그 구역을 처음부터 한 번 더 할게요'),'small go'):null,list.length?btn('고른 것 지우기',()=>{sel.clear();again()},'small'):null,btn('닫기',()=>{big=false;sel.clear();tell='';savedDots?.classList.remove('big');again()},'small')))
+      h('div',{},list.length?btn('평지화에서 제외',order('평지화 하지 마','골라 둔 구역을 제외했어요'),'small stop'):null,list.length&&off?btn('다시 넣기',order('다시 평지화해도 돼','다시 평지화할게요'),'small go'):null,list.length?btn('한 번 더 하기',order('한 번 더 해','그 구역을 처음부터 한 번 더 할게요'),'small go'):null,list.length?btn('고른 것 지우기',()=>{sel.clear();again()},'small'):null,btn('닫기',()=>{big=false;sel.clear();tell='';savedDots?.classList.remove('big');again()},'small')))
   }
   // 원은 마인크래프트 원 도안처럼 블록 하나를 점 하나로 찍습니다. 파는 칸과 똑같은 모양입니다(빠다씨 지시, 2026-12-27 16:50: “원 그리는 사이트 있잖아 그거처럼”).
   // 구역의 모양이나 상태가 바뀔 때만 원형 지도를 다시 칠합니다.
@@ -122,7 +122,7 @@ export function workBoard({h,btn,send,place}){
       v.goal&&v.state==='on'?(()=>{const b=h('div',{className:'plan-bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':v.goal,'aria-valuenow':v.got,'aria-label':v.name},h('i',{}));b.firstChild.style.width=Math.min(100,v.got/v.goal*100)+'%';return h('div',{className:'work-bar'},b,h('small',{},num(v.got)+' / '+num(v.goal)))})():null,
       v.note?h('small',{},v.note):null,
       may?h('div',{className:'work-acts'},v.state==='hold'?btn('이어서',act(v,'이어서'),'small go'):v.state==='later'||v.walk?null:btn('멈추기',act(v,'멈추기'),'small'),
-        btn(sure===v.id?'정말 빼기':'빼기',async e=>{if(sure!==v.id){sure=v.id;clearTimeout(timer);timer=setTimeout(()=>{sure='';again()},5000);return again()}sure='';e.currentTarget.disabled=true;await send('일 빼기 '+v.id)},'small stop')):null)))
+        btn(sure===v.id?'정말 제거':'제거',async e=>{if(sure!==v.id){sure=v.id;clearTimeout(timer);timer=setTimeout(()=>{sure='';again()},5000);return again()}sure='';e.currentTarget.disabled=true;await send('일 빼기 '+v.id)},'small stop')):null)))
   }}
 }
 // 집 짓기 상자. 미리 보기, 짓는 중, 기억해 둔 집을 한 자리에서 같은 모양으로 보여 줍니다(빠다씨 지시, 2026-12-27 17:49: “미리보기나 작업중, 기억 UI 개선해”).

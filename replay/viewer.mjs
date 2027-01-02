@@ -1,4 +1,4 @@
-import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=a3f703a1f5'
+import {Scene,unpack,statusText} from '../ppadabot/world.mjs?v=b19c5c0f5a'
 import {controller} from './control.mjs?v=rooms7'
 import {installTools} from './tools.mjs?v=93adfc0439'
 import {ask as send,relay,matchRoom,allowed,liveMode,inviteCode,knock} from './transport.mjs?v=member1'

@@ -1,5 +1,5 @@
 // 기본 그림은 CC0 The Pixel Pack입니다. 없는 재료는 아래에서 직접 그립니다.
-import {pixelPack} from './pixel-pack.mjs?v=a3f703a1f5'
+import {pixelPack} from './pixel-pack.mjs?v=b19c5c0f5a'
 // 무늬 한 장은 16x16이고 점마다 [밝기, 둘째 색 비율, 불투명]을 가집니다. 실제 색은 블록마다 따로 칠합니다.
 export const N=16
 const hash=(x,y,s)=>{let h=(x*374761393+y*668265263+s*1274126177)|0;h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;return (h>>>0)/4294967296}
